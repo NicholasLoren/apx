@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APXTRACT home page</title>
-<meta name="claude:search" content="A design prototype of the APXTRACT home page, a Uganda minerals platform with a price ticker, a mineral atlas table, marketplace listings, a consultation form, verified experts and a specimen photo gallery. Light mode uses a classic grey page with white bordered panels in the old Bootstrap style; dark mode uses deep neutral greys. Includes a photo and 3D specimen viewer, search suggestions, form validation and a small performance panel showing what has loaded.">
+<meta name="claude:search" content="A design prototype of the APXTRACT home page, a Uganda minerals platform with a price ticker, a mineral atlas table, marketplace listings, a consultation form, verified experts and a specimen photo gallery. A colours panel lets you swap the action, link, background, bar and dark-mode colours from dropdowns and presets. Light mode uses a classic grey page with white bordered panels in the old Bootstrap style; dark mode uses deep neutral greys. Includes a photo and 3D specimen viewer, search suggestions, form validation and a small performance panel showing what has loaded.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -240,6 +240,21 @@ footer details ul{margin-top:8px;gap:4px}
 .hud table{font-size:13px}.hud td{padding:6px 12px}
 .hud .ok{color:var(--up)}.hud .wait{color:var(--mute)}
 
+
+/* colour picker */
+.hud{display:flex;gap:8px;align-items:flex-end}
+.hud>div{position:relative}
+.pal{position:fixed;right:12px;bottom:12px;z-index:61}
+.pal>button{background:var(--cta);color:var(--cta-ink);border:0;border-radius:999px;height:40px;padding:0 16px;font-weight:700;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.pal .sw{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;background:var(--link)}
+.pal .box{position:absolute;right:0;bottom:48px;width:min(360px,calc(100vw - 24px));max-height:min(78vh,640px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pal .pb{display:grid;gap:12px}
+.pal label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.pal .chips{display:flex;gap:4px;margin-top:6px}
+.pal .chips i{flex:1;height:10px;border-radius:2px;border:1px solid var(--line)}
+.pal .acts{display:flex;gap:8px}
+.pal .acts .btn{flex:1;min-height:40px;font-size:14px}
+
 /* reveal: transform only, so text is readable at rest */
 .rv{will-change:transform}
 
@@ -449,6 +464,16 @@ footer details ul{margin-top:8px;gap:4px}
     <div class="base"><span>© 2026 APXTRACT. Prices are indicative and are not an offer to buy or sell.</span><span>Design prototype</span></div>
   </div>
 </footer>
+
+
+<div class="pal" id="pal">
+  <button type="button" id="palbtn" aria-expanded="false" aria-controls="palbox"><span class="sw" aria-hidden="true"></span>Colours</button>
+  <div class="box" id="palbox" hidden>
+    <div class="ph"><h3>Try colours</h3><span class="sp"></span><span class="note">Saved in this browser</span></div>
+    <div class="pb" id="palform"></div>
+    <div class="pf"><div class="acts" style="width:100%"><button type="button" class="btn btn-def" id="palreset">Reset</button><button type="button" class="btn btn-def" id="palcopy">Copy choices</button></div></div>
+  </div>
+</div>
 
 <div class="hud" id="hud">
   <button type="button" id="hudbtn" aria-expanded="false" aria-controls="hudbox"><span class="dot" aria-hidden="true"></span> Performance</button>
@@ -732,6 +757,113 @@ function hudRender(){
    row('Frame rate',perf.fps?perf.fps+' fps':'…',!!perf.fps);
 }
 hb.addEventListener('click',()=>{hbox.hidden=!hbox.hidden;hb.setAttribute('aria-expanded',String(!hbox.hidden));if(!hbox.hidden){hudRender();if(!fpsRun){fpsRun=true;let f=0,t=performance.now();const c=n=>{f++;if(n-t>=1000){perf.fps=f;f=0;t=n;hudRender()}if(!hbox.hidden)requestAnimationFrame(c);else fpsRun=false};requestAnimationFrame(c)}}});
+
+/* ---------- colour picker: every brand colour is a CSS variable ---------- */
+{
+const ld=(a,b)=>`light-dark(${a},${b})`;
+const OPT={
+ preset:{label:'Start from a preset',items:[
+  ['industrial','Industrial: safety orange, classic blue links'],
+  ['bootstrap','Bootstrap 3 classic: blue buttons, #f5f5f5 page'],
+  ['copper','Copper: copper buttons, malachite links'],
+  ['malachite','Malachite: green buttons, blue links'],
+  ['assay','Assay office: crimson buttons, navy bar'],
+  ['graphite','Graphite: black buttons, blue links']]},
+ cta:{label:'Action buttons (Book, Search, List)',items:[
+  ['orange','Safety orange','#c2410c','#f97316','#fff','#111'],
+  ['copper','Copper','#a8481f','#e0824f','#fff','#111'],
+  ['malachite','Malachite green','#0b6e4f','#10b981','#fff','#04140d'],
+  ['bsblue','Bootstrap blue','#337ab7','#3b82f6','#fff','#fff'],
+  ['bsgreen','Bootstrap green','#3e8e3e','#22c55e','#fff','#052e16'],
+  ['crimson','Crimson','#b91c1c','#ef4444','#fff','#fff'],
+  ['teal','Teal','#0f766e','#14b8a6','#fff','#042f2e'],
+  ['indigo','Indigo','#4338ca','#818cf8','#fff','#111'],
+  ['gold','Gold','#a16207','#eab308','#fff','#111'],
+  ['black','Graphite','#1f1f1f','#f4f4f5','#fff','#111']]},
+ link:{label:'Links',items:[
+  ['classic','Classic blue','#1d5fa8','#60a5fa'],
+  ['bs3','Bootstrap 3 blue','#337ab7','#7cb7ec'],
+  ['navy','Navy','#1e3a8a','#93c5fd'],
+  ['malachite','Malachite','#0b6e4f','#34d399'],
+  ['teal','Teal','#0f766e','#2dd4bf'],
+  ['action','Same as action colour',null,null]]},
+ page:{label:'Page background (light mode)',items:[
+  ['e9','Mid grey #e9e9e9','#e9e9e9'],
+  ['f5','Bootstrap well #f5f5f5','#f5f5f5'],
+  ['ee','Light grey #eeeeee','#eeeeee'],
+  ['e5','Grey #e5e5e5','#e5e5e5'],
+  ['dd','Dark grey #dddddd','#dddddd'],
+  ['ecf0f5','Admin blue-grey #ecf0f5','#ecf0f5'],
+  ['fff','White #ffffff','#ffffff']]},
+ panel:{label:'Panels (light mode)',items:[
+  ['fff','White #ffffff','#ffffff'],['fc','Off-white #fcfcfc','#fcfcfc'],['fa','Soft white #fafafa','#fafafa']]},
+ bar:{label:'Top bar and footer',items:[
+  ['ink','Near black #1c1c1c','#1c1c1c','#000000'],
+  ['bs','Bootstrap inverse #222222','#222222','#000000'],
+  ['slate','Slate #1e293b','#1e293b','#020617'],
+  ['navy','Navy #13294b','#13294b','#0a1628'],
+  ['forest','Deep malachite #08392b','#08392b','#03140f'],
+  ['copper','Deep copper #4a2412','#4a2412','#1c0d06']]},
+ dark:{label:'Dark mode greys (Tailwind)',items:[
+  ['zinc','Zinc'],['neutral','Neutral'],['slate','Slate'],['gray','Gray'],['stone','Stone']]},
+ move:{label:'Price up and down',items:[
+  ['gr','Green and red'],['bo','Blue and orange (colour-blind safe)']]},
+};
+const DARK={zinc:['#09090b','#18181b','#1d1d21','#111113','#27272a','#222226','#a1a1aa'],
+ neutral:['#0a0a0a','#171717','#1f1f1f','#121212','#262626','#202020','#a3a3a3'],
+ slate:['#020617','#0f172a','#162033','#0b1222','#1e293b','#1a2436','#94a3b8'],
+ gray:['#030712','#111827','#18202e','#0b1120','#1f2937','#1a2230','#9ca3af'],
+ stone:['#0c0a09','#1c1917','#23201d','#151311','#292524','#24201e','#a8a29e']};
+const MOVE={gr:['#1b7a34','#4ade80','#c42b2b','#f87171'],bo:['#1d5fa8','#60a5fa','#b45309','#fb923c']};
+const PRE={industrial:{cta:'orange',link:'classic',page:'e9',panel:'fff',bar:'ink',dark:'zinc',move:'gr'},
+ bootstrap:{cta:'bsblue',link:'bs3',page:'f5',panel:'fff',bar:'bs',dark:'gray',move:'gr'},
+ copper:{cta:'copper',link:'malachite',page:'ee',panel:'fff',bar:'forest',dark:'stone',move:'gr'},
+ malachite:{cta:'malachite',link:'classic',page:'e9',panel:'fff',bar:'ink',dark:'neutral',move:'gr'},
+ assay:{cta:'crimson',link:'navy',page:'f5',panel:'fff',bar:'navy',dark:'slate',move:'gr'},
+ graphite:{cta:'black',link:'classic',page:'e5',panel:'fff',bar:'ink',dark:'zinc',move:'bo'}};
+let cur={...PRE.industrial};
+try{const s=JSON.parse(localStorage.getItem('apx-colours')||'null');if(s)cur={...cur,...s}}catch(_){}
+const form=document.getElementById('palform'),R=document.documentElement.style;
+const find=(k,id)=>OPT[k].items.find(i=>i[0]===id);
+function apply(){
+  const c=find('cta',cur.cta);
+  R.setProperty('--cta',ld(c[2],c[3]));
+  R.setProperty('--cta-h',ld(`color-mix(in oklab,${c[2]} 80%,black)`,`color-mix(in oklab,${c[3]} 82%,white)`));
+  R.setProperty('--cta-ink',ld(c[4],c[5]));
+  const l=find('link',cur.link);
+  R.setProperty('--link',l[2]?ld(l[2],l[3]):'var(--cta)');
+  const d=DARK[cur.dark],pg=find('page',cur.page)[2],pn=find('panel',cur.panel)[2];
+  R.setProperty('--bg',ld(pg,d[0]));R.setProperty('--panel',ld(pn,d[1]));
+  R.setProperty('--head',ld(pn==='#ffffff'?'#f5f5f5':'#f1f1f1',d[2]));R.setProperty('--well',ld('#f7f7f7',d[3]));
+  R.setProperty('--line',ld('#d2d2d2',d[4]));R.setProperty('--line2',ld('#e6e6e6',d[5]));R.setProperty('--mute',ld('#5f5f5f',d[6]));
+  const b=find('bar',cur.bar);R.setProperty('--bar',ld(b[2],b[3]));
+  const m=MOVE[cur.move];R.setProperty('--up',ld(m[0],m[1]));R.setProperty('--down',ld(m[2],m[3]));
+  R.setProperty('--flash-up',ld(`color-mix(in srgb,${m[0]} 15%,white)`,`color-mix(in srgb,${m[1]} 25%,black)`));
+  R.setProperty('--flash-down',ld(`color-mix(in srgb,${m[2]} 15%,white)`,`color-mix(in srgb,${m[3]} 25%,black)`));
+  try{localStorage.setItem('apx-colours',JSON.stringify(cur))}catch(_){}
+}
+function chips(k,id){const i=find(k,id);if(!i)return'';
+  if(k==='dark')return DARK[id].slice(0,5).map(c=>`<i style="background:${c}"></i>`).join('');
+  if(k==='move')return MOVE[id].map(c=>`<i style="background:${c}"></i>`).join('');
+  return i.slice(2,4).filter(c=>c&&c.startsWith('#')).map(c=>`<i style="background:${c}"></i>`).join('');}
+function build(){
+  form.innerHTML=Object.entries(OPT).map(([k,o])=>`<div><label for="pc-${k}">${o.label}</label>
+   <select class="fc" id="pc-${k}" data-k="${k}">${k==='preset'?'<option value="">Choose a preset…</option>':''}${o.items.map(i=>`<option value="${i[0]}"${cur[k]===i[0]?' selected':''}>${i[1]}</option>`).join('')}</select>
+   ${k==='preset'?'':`<div class="chips" id="ch-${k}">${chips(k,cur[k])}</div>`}</div>`).join('');
+}
+form.addEventListener('change',e=>{const k=e.target.dataset.k,v=e.target.value;if(!v)return;
+  if(k==='preset'){cur={...PRE[v]};build();document.getElementById('pc-preset').value=v}
+  else{cur[k]=v;document.getElementById('ch-'+k).innerHTML=chips(k,v)}
+  apply()});
+document.getElementById('palreset').addEventListener('click',()=>{cur={...PRE.industrial};build();apply()});
+document.getElementById('palcopy').addEventListener('click',async e=>{
+  const txt=Object.keys(cur).map(k=>{const i=find(k,cur[k]);return `${OPT[k].label}: ${i[1]}`}).join('\n');
+  try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch(_){e.target.textContent='Copy blocked'}
+  setTimeout(()=>e.target.textContent='Copy choices',1600)});
+const pb=document.getElementById('palbtn'),px=document.getElementById('palbox');
+pb.addEventListener('click',()=>{px.hidden=!px.hidden;pb.setAttribute('aria-expanded',String(!px.hidden))});
+build();apply();
+}
 }
 </script>
 </body>

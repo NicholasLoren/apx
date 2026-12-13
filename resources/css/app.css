@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+
+/*
+ * APX UI design tokens (docs/04-technology-stack.md §4).
+ * Brand values live here only. Components use the semantic aliases below,
+ * never brand names or raw hex values.
+ */
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    /* Brand */
+    --color-paper: #fafaf7;
+    --color-ink: #0f1a16;
+    --color-malachite: #0b5e48;
+    --color-malachite-700: #084a39;
+    --color-malachite-50: #e7f1ed;
+    --color-copper: #c4621d;
+    --color-copper-50: #f9ede4;
+    --color-stone: #e2e4de;
+    --color-slate-ink: #56615c;
+    --color-ruby: #b42318;
+    --color-ruby-50: #fdecea;
+
+    /* Semantic aliases (shadcn-style) */
+    --color-background: var(--color-paper);
+    --color-foreground: var(--color-ink);
+    --color-card: #ffffff;
+    --color-card-foreground: var(--color-ink);
+    --color-muted: #f0f1ec;
+    --color-muted-foreground: var(--color-slate-ink);
+    --color-border: var(--color-stone);
+    --color-input: #cdd1c8;
+    --color-ring: var(--color-malachite);
+    --color-primary: var(--color-malachite);
+    --color-primary-hover: var(--color-malachite-700);
+    --color-primary-soft: var(--color-malachite-50);
+    --color-primary-foreground: #ffffff;
+    --color-accent: var(--color-copper);
+    --color-accent-soft: var(--color-copper-50);
+    --color-accent-strong: #8a4113; /* copper text on light fills, 4.5:1+ */
+    --color-accent-foreground: #ffffff;
+    --color-destructive: var(--color-ruby);
+    --color-destructive-soft: var(--color-ruby-50);
+    --color-destructive-foreground: #ffffff;
+
+    --radius-sm: 0.375rem;
+    --radius: 0.5rem;
+    --radius-lg: 0.75rem;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+    }
+
+    h1, h2, h3, h4 {
+        @apply font-display tracking-tight;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-ring;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}

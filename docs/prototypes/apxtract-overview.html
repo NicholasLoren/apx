@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APXTRACT project overview</title>
+<meta name="claude:search" content="A visual overview of the APXTRACT planning pack for a Ugandan minerals platform. It shows a 34-week roadmap timeline with clickable phases, the client journey, a system architecture diagram, requirements by priority, and a periodic-table style grid of 33 seed minerals. Like a project one-pager or a planning dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf7,#0d1412);--ink:light-dark(#111614,#e9efec);--mute:light-dark(#56615c,#9fb0a8);
+--line:light-dark(#dcdfd9,#26332e);--panel:light-dark(#ffffff,#141e1b);
+--mal:light-dark(#0b5e48,#0a4436);--malink:#ffffff;--mal2:light-dark(#11876a,#2fb38f);
+--cu:light-dark(#c4621d,#ee8a43);--soft:light-dark(#eef1ec,#1a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:800;margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:800;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--mute);font-size:17px}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:relative}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--soft)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+
+/* hero */
+#hero{background:var(--mal);color:var(--malink)}
+#hero .lead{color:#cfe6dc}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 26px}
+.kpi b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800}
+.kpi span{font-size:14px;color:#cfe6dc}
+.kpi.hot b{color:#ffb27a}
+.gantt{background:rgba(0,0,0,.18);border-radius:14px;padding:16px}
+.scale,.row{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:12px;align-items:center}
+.ticks{position:relative;height:22px;font-size:13px;color:#cfe6dc}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.row{margin:6px 0}
+.row .nm{font-size:14px;font-weight:600;text-align:right;line-height:1.2}
+.row .nm small{display:block;font-weight:400;color:#cfe6dc;font-size:13px}
+.track{position:relative;height:38px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/34*2 - 1px),rgba(255,255,255,.08) calc(100%/34*2 - 1px) calc(100%/34*2))}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:7px;border:0;color:#0b2a21;background:#d7efe5;font:600 13px/1 Archivo,sans-serif;padding:0 8px;text-align:left;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-height:32px}
+.bar:hover{background:#fff}
+.bar[aria-pressed=true]{background:#ffb27a;color:#2a1405}
+.bar.par{background:transparent;border:2px dashed rgba(255,255,255,.55);color:#fff;cursor:default}
+.mvp{position:absolute;top:-4px;bottom:-4px;border-left:3px solid #ffb27a;pointer-events:none}
+.mvp span{position:absolute;top:-24px;left:6px;font-size:13px;font-weight:800;color:#ffb27a;white-space:nowrap}
+.mlayer{position:absolute;inset:0;pointer-events:none}
+#pd{margin-top:16px;background:var(--bg);color:var(--ink);border-radius:12px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px 24px}
+#pd h3{grid-column:1/-1;font-size:22px;margin:0}
+#pd h4{margin:0 0 4px;font-size:14px;color:var(--mal2)}
+#pd ul{margin:0;padding-left:18px;font-size:15px}
+#pd .out{grid-column:1/-1;margin:0;color:var(--mute)}
+
+/* pillars */
+.pill{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
+.pill div{background:var(--panel);padding:16px}
+.pill b{display:block;font-size:18px}
+.pill p{font-size:15px;margin:4px 0 8px;color:var(--mute)}
+.pill em{font-style:normal;font-size:14px;font-weight:600;color:var(--mal2)}
+
+figure{margin:22px 0 0}
+figure svg{width:100%;height:auto;display:block;color:var(--ink);font-family:Archivo,sans-serif}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:80ch}
+.dia{min-width:720px}
+
+#arch{background:var(--soft)}
+
+/* requirements */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin:12px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.m{background:var(--mal2);color:#fff}.s{background:var(--cu);color:#fff}.c{background:var(--mute);color:var(--bg)}.w{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.mods{display:grid;gap:6px;margin-top:8px}
+.mod{display:grid;grid-template-columns:minmax(120px,260px) minmax(0,1fr);gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}
+.mod .t{font-size:15px;font-weight:600;line-height:1.25}
+.mod .t small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.cells span{font-size:13px;font-weight:600;padding:6px 8px;border-radius:5px;line-height:1}
+.tot{display:flex;flex-wrap:wrap;gap:10px 32px;margin-top:16px}
+.tot b{font-size:32px;font-weight:800;display:block;line-height:1}
+.tot span{font-size:14px;color:var(--mute)}
+
+/* atlas */
+#atlas{background:var(--mal);color:#fff}
+#atlas .lead{color:#cfe6dc}
+.fil{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.fil button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer}
+.fil button[aria-pressed=true]{background:#fff;color:#0b3a2d;border-color:#fff}
+.grp{margin:18px 0 6px;font-size:15px;font-weight:600;color:#cfe6dc}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{border-radius:10px;padding:10px 12px;min-height:112px;display:flex;flex-direction:column}
+.tile .sy{font-size:26px;font-weight:800;line-height:1}
+.tile .n{font-size:14px;font-weight:600;margin-top:2px}
+.tile .r{font-size:13px;margin-top:auto;padding-top:6px;line-height:1.3}
+.tile.ton{background:#fff;color:#10241d}
+.tile.ton .r{color:#3c5149}
+.tile.note{background:#ffd2ae;color:#2a1405}
+.tile.exp{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+.tile.hide{display:none}
+.tile .fl{color:#b3261e;font-weight:700}
+
+/* guardrails */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;margin-top:18px}
+ul.chk{list-style:none;padding:0;margin:0}
+ul.chk li{padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
+ul.chk li b{color:var(--mal2)}
+.no li b{color:var(--cu)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.lk{font-weight:700}.lk.High{color:var(--cu)}
+.issues{background:var(--soft);border-radius:12px;padding:16px 20px;margin-top:28px}
+.issues ul{margin:6px 0 0;padding-left:18px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.scale,.row{grid-template-columns:84px minmax(0,1fr);gap:8px}.row .nm small{display:none}.mod{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section id="hero" class="band">
+<div class="in">
+<h1>APXTRACT: a public MVP in 24 weeks, launch in about 34</h1>
+<p class="lead">Ugandan minerals platform: a mineral atlas, geology and compliance services, a moderated marketplace, and a network of experts. Stack: Laravel 11, React 19, MySQL 8. Planning pack APX-PLAN-2026.09, v1.0, 15 September 2026.</p>
+<div class="kpis">
+<div class="kpi"><b>~34</b><span>weeks to launch</span></div>
+<div class="kpi hot"><b>Wk 24</b><span>public MVP gate (end of P4)</span></div>
+<div class="kpi"><b>45</b><span>requirements, 34 of them Must</span></div>
+<div class="kpi"><b>33</b><span>minerals to seed</span></div>
+<div class="kpi"><b>2</b><span>engineers in the core team</span></div>
+</div>
+<div class="gantt">
+<div class="scale"><div></div><div class="ticks" id="ticks"></div></div>
+<div id="rows"></div>
+</div>
+<div id="pd" aria-live="polite"></div>
+</div>
+</section>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#hero">Roadmap</a><a href="#pillars">Pillars and journey</a><a href="#arch">Architecture</a><a href="#reqs">Requirements</a><a href="#atlas">Mineral atlas</a><a href="#guard">Risks and scope</a>
+</nav>
+
+<section id="pillars" class="band"><div class="in">
+<h2>Six pillars, one four-step client journey</h2>
+<p class="lead">If a feature doesn't serve one of these pillars, it doesn't ship in v1. Each pillar names what proves it in v1.</p>
+<div class="pill" id="pill"></div>
+<div class="scroll"><figure>
+<svg class="dia" viewBox="0 0 960 250" role="img" aria-label="The client journey runs Browse, Consult, Order, Review. Marketplace enquiries, solution calls and expert hires rejoin at Consult or Order rather than having their own checkout.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<g stroke="currentColor" stroke-width="1.5" fill="none" opacity=".55">
+<rect x="70" y="16" width="190" height="44" rx="8" stroke-dasharray="5 4"/>
+<rect x="300" y="16" width="190" height="44" rx="8" stroke-dasharray="5 4"/>
+<rect x="560" y="16" width="190" height="44" rx="8" stroke-dasharray="5 4"/>
+</g>
+<text x="165" y="43" text-anchor="middle">Marketplace enquiry</text>
+<text x="395" y="43" text-anchor="middle">PM / sourcing call</text>
+<text x="655" y="43" text-anchor="middle">Expert hire</text>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#ar)" opacity=".7">
+<path d="M200,60 C230,90 300,90 330,118"/>
+<path d="M395,60 L395,118"/>
+<path d="M655,60 C655,85 640,95 620,118"/>
+<line x1="210" y1="148" x2="268" y2="148"/>
+<line x1="452" y1="148" x2="510" y2="148"/>
+<line x1="694" y1="148" x2="752" y2="148"/>
+<path d="M850,178 C850,236 590,236 590,180" stroke-dasharray="4 4"/>
+</g>
+<g font-weight="800" font-size="16">
+<rect x="20" y="120" width="190" height="58" rx="10" fill="var(--mal2)"/><text x="115" y="155" text-anchor="middle" fill="#fff">1  Browse</text>
+<rect x="270" y="120" width="182" height="58" rx="10" fill="var(--mal2)"/><text x="361" y="155" text-anchor="middle" fill="#fff">2  Consult</text>
+<rect x="512" y="120" width="182" height="58" rx="10" fill="var(--mal2)"/><text x="603" y="155" text-anchor="middle" fill="#fff">3  Order</text>
+<rect x="754" y="120" width="190" height="58" rx="10" fill="var(--cu)"/><text x="849" y="155" text-anchor="middle" fill="#fff">4  Review</text>
+</g>
+<text x="115" y="198" text-anchor="middle" fill="var(--mute)">search all indexes</text>
+<text x="361" y="198" text-anchor="middle" fill="var(--mute)">form + 1-day SLA</text>
+<text x="603" y="198" text-anchor="middle" fill="var(--mute)">package or custom</text>
+<text x="720" y="244" text-anchor="middle" fill="var(--mute)">rating required to approve; feeds the expert graph</text>
+</g>
+</svg>
+<figcaption>The secondary funnels (dashed) rejoin the main path at Consult or Order instead of adding a fifth checkout. Consult is the main conversion event.</figcaption>
+</figure></div>
+</div></section>
+
+<section id="arch" class="band"><div class="in">
+<h2>One Laravel app, one React SPA, MySQL as the system of record</h2>
+<p class="lead">Separate API and SPA, not Inertia. Redis holds only cache and queues. The browser never calls the commodity price vendor.</p>
+<div class="scroll"><figure>
+<svg class="dia" viewBox="0 0 960 440" role="img" aria-label="Architecture: the React SPA and the Filament staff screens call one Laravel API made of eight modules. The API writes to MySQL, uses Redis for cache and queues, stores media in S3, polls a price API, receives payment webhooks, and sends email.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<text x="20" y="28" font-weight="600" fill="var(--mute)">Clients</text>
+<text x="280" y="28" font-weight="600" fill="var(--mute)">API: apps/api</text>
+<text x="730" y="28" font-weight="600" fill="var(--mute)">Data</text>
+<text x="730" y="258" font-weight="600" fill="var(--mute)">Outside services</text>
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="150" width="180" height="110" rx="10"/>
+<rect x="20" y="300" width="180" height="72" rx="10"/>
+<rect x="280" y="40" width="370" height="360" rx="12" stroke="var(--mal2)" stroke-width="2.5"/>
+<rect x="730" y="40" width="210" height="62" rx="8"/>
+<rect x="730" y="112" width="210" height="52" rx="8"/>
+<rect x="730" y="174" width="210" height="52" rx="8"/>
+<rect x="730" y="268" width="210" height="40" rx="8" stroke-dasharray="5 4"/>
+<rect x="730" y="318" width="210" height="40" rx="8" stroke-dasharray="5 4"/>
+<rect x="730" y="368" width="210" height="40" rx="8" stroke-dasharray="5 4"/>
+</g>
+<text x="110" y="182" text-anchor="middle" font-weight="800" font-size="15">React 19 SPA</text>
+<text x="110" y="204" text-anchor="middle">TypeScript + Vite 6</text>
+<text x="110" y="222" text-anchor="middle">TanStack Query</text>
+<text x="110" y="240" text-anchor="middle">Tailwind v4, Zod, Leaflet</text>
+<text x="110" y="330" text-anchor="middle" font-weight="800" font-size="15">Staff screens</text>
+<text x="110" y="352" text-anchor="middle">Filament, phases 1–3</text>
+<text x="465" y="66" text-anchor="middle" font-weight="800" font-size="15">Laravel 11 · PHP 8.3</text>
+<g id="modbox"></g>
+<rect x="300" y="300" width="330" height="80" rx="8" fill="var(--soft)"/>
+<text x="465" y="328" text-anchor="middle" font-weight="600">Scheduler + Horizon queues</text>
+<text x="465" y="348" text-anchor="middle">prices:refresh · mail · webhooks</text>
+<text x="465" y="366" text-anchor="middle" fill="var(--mute)">Sanctum · Spatie permission + media</text>
+<text x="835" y="66" text-anchor="middle" font-weight="800">MySQL 8 InnoDB</text>
+<text x="835" y="86" text-anchor="middle">system of record</text>
+<text x="835" y="134" text-anchor="middle" font-weight="800">Redis 7</text>
+<text x="835" y="152" text-anchor="middle">cache, queues, rate limits</text>
+<text x="835" y="196" text-anchor="middle" font-weight="800">S3-compatible storage</text>
+<text x="835" y="214" text-anchor="middle">media; KYC kept private</text>
+<text x="835" y="293" text-anchor="middle">Commodity price API</text>
+<text x="835" y="343" text-anchor="middle">PSP: MTN · Airtel · card</text>
+<text x="835" y="393" text-anchor="middle">Transactional email</text>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#ar2)">
+<line x1="200" y1="205" x2="278" y2="205"/>
+<line x1="200" y1="336" x2="278" y2="336"/>
+<line x1="650" y1="71" x2="728" y2="71"/>
+<line x1="650" y1="138" x2="728" y2="138"/>
+<line x1="650" y1="200" x2="728" y2="200"/>
+<line x1="630" y1="288" x2="728" y2="288"/>
+<line x1="728" y1="338" x2="632" y2="338"/>
+<line x1="630" y1="380" x2="728" y2="380"/>
+</g>
+<g font-size="12" fill="var(--mute)" text-anchor="middle">
+<text x="239" y="196">REST JSON</text><text x="239" y="222">Sanctum cookie</text>
+<text x="239" y="327">same API</text>
+<text x="689" y="63">writes</text><text x="689" y="130">caches</text><text x="689" y="192">signed URLs</text>
+<text x="680" y="280">polls 30–60 min</text><text x="680" y="330">webhooks</text><text x="680" y="372">sends</text>
+</g>
+</g>
+</svg>
+<figcaption>Monorepo: apps/api, apps/web, packages/types, infra, docs. Payment webhooks are verified and idempotent on psp_ref. If the price feed fails, the last snapshot stays and is flagged as stale.</figcaption>
+</figure></div>
+</div></section>
+
+<section id="reqs" class="band"><div class="in">
+<h2>34 Must requirements define the MVP; the marketplace has the most</h2>
+<p class="lead">Each square is one requirement from the FRD, coloured by MoSCoW priority. Hover over a square to see its name.</p>
+<div class="legend"><span><i class="m"></i>Must</span><span><i class="s"></i>Should</span><span><i class="c"></i>Could</span><span><i class="w"></i>Won't (v1)</span></div>
+<div class="mods" id="mods"></div>
+<div class="tot"><div><b>34</b><span>Must</span></div><div><b>9</b><span>Should</span></div><div><b>1</b><span>Could</span></div><div><b>1</b><span>Won't</span></div><div><b>10</b><span>non-functional (NFR-01–10)</span></div></div>
+</div></section>
+
+<section id="atlas" class="band"><div class="in">
+<h2>Only 17 of 33 seed minerals have a tonnage on record</h2>
+<p class="lead">Figures are as given in the mock-up. They must show a source and an as-of date before they go public, and the UI never fills in a missing tonnage.</p>
+<div class="fil" role="group" aria-label="Filter minerals">
+<button id="f-all" aria-pressed="true" data-f="all">All 33</button>
+<button id="f-ton" aria-pressed="false" data-f="ton">Tonnage stated · 17</button>
+<button id="f-note" aria-pressed="false" data-f="note">Grade, note or unverified · 7</button>
+<button id="f-exp" aria-pressed="false" data-f="exp">Exploration required or gap · 9</button>
+</div>
+<div class="grp">Metals and energy-transition commodities</div>
+<div class="tiles" id="t1"></div>
+<div class="grp">Industrial minerals, stone and geothermal</div>
+<div class="tiles" id="t2"></div>
+</div></section>
+
+<section id="guard" class="band"><div class="in">
+<h2>Content and trust are on the critical path, not code</h2>
+<div class="two">
+<div><h3>Can slip without moving the MVP</h3><ul class="chk" id="slip"></ul></div>
+<div><h3>Cannot slip</h3><ul class="chk no" id="noslip"></ul></div>
+</div>
+<h3 style="margin-top:32px">Top risks</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr></thead><tbody id="risk"></tbody></table></div>
+<h3 style="margin-top:32px">Not in v1</h3>
+<p>No mine-planning or GIS engine, no on-chain traceability or token, no multi-country inventory, no native apps, no automated royalty models, no unmoderated file uploads. Also excluded from the stack: Next.js or Inertia, MongoDB or Elasticsearch, Kubernetes, GraphQL, microservices, Firebase Auth, WordPress.</p>
+<div class="issues"><b>Problems found in the source PDF</b>
+<ul>
+<li>The REE grade reads “La₂O₅”; it is almost certainly La₂O₃.</li>
+<li>Gypsum's reserve site, Kibuku, is not in its district list. Limestone and silver have no districts.</li>
+<li>The roadmap says “6 phases” but its table lists seven (P0–P6).</li>
+<li>The external-dependencies table in the roadmap (§4) is scrambled in the PDF.</li>
+</ul></div>
+</div></section>
+
+<footer class="band"><div class="in">Source: APXTRACT Planning Pack (APX.pdf), documents 01–04. Week numbers count from project start; no calendar dates are set.</div></footer>
+
+<script>
+{
+const P=[
+{id:"P0",n:"Foundation",s:1,e:3,g:"Deploy + auth works",out:"A deployed shell on the real stack, not a throwaway prototype.",scope:["Laravel API + React SPA + shared types","Docker Compose, CI (Pest, Vitest, Playwright)","Design tokens: paper / ink / malachite","Sanctum auth, Spatie roles, audit_logs","S3 adapter wired"],exit:["Register, verify, log in, log out","Staging migrates from clean MySQL","No secrets in the React bundle"],risk:["SPA/API cookie and CORS setup: spike in week 1","Hosting accounts: use a temporary VPS"],team:"Tech lead, Laravel, React, designer, product, DevOps (part-time)"},
+{id:"P1",n:"Trust shop-front",s:4,e:7,g:"First real consultation",out:"APXTRACT can be shown to clients; consultations land in a staff queue.",scope:["Home, How it works, Services pages (FR-01, 10, 11)","About, Help (8 articles), Book consultation (FR-60, 61)","PM and sourcing landing pages (FR-90, 100)","Service taxonomy admin, consultation queue"],exit:["A mystery shopper books on staging","Staff see it within 1 minute","No placeholder text on linked pages"],risk:["About/Help still empty: product owner writes in week 4","Service copy too long for mobile"],team:"+ QA; product writes Help/About"},
+{id:"P2",n:"Mineral atlas",s:8,e:12,g:"30+ profiles + price strip",out:"The SEO and investor magnet: structured profiles and honest prices.",scope:["Minerals, districts, reserves, demand (FR-20, 21)","Price job, snapshots, stale state, override (FR-30, 31, 33)","Seed all of FRD §6 with corrected place names","Should: district pages; map spike if time allows"],exit:["Every mock-up commodity has a profile","Au, Cu, Co, Sn, Ni, Li prices show timestamps","SME signs off reserve wording"],risk:["Feed licence delay: key prices in by hand","Gold ounce figures: hide until cited"],team:"+ Geologist SME (paid days); designer still in"},
+{id:"P3",n:"Marketplace",s:13,e:18,g:"Seeded listings browsable",out:"A moderated shop window for mines, ore, tailings, equipment and claims.",scope:["KYC submission + decision (FR-112)","Listings, types, intents, filters (FR-40, 41, 45)","Images, mp4 video, PDF reports (FR-42)","Moderation queue, takedown (FR-43); enquiries (FR-44)","Concierge: 8–12 listings, 15+ professionals"],exit:["Guests filter listings; enquiry opens a thread","Unapproved listings unreachable by URL guessing","KYC docs not in a public bucket"],risk:["Video: mp4 only, no transcoding","Disputed claims: legal review of listing terms in week 13"],team:"+ Moderator/ops; legal review"},
+{id:"P4",n:"Network + orders",s:19,e:24,g:"MVP acceptance (FRD §7)",out:"The four-step client journey works end to end. This is the public MVP.",scope:["Professional + company profiles, Experts index (FR-50–52)","Contact / hire (FR-53)","Orders, artefacts, review (FR-70, 71); consultation → order (FR-62)","Role requests (FR-111); admin queues (FR-121)"],exit:["FRD §7 checklist passes on staging, then production","Empty states signed off","Atlas response-time sample (NFR-03)"],risk:["Order state machine sprawl: keep statuses as specified","Profile quality: verify before public"],team:"Full squad; designer on call"},
+{id:"P5",n:"Money & delivery",s:25,e:30,g:"Deposit paid; shortlist run",out:"Deposits can be taken; sourcing and PM become working services.",scope:["PSP: MTN, Airtel, card (FR-80, 81)","Pricing summary + Pay on deposits and packages","Sourcing brief + shortlist (FR-101)","Optional PM workspace (FR-91); full-text search (FR-131)"],exit:["Test deposit settles; receipt downloads","Duplicate webhooks don't double-apply","Staff share a shortlist with a client"],risk:["PSP KYC of the company: start in P3","Mobile-money webhook quirks: a full week of QA"],team:"+ Finance; tech lead on payments"},
+{id:"P6",n:"Harden + launch",s:31,e:34,g:"Launch checklist green",out:"A public launch that operations can run.",scope:["Security review, admin 2FA, rate limits","Backup restore drill, load test","SEO: sitemaps, meta, OG images","Monitoring, staff training, legal pages"],exit:["Go/no-go meeting with product owner","DNS cutover plan with rollback","Support mailbox and SLA live"],risk:["Late legal copy: freeze in week 32","Feed costs: cap commodities and poll rate"],team:"Whole company: support, comms, legal"}];
+const PAR=[{n:"Content track",sm:"SME + designer + product",s:1,e:12,l:"Profiles, About/Help, citations"},{n:"Supply seeding",sm:"concierge onboarding",s:13,e:24,l:"Listings + experts"},{n:"PSP onboarding",sm:"merchant account + KYC",s:13,e:25,l:"Start in P3"}];
+const W=34,pct=w=>(w-1)/W*100,wid=(s,e)=>(e-s+1)/W*100;
+const T=document.getElementById('ticks');
+T.innerHTML=[1,5,9,13,17,21,25,29,34].map(w=>`<span style="left:${w==34?100:pct(w)}%">wk ${w}</span>`).join('');
+const R=document.getElementById('rows');
+R.innerHTML=P.map((p,i)=>`<div class="row"><div class="nm">${p.id} ${p.n}<small>wk ${p.s}–${p.e}</small></div><div class="track"><button class="bar" id="b-${p.id}" data-i="${i}" aria-pressed="false" style="left:${pct(p.s)}%;width:${wid(p.s,p.e)}%" title="${p.id} ${p.n}: ${p.g}">${p.g}</button>${i==4?`<div class="mvp" style="left:${24/W*100}%"><span>MVP</span></div>`:''}</div></div>`).join('')
++PAR.map(p=>`<div class="row"><div class="nm">${p.n}<small>${p.sm}</small></div><div class="track"><div class="bar par" style="left:${pct(p.s)}%;width:${wid(p.s,p.e)}%">${p.l}</div></div></div>`).join('');
+const pd=document.getElementById('pd');
+const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function show(i){const p=P[i];
+document.querySelectorAll('.bar[data-i]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==i));
+pd.innerHTML=`<h3>${p.id} ${p.n} · weeks ${p.s}–${p.e} · ${p.e-p.s+1} weeks</h3><p class="out">${p.out} Team: ${p.team}.</p><div><h4>Scope</h4>${li(p.scope)}</div><div><h4>Exit criteria</h4>${li(p.exit)}</div><div><h4>Risks</h4>${li(p.risk)}</div>`;
+try{localStorage.setItem('apx-phase',i)}catch(e){}}
+R.addEventListener('click',e=>{const b=e.target.closest('.bar[data-i]');if(b)show(+b.dataset.i)});
+let st=4;try{const v=localStorage.getItem('apx-phase');if(v!==null&&P[+v])st=+v}catch(e){}
+show(st);
+
+const PI=[["Intelligence","Atlas of Ugandan minerals with honest reserves and live prices","30+ profiles, as-of prices"],["Services","Geology and governance work sold as buyable offerings","Catalogue + consultation + order"],["Marketplace","Mines, ore, tailings, equipment, claims for sale, lease, JV","Moderated listings with media"],["Network","Professionals and firms publish capability and get hired","Verified profiles, inquiry, shortlist"],["Delivery","Project management and expert sourcing as products","Two funnels with booked calls"],["Trust","Due diligence, ESG and traceability in the product itself","Standards tags, KYC, audit log"]];
+document.getElementById('pill').innerHTML=PI.map(p=>`<div><b>${p[0]}</b><p>${p[1]}</p><em>${p[2]}</em></div>`).join('');
+
+const MB=["Identity","Catalogue","Atlas","Marketplace","Network","Delivery","Billing","Ops"];
+document.getElementById('modbox').innerHTML=MB.map((m,i)=>{const x=300+(i%2)*170,y=84+Math.floor(i/2)*52;return `<rect x="${x}" y="${y}" width="160" height="42" rx="7" fill="var(--soft)" stroke="none"/><text x="${x+80}" y="${y+26}" text-anchor="middle" font-weight="600">${m}</text>`}).join('');
+
+const M=[
+["Public site & IA","P1",[["01","m","Marketing home"],["02","m","Global nav + search"],["03","m","About + Help Center"],["04","s","Footer legal + standards"]]],
+["Services catalogue","P1",[["10","m","Two service families"],["11","m","Offering detail"],["12","s","Packages + custom offers"]]],
+["Mineral atlas","P2",[["20","m","Atlas index"],["21","m","Mineral profile"],["22","s","District pages"],["23","s","Map of occurrences"]]],
+["Live prices & demand","P2",[["30","m","Price snapshot store"],["31","m","Price display + stale flag"],["32","s","Demand figures"],["33","m","Admin override"]]],
+["Marketplace","P3",[["40","m","Listing types + intent"],["41","m","Create/edit listing"],["42","m","Media + documents"],["43","m","Moderation"],["44","m","Enquire on listing"],["45","m","Search + filters"]]],
+["Professionals & companies","P4",[["50","m","Professional profile"],["51","m","Company profile"],["52","m","Experts index"],["53","m","Contact / hire"]]],
+["Consultation booking","P1",[["60","m","Consultation form"],["61","m","Consultation lifecycle"],["62","m","Convert to order"]]],
+["Orders & delivery","P4",[["70","m","Order object"],["71","m","Review and approve"]]],
+["Payments","P5",[["80","s","Payment methods"],["81","s","Invoices + receipts"],["82","w","No in-app escrow for JV"]]],
+["Project management","P1 / P5",[["90","m","PM landing"],["91","c","PM workspace"]]],
+["Expert sourcing","P1 / P5",[["100","m","Sourcing landing"],["101","s","Brief + shortlist"]]],
+["Identity, accounts, KYC","P0–P4",[["110","m","Registration + login"],["111","m","Role request"],["112","m","KYC for listers"]]],
+["Admin, CMS, ops","P1–P4",[["120","m","Taxonomy admin"],["121","m","Queues"],["122","m","CMS pages + Help"]]],
+["Notifications & search","P1 / P5",[["130","m","Transactional email"],["131","s","Full-text search"]]]];
+const PN={m:"Must",s:"Should",c:"Could",w:"Won't"};
+document.getElementById('mods').innerHTML=M.map((m,i)=>`<div class="mod"><div class="t">MOD-${String(i+1).padStart(2,'0')} ${m[0]}<small>built in ${m[1]}</small></div><div class="cells">${m[2].map(f=>`<span class="${f[1]}" title="FR-${f[0]} ${f[2]} (${PN[f[1]]})">FR-${f[0]}</span>`).join('')}</div></div>`).join('');
+
+const A1=[["Be","Beryllium","exp","Exploration required"],["Cu","Copper","ton","6.5 Mt @ 1.77% Cu"],["Co","Cobalt","ton","5.5 Mt @ 0.17% Co"],["Au","Gold","note","Ounce figures unverified"],["Fe","Iron ore","ton","326.77 Mt SW + 11 Mt East"],["Pb","Lead","exp","Exploration required"],["Zn","Zinc","exp","Exploration required"],["Li","Lithium","exp","Exploration required"],["Ni","Nickel","note","Global demand note only"],["Nb-Ta","Columbite-tantalite","ton","Nb 130 Mt @ 0.20% Tororo"],["Sn","Tin","note","Grades only, 0.2–0.38%"],["Ti","Titanium","exp","Exploration required"],["W","Tungsten","ton","> 28.4 Mt"],["Mn","Manganese","exp","Exploration required"],["REE","Rare earths","ton","73.6 Mt @ 0.32% <span class=fl>“La₂O₅”?</span>"],["U","Uranium","note","Preliminary exploration"],["Ag","Silver","exp","Data gap"],["Cr","Chromite","note","Unknown tonnage @ 45.3%"]];
+const A2=[["Bnt","Bentonite","ton","> 1 Bt Hoima"],["Dia","Diatomite","exp","Exploration required"],["C","Graphite","ton","24.5 Mt measured"],["Gyp","Gypsum","ton","2 Mt Kibuku"],["Fsp","Feldspar","exp","Exploration required"],["Lst","Limestone","ton","14.5 + 11.6 Mt"],["Mbl","Marble","ton","> 1 Bt Karamoja"],["Kln","Kaolin","ton","2.8 + 1 Mt"],["P","Phosphates","ton","230 Mt Sukulu + 50 Mt"],["Pzl","Pozzolana","note","Abundant, unquantified"],["NaCl","Salt","ton","22 Mt Katwe / Kasenyi"],["SiO₂","Silica sand","ton","27 + 2 Mt"],["Vrm","Vermiculite","ton","54.9 Mt Manafwa"],["Gr","Granite","note","Unestimated"],["Geo","Geothermal","ton","1,500 MWe (stated)"]];
+const tl=a=>a.map(m=>`<div class="tile ${m[2]}"><span class="sy">${m[0]}</span><span class="n">${m[1]}</span><span class="r">${m[3]}</span></div>`).join('');
+document.getElementById('t1').innerHTML=tl(A1);document.getElementById('t2').innerHTML=tl(A2);
+const fb=document.querySelectorAll('.fil button');
+fb.forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f;fb.forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('hide',f!=='all'&&!t.classList.contains(f)))}));
+
+document.getElementById('slip').innerHTML=["Map of occurrences (FR-23)","PM workspace (FR-91)","Meilisearch; MySQL FULLTEXT is enough","SMS","Multi-currency","Public testimonials"].map(x=>`<li>${x}</li>`).join('');
+document.getElementById('noslip').innerHTML=[["Consultations","the main conversion event"],["Atlas honesty","sources, as-of dates, stale prices"],["Listing moderation","nothing public until approved"],["Authorisation on uploads","KYC and reports private"]].map(x=>`<li><b>${x[0]}</b> · ${x[1]}</li>`).join('');
+document.getElementById('risk').innerHTML=[["Empty marketplace","High","Seed listings and experts before public upload; concierge onboarding"],["Incorrect reserve or price data","High","Citations, SME review, stale-price UI, never fill in missing tonnes"],["Scope collapse (ERP + GIS + LMS)","High","MoSCoW in the FRD; PM and sourcing stay as funnels until P5"],["Illegal or disputed claims listed","Medium","KYC, licence fields, moderation, takedown SLA"],["Mobile-money payment failure","Medium","Uganda-capable PSP; deposits only in v1"],["Price API licence or downtime","Medium","Two sources, cache in MySQL, admin override"]].map(r=>`<tr><td>${r[0]}</td><td class="lk ${r[1]}">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

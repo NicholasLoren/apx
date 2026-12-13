@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APXTRACT mineral catalogue</title>
+<meta name="claude:search" content="A homepage-style mineral catalogue with a large spinning 3D specimen and a gallery of 20 minerals, gems and crystals such as gold, diamond, quartz, amethyst, copper and graphite. Filter by group or by minerals found in Uganda, then open any specimen to switch between a 2D still and an interactive 3D model you can spin and zoom. Like a museum gallery or a gem and mineral encyclopedia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b100f;--bg2:#111917;--card:#151f1c;--ink:#eef3f0;--mute:#9fb3aa;--line:#243330;--cu:#f0955a;--mal:#33c59a;--gold:#f2c255}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+header{border-bottom:1px solid var(--line);background:rgba(11,16,15,.9);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-weight:700;font-size:20px;letter-spacing:.02em}
+nav{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+nav a{padding:10px 12px;border-radius:8px;color:var(--mute);font-weight:500}
+nav a[aria-current]{color:var(--ink)}
+nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;font-weight:600;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.btn.pri{background:var(--cu);border-color:var(--cu);color:#1f0d02}
+.btn:hover{filter:brightness(1.1)}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding-block:40px 24px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(40px,5.6vw,68px);line-height:1.02;margin-bottom:18px}
+.hero p{font-size:18px;color:var(--mute);max-width:520px;margin:0 0 26px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:32px}
+.stats b{display:block;font-family:'Space Grotesk';font-size:30px;line-height:1}
+.stats span{font-size:14px;color:var(--mute)}
+.stagebox{position:relative;height:min(62vh,560px);min-height:340px;border-radius:24px;overflow:hidden;background:radial-gradient(90% 80% at 50% 40%,#25342f 0%,#0b100f 72%)}
+.stagebox canvas,.v3d canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.stagebox canvas:active,.v3d canvas:active{cursor:grabbing}
+.stagebox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.feat{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.feat>*{pointer-events:auto}
+.tag{background:rgba(11,16,15,.75);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:rgba(11,16,15,.75);cursor:pointer;font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stagebox .hint{position:absolute;top:14px;left:16px;font-size:14px;color:var(--mute)}
+
+#catalogue{padding-block:36px 64px;border-top:1px solid var(--line);background:var(--bg2)}
+.cathead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}
+.cathead h2{font-size:clamp(30px,3.4vw,42px);line-height:1.05}
+.cathead p{color:var(--mute);margin:6px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:22px}
+.tools input[type=search]{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 14px;width:min(100%,280px)}
+.tools .chip{background:var(--card)}
+.tools .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools label.ug{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;cursor:pointer}
+.tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--mal)}
+#count{color:var(--mute);margin-left:auto;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:#3c5049}
+.card .im{position:relative;aspect-ratio:1/1;background:radial-gradient(80% 70% at 50% 42%,#2a3a35 0%,#151f1c 75%)}
+.card .im img{width:100%;height:100%;object-fit:contain;display:block}
+.card .im .ph{position:absolute;inset:30%;border-radius:50%;background:#22302c;animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.4}}
+.card .b3{position:absolute;top:10px;right:10px;font-size:13px;font-weight:700;background:rgba(11,16,15,.8);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.card .tx{padding:12px 14px 14px}
+.card h3{font-size:19px;line-height:1.15}
+.card .f{font-size:14px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.card .ugb{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--mal)}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+
+/* modal */
+#dlg{position:fixed;inset:0;z-index:20;background:rgba(4,7,6,.82);display:none;align-items:center;justify-content:center;padding:16px}
+#dlg.open{display:flex}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:22px;width:min(1180px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:860px){.panel{grid-template-columns:minmax(0,1fr)}#dlg{padding:0}.panel{border-radius:0;max-height:100vh;height:100%}}
+.vbox{position:relative;min-height:420px;height:min(72vh,640px);background:radial-gradient(90% 80% at 50% 42%,#26352f 0%,#0b100f 75%)}
+@media(max-width:860px){.vbox{height:52vh;min-height:300px}}
+.v3d,.v2d{position:absolute;inset:0}
+.v2d img{width:100%;height:100%;object-fit:contain}
+.v2d .cap{position:absolute;left:16px;bottom:14px;right:16px;font-size:13px;color:var(--mute)}
+.seg{position:absolute;top:14px;left:14px;display:flex;background:rgba(11,16,15,.8);border:1px solid var(--line);border-radius:12px;padding:3px;z-index:2}
+.seg button{min-height:40px;min-width:56px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vtools{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:2}
+.vtools .btn{min-height:40px;padding:0 12px;background:rgba(11,16,15,.8)}
+.vtools .btn[aria-pressed=true]{background:var(--cu);color:#1f0d02;border-color:var(--cu)}
+.vhint{position:absolute;left:16px;bottom:14px;font-size:14px;color:var(--mute);pointer-events:none}
+.info{padding:26px;display:flex;flex-direction:column;gap:16px}
+.info .top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.info h2{font-size:clamp(30px,3vw,40px);line-height:1.05}
+.info .fm{font-size:17px;color:var(--mute);margin-top:4px}
+.gbadge{display:inline-block;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:20px;padding:3px 10px;margin-top:10px}
+.info p{margin:0}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;font-weight:500}
+.ugbox{border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
+.ugbox b{display:block;color:var(--mal);margin-bottom:2px}
+.ugbox.no b{color:var(--mute)}
+.nav2{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:22px;line-height:1;flex:none}
+footer{border-top:1px solid var(--line);padding-block:28px;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a class="logo" href="#"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2 L27 9 L27 21 L15 28 L3 21 L3 9 Z" fill="#0B5E48"/><path d="M15 2 L15 28 M3 9 L27 21 M27 9 L3 21" stroke="#3FBF94" stroke-width="1.5" fill="none"/></svg>APXTRACT</a>
+<nav aria-label="Main"><a href="#catalogue" aria-current="page">Minerals</a><a href="#catalogue">Marketplace</a><a href="#catalogue">Experts</a><a href="#catalogue">Services</a></nav>
+<a class="btn pri" href="#catalogue">Book consultation</a>
+</div></header>
+
+<main id="main">
+<section class="wrap hero">
+<div>
+<h1>Every mineral, up close.</h1>
+<p>Explore metals, gems and crystals in 2D and 3D. See what each one is made of, what it's used for, and where it's found in Uganda.</p>
+<div class="cta"><a class="btn pri" href="#catalogue">Browse the catalogue</a><a class="btn" href="#catalogue">Find an expert</a></div>
+<div class="stats"><div><b>20</b><span>specimens in 3D</span></div><div><b>17</b><span>found in Uganda</span></div><div><b>5</b><span>mineral groups</span></div></div>
+</div>
+<div class="stagebox" id="heroStage">
+<span class="hint">Drag to spin · scroll or pinch to zoom</span>
+<div class="feat">
+<div class="chips" role="group" aria-label="Featured specimen" id="featChips"></div>
+<button class="tag" id="heroOpen" style="cursor:pointer">Open details →</button>
+</div>
+</div>
+</section>
+
+<section id="catalogue"><div class="wrap">
+<div class="cathead"><div><h2>The catalogue</h2><p>Tap any specimen to view it in 2D or spin it in 3D.</p></div></div>
+<div class="tools">
+<label for="q" style="position:absolute;left:-9999px">Search minerals</label>
+<input id="q" type="search" placeholder="Search gold, quartz, lithium…">
+<div class="chips" role="group" aria-label="Filter by group" id="groups"></div>
+<label class="ug"><input id="ugOnly" type="checkbox"> Found in Uganda</label>
+<span id="count"></span>
+</div>
+<div class="grid" id="grid"></div>
+<p class="note">Specimens are 3D illustrations drawn by code. On the live site, each 2D view would be a photograph of a real specimen. Uganda figures are as given in the planning inventory and still need sources.</p>
+</div></section>
+</main>
+<footer><div class="wrap">APXTRACT · Mineral intelligence, services and a moderated marketplace for Uganda.</div></footer>
+
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dName">
+<div class="panel">
+<div class="vbox">
+<div class="seg" role="group" aria-label="View mode"><button id="b2d" aria-pressed="false">2D</button><button id="b3d" aria-pressed="true">3D</button></div>
+<div class="vtools"><button class="btn" id="dSpin" aria-pressed="true">Auto-rotate</button><button class="btn" id="dReset">Reset</button></div>
+<div class="v3d" id="d3d"><span class="vhint">Drag to spin · scroll or pinch to zoom</span></div>
+<div class="v2d" id="d2d" hidden><img id="dImg" alt=""><span class="cap">2D still. On the live site this is a photograph of a real specimen.</span></div>
+</div>
+<div class="info">
+<div class="top"><div><h2 id="dName"></h2><div class="fm" id="dFm"></div><span class="gbadge" id="dGroup"></span></div><button class="x" id="dClose" aria-label="Close">×</button></div>
+<p id="dDesc"></p>
+<dl id="dFacts"></dl>
+<div class="ugbox" id="dUg"></div>
+<div class="nav2"><a class="btn pri" href="#catalogue" id="dBrief">Request a briefing</a><button class="btn" id="dPrev">← Previous</button><button class="btn" id="dNext">Next →</button></div>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const GROUPS=['Precious metals','Base metals','Battery & tech','Gems & crystals','Industrial'];
+const M=[
+{id:'gold',n:'Gold',fm:'Au',g:0,m:'nugget',c:'#f2c255',r:.28,d:'Soft, dense and never tarnishes. Found as nuggets and fine grains in quartz veins and river gravels.',h:'2.5–3',den:'19.3',sys:'Cubic',use:'Jewellery, electronics, central-bank reserves',ug:'Buhweju, Bushenyi, Mubende, Kassanda, Busia and Karamoja, among others. Ounce figures await a source.'},
+{id:'silver',n:'Silver',fm:'Ag',g:0,m:'nugget',c:'#dfe3e6',r:.3,o:3,d:'The best electrical conductor of all metals. Usually recovered alongside lead, zinc, copper and gold.',h:'2.5–3',den:'10.5',sys:'Cubic',use:'Electronics, solar panels, jewellery',ug:'Listed in the inventory; districts not yet given. Exploration required.'},
+{id:'copper',n:'Native copper',fm:'Cu',g:1,m:'nugget',c:'#c8733f',r:.36,o:7,patina:1,d:'Metallic copper as it occurs in nature, with green patina where it has weathered.',h:'2.5–3',den:'8.96',sys:'Cubic',use:'Wiring, power grids, electric-vehicle motors',ug:'Kasese, Kotido, Bushenyi, Mbarara. Kilembe: 6.5 Mt @ 1.77% Cu (as given).'},
+{id:'chalcopyrite',n:'Chalcopyrite',fm:'CuFeS₂',g:1,m:'rock',rc:'#575c5e',x:{t:'tetra',c:'#d4ad3c',metal:1,n:24,s:.12},d:'Brassy, gold-coloured crystals that supply most of the world\'s mined copper.',h:'3.5–4',den:'4.1–4.3',sys:'Tetragonal',use:'The most important copper ore',ug:'Kasese district, in the Kilembe copper-cobalt belt.'},
+{id:'malachite',n:'Malachite',fm:'Cu₂CO₃(OH)₂',g:1,m:'botryoidal',kind:'mal',d:'Banded green copper carbonate that forms where copper deposits weather near the surface.',h:'3.5–4',den:'3.6–4.0',sys:'Monoclinic',use:'Ornamental stone and carvings; a minor copper ore',ug:null},
+{id:'hematite',n:'Hematite',fm:'Fe₂O₃',g:1,m:'botryoidal',kind:'hem',d:'Heavy, steel-grey iron oxide with a reddish streak. The main ore of iron.',h:'5.5–6.5',den:'5.3',sys:'Trigonal',use:'Iron and steel making; pigments',ug:'Iron ore in Kabale, Kisoro, Kanungu, Hoima, Moroto, Kotido: 326.77 Mt in the south-west (as given).'},
+{id:'cassiterite',n:'Cassiterite',fm:'SnO₂',g:1,m:'rock',rc:'#4d4740',x:{t:'dipyr',c:'#3b2a22',metal:.4,n:16,s:.17},d:'Heavy, dark brown to black crystals with a bright lustre. Almost all tin comes from it.',h:'6–7',den:'6.8–7.1',sys:'Tetragonal',use:'Tin for solder and tinplate',ug:'Ntungamo, Isingiro, Kabale, Kisoro. Kikagati: 0.38% Sn (as given).'},
+{id:'wolframite',n:'Wolframite',fm:'(Fe,Mn)WO₄',g:1,m:'rock',rc:'#cfc8bc',x:{t:'blade',c:'#25221f',metal:.6,n:12,s:.22},d:'Black, bladed crystals, often in white quartz. A main source of tungsten.',h:'4–4.5',den:'7.0–7.5',sys:'Monoclinic',use:'Tungsten for cutting tools and hard alloys',ug:'Kabale, Kisoro, Mubende, Rakai: over 28.4 Mt (as given).'},
+{id:'graphite',n:'Graphite',fm:'C',g:2,m:'sheets',c:'#3d4044',metal:.55,d:'Soft, grey layers of carbon that slide over each other. Conducts electricity.',h:'1–2',den:'2.1–2.3',sys:'Hexagonal',use:'Battery anodes, lubricants, refractories',ug:'Kitgum: 24.5 Mt measured at 6–8% C (as given).'},
+{id:'spodumene',n:'Spodumene',fm:'LiAlSi₂O₆',g:2,m:'cluster',c:'#e9b8c8',op:.75,blade:.45,pt:0,n2:4,d:'Pale pink to lilac crystals found in pegmatites. A major hard-rock source of lithium.',h:'6.5–7',den:'3.1–3.2',sys:'Monoclinic',use:'Lithium for batteries; ceramics and glass',ug:'Lithium recorded in Kabale, Ntungamo, Mukono, Mubende. Exploration required.'},
+{id:'coltan',n:'Coltan',fm:'(Fe,Mn)(Nb,Ta)₂O₆',g:2,m:'rock',rc:'#3b3632',x:{t:'prism',c:'#151414',metal:.7,n:14,s:.16},d:'Black, heavy crystals of columbite-tantalite, the source of niobium and tantalum.',h:'6–6.5',den:'5.2–8.0',sys:'Orthorhombic',use:'Tantalum capacitors in phones and electronics',ug:'Ntungamo, Bushenyi, Kanungu, Kisoro, Tororo and more. Tororo: Nb 130 Mt @ 0.20% (as given).'},
+{id:'diamond',n:'Diamond',fm:'C',g:3,m:'diamond',d:'Pure carbon packed into the hardest natural material known. Shown here as a cut brilliant.',h:'10',den:'3.52',sys:'Cubic',use:'Gemstones; cutting, drilling and polishing tools',ug:null},
+{id:'quartz',n:'Quartz',fm:'SiO₂',g:3,m:'cluster',c:'#eef6f7',op:.45,n2:7,d:'Six-sided crystals with pointed tips. One of the most common minerals on Earth.',h:'7',den:'2.65',sys:'Trigonal',use:'Glass, electronics, solar-grade silicon',ug:'Silica sand in Masaka, Kalungu and Mukono. Koome: up to 99.95% SiO₂ (as given).'},
+{id:'amethyst',n:'Amethyst',fm:'SiO₂',g:3,m:'cluster',c:'#9b5fd0',op:.6,n2:11,geode:1,d:'The purple variety of quartz, coloured by traces of iron. Often grows inside geodes.',h:'7',den:'2.65',sys:'Trigonal',use:'Gemstones and ornaments',ug:null},
+{id:'beryl',n:'Beryl',fm:'Be₃Al₂Si₆O₁₈',g:3,m:'cluster',c:'#3fbf7f',op:.7,pt:0,n2:3,d:'Flat-topped six-sided crystals. Emerald is its green gem variety; it is also the main ore of beryllium.',h:'7.5–8',den:'2.6–2.9',sys:'Hexagonal',use:'Beryllium metal and alloys; emerald and aquamarine gems',ug:'Beryllium in Ntungamo, Bushenyi, Kanungu, Rukungiri, Mubende, Mukono. Exploration required.'},
+{id:'apatite',n:'Apatite',fm:'Ca₅(PO₄)₃(F,Cl,OH)',g:4,m:'cluster',c:'#5fb5c9',op:.7,pt:0,n2:4,d:'Hexagonal crystals, often blue-green. The world\'s main source of phosphate.',h:'5',den:'3.1–3.2',sys:'Hexagonal',use:'Phosphate fertilisers',ug:'Sukulu (Tororo): 230 Mt @ 13.1% phosphate (as given).'},
+{id:'halite',n:'Halite',fm:'NaCl',g:4,m:'cubes',c:'#f3e6e3',d:'Rock salt. Grows as cubes that break cleanly into smaller cubes.',h:'2–2.5',den:'2.17',sys:'Cubic',use:'Table and industrial salt; chemicals',ug:'Lake Katwe and Kasenyi: 22 Mt (as given).'},
+{id:'marble',n:'Marble',fm:'CaCO₃',g:4,m:'slab',d:'Limestone recrystallised by heat and pressure. Takes a high polish.',h:'3',den:'about 2.7',sys:'Rock (mostly calcite)',use:'Building stone, tiles, lime and cement',ug:'Moroto, Kaabong, Moyo: over 1 Bt in Karamoja (as given).'},
+{id:'gypsum',n:'Gypsum',fm:'CaSO₄·2H₂O',g:4,m:'cluster',c:'#f4f1e8',op:.55,blade:.3,pt:0,n2:5,d:'Soft enough to scratch with a fingernail. Clear crystals are called selenite.',h:'2',den:'2.3',sys:'Monoclinic',use:'Plaster, plasterboard, cement',ug:'Ntoroko, Kiruhura, Kasese: 2 Mt (as given).'},
+{id:'vermiculite',n:'Vermiculite',fm:'(Mg,Fe,Al)₃(Al,Si)₄O₁₀(OH)₂·4H₂O',g:4,m:'sheets',c:'#b98a43',metal:.45,open:1,d:'Golden, mica-like flakes that expand like an accordion when heated.',h:'1–2',den:'2.4–2.7',sys:'Monoclinic',use:'Insulation, horticulture, fireproofing',ug:'Manafwa: 54.9 Mt (as given).'}];
+const FEAT=['gold','diamond','amethyst','copper'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- catalogue UI ---------- */
+let gSel=-1;
+$('groups').innerHTML=['All',...GROUPS].map((g,i)=>`<button class="chip" id="g${i-1}" data-g="${i-1}" aria-pressed="${i===0}">${g}</button>`).join('');
+$('grid').innerHTML=M.map((m,i)=>`<button class="card" id="c-${m.id}" data-i="${i}"><div class="im"><div class="ph"></div><span class="b3">3D</span></div><div class="tx"><h3>${m.n}</h3><div class="f">${m.fm}</div>${m.ug?'<span class="ugb">● Found in Uganda</span>':''}</div></button>`).join('')+'<p class="empty" id="empty" hidden>No minerals match. Try another search or group.</p>';
+function filter(){const q=$('q').value.trim().toLowerCase(),u=$('ugOnly').checked;let n=0;
+M.forEach(m=>{const ok=(gSel<0||m.g===gSel)&&(!u||m.ug)&&(!q||(m.n+' '+m.fm+' '+m.use+' '+GROUPS[m.g]).toLowerCase().includes(q));$('c-'+m.id).hidden=!ok;if(ok)n++;});
+$('count').textContent=n+' of '+M.length;$('empty').hidden=n>0;}
+$('groups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gSel=+b.dataset.g;document.querySelectorAll('#groups .chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));filter();});
+$('q').addEventListener('input',filter);$('ugOnly').addEventListener('change',filter);filter();
+$('featChips').innerHTML=FEAT.map((id,i)=>`<button class="chip" id="f-${id}" data-id="${id}" aria-pressed="${i===0}">${M.find(m=>m.id===id).n}</button>`).join('');
+
+if(typeof THREE==='undefined'||!THREE.OrbitControls){$('heroStage').insertAdjacentHTML('afterbegin','<p style="padding:60px 24px;color:var(--mute)">The 3D viewer could not load. Check your connection and reload.</p>');}
+else{
+let R,TR;
+try{R=new THREE.WebGLRenderer({antialias:true,alpha:true});TR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});}catch(e){R=null;}
+if(!R){$('heroStage').insertAdjacentHTML('afterbegin','<p style="padding:60px 24px;color:var(--mute)">This device does not support WebGL, so 3D views are unavailable.</p>');}
+else{
+for(const r of[R,TR]){r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;}
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+function envFor(r){const pm=new THREE.PMREMGenerator(r),es=new THREE.Scene();
+const sg=new THREE.SphereGeometry(10,32,16),sc=[],sp=sg.attributes.position;
+for(let i=0;i<sp.count;i++){const y=sp.getY(i)/10,c=new THREE.Color(.01,.015,.012).lerp(new THREE.Color(.22,.25,.24),Math.max(0,y*.5+.5)**2);sc.push(c.r,c.g,c.b);}
+sg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
+es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true})));
+const soft=(w,h,col,k,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);};
+soft(8,3,'#ffffff',3,0,7,2);soft(3,5,'#9ff0d4',1.2,-7,1,1);soft(3,5,'#ffd2a8',1.8,7,1,-1);soft(6,2,'#ffffff',.8,0,-2,-7);soft(1.5,1.5,'#ffffff',6,4,4,5);soft(.8,.8,'#ffffff',8,-4,5,3);soft(.8,.8,'#cfe8ff',6,-3,-1,6);soft(.6,2.5,'#ffffff',5,5,0,-5);soft(.7,.7,'#ffe0c8',6,0,3,-7);
+return pm.fromScene(es,.04).texture;}
+function makeScene(r){const s=new THREE.Scene();s.environment=envFor(r);const k=new THREE.DirectionalLight(0xffffff,1.5);k.position.set(3,4,5);s.add(k);s.add(new THREE.AmbientLight(0xffffff,.15));return s;}
+const scene=makeScene(R),tscene=makeScene(TR);
+
+/* ---------- procedural specimen builders ---------- */
+let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const nz=(x,y,z)=>Math.sin(x*1.7+y*.3)*Math.cos(y*1.9-z*.7)*.5+Math.sin(z*2.3+x*1.1)*.35+Math.sin((x+y+z)*3.7)*.15;
+function blob(rf,seg,colorFn,sx,sy,sz){const g=new THREE.SphereGeometry(1,seg,Math.round(seg*.75)),p=g.attributes.position,cols=[],v=new THREE.Vector3();
+for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const r=rf(v),c=colorFn(r,v);cols.push(c.r,c.g,c.b);p.setXYZ(i,v.x*r*sx,v.y*r*sy,v.z*r*sz);}
+g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();return g;}
+const std=(c,metal,rough,extra)=>new THREE.MeshStandardMaterial(Object.assign({color:C(c),metalness:metal,roughness:rough},extra||{}));
+const glass=(c,op)=>new THREE.MeshPhysicalMaterial({color:C(c),metalness:0,roughness:.04,transparent:true,opacity:op,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:2.4,flatShading:true});
+function gem(geo,mat){const g=new THREE.Group();const back=mat.clone();back.side=THREE.BackSide;back.opacity=Math.min(1,mat.opacity*.9);g.add(new THREE.Mesh(geo,back));g.add(new THREE.Mesh(geo,mat));return g;}
+
+const B={
+nugget(m){const o=m.o||0,base=C(m.c),pat=C('#3f9a7c');
+const rf=d=>1+.3*nz(d.x*1.6+o,d.y*1.6,d.z*1.6)+.12*nz(d.x*4+5,d.y*4+o,d.z*4-2)+.05*nz(d.x*9,d.y*9+1,d.z*9+o);
+const g=blob(rf,150,r=>{if(!m.patina)return base;const t=Math.min(1,Math.max(0,(r-.78)/.35));return pat.clone().lerp(base,t*t*(3-2*t));},1.25,.8,.9);
+return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.95,roughness:m.r}));},
+rock(m){seed=37+m.id.length;const grp=new THREE.Group(),S=[1.2,.8,.95];
+const rr=d=>1+.2*nz(d.x*2,d.y*2,d.z*2)+.09*nz(d.x*6+3,d.y*6,d.z*6)+.03*nz(d.x*14,d.y*14,d.z*14);
+const rc=new THREE.Color(m.rc);
+const g=blob(rr,110,(r,d)=>{const k=.85+.25*nz(d.x*5,d.y*5,d.z*5);return rc.clone().multiplyScalar(k).convertSRGBToLinear();},...S);
+grp.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.88})));
+const x=m.x,mat=std(x.c,x.metal,x.metal>.5?.28:.4),d=new THREE.Vector3();
+for(let i=0;i<x.n;i++){d.set(rnd()*2-1,rnd()*1.6-.3,rnd()*2-1).normalize();const r=rr(d),pos=new THREE.Vector3(d.x*r*S[0],d.y*r*S[1],d.z*r*S[2]);
+const s=x.s*(.6+rnd()*.8);let geo;
+if(x.t==='tetra')geo=new THREE.TetrahedronGeometry(s);
+else if(x.t==='dipyr'){geo=new THREE.OctahedronGeometry(s);geo.scale(1,1.5,1);}
+else if(x.t==='blade'){geo=new THREE.BoxGeometry(s*.35,s*2.6,s*1.1);}
+else{geo=new THREE.CylinderGeometry(s*.45,s*.45,s*2.2,4);}
+const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(pos);
+const up=new THREE.Vector3(0,1,0),dir=pos.clone().normalize();mesh.quaternion.setFromUnitVectors(up,dir);mesh.rotateY(rnd()*6);mesh.rotateX((rnd()-.5)*.8);
+if(x.t==='blade'||x.t==='prism')mesh.translateY(s*.5);
+grp.add(mesh);}
+return grp;},
+cluster(m){seed=11+m.id.length*3;const grp=new THREE.Group(),mat=glass(m.c,m.op),pt=m.pt!==0,n=m.n2||5,bl=m.blade||1;
+const base=blob(d=>1+.15*nz(d.x*2,d.y*2,d.z*2),64,(r,d)=>C(m.geode?'#8f8378':'#6c6660').multiplyScalar(.9+.2*nz(d.x*6,d.y*6,d.z*6)),1.1,.35,1);
+const bm=new THREE.Mesh(base,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0}));bm.position.y=-.55;grp.add(bm);
+for(let i=0;i<n;i++){const big=i===0,h=big?2.1:.8+rnd()*1.2,rad=big?.34:.14+rnd()*.17;
+const c=new THREE.Group();
+const body=new THREE.CylinderGeometry(rad,rad*1.05,h,6);body.translate(0,h/2,0);c.add(gem(body,mat));
+if(pt){const tip=new THREE.ConeGeometry(rad,rad*1.7,6);tip.translate(0,h+rad*.85,0);c.add(gem(tip,mat));}
+else{const cap=new THREE.CylinderGeometry(rad*.92,rad,rad*.18,6);cap.translate(0,h+rad*.09,0);c.add(gem(cap,mat));}
+c.scale.set(bl,1,1);
+const a=rnd()*Math.PI*2,sp=big?.05:.25+rnd()*.5;c.position.set(Math.cos(a)*sp*.8,-.45,Math.sin(a)*sp*.8);
+c.rotation.set(Math.sin(a)*sp*.9,rnd()*6,-Math.cos(a)*sp*.9);grp.add(c);}
+return grp;},
+diamond(){const P=[[0,-.9],[1,-.05],[1,.02],[.58,.4],[0,.4]].map(p=>new THREE.Vector2(p[0],p[1]));
+const geo=new THREE.LatheGeometry(P,16);const mat=new THREE.MeshStandardMaterial({color:C('#eaf6ff'),metalness:1,roughness:.03,flatShading:true,envMapIntensity:2.6});
+const g=new THREE.Mesh(geo,mat);g.rotation.x=.45;return g;},
+cubes(m){seed=5;const grp=new THREE.Group(),mat=new THREE.MeshPhysicalMaterial({color:C(m.c),metalness:0,roughness:.18,transparent:true,opacity:.82,clearcoat:.6});
+[[0,0,0,1.1],[.75,-.15,.3,.7],[-.6,-.2,.45,.6],[.15,.55,-.35,.55],[-.35,-.25,-.6,.5]].forEach(b=>{const me=new THREE.Mesh(new THREE.BoxGeometry(b[3],b[3],b[3]),mat);me.position.set(b[0],b[1],b[2]);me.rotation.set(rnd()*.3,rnd()*.6,rnd()*.3);grp.add(me);});
+return grp;},
+sheets(m){seed=9;const grp=new THREE.Group(),mat=std(m.c,m.metal,.42,{flatShading:true});const n=m.open?16:11;
+for(let i=0;i<n;i++){const r=.9+rnd()*.35,me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.05,6),mat);me.position.set((rnd()-.5)*.12,(i-n/2)*(m.open?.09:.065),(rnd()-.5)*.12);me.rotation.set((rnd()-.5)*.06,rnd()*.3,(rnd()-.5)*.06);grp.add(me);}
+grp.rotation.x=.25;return grp;},
+botryoidal(m){const hem=m.kind==='hem',dk=C(hem?'#3a3436':'#0b5a3a'),lt=C(hem?'#6b5f62':'#46c48c');
+const A=hem?.16:.07,F=hem?10:7;const rf=d=>1+.16*nz(d.x*1.4,d.y*1.4,d.z*1.4)+A*(Math.abs(Math.sin(d.x*F))+Math.abs(Math.sin(d.y*(F+1)))+Math.abs(Math.sin(d.z*(F+.5))))/3;
+const g=blob(rf,150,(r,d)=>{const t=.5+.5*Math.sin((r*1.2+d.y*.35)*(hem?18:46));return dk.clone().lerp(lt,hem?t*.35:t);},1.2,.75,1);
+return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:hem?.75:.05,roughness:hem?.3:.35}));},
+slab(){const geo=new THREE.BoxGeometry(2.2,1.3,.45,110,66,20),p=geo.attributes.position,cols=[],w=C('#f2f0ea'),gr=C('#4f565c');
+for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const v=Math.abs(Math.sin(x*2.2+y*1.3+nz(x*1.5,y*1.5,z*2)*2.4));const t=v<.12?1-v/.12:0;const t2=Math.abs(Math.sin(x*5-y*3+nz(x*3,y*3,z)*3))<.06?.55:0;cols.push(...w.clone().lerp(gr,Math.max(t,t2)*.85).toArray());}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+const me=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({vertexColors:true,metalness:0,roughness:.18,clearcoat:.8}));me.rotation.set(-.35,.5,0);return me;}};
+
+function build(m){const o=B[m.m](m);const box=new THREE.Box3().setFromObject(o),sph=box.getBoundingSphere(new THREE.Sphere());
+const s=1.3/sph.radius,wrap=new THREE.Group();o.position.sub(sph.center);wrap.add(o);wrap.scale.setScalar(s);return wrap;}
+function dispose(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();});}
+
+/* ---------- 2D stills, rendered one per frame ---------- */
+const SHOT={},tcam=new THREE.PerspectiveCamera(32,1,.1,50);tcam.position.set(1.5,1.1,4.3);tcam.lookAt(0,0,0);
+TR.setSize(560,560,false);
+let ti=0;
+function nextShot(){if(ti>=M.length)return;const m=M[ti++],o=build(m);tscene.add(o);TR.render(tscene,tcam);SHOT[m.id]=TR.domElement.toDataURL('image/png');tscene.remove(o);dispose(o);
+const im=document.querySelector('#c-'+m.id+' .im');im.querySelector('.ph')?.remove();const img=new Image();img.alt=m.n+' specimen';img.src=SHOT[m.id];im.prepend(img);
+if(cur&&cur.id===m.id&&mode2d)$('dImg').src=SHOT[m.id];
+requestAnimationFrame(nextShot);}
+
+/* ---------- live 3D viewer (one canvas, moves between hero and dialog) ---------- */
+const cam=new THREE.PerspectiveCamera(34,1,.1,60);
+const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=2.2;ctl.maxDistance=9;ctl.autoRotateSpeed=1.6;
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;ctl.autoRotate=!reduce;
+let obj=null,cur=null,mode2d=false,host=null;
+function setSpin(v){ctl.autoRotate=v;$('dSpin').setAttribute('aria-pressed',String(v));}
+function resetView(){cam.position.set(1.6,1.1,4.4);ctl.target.set(0,0,0);ctl.update();}
+function showModel(m){if(obj){scene.remove(obj);dispose(obj);}obj=build(m);scene.add(obj);cur=m;resetView();}
+function mount(el){host=el;el.prepend(R.domElement);size();}
+function size(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe($('heroStage'));ro.observe($('d3d'));
+R.domElement.addEventListener('pointerdown',()=>setSpin(false));
+
+let feat='gold';
+function setFeat(id){feat=id;document.querySelectorAll('#featChips .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));if(!dlgOpen){showModel(M.find(m=>m.id===id));setSpin(!reduce);}}
+$('featChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(b.dataset.id);});
+
+/* ---------- dialog ---------- */
+let dlgOpen=false,idx=0,lastFocus=null;
+function fill(i){idx=(i+M.length)%M.length;const m=M[idx];
+$('dName').textContent=m.n;$('dFm').textContent=m.fm;$('dGroup').textContent=GROUPS[m.g];$('dDesc').textContent=m.d;
+$('dFacts').innerHTML=[['Hardness',m.h+' (Mohs)'],['Density',m.den+(m.den.match(/\d$/)?' g/cm³':'')],['Crystal system',m.sys],['Main uses',m.use]].map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('');
+const u=$('dUg');u.className='ugbox'+(m.ug?'':' no');u.innerHTML=m.ug?`<b>Found in Uganda</b>${esc(m.ug)}`:'<b>Not in the Uganda inventory</b>Listed for reference. Experts can still advise on sourcing and due diligence.';
+$('dImg').src=SHOT[m.id]||'';$('dImg').alt=m.n+' specimen';
+showModel(m);setSpin(!reduce);
+if(location.hash!=='#'+m.id)history.replaceState(null,'','#'+m.id);}
+function view(two){mode2d=two;$('b2d').setAttribute('aria-pressed',String(two));$('b3d').setAttribute('aria-pressed',String(!two));$('d2d').hidden=!two;$('d3d').hidden=two;$('dSpin').hidden=two;$('dReset').hidden=two;if(!two)size();}
+function open(i){lastFocus=document.activeElement;dlgOpen=true;$('dlg').classList.add('open');$('main').inert=true;document.body.style.overflow='hidden';mount($('d3d'));view(false);fill(i);$('dClose').focus();}
+function close(){dlgOpen=false;$('dlg').classList.remove('open');$('main').inert=false;document.body.style.overflow='';mount($('heroStage'));showModel(M.find(m=>m.id===feat));history.replaceState(null,'',location.pathname+location.search);if(lastFocus)lastFocus.focus();}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)open(+b.dataset.i);});
+$('heroOpen').addEventListener('click',()=>open(M.findIndex(m=>m.id===feat)));
+$('dClose').addEventListener('click',close);
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))close();});
+$('dPrev').addEventListener('click',()=>fill(idx-1));$('dNext').addEventListener('click',()=>fill(idx+1));
+$('b2d').addEventListener('click',()=>view(true));$('b3d').addEventListener('click',()=>view(false));
+$('dSpin').addEventListener('click',()=>setSpin(!ctl.autoRotate));$('dReset').addEventListener('click',resetView);
+$('dBrief').addEventListener('click',close);
+document.addEventListener('keydown',e=>{if(!dlgOpen)return;if(e.key==='Escape')close();else if(e.key==='ArrowRight'&&e.target.tagName!=='INPUT')fill(idx+1);else if(e.key==='ArrowLeft'&&e.target.tagName!=='INPUT')fill(idx-1);});
+window.addEventListener('hashchange',()=>{const i=M.findIndex(m=>'#'+m.id===location.hash);if(i>=0){if(dlgOpen)fill(i);else open(i);}});
+
+mount($('heroStage'));showModel(M[0]);
+const hi=M.findIndex(m=>'#'+m.id===location.hash);if(hi>=0)open(hi);
+requestAnimationFrame(nextShot);
+let vis=true;document.addEventListener('visibilitychange',()=>{vis=!document.hidden;if(vis)loop();});
+function loop(){if(!vis)return;ctl.update();R.render(scene,cam);requestAnimationFrame(loop);}
+loop();
+}}
+}
+</script>
+</body>
+</html>

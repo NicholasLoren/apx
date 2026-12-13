@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copper in 3D</title>
+<meta name="claude:search" content="An interactive 3D viewer for copper that you drag to spin and pinch or scroll to zoom. Switch between a native copper nugget, chalcopyrite ore, the face-centred cubic crystal lattice and a refined cathode sheet, each with key facts beside it. Like a museum specimen viewer or a 3D product turntable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1311;--panel:#141e1b;--ink:#eef3f0;--mute:#9fb3aa;--line:#26332e;--cu:#e08a4f;--mal:#2fb38f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(32px,4vw,48px);line-height:1.05;margin:0 0 6px}
+h2{font-family:'Space Grotesk',sans-serif;font-size:28px;line-height:1.1;margin:0 0 8px}
+p{margin:0 0 12px}
+.top{padding:22px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.top p{color:var(--mute);margin:0;max-width:60ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:16px;padding:0 max(4vw,16px) 24px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+#view{position:relative;height:min(68vh,640px);min-height:360px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#22312c 0%,#0c1311 70%);touch-action:none}
+#view canvas{display:block;width:100%;height:100%;cursor:grab}
+#view canvas:active{cursor:grabbing}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);text-align:center;padding:24px}
+.hint{position:absolute;left:16px;bottom:14px;font-size:14px;color:var(--mute);background:rgba(12,19,17,.7);padding:6px 12px;border-radius:20px;pointer-events:none}
+.tools{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#3b4d46}
+button:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+button[aria-pressed=true]{background:var(--cu);color:#1f0f03;border-color:var(--cu)}
+aside{background:var(--panel);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.modes button{text-align:left;padding:10px 12px;line-height:1.25}
+.modes small{display:block;font-weight:400;font-size:13px;opacity:.8}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;font-weight:500}
+#extra{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute)}
+.ug{border-top:1px solid var(--line);padding-top:14px;font-size:15px}
+.ug b{color:var(--cu)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+<div><h1>Copper in 3D</h1><p>From ore in the ground to the metal sold on world markets. Drag to spin, scroll or pinch to zoom.</p></div>
+</div>
+<div class="stage">
+<div id="view" role="img" aria-label="Interactive 3D model of the selected copper view">
+<div id="msg">Loading the 3D viewer…</div>
+<div class="tools"><button id="spin" aria-pressed="true">Auto-rotate</button><button id="reset">Reset view</button></div>
+<div class="hint">Drag to spin · scroll or pinch to zoom</div>
+</div>
+<aside>
+<div class="modes" role="group" aria-label="Choose a view">
+<button id="m-nugget" data-m="nugget" aria-pressed="true">Native copper<small>As found in nature</small></button>
+<button id="m-ore" data-m="ore" aria-pressed="false">Copper ore<small>Chalcopyrite in rock</small></button>
+<button id="m-lattice" data-m="lattice" aria-pressed="false">Crystal lattice<small>How atoms pack</small></button>
+<button id="m-cathode" data-m="cathode" aria-pressed="false">Cathode sheet<small>Refined product</small></button>
+</div>
+<div>
+<h2 id="t"></h2>
+<p id="d"></p>
+</div>
+<dl id="facts"></dl>
+<div id="extra"></div>
+<div class="ug" id="ug"></div>
+<p class="note">Models are drawn by code to illustrate each form. They are not scans of real specimens.</p>
+</aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const view=document.getElementById('view'),msg=document.getElementById('msg');
+const MODES={
+nugget:{t:'Native copper',d:'Metallic copper as it sometimes occurs in nature. Exposed to air it tarnishes, and green malachite-like patina collects in the hollows.',
+f:[['Symbol','Cu, atomic number 29'],['Density','8.96 g/cm³'],['Melts at','1,085 °C'],['Colour','Salmon-red metal; tarnishes brown, then green']],
+ug:'Copper in Uganda: Kasese, Kotido, Bushenyi and Mbarara districts.',dist:4.2},
+ore:{t:'Copper ore: chalcopyrite',d:'Most mined copper comes from sulphide ores such as chalcopyrite: brassy, gold-coloured crystals in grey host rock, here with green malachite where it has weathered.',
+f:[['Formula','CuFeS₂'],['Copper content','About 34.6% by mass'],['Hardness','3.5–4 on the Mohs scale'],['Lustre','Metallic, brass-yellow']],
+ug:'Kasese (Kilembe): <b>6.5 Mt @ 1.77% Cu</b>, as given in the mock-up; source to be cited.',dist:4.4},
+lattice:{t:'Crystal structure',d:'Copper atoms pack in a face-centred cubic lattice: one atom at each corner of a cube and one in the middle of each face. Atoms are drawn smaller than real size so the pattern shows.',
+f:[['Lattice','Face-centred cubic'],['Cube edge (a)','361.5 pm'],['Atoms per cell','4 (8 corners × ⅛ + 6 faces × ½)'],['Neighbours','12 each, 255.6 pm apart']],
+ug:'This close packing is what makes copper soft enough to draw into wire.',dist:4.6,dist2:6.6},
+cathode:{t:'Refined cathode sheet',d:'After smelting and electrolytic refining, copper is sold as cathode sheets hung from a bar. This is the form global copper prices refer to.',
+f:[['Purity','About 99.99% Cu (exchange Grade A)'],['Sheet size','Roughly 1 m square'],['Priced per','Tonne of cathode'],['Main uses','Wire rod, power cables, motors']],
+ug:'Price on the atlas: 9.81 USD/kg (mock-up snapshot, replaced by the live feed).',dist:4.6}};
+
+if(typeof THREE==='undefined'||!THREE.OrbitControls){msg.textContent='The 3D viewer could not load. Check your connection and reload the page.';}
+else{
+let R;
+try{R=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){R=null;}
+if(!R){msg.textContent='Your browser or device does not support WebGL, so the 3D view cannot be shown.';}
+else{
+msg.remove();
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+R.outputEncoding=THREE.sRGBEncoding;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+view.insertBefore(R.domElement,view.firstChild);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,0.1,100);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=2;ctl.maxDistance=9;ctl.autoRotateSpeed=1.4;
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ctl.autoRotate=!reduce;
+const spinBtn=document.getElementById('spin');spinBtn.setAttribute('aria-pressed',String(ctl.autoRotate));
+
+/* studio environment for metal reflections */
+const pm=new THREE.PMREMGenerator(R);
+const es=new THREE.Scene();
+const sg=new THREE.SphereGeometry(10,32,16),sc=[],sp=sg.attributes.position;
+for(let i=0;i<sp.count;i++){const y=sp.getY(i)/10,c=new THREE.Color().setRGB(.01,.015,.012).lerp(new THREE.Color(.22,.25,.24),Math.max(0,y*.5+.5)**2);sc.push(c.r,c.g,c.b);}
+sg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
+es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true})));
+const soft=(w,h,col,k,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);};
+soft(8,3,'#ffffff',3,0,7,2);soft(3,5,'#9ff0d4',1.2,-7,1,1);soft(3,5,'#ffd2a8',1.8,7,1,-1);soft(6,2,'#ffffff',.8,0,-2,-7);
+scene.environment=pm.fromScene(es,.04).texture;
+const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(3,4,5);scene.add(key);
+scene.add(new THREE.AmbientLight(0xffffff,.15));
+
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const nz=(x,y,z)=>Math.sin(x*1.7+y*.3)*Math.cos(y*1.9-z*.7)*.5+Math.sin(z*2.3+x*1.1)*.35+Math.sin((x+y+z)*3.7)*.15;
+const COPPER=C('#c8733f'),PATINA=C('#3f9a7c');
+
+function blob(rf,seg,colorFn,sx,sy,sz){
+const g=new THREE.SphereGeometry(1,seg,Math.round(seg*.75)),p=g.attributes.position,cols=[],v=new THREE.Vector3();
+for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const r=rf(v);const c=colorFn(r,v);cols.push(c.r,c.g,c.b);p.setXYZ(i,v.x*r*sx,v.y*r*sy,v.z*r*sz);}
+g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();return g;}
+
+function nugget(){
+const rf=d=>1+.3*nz(d.x*1.6,d.y*1.6,d.z*1.6)+.12*nz(d.x*4+5,d.y*4,d.z*4-2)+.05*nz(d.x*9,d.y*9+1,d.z*9);
+const g=blob(rf,160,r=>{const t=Math.min(1,Math.max(0,(r-.78)/.35));return PATINA.clone().lerp(COPPER,t*t*(3-2*t));},1.25,.8,.9);
+return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.9,roughness:.38}));}
+
+function ore(){
+seed=11;const grp=new THREE.Group();
+const rr=d=>1+.2*nz(d.x*2,d.y*2,d.z*2)+.09*nz(d.x*6+3,d.y*6,d.z*6)+.03*nz(d.x*14,d.y*14,d.z*14);
+const S=[1.2,.85,.95];
+const g=blob(rr,128,(r,d)=>{const k=.32+.12*nz(d.x*5,d.y*5,d.z*5);return new THREE.Color(k,k*1.02,k*1.05).convertSRGBToLinear();},...S);
+grp.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.88})));
+const brass=new THREE.MeshStandardMaterial({color:C('#d4ad3c'),metalness:1,roughness:.28});
+const mal=new THREE.MeshStandardMaterial({color:C('#2d8f68'),metalness:0,roughness:.55});
+const d=new THREE.Vector3();
+for(let i=0;i<26;i++){
+d.set(rnd()*2-1,rnd()*2-1,rnd()*2-1).normalize();
+const r=rr(d),pos=new THREE.Vector3(d.x*r*S[0],d.y*r*S[1],d.z*r*S[2]);
+const isMal=i%4===3,s=isMal?.07+rnd()*.06:.08+rnd()*.1;
+const m=new THREE.Mesh(isMal?new THREE.IcosahedronGeometry(s,1):new THREE.TetrahedronGeometry(s),isMal?mal:brass);
+m.position.copy(pos);m.lookAt(pos.clone().multiplyScalar(2));m.rotateZ(rnd()*6);m.rotateX(rnd()*.8);
+grp.add(m);}
+return grp;}
+
+let latN=1;
+function lattice(){
+const grp=new THREE.Group(),n=latN,a=n===1?1.7:1.15,off=-n*a/2;
+const atom=new THREE.SphereGeometry(a*.16,40,30);
+const mC=new THREE.MeshStandardMaterial({color:C('#d07a43'),metalness:.85,roughness:.3});
+const mF=new THREE.MeshStandardMaterial({color:C('#f0a36c'),metalness:.7,roughness:.3});
+const pts=[];
+for(let u=0;u<=2*n;u++)for(let v=0;v<=2*n;v++)for(let w=0;w<=2*n;w++){if((u+v+w)%2)continue;pts.push([u,v,w]);
+const m=new THREE.Mesh(atom,(u%2||v%2||w%2)?mF:mC);m.position.set(off+u*a/2,off+v*a/2,off+w*a/2);grp.add(m);}
+const bonds=[];
+for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[i][0]-pts[j][0],dy=pts[i][1]-pts[j][1],dz=pts[i][2]-pts[j][2];
+if(dx*dx+dy*dy+dz*dz===2){for(const p of [pts[i],pts[j]])bonds.push(off+p[0]*a/2,off+p[1]*a/2,off+p[2]*a/2);}}
+const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bonds,3));
+grp.add(new THREE.LineSegments(bg,new THREE.LineBasicMaterial({color:C('#e9b48c'),transparent:true,opacity:.35})));
+const eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(a,a,a));
+for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++){const e=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:C('#7fd8b5'),transparent:true,opacity:.7}));e.position.set(off+(i+.5)*a,off+(j+.5)*a,off+(k+.5)*a);grp.add(e);}
+return grp;}
+
+function cathode(){
+seed=5;const grp=new THREE.Group();
+const cu=new THREE.MeshStandardMaterial({color:C('#c97a4a'),metalness:.95,roughness:.5});
+const plate=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.7,.035),cu);plate.position.y=-.15;grp.add(plate);
+const nod=new THREE.SphereGeometry(1,10,8),nm=new THREE.MeshStandardMaterial({color:C('#b8683a'),metalness:.9,roughness:.6});
+for(let i=0;i<180;i++){const s=.008+rnd()*.022,m=new THREE.Mesh(nod,nm);m.scale.set(s,s,s*.6);
+const side=i%2?1:-1;m.position.set(rnd()*1.5-.75,-.95+rnd()*rnd()*1.5,side*.018);grp.add(m);}
+const bar=new THREE.Mesh(new THREE.BoxGeometry(2.1,.07,.07),new THREE.MeshStandardMaterial({color:C('#8a9399'),metalness:1,roughness:.35}));bar.position.y=.98;grp.add(bar);
+for(const x of[-.5,.5]){const l=new THREE.Mesh(new THREE.BoxGeometry(.22,.32,.03),cu);l.position.set(x,.82,0);grp.add(l);}
+grp.rotation.y=-.35;return grp;}
+
+const BUILD={nugget,ore,lattice,cathode};
+let cur=null,mode='nugget';
+function dispose(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();});}
+function show(m,keepView){
+mode=m;if(cur){scene.remove(cur);dispose(cur);}
+cur=BUILD[m]();scene.add(cur);
+const M=MODES[m];
+document.getElementById('t').textContent=M.t;document.getElementById('d').textContent=M.d;
+document.getElementById('facts').innerHTML=M.f.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('');
+document.getElementById('ug').innerHTML=M.ug;
+const ex=document.getElementById('extra');
+ex.innerHTML=m==='lattice'?`<button id="c1" aria-pressed="${latN===1}">One unit cell</button><button id="c2" aria-pressed="${latN===2}">2 × 2 × 2 block</button>`:'';
+document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
+if(!keepView)resetView();}
+function resetView(){const M=MODES[mode],d=(mode==='lattice'&&latN===2)?M.dist2:M.dist;cam.position.set(d*.35,d*.28,d*.9);ctl.target.set(0,0,0);ctl.update();}
+
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.m);});
+document.getElementById('extra').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;latN=b.id==='c2'?2:1;show('lattice');});
+document.getElementById('reset').addEventListener('click',resetView);
+spinBtn.addEventListener('click',()=>{ctl.autoRotate=!ctl.autoRotate;spinBtn.setAttribute('aria-pressed',String(ctl.autoRotate));});
+R.domElement.addEventListener('pointerdown',()=>{if(ctl.autoRotate){ctl.autoRotate=false;spinBtn.setAttribute('aria-pressed','false');}});
+
+function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe(view);size();
+show('nugget');
+let visible=true;
+document.addEventListener('visibilitychange',()=>{visible=!document.hidden;if(visible)loop();});
+function loop(){if(!visible)return;ctl.update();R.render(scene,cam);requestAnimationFrame(loop);}
+loop();
+}}
+}
+</script>
+</body>
+</html>

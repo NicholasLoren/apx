@@ -17,9 +17,9 @@ Requirements: PHP 8.3+ (with `pdo_mysql`, `redis`, `intl`, `gd`), Composer, Node
 1. Create the database (once):
 
    ```sh
-   sudo mysql -e "CREATE DATABASE apxtract CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   sudo mysql -e "CREATE DATABASE apx_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
      CREATE USER 'apxtract'@'localhost' IDENTIFIED BY '<password from .env>';
-     GRANT ALL ON apxtract.* TO 'apxtract'@'localhost';"
+     GRANT ALL ON apx_db.* TO 'apxtract'@'localhost';"
    ```
 
 2. Install, migrate, seed and build:

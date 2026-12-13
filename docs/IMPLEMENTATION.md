@@ -1,0 +1,209 @@
+# APXTRACT: Implementation tracker
+
+The single place to see what is built, what is in progress, and what is left. Update it in the same commit as the work.
+
+**Status values:** `done` · `in progress` · `todo` · `blocked` (say on what) · `deferred` (moved to a later phase) · `won't`
+
+**Rules**
+- A requirement is `done` only when its acceptance criteria in [02-functional-requirements.md](02-functional-requirements.md) pass and a test covers it. Put the test file in Notes.
+- Keep IDs stable. New work that has no FR gets a `T-` task ID in §3.
+- Decisions that change the plan go in §1 first, then the planning documents.
+
+Last updated: 13 Dec 2026
+
+## Summary
+
+| Phase | Weeks | Status | Done / total |
+|---|---|---|---|
+| P0 Foundation | 1–3 | in progress | 11 / 19 |
+| P1 Trust shop-front | 4–7 | todo | 0 / 8 |
+| P2 Atlas and prices | 8–12 | todo | 0 / 7 |
+| P3 Marketplace | 13–18 | todo | 0 / 7 |
+| P4 Network, orders, MVP gate | 19–24 | todo | 0 / 10 |
+| P5 Money and delivery | 25–30 | todo | 0 / 5 |
+| P6 Harden and launch | 31–34 | todo | 0 / 6 |
+
+## 1. Decisions log
+
+| ID | Date | Decision | Effect | Docs updated |
+|---|---|---|---|---|
+| D-01 | 12 Dec 2026 | Server-rendered Livewire replaces the React SPA, for SEO and one language. | Stack v1.1 | yes |
+| D-02 | 13 Dec 2026 | Versions brought current: Laravel 13, Livewire 4, Pest 5. Fortify for auth (no starter kit). | Stack v1.2 | yes |
+| D-03 | 13 Dec 2026 | **No Filament.** Staff and admin use our own dashboard, built with APX UI and Livewire. | Remove Filament (T-10); admin screens become our work in every phase (T-11). FR-33, FR-43, FR-120–122 now include building their screens. | **no:** update 04 §1, §2, §3, §4 and 03 phase scopes |
+| D-04 | 13 Dec 2026 | **New visual direction** (replaces paper / ink / malachite / copper). Light mode: classic Bootstrap-era grey page with white panels. Dark mode: Tailwind-style neutral greys. No cream, beige or warm "AI" palette. | Tokens and fonts change once the home page design is approved (T-01, T-02). | **no:** after approval |
+| D-05 | 13 Dec 2026 | **Motion and performance rules.** Use GSAP for animation. Lazy-load anything below the fold with IntersectionObserver (images, 3D, charts, heavy scripts). Ping on primary CTAs; shake invalid form fields. Respect `prefers-reduced-motion`. | Performance budget and motion guidelines (T-03, T-04) | **no:** after approval |
+
+## 2. Phase 0: Foundation
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P0-01 | Laravel 13 + Livewire 4 + Tailwind v4 app | done | Commit cb4b7e2 |
+| P0-02 | MySQL (`apx_db`), Redis cache, sessions and queues | done | `.env`; migrations and seed run |
+| P0-03 | Meilisearch + Scout configured | done | Driver set; no models indexed yet |
+| P0-04 | Session auth: register, verify email, log in, log out, reset password | done | `tests/Feature/Auth/AuthenticationTest.php` |
+| P0-05 | Roles and permissions (FRD §2), idempotent seeder, `apx:make-admin` | done | `tests/Feature/RolesSeederTest.php` |
+| P0-06 | APX UI v0 components + `/styleguide` | done | `tests/Feature/Ui/ComponentsTest.php`; restyle under D-04 |
+| P0-07 | Layout with SEO slots (title, description, canonical, OG, noindex off-production) | done | `tests/Feature/PublicPagesTest.php` |
+| P0-08 | Horizon installed, Admin-only | done | `tests/Feature/AdminAccessTest.php` |
+| P0-09 | Pest suite, Pint, architecture tests | done | 37 tests |
+| P0-10 | Git repository on GitHub (SSH remote) | done | |
+| P0-11 | Tracker file (this document) | done | |
+| P0-12 | Design direction approved from home page artifact | in progress | T-01 |
+| P0-13 | Audit log table and writer (NFR-06) | todo | |
+| P0-14 | Empty taxonomy tables (mineral groups, districts, listing types) | todo | ERD v0 first |
+| P0-15 | ERD v0 from FRD §5 | todo | |
+| P0-16 | S3-compatible storage (Cloudflare R2) with a dummy upload | todo | |
+| P0-17 | CI on GitHub Actions: Pint, Pest, `npm run build`, Playwright smoke | todo | |
+| P0-18 | Staging server (VPS) and measured latency to Kampala | todo | See hosting discussion; Ubuntu 24.04, Forge or Ploi |
+| P0-19 | Content spreadsheet template for minerals and services | todo | Content track, with the geologist |
+
+## 3. Cross-cutting tasks
+
+| ID | Task | Phase | Status | Notes |
+|---|---|---|---|---|
+| T-01 | Home page design artifact; agree the visual direction | P0 | in progress | v1: https://claude.ai/artifact/EeZKjGK36txdxDUuc4JnyS (source `docs/prototypes/home/`) |
+| T-02 | Replace tokens and fonts in `resources/css/app.css`; restyle APX UI; add dark mode | P0 | todo | After T-01 |
+| T-03 | Motion system: GSAP setup, shared easings, reveal-on-scroll, CTA ping, field shake, reduced-motion | P0 | todo | D-05 |
+| T-04 | Performance budget and checks: LCP < 2.5 s on slow 4G, lazy-loading rules, Lighthouse in CI | P0 | todo | NFR-03, NFR-12 |
+| T-10 | Remove Filament (package, provider, `/admin` panel, tests) | P0 | todo | D-03. Keep `/admin` URL for our dashboard |
+| T-11 | APX admin shell: layout, sidebar, staff auth gate, dashboard home | P1 | todo | D-03 |
+| T-12 | Admin: users, roles and role-request approval | P1 | todo | FR-111 |
+| T-20 | Mineral photography and 3D scans (or licensed models) for flagship minerals | P2 | todo | Content track; record licence per asset |
+| T-21 | Catalogue 2D/3D viewer (three.js or `<model-viewer>`, lazy-loaded) | P2 | todo | Extends FR-20, FR-21 |
+| T-22 | Bring Meilisearch search forward to P2 | P2 | todo | Proposal; FR-131 Should → Must if agreed |
+| T-30 | Payment provider merchant onboarding (company KYC) | P3 | todo | Start early; takes weeks |
+| T-31 | Legal: marketplace terms, privacy notice, disclaimers | P1 | todo | Freeze in week 32 |
+
+## 4. Functional requirements
+
+### MOD-01 Public site
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-01 | Marketing home | Must | P1 | in progress | Placeholder home exists; real design via T-01 |
+| FR-02 | Global navigation and search entry | Must | P1 | todo | |
+| FR-03 | About and Help Center | Must | P1–P4 | todo | |
+| FR-04 | Footer legal and standards | Should | P1 | todo | |
+
+### MOD-02 Services catalogue
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-10 | Two service families | Must | P1 | todo | |
+| FR-11 | Offering detail | Must | P1 | todo | |
+| FR-12 | Packages and custom offers | Should | P1 | todo | |
+
+### MOD-03 Mineral atlas
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-20 | Atlas index | Must | P2 | todo | Catalogue prototype: `docs/prototypes/mineral-catalogue.html` |
+| FR-21 | Mineral profile | Must | P2 | todo | |
+| FR-22 | District pages | Should | P2 | todo | |
+| FR-23 | Map of occurrences | Should | P2 | todo | Leaflet + Alpine, lazy-loaded |
+
+### MOD-04 Prices and demand
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-30 | Price snapshot store | Must | P2 | todo | |
+| FR-31 | Price display | Must | P2 | todo | Stale flag per NFR-10 |
+| FR-32 | Demand figures | Should | P2 | todo | |
+| FR-33 | Admin price override | Must | P2 | todo | Admin screen is ours (D-03) |
+
+### MOD-05 Marketplace
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-40 | Listing types and intent | Must | P3 | todo | |
+| FR-41 | Create and edit listing | Must | P3 | todo | |
+| FR-42 | Media and documents | Must | P3 | todo | NFR-05 scanning |
+| FR-43 | Moderation | Must | P3 | todo | Admin screen is ours (D-03) |
+| FR-44 | Enquire on a listing | Must | P3 | todo | |
+| FR-45 | Listing search and filters | Must | P3 | todo | Filters in URL |
+
+### MOD-06 Professionals and companies
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-50 | Professional profile | Must | P4 | todo | |
+| FR-51 | Company profile | Must | P4 | todo | |
+| FR-52 | Experts index | Must | P4 | todo | |
+| FR-53 | Contact / hire | Must | P4 | todo | |
+
+### MOD-07 Consultation booking
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-60 | Consultation form | Must | P1 | todo | |
+| FR-61 | Consultation lifecycle | Must | P1 | todo | |
+| FR-62 | Convert to order | Must | P4 | todo | |
+
+### MOD-08 Orders and review
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-70 | Order object | Must | P4 | todo | |
+| FR-71 | Review and approve | Must | P4 | todo | |
+
+### MOD-09 Payments
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-80 | Payment methods | Should | P5 | todo | Blocked later by T-30 if onboarding is not started |
+| FR-81 | Invoices and receipts | Should | P5 | todo | |
+| FR-82 | No in-app escrow for JV | Won't | n/a | won't | |
+
+### MOD-10 Project management services
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-90 | PM landing and benefits | Must | P1 | todo | |
+| FR-91 | PM workspace | Could | P5 | todo | |
+
+### MOD-11 Expert sourcing
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-100 | Sourcing landing | Must | P1 | todo | |
+| FR-101 | Sourcing brief and shortlist | Should | P5 | todo | |
+
+### MOD-12 Identity and KYC
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-110 | Registration and login | Must | P0 | done | Fortify; logout invalidates session. `AuthenticationTest.php` |
+| FR-111 | Role request | Must | P4 | in progress | Default Client role done on sign-up; request + approval todo |
+| FR-112 | KYC for listers and transacting firms | Must | P3 | todo | |
+
+### MOD-13 Admin, CMS, operations
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-120 | Taxonomy admin | Must | P2 | todo | Our admin (D-03) |
+| FR-121 | Queues | Must | P4 | todo | Our admin (D-03) |
+| FR-122 | CMS pages and Help | Must | P1 | todo | Our admin (D-03) |
+
+### MOD-14 Notifications and search
+
+| ID | Requirement | Priority | Phase | Status | Notes |
+|---|---|---|---|---|---|
+| FR-130 | Transactional email (SMS later) | Must | P1 | in progress | Verification and reset emails work; provider not chosen |
+| FR-131 | Full-text search | Should | P5 | todo | See T-22 |
+
+## 5. Non-functional requirements
+
+| ID | Requirement (short) | Status | Notes |
+|---|---|---|---|
+| NFR-01 | Usable at 390px, 44px tap targets | in progress | APX UI meets it; check every new screen |
+| NFR-02 | Session auth, scoped queries | in progress | Auth done; scoping per module |
+| NFR-03 | P95 HTML < 800ms for catalogue and atlas | todo | Measure on staging |
+| NFR-04 | WCAG 2.2 AA | in progress | Components tested; full audit in P6 |
+| NFR-05 | Upload allow-list, caps, scanning | todo | P3 |
+| NFR-06 | Audit log | todo | P0-13 |
+| NFR-07 | Daily encrypted backups, 14 days | todo | With staging/production setup |
+| NFR-08 | No secrets in HTML, Livewire state or bundles | in progress | Check in CI |
+| NFR-09 | Strings externalised | todo | |
+| NFR-10 | Price widgets degrade to last-known + stale flag | todo | P2 |
+| NFR-11 | Public pages server-rendered and indexable | in progress | Layout done; check each public page |
+| NFR-12 | Usable on slow mobile networks | todo | T-04 |

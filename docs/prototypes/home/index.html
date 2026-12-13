@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APXTRACT home page</title>
+<meta name="claude:search" content="A design prototype of the APXTRACT home page, a Uganda minerals platform with a price ticker, a mineral atlas table, marketplace listings, a consultation form, verified experts and a specimen photo gallery. Light mode uses a classic grey page with white bordered panels in the old Bootstrap style; dark mode uses deep neutral greys. Includes a photo and 3D specimen viewer, search suggestions, form validation and a small performance panel showing what has loaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="preload" as="image" href="img/copper.webp" fetchpriority="high">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9e9e9,#09090b);--panel:light-dark(#fff,#18181b);--head:light-dark(#f5f5f5,#1d1d21);--well:light-dark(#f7f7f7,#111113);
+--line:light-dark(#d2d2d2,#27272a);--line2:light-dark(#e6e6e6,#222226);
+--ink:light-dark(#1f1f1f,#f4f4f5);--mute:light-dark(#5f5f5f,#a1a1aa);
+--link:light-dark(#1d5fa8,#60a5fa);--cta:light-dark(#c2410c,#f97316);--cta-h:light-dark(#9a3412,#fb923c);--cta-ink:light-dark(#fff,#111);
+--up:light-dark(#1b7a34,#4ade80);--down:light-dark(#c42b2b,#f87171);--flash-up:light-dark(#dff3e3,#14532d);--flash-down:light-dark(#fbe1e1,#5b1a1a);
+--bar:light-dark(#1c1c1c,#000);--bar-ink:#d4d4d4;--stage:#0a0904;
+--ore:light-dark(#2f6db5,#3b82f6);--tail:light-dark(#6b6b6b,#71717a);--claim:light-dark(#a15c07,#d97706);--ind:light-dark(#1f7a74,#14b8a6);
+--shadow:light-dark(0 1px 1px rgba(0,0,0,.05),0 1px 0 rgba(255,255,255,.02));
+--ease:cubic-bezier(.16,1,.3,1);--r:4px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+img{max-width:100%;display:block}
+[hidden]{display:none!important}
+h1,h2,h3{font-stretch:112%;line-height:1.05;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:800}
+h3{font-size:17px;font-weight:700;font-stretch:100%;letter-spacing:0}
+.num,code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--panel);padding:10px 14px;z-index:99;border-radius:var(--r)}.skip:focus{top:12px}
+.note{font-size:13px;color:var(--mute)}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* utility bar */
+.util{background:var(--bar);color:var(--bar-ink);font-size:13px}
+.util .wrap{display:flex;gap:16px;align-items:center;min-height:36px;flex-wrap:wrap}
+.util a{color:#fff}.util .sp{flex:1}
+.util .live{display:inline-flex;align-items:center;gap:8px}
+.dot{position:relative;width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:ping 2s cubic-bezier(0,0,.2,1) infinite}
+.tbtn{background:none;border:1px solid #3f3f46;color:#fff;border-radius:var(--r);height:28px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.tbtn svg{width:14px;height:14px}
+
+/* navbar */
+.nav{position:sticky;top:0;z-index:40;background:var(--panel);border-bottom:1px solid var(--line);transition:box-shadow .3s var(--ease)}
+.nav.scrolled{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:800;font-stretch:125%;font-size:20px;letter-spacing:.02em}
+.brand:hover{text-decoration:none}
+.brand svg{width:26px;height:26px}
+.menu{display:flex;gap:2px;list-style:none;margin:0;padding:0}
+.menu>li{position:relative}
+.menu>li>a,.menu>li>button{display:flex;align-items:center;gap:4px;height:64px;padding:0 12px;color:var(--ink);background:none;border:0;font-weight:500}
+.menu>li>a:hover,.menu>li>button:hover{color:var(--link);text-decoration:none}
+.menu svg{width:12px;height:12px;transition:transform .25s var(--ease)}
+.menu button[aria-expanded=true] svg{transform:rotate(180deg)}
+.dd{position:absolute;top:calc(100% - 6px);left:0;min-width:240px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 12px rgba(0,0,0,.175);padding:5px 0;list-style:none;margin:0;opacity:0;transform:translateY(-6px);visibility:hidden;transition:opacity .18s var(--ease),transform .25s var(--ease),visibility 0s .25s}
+.dd.open{opacity:1;transform:none;visibility:visible;transition-delay:0s}
+.dd a{display:block;padding:8px 18px;color:var(--ink);font-size:15px}
+.dd a:hover{background:var(--head);text-decoration:none}
+.dd small{display:block;color:var(--mute);font-size:13px}
+.dd .div{height:1px;background:var(--line2);margin:5px 0}
+.nav .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--r);border:1px solid transparent;font-weight:600;font-size:15px;white-space:nowrap;text-decoration:none!important;transition:background .2s,border-color .2s,transform .2s var(--ease)}
+.btn:active{transform:translateY(1px)}
+.btn-cta{background:var(--cta);color:var(--cta-ink);position:relative;isolation:isolate}
+.btn-cta:hover{background:var(--cta-h)}
+.btn-cta.ping::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--cta);z-index:-1;animation:ping 2.2s cubic-bezier(0,0,.2,1) infinite}
+.btn-cta.ping:hover::before{animation-play-state:paused;opacity:0}
+.btn-def{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.btn-def:hover{background:var(--head)}
+@keyframes ping{75%,100%{transform:scale(1.18,1.55);opacity:0}}
+.burger{display:none;background:none;border:1px solid var(--line);border-radius:var(--r);height:44px;padding:0 12px}
+
+/* ticker */
+.tick{background:var(--panel);border-bottom:1px solid var(--line)}
+.tick .wrap{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;padding-inline:0}
+.tick .wrap::-webkit-scrollbar{display:none}
+.tc{flex:none;display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:baseline;padding:8px 16px;border-right:1px solid var(--line2);font-size:13px;transition:background-color .6s}
+.tc b{font-weight:600;font-size:13px;grid-column:1/-1;color:var(--mute)}
+.tc .v{font-size:15px;color:var(--ink)}
+.up{color:var(--up)}.down{color:var(--down)}
+.tc.fu{background:var(--flash-up);transition:none}.tc.fd{background:var(--flash-down);transition:none}
+.tick .lbl{flex:none;display:flex;align-items:center;padding:0 16px;font-size:13px;color:var(--mute);border-right:1px solid var(--line2)}
+
+/* hero */
+.hero{padding-block:clamp(28px,4vw,56px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,54px);font-weight:800}
+.hero .lead{font-size:18px;color:var(--mute);max-width:56ch;margin:18px 0 26px}
+.intro>*{animation:rise .8s var(--ease) both}
+.intro>:nth-child(2){animation-delay:.08s}.intro>:nth-child(3){animation-delay:.16s}.intro>:nth-child(4){animation-delay:.24s}.intro>:nth-child(5){animation-delay:.32s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.search{position:relative}
+.ig{display:flex;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:inset 0 1px 1px rgba(0,0,0,.075)}
+.ig:focus-within{border-color:var(--link);box-shadow:0 0 0 3px color-mix(in srgb,var(--link) 22%,transparent)}
+.ig select,.ig input{font:inherit;font-size:16px;color:var(--ink);background:none;border:0;height:52px;outline:none}
+.ig select{padding:0 12px;border-right:1px solid var(--line);background:var(--head);border-radius:var(--r) 0 0 var(--r);max-width:140px}
+.ig input{flex:1;padding:0 14px}
+.ig .btn{border-radius:0 var(--r) var(--r) 0;min-height:52px}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 12px rgba(0,0,0,.175);list-style:none;margin:0;padding:4px 0;z-index:30;max-height:320px;overflow:auto}
+.sugg li{padding:9px 14px;display:flex;gap:10px;justify-content:space-between;cursor:pointer}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--head)}
+.sugg small{color:var(--mute)}
+.pop{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:15px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:30px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
+.facts div{padding:14px 16px;border-right:1px solid var(--line2)}.facts div:last-child{border:0}
+.facts b{display:block;font-size:26px;font-weight:800;font-stretch:112%}
+.facts span{font-size:14px;color:var(--mute)}
+
+/* panel */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--head);border-bottom:1px solid var(--line);padding:10px 15px;border-radius:var(--r) var(--r) 0 0}
+.ph h2,.ph h3{font-size:16px;font-weight:700;font-stretch:100%;letter-spacing:0}
+.ph .sp{flex:1}
+.pb{padding:15px}
+.pf{border-top:1px solid var(--line);background:var(--head);padding:10px 15px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px;border-radius:0 0 var(--r) var(--r)}
+.lbl{display:inline-block;padding:2px 7px 3px;border-radius:3px;font-size:12px;font-weight:700;color:#fff;line-height:1.3;white-space:nowrap}
+.l-ore{background:var(--ore)}.l-tail{background:var(--tail)}.l-claim{background:var(--claim)}.l-ind{background:var(--ind)}.l-ok{background:var(--up);color:light-dark(#fff,#052e16)}
+.l-out{background:none;color:var(--mute);border:1px solid var(--line)}
+
+/* specimen viewer */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:0 14px;height:34px;font-size:14px;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.stage{position:relative;background:var(--stage);aspect-ratio:4/3.4;overflow:hidden}
+.stage img{width:100%;height:100%;object-fit:contain;transition:transform 1.2s var(--ease)}
+.stage:hover img{transform:scale(1.04)}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.stage .msg{position:absolute;inset:auto 12px 12px 12px;color:#e4e4e7;font-size:13px;display:flex;gap:10px;align-items:center}
+.spin{width:16px;height:16px;border:2px solid #52525b;border-top-color:#f97316;border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(1turn)}}
+.stage .tag{position:absolute;left:12px;top:12px;font-size:12px;color:#a1a1aa}
+.dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.dl div{padding:10px 15px;border-right:1px solid var(--line2)}.dl div:last-child{border:0}
+.dl dt{font-size:12px;color:var(--mute)}.dl dd{margin:0;font-weight:600}
+
+/* sections */
+.band{padding-block:clamp(24px,3.5vw,48px)}
+.shead{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.shead p{margin:6px 0 0;color:var(--mute);max-width:64ch}
+.shead .sp{flex:1}
+.cv{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.tabs{display:flex;gap:2px;padding:0 15px;border-bottom:1px solid var(--line);background:var(--head);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid transparent;border-bottom:0;background:none;padding:0 14px;height:44px;margin-bottom:-1px;border-radius:var(--r) var(--r) 0 0;color:var(--link);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--panel);border-color:var(--line);color:var(--ink);font-weight:700}
+.tabs .sp{flex:1}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 15px;border-bottom:2px solid var(--line)}
+td{padding:11px 15px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tbody tr:nth-child(even){background:var(--well)}
+tbody tr:hover{background:color-mix(in srgb,var(--link) 6%,var(--panel))}
+tbody tr.hl{animation:hl 2.4s var(--ease)}
+@keyframes hl{0%,30%{background:color-mix(in srgb,var(--cta) 22%,var(--panel))}}
+td .nm{font-weight:700;color:var(--ink)}td .f{color:var(--mute);font-size:13px;margin-left:6px}
+td.r{text-align:right;white-space:nowrap}
+.spark{width:110px;height:30px;display:block}
+.spark path{fill:none;stroke-width:1.6;stroke-linejoin:round}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.side{display:grid;gap:24px}
+
+/* listings */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.thumb{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:border-color .2s,transform .35s var(--ease),box-shadow .35s var(--ease)}
+.thumb:hover{border-color:var(--link);transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.ph-img{position:relative;aspect-ratio:4/3;background:var(--well) center/cover no-repeat;border-radius:2px;overflow:hidden}
+.ph-img img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s var(--ease)}
+.ph-img img.ld{opacity:1}
+.ph-img .lbl{position:absolute;left:8px;top:8px}
+.cap{padding:10px 10px 8px;display:flex;flex-direction:column;gap:4px;flex:1}
+.cap h3 a{color:var(--ink)}
+.cap .meta{font-size:14px;color:var(--mute)}
+.cap .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px;font-size:14px;gap:8px}
+
+/* form */
+.fg{margin-bottom:14px}
+.fg label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+.fc{width:100%;height:44px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;font:inherit;font-size:16px;background:var(--panel);color:var(--ink);box-shadow:inset 0 1px 1px rgba(0,0,0,.075);transition:border-color .15s,box-shadow .15s}
+textarea.fc{height:auto;min-height:96px;padding:10px 12px;resize:vertical}
+.fc:focus{outline:none;border-color:var(--link);box-shadow:inset 0 1px 1px rgba(0,0,0,.075),0 0 0 3px color-mix(in srgb,var(--link) 22%,transparent)}
+.fc[aria-invalid=true]{border-color:var(--down);box-shadow:0 0 0 3px color-mix(in srgb,var(--down) 18%,transparent)}
+.err{display:none;color:var(--down);font-size:14px;margin-top:5px}
+.fc[aria-invalid=true]+.err{display:block}
+.shake{animation:shake .45s ease-in-out}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.alert{border:1px solid color-mix(in srgb,var(--up) 40%,transparent);background:color-mix(in srgb,var(--up) 10%,var(--panel));color:var(--ink);border-radius:var(--r);padding:12px 14px;font-size:15px}
+
+/* experts */
+.lg{list-style:none;margin:0;padding:0}
+.lg li{display:flex;gap:12px;align-items:center;padding:12px 15px;border-bottom:1px solid var(--line2)}
+.lg li:last-child{border:0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff}
+.lg .t{flex:1}.lg .t b{display:block}.lg .t span{font-size:14px;color:var(--mute)}
+
+/* services */
+.svc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
+.svc article{display:flex;gap:16px;padding:22px;border-bottom:1px solid var(--line2)}
+.svc article:nth-child(odd){border-right:1px solid var(--line2)}
+.svc article:nth-last-child(-n+2){border-bottom:0}
+.svc .ic{flex:none;width:48px;height:48px;border-radius:var(--r);background:var(--head);border:1px solid var(--line);display:grid;place-items:center;color:var(--cta)}
+.svc .ic svg{width:24px;height:24px}
+.svc p{margin:6px 0 10px;color:var(--mute)}
+
+/* gallery */
+.gal{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(200px,22vw,260px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
+.gal>*{scroll-snap-align:start}
+.gal .ph-img{aspect-ratio:1;background-size:cover}
+.gal .ph-img img{object-fit:cover}
+
+/* cta band */
+.cband{background:var(--panel);border-block:1px solid var(--line)}
+.cband .wrap{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:28px}
+.cband p{margin:6px 0 0;color:var(--mute)}
+
+/* footer */
+footer{background:var(--bar);color:#a1a1aa;font-size:15px;margin-top:0}
+footer .wrap{padding-block:40px 24px}
+footer .fcols{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr));gap:24px}
+footer h4{color:#fff;margin:0 0 10px;font-size:15px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+footer a{color:#d4d4d8}
+footer .base{border-top:1px solid #27272a;margin-top:32px;padding-top:18px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;font-size:13px}
+footer details{margin-top:14px;font-size:13px}footer summary{cursor:pointer;color:#d4d4d8}
+footer details ul{margin-top:8px;gap:4px}
+
+/* perf hud */
+.hud{position:fixed;left:12px;bottom:12px;z-index:60;font-size:13px}
+.hud>button{background:var(--bar);color:#fff;border:1px solid #3f3f46;border-radius:999px;height:36px;padding:0 14px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.hud .box{position:absolute;bottom:44px;left:0;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.hud .box[hidden]{display:none}
+.hud table{font-size:13px}.hud td{padding:6px 12px}
+.hud .ok{color:var(--up)}.hud .wait{color:var(--mute)}
+
+/* reveal: transform only, so text is readable at rest */
+.rv{will-change:transform}
+
+@media (max-width:1000px){.menu,.nav .sp,.nav .navs{display:none}.burger{display:inline-flex;align-items:center;margin-left:auto}
+ .nav.mopen .menu{display:flex;flex-direction:column;position:absolute;top:64px;left:0;right:0;background:var(--panel);border-bottom:1px solid var(--line);padding:6px max(16px,3vw) 14px}
+ .nav.mopen .menu>li>a,.nav.mopen .menu>li>button{height:46px;padding:0}
+ .nav.mopen .dd{position:static;box-shadow:none;border:0;padding:0 0 6px 12px;display:none;opacity:1;transform:none;visibility:visible}.nav.mopen .dd.open{display:block}
+ .hero .wrap,.cols{grid-template-columns:minmax(0,1fr)}
+ footer .fcols{grid-template-columns:repeat(2,minmax(0,1fr))}footer .fcols>:first-child{grid-column:1/-1}}
+@media (max-width:640px){.svc{grid-template-columns:minmax(0,1fr)}.svc article{border-right:0!important;border-bottom:1px solid var(--line2)!important}.svc article:last-child{border-bottom:0!important}
+ .facts b{font-size:21px}.dl{grid-template-columns:repeat(2,minmax(0,1fr))}.dl div:nth-child(2){border-right:0}.dl div:nth-child(-n+2){border-bottom:1px solid var(--line2)}
+ .ig select{display:none}.util .hide-s{display:none}.nav .ctab{display:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 15px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.r{text-align:start}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="util">
+  <div class="wrap">
+    <span class="live"><span class="dot" aria-hidden="true"></span> Markets open · <span id="clock" class="num">--:--</span> EAT, Kampala</span>
+    <span class="hide-s">33 commodities in the national inventory</span>
+    <span class="sp"></span>
+    <button class="tbtn" id="theme" type="button" aria-label="Switch colour theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span id="themeTxt">Dark</span>
+    </button>
+    <a href="#login">Log in</a>
+    <a href="#register">Create account</a>
+  </div>
+</div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="APXTRACT home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z" fill="var(--cta)"/><path d="M16 2v28M3 9.5 29 22.5M29 9.5 3 22.5" stroke="var(--panel)" stroke-width="1.4" opacity=".55"/></svg>
+      APXTRACT
+    </a>
+    <nav aria-label="Main">
+      <ul class="menu" id="menu">
+        <li><button type="button" aria-expanded="false" aria-controls="dd-atlas">Atlas <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <ul class="dd" id="dd-atlas">
+            <li><a href="#atlas">All minerals<small>33 commodities, by group</small></a></li>
+            <li><a href="#atlas">Districts<small>Where each mineral occurs</small></a></li>
+            <li><a href="#atlas">Occurrence map</a></li>
+            <li class="div" role="separator"></li>
+            <li><a href="#specimens">Specimen catalogue</a></li>
+          </ul></li>
+        <li><a href="#atlas">Prices</a></li>
+        <li><button type="button" aria-expanded="false" aria-controls="dd-mkt">Marketplace <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <ul class="dd" id="dd-mkt">
+            <li><a href="#market">Ore and concentrate</a></li>
+            <li><a href="#market">Tailings</a></li>
+            <li><a href="#market">Mines and claims</a></li>
+            <li><a href="#market">Equipment</a></li>
+            <li class="div" role="separator"></li>
+            <li><a href="#list">List something for sale</a></li>
+          </ul></li>
+        <li><a href="#experts">Experts</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#help">Help</a></li>
+      </ul>
+    </nav>
+    <span class="sp"></span>
+    <a class="btn btn-cta ping ctab" href="#book">Book a geologist</a>
+    <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  </div>
+</header>
+
+<div class="tick" aria-label="Commodity prices">
+  <div class="wrap" id="tick"><span class="lbl">Sample prices, not live</span></div>
+</div>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="intro">
+      <h1>Uganda's minerals, priced, mapped and traded in the open.</h1>
+      <p class="lead">Look up any commodity in the national inventory, check prices, buy or sell ore and equipment, and hire geologists and lawyers our team has checked.</p>
+      <form class="search" id="sform" role="search" autocomplete="off">
+        <label class="sr" for="q">Search minerals, districts and listings</label>
+        <div class="ig">
+          <label class="sr" for="scope">Search in</label>
+          <select id="scope"><option>Everything</option><option>Minerals</option><option>Districts</option><option>Listings</option><option>Experts</option></select>
+          <input id="q" type="search" placeholder="Try copper, Kasese or tin tailings" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+          <button class="btn btn-cta" type="submit">Search</button>
+        </div>
+        <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+      </form>
+      <div class="pop">Popular: <a href="#atlas" data-q="Copper">Copper in Kasese</a><a href="#atlas" data-q="Tin">Tin, Ntungamo</a><a href="#atlas" data-q="Lithium">Lithium exploration</a><a href="#market">Tailings for sale</a></div>
+      <div class="facts">
+        <div><b class="num" data-count="33">33</b><span>commodities in the inventory</span></div>
+        <div><b class="num" data-count="27">27</b><span>geothermal areas identified</span></div>
+        <div><b class="num" data-count="230">230</b><span>Mt of phosphate stated at Sukulu</span></div>
+      </div>
+    </div>
+
+    <figure class="panel" style="margin:0" aria-labelledby="spec-t">
+      <div class="ph">
+        <h2 id="spec-t">Native copper</h2><span class="lbl l-out">Kasese district</span>
+        <span class="sp"></span>
+        <div class="seg" role="group" aria-label="Specimen view">
+          <button type="button" id="v2d" aria-pressed="true">Photo</button>
+          <button type="button" id="v3d" aria-pressed="false">3D</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <img id="specimg" src="img/copper.webp" width="396" height="500" alt="Branching native copper specimen, bright orange metal on a black background" fetchpriority="high">
+        <span class="tag" id="ptag">Specimen photo: Robert M. Lavinsky, CC BY-SA 3.0</span>
+      </div>
+      <dl class="dl">
+        <div><dt>Formula</dt><dd class="num">Cu</dd></div>
+        <div><dt>Hardness</dt><dd class="num">2.5–3</dd></div>
+        <div><dt>Density</dt><dd class="num">8.9 g/cm³</dd></div>
+        <div><dt>Stated resource</dt><dd class="num">6.5 Mt @ 1.77%</dd></div>
+      </dl>
+      <div class="pf"><a href="#atlas" data-q="Copper">Open the copper profile</a><span class="num">$9,813 /t <span class="up">▲ 0.6%</span></span></div>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="atlas" style="padding-top:0">
+  <div class="wrap">
+    <div class="shead">
+      <div><h2>Mineral atlas</h2><p>Where each commodity occurs, what has been stated about it, and what it trades for.</p></div>
+      <span class="sp"></span><a class="btn btn-def" href="#atlas">View all 33</a>
+    </div>
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="Mineral groups" id="atabs"></div>
+      <div class="scroll"><table class="stack" id="atable">
+        <thead><tr><th>Mineral</th><th>Main districts</th><th>Stated resource</th><th>Stage</th><th class="r">Price</th><th>30 days</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="pf"><span class="note">Resource figures come from the APXTRACT planning inventory and get a cited source before launch. Prices are samples.</span><a href="#atlas">Download as CSV</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="market" style="padding-top:8px">
+  <div class="wrap cols">
+    <div>
+      <div class="shead"><div><h2>Latest in the marketplace</h2><p>Every listing is checked by our moderators before it goes live. Sellers of ore and claims pass KYC.</p></div></div>
+      <div class="grid" id="listings"></div>
+      <p class="note">Sample listings for the design.</p>
+    </div>
+    <aside class="side">
+      <section class="panel" id="book" aria-labelledby="book-t">
+        <div class="ph"><h2 id="book-t">Book a consultation</h2></div>
+        <div class="pb" id="bookbody">
+          <form id="bform" novalidate>
+            <div class="fg"><label for="bn">Full name</label><input class="fc" id="bn" name="name" autocomplete="name" aria-describedby="bn-e"><div class="err" id="bn-e">Enter your name.</div></div>
+            <div class="fg"><label for="be">Work email</label><input class="fc" id="be" name="email" type="email" autocomplete="email" aria-describedby="be-e"><div class="err" id="be-e">Enter an email address like name@company.com.</div></div>
+            <div class="fg"><label for="bs">What do you need?</label><select class="fc" id="bs" aria-describedby="bs-e"><option value="">Choose a service</option><option>Exploration and geology</option><option>Licensing and compliance</option><option>Project management</option><option>Find an expert</option></select><div class="err" id="bs-e">Choose a service.</div></div>
+            <div class="fg"><label for="bm">Project details</label><textarea class="fc" id="bm" aria-describedby="bm-e" placeholder="Mineral, district and what you want to achieve"></textarea><div class="err" id="bm-e">Tell us a little more (at least 20 characters).</div></div>
+            <button class="btn btn-cta" type="submit" style="width:100%">Request a call back</button>
+            <p class="note" style="margin:10px 0 0">We reply within one working day.</p>
+          </form>
+        </div>
+      </section>
+      <section class="panel" id="experts" aria-labelledby="ex-t">
+        <div class="ph"><h2 id="ex-t">Verified experts</h2><span class="sp"></span><a href="#experts" style="font-size:14px">All experts</a></div>
+        <ul class="lg" id="exlist"></ul>
+        <div class="pf"><span class="note">Sample profiles.</span></div>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<section class="band" id="services">
+  <div class="wrap">
+    <div class="shead"><div><h2>Services</h2><p>Book a single consultation, or hand us the whole project.</p></div></div>
+    <div class="svc" id="svc"></div>
+  </div>
+</section>
+
+<section class="band" id="specimens" style="padding-top:8px">
+  <div class="wrap">
+    <div class="shead">
+      <div><h2>Specimen catalogue</h2><p>Real photographs of each mineral, with where it is found in Uganda. Open one to see it in 3D.</p></div>
+      <span class="sp"></span>
+      <div class="seg" role="group" aria-label="Scroll catalogue"><button type="button" id="gprev" aria-label="Previous specimens">‹ Prev</button><button type="button" id="gnext" aria-label="Next specimens">Next ›</button></div>
+    </div>
+    <div class="gal" id="gal" tabindex="0" aria-label="Specimen photos"></div>
+  </div>
+</section>
+
+<section class="cband" id="list">
+  <div class="wrap">
+    <div><h2>Have ore, tailings, a claim or equipment to sell?</h2><p>List it free. Our moderators check it, and verified buyers contact you here.</p></div>
+    <a class="btn btn-cta ping" href="#list">List for free</a>
+  </div>
+</section>
+</main>
+
+<footer id="help">
+  <div class="wrap">
+    <div class="fcols">
+      <div><span class="brand" style="color:#fff">APXTRACT</span><p style="margin:10px 0 0;max-width:34ch">Uganda's minerals, markets and experts in one place. Kampala, Uganda.</p></div>
+      <div><h4>Atlas</h4><ul><li><a href="#atlas">Minerals</a></li><li><a href="#atlas">Districts</a></li><li><a href="#atlas">Prices</a></li><li><a href="#specimens">Specimens</a></li></ul></div>
+      <div><h4>Marketplace</h4><ul><li><a href="#market">Ore</a></li><li><a href="#market">Tailings</a></li><li><a href="#market">Claims</a></li><li><a href="#market">Equipment</a></li></ul></div>
+      <div><h4>Services</h4><ul><li><a href="#services">Geology</a></li><li><a href="#services">Compliance</a></li><li><a href="#services">Project management</a></li><li><a href="#experts">Experts</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#help">About</a></li><li><a href="#help">Help centre</a></li><li><a href="#help">Terms</a></li><li><a href="#help">Privacy</a></li></ul></div>
+    </div>
+    <details><summary>Photo credits</summary><ul id="credits"></ul></details>
+    <div class="base"><span>© 2026 APXTRACT. Prices are indicative and are not an offer to buy or sell.</span><span>Design prototype</span></div>
+  </div>
+</footer>
+
+<div class="hud" id="hud">
+  <button type="button" id="hudbtn" aria-expanded="false" aria-controls="hudbox"><span class="dot" aria-hidden="true"></span> Performance</button>
+  <div class="box" id="hudbox" hidden>
+    <div class="ph"><h3>What has loaded</h3><span class="sp"></span><span class="note">Prototype panel</span></div>
+    <table><tbody id="hudt"></tbody></table>
+  </div>
+</div>
+
+<script>
+{
+const LQIP={"hematite": "data:image/webp;base64,UklGRk4BAABXRUJQVlA4IEIBAAAwBwCdASooAB4APuVeqU2pJSQiMAqpIByJZwALBGdUXfEs00Xni2PqJSJB5hRLl7ogJePK9iFCSM3zn4Alk8RZ64AA/vkwNz814NAG8B2R8W4V9LH/FhkaQukU/o+uP4BQdpO90vKuE7LOddzw5D5hDXk6fJ6371J+Y9RYDGa2YGA2ceuiYUfdyTW2/VvD7pVuNQk3mFnrULk//SpCkbj19C9Q0AczQGZlQIbDu2qsr6lHL2MKZH7zBlv2VmBjBuOoRyuoWNzY5PcKtohSQmSnYhFZa4VNchPx+ljObYmCiKF/ZHm+sp3sg8eeS+4+b35b7ZXSodOEzbPL3H1KMe9g7vRsMPW9QcdezE4u8NH25i3N42Gvhg99HQfLjaH/IQU5/8/9JHQLY1NgyPMBpQSw9tATFllrJN6dvv+Q55y+hFAA", "cassiterite": "data:image/webp;base64,UklGRoYBAABXRUJQVlA4IHoBAADQCACdASonACgAPu1iqE2ppaOiKrquqTAdiWQAtRuvzRvAFdGC5CNqiTBwsGQWzUwZtxINgGXv9C4IO/z1jFRO5yuBfbr4RylNm3U10gAAAP73C1WdV3r27af5OOw33p1lBHZsp04Mu8gOLgreSdfM5h57AouTSro9bQufgJec4Ol757kgVKpZHzH+QOie8HqpzlAqB1H53lPshM87ckHkmxLDcAQa5q3jQ66MByrzLJTzvgGgeb4UdtzDepVrRXd35WMRmIxVmuFez6an7Fg7GmWhDPbD1mmjTk+8PfEleoAY3WTeCqtLLEknYzAsxwHniO6gMZKGbKboYUdA/QO1ppQJfdH2m5zXXxh65ApJKpNqmTjmQXbGSuRGwqaBCIcg77YKhqiLiU3jKDsXstnCdAegXvDqj3FdeWwL66CnHuYl7WrXtfwlzQwhuQOD0HrtPx/svcFJmqAixN1An0da2QwCrcHmS0Zo3GKQ9F9rFDGfs+vDpBVJgAA=", "spodumene": "data:image/webp;base64,UklGRg4BAABXRUJQVlA4IAIBAAAwBwCdASoaACgAPu1sq0+ppiOiKrgMATAdiUAXYARVQqy++I8ubJwyBDyciAQgUvnwJJjE9PXGxNXJaTCQDUtzuIAA/vHdCQSMsQ1jOm2lV49rBOnHC0RmJOiebfzrTDGFOz3+j0tYJck2h15lRUk5hhrut+mMtZKQKNH+KgXAnxIyo1JAk8WHRVnLP86kHLC9ZVEU2KgWkAIVg6HSOVvzIQi76WArD46E1Gft8ydeL9k3Kx96Zf6/Ow2yKp9nqK4YEF9u1f7oVJqXwI475LnhlE0CKDM/zUfnBFjE1m2H0yDAYoGzaRCkWDDtZSvNo9kawQfHO1H5PlaqSbcT1KwAAAA=", "cobaltite": "data:image/webp;base64,UklGRhABAABXRUJQVlA4IAQBAAAwCACdASooACMAPu1mq0+ppaOiKrVdUTAdiWUAxrhNSENKUmtFF5Y81VIYlVHeS9c00CFyQFevRLmMFWJ+03rQkLdn+8pOt8BjgAD++LFL4Nyir+rpEUQEmIFz99Sj0QskK7YpO+Vl5vnMWL+5V9rsKuNOnjw0KSkLib6bqS3Wr8ShkRZlFs7wtNSmZnAsh2ODOer9rSr1nroPcsmjb+ttl2TM6jOPmfIyglD/9NgI7Rb72xj0Y/kvFuwhNAxMs43+zVRaB2I1QLHyQSYSezukTNGjB2/6oM7134YyjJv3gXuilXy2Bx6Rk8IwjMu3JGPLWdBFhgcbJ5P78CSw4GNw0AAAAA==", "coltan": "data:image/webp;base64,UklGRuwAAABXRUJQVlA4IOAAAABQBgCdASoSACgAPu1kqU6ppaOiMBqoATAdiUAYwOYHJRog/cs7+9InRrlyUYXc5LkzwdXVIIvW1Vs9QAD+838nz8xPOaI/xH9s2esWnC/gZgwN/Ch4jKE0J/YG9nuKbpA89qAc0ef2Yj8TDryR/Erg8ypDbjmfEeR84agWe2GeweytmEJhWvtd/T7VcT5Sn3bbZ7LWexyaTfw/xpLvXdKpOWka5AgtiWGr/O8F8pxLoK9FimK2d3DA1IEsNZObnFSoWkzc2jgISqYqZS0TG3ML747snJ2VWaDNOb3QMj8oAA==", "wolframite": "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAADQBgCdASooAB8APu1oq1GppaOiqrgKATAdiWcABRH+//Lv3xmY0282WGAjuCf5r+uHI4s5YIDpBNDb6mlDC2AA/vymKLo862QTX62kiKpWm1Y39g1lREnu8NYccnymlviS195BfDy+GSCvAJVg6+xsvs0WHouLUWSeBI6fs9DGQE5bL09I3woBi4sf39RyhNaCxUObUV22GsE9Y75iPb6ne+Rk6+c1NkAbKLclLMo0e8iKq5cf23ZVgCLLpkJqMKBWg1u4qi70pk2bP1k1oCodRA6zHvSbg0tRjE4K/i9atFHbyEsA4O9iZH6YmifHzuaoZ0IAAAA=", "monazite": "data:image/webp;base64,UklGRnoBAABXRUJQVlA4IG4BAACwCACdASooACMAPulopU2pJqOiLjv+YSAdCUAXyYEDsCDAlZTfa03tMJuLIN7gmulD/nmOElH/Lt7iiuhCuV4207ktD6AX97tU38cpfIAA/vd5jgk6d9HxomXuIJs2N9paRQ5GZukxPf0JSSHOQn6/17o3skFN/NvcmkM7MK8unLdAk6yga6LOR30iRt0F47MgHKFsWvz5VyMAk3vtHITsQtxpHduRzJhu+gTpRIzLj3fj+fasNiPHewkAm0i6gg2DVYuKYWbT4/G2k7BzQ61jF9t54W9b482KyykwWuG2v2IX1fE/qlxOVvGKJDLWCeq9C/Ry3z4WJx7M998UWFVZPdM8+g6eJ6w72IjyewDpfI2i8kwql2Z4OZD2td+Km6i1Ol+uMYa0fxh2yBVmxN2pPNfF7Y8agA+JH9J0Hn5HbanfgAM1uiBcm4Vw6ZxjgAjEh1B7sm/2EFY96QoAxK9pbMzuZioeZ7kLAcZ6AAA=", "apatite": "data:image/webp;base64,UklGRvIAAABXRUJQVlA4IOYAAACwBgCdASooAB0APu1gp06ppSMiMBVdUTAdiWYAwN2MHmhFM5ORGaRmotisjqzCOUfMq2gv2ytAplNwYCWyGAD++2XfuhOu4l/QHX1nZ5gtqL5rnMdxFVQnsCtkbCQrkPdYwS0hipiOCzVCRblViofbbTnumLcAbmoSnbexixqEnNZGLSwKR3J0M3DE34TYDdxpHYa/BMza5V61W4/Mm2tEkN1OXOuMw2hVnjOCt8uLr/jVjPj2RaYvWvqbHnI6boK1gz8AHoXwyO2uzdq61AbXX0nFEVINXCHY/minIhRkCFk+CMwAAA==", "beryl": "data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAADwBgCdASooACAAPu1sr1GppaQipWsxMB2JYgDLiTYIKQoFqeKO1s4gMlAZN1dRLJ3okXf/7+sacnULpPlDvSwAAP6zlabkS2kNp0znYTsWn9srifct9b6BsXcdWDng7b2LQ5rftjJvqnqQK1znqQWUQe1Aa3UdtFBBYZfKtAyNa0lESsyvCaE1Q3FT5vVwprmI7r2SutnZm10Zu7V2V9KknU9CmbCP/O52q5whzmi43Clv5MiTybPgJZKFkUzzTYU9azJY25me1v/MJXOG3xxK0WG86/l6OedvI1L8ELcDBs81d89prb3j0ZfQSYwepCgAAA==", "gold": "data:image/webp;base64,UklGRu4AAABXRUJQVlA4IOIAAABwBgCdASooABoAPu1urFKppiOipWsxMB2JZgDGQy67n6T9UwPX/tzcnvD8PLvFScjOtwNNP1TNThL0CGAA/vTWn66iJRqttOsqTiLtJcAyuqFEpCjj1fMqQbttKNXxDLNjQC706oZPNVNc1Z6QTvVSs2fNsqQ+e/tb5BD+Bvk2VUzi+LtS61OXc/NDF04lOL3ML3Nelf/x34RWHmTYyrMcQXRCEltSPXP9+3Lpuo2WOFSWXvaLJsHqBwuQ57m+buvorcO5ludAy5B9L4Vr4SgP1eguXJ1QsLH/eMQsoLdLIAAA", "vermiculite": "data:image/webp;base64,UklGRnIBAABXRUJQVlA4IGYBAAAQCgCdASooACMAPu1mp1EppSMjrjQLMTAdiWoArDOFAsDLPLbZ27dDtvXTT7RzH+eU6NAGn5knZg4zjZN6X27ZtehKXqYw0nHOIbrEsKbUYj8Hn5cZRhD6AAD+by4ZEoGsHrKA5J8WZXet8AsTl1jpz634UF4dVTz6JQwVHDaDN/1cbKNJzC0z9QsVRZDD6CAnvIUbcsrYr9+XhRUeKTofrkQyhpp4+L5xKO7wK1Jrvms9g5gJ0DH9vVw0T4AkMcsGoau1uwnrQQ2jtSnMLUiljhS90G+tT40q0xpdGPo9KcwP6qSfpxU6Ob3/d7/yvJfbknGdxLlJ2q6TdhBqsbGlo1KGSommb3BOjAfvuGOe5uCYVlEQepf9T9DQDrU0aPuqoFS3DxsLFqYm2z6XFYhqnYZ2LtGsjvvT/fck52RV6hwMMWVe1c1Hb3YBR7ncUtL1G+6dYUuER3R9XhVJowPsiKgbwiAA", "malachite": "data:image/webp;base64,UklGRtAAAABXRUJQVlA4IMQAAAAwBgCdASooABsAPu1gp04ppSMiMBqqqTAdiUAZ9AdPpiqDNAgaSUjSF9lqBtM8Hv7zZKWsZFXJdyQAAP7nFXnUHU3uEW95/HtEXh4MjyYgEBNLR7LhCN9YcmpLgxzh27UBpgZwk4BVDCFM38mZGPHhrJR1iwM57QFY+zRSr48gpDLn/w4mUpkkhCgtjqe+RLRm3k8ogxsZDGDHgCy2WeC2bhdAMMzI0hGqE8lan6oRVXn86AY1iwyRqCK81DvoZnLSNzAA", "chalcopyrite": "data:image/webp;base64,UklGRkQBAABXRUJQVlA4IDgBAAAQCACdASooACEAPu1srlAppiSirjQJmTAdiWMAzrMygGvaWEj3hiknMXYFf/MCiyxkrY5OD9ZYv7IRe++OGMubxu0/JAYuZytAANaEg5JfezzaH2ZksTBBDq04mwRupQ2FoS5NtwgI+l78NP3Dou/+GunXcX0PRF21iMB6DJ34AVUIiqeYGzQmAAEe1eZIlbuxJnXkZP4JDabE1Jxur7jfkPltmy427I+IfOyfDQ3Tniv7LKp4ORpOsONqSw1kVwNbWAWsqjQCVjZrbkYqcYjHLC4lqLSZz39wI1gkv8FxReHKOJ+LhG19cqS60R4N6a42ceY0Q4Xcqt0A8kq3z4VgBAbhrBsz4m4GDUVFgAAtuO97aFYJIlu7+1xi00O233HjyNDO5ViFeFAEWh+uKDi6kgXGnpO4AAA=", "copper": "data:image/webp;base64,UklGRjABAABXRUJQVlA4ICQBAADQBwCdASogACgAPu1sq1EppaOiqrgKATAdiWoArDM0Rf2pdvIbq3dy4glm2OXcFQud6e/PXUQoPo9GKAvlMbLQsV4N04IQAAD++9v0WsUHdPZr6rv7hfERkNXc5+RqXdaCwLxyZwV12PPOoEzJOdayXXbDQQNOvRYZCnok2wd6+cG57d1xDOps9WMQgD9xtNa6K4kV9vWB/KWfj5v2vLIJqgVEKUD1skDUJepiAhwhSf0Dja4VEkiw9mWSYpE9mgAtDFHcF0PpnuyqsjYg7RIH4oLybaCkQ4R9CInwHnKRUay8DBljF3rNpCoQzCr6DCN4WYNvHUGoaife2CMdcIxvsCD1OpBf+cyIl7CFQNuLuCegg3Hv3kzB/FQ9dLC9n/EVbgAA"};
+const CREDITS=[{"id": "cassiterite", "file": "4447M-cassiterite.jpg", "author": "CarlesMillan", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:4447M-cassiterite.jpg"}, {"id": "apatite", "file": "Apatite on Siderite (13156440584).jpg", "author": "Thomas Spann", "license": "CC BY 2.0", "page": "https://commons.wikimedia.org/wiki/File:Apatite_on_Siderite_(13156440584).jpg"}, {"id": "beryl", "file": "Beryl09.jpg", "author": "Reno Chris at English Wikipedia", "license": "Public domain", "page": "https://commons.wikimedia.org/wiki/File:Beryl09.jpg"}, {"id": "chalcopyrite", "file": "Chalcopyrite-199453.jpg", "author": "Robert M. Lavinsky", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Chalcopyrite-199453.jpg"}, {"id": "copper", "file": "Copper-21991.jpg", "author": "Robert M. Lavinsky", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Copper-21991.jpg"}, {"id": "coltan", "file": "Ferrocolumbite-Manganotantalite-rh3-36a.jpg", "author": "Robert M. Lavinsky", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Ferrocolumbite-Manganotantalite-rh3-36a.jpg"}, {"id": "gold", "file": "Gold-crystals.jpg", "author": "Alchemist-hp www.pse-mendelejew.de", "license": "CC BY-SA 3.0 de", "page": "https://commons.wikimedia.org/wiki/File:Gold-crystals.jpg"}, {"id": "cobaltite", "file": "Koboltglans.jpg", "author": "User Tor Svensson", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Koboltglans.jpg"}, {"id": "malachite", "file": "Malachite, Zaire.jpg", "author": "JJ Harrison (https://www.jjharrison.com.au/)", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Malachite,_Zaire.jpg"}, {"id": "monazite", "file": "Monazite-(Ce)-164025.jpg", "author": "Robert M. Lavinsky", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Monazite-(Ce)-164025.jpg"}, {"id": "spodumene", "file": "Spodumene-usa59abg.jpg", "author": "Robert M. Lavinsky", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Spodumene-usa59abg.jpg"}, {"id": "vermiculite", "file": "VermiculiteUSGOV.jpg", "author": "unknown", "license": "Public domain", "page": "https://commons.wikimedia.org/wiki/File:VermiculiteUSGOV.jpg"}, {"id": "hematite", "file": "WLA hmns Hematite.jpg", "author": "Wikipedia Loves Art participant \"Assignment_Houston_One\"", "license": "CC BY-SA 2.5", "page": "https://commons.wikimedia.org/wiki/File:WLA_hmns_Hematite.jpg"}, {"id": "wolframite", "file": "Wolframiteportugal3.jpg", "author": "Didier Descouens", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:Wolframiteportugal3.jpg"}];
+const T0=performance.now();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const perf={lcp:null,gsap:null,st:null,three:null,imgs:0,spark:false,fps:null};
+
+/* ---------- data ---------- */
+const MIN=[
+ {n:'Copper',f:'Cu',g:'metals',d:'Kasese, Kotido, Bushenyi, Mbarara',r:'6.5 Mt @ 1.77% Cu',s:'Resource stated',p:9813,u:'/t',ch:.6},
+ {n:'Cobalt',f:'Co',g:'battery',d:'Kasese',r:'5.5 Mt @ 0.17% Co',s:'Resource stated',p:26.40,u:'/kg',ch:-1.2},
+ {n:'Gold',f:'Au',g:'metals',d:'Buhweju, Busia, Mubende, Kassanda, Moroto and 7 more',r:'Not yet sourced',s:'Artisanal and exploration',p:2650,u:'/oz',ch:.3},
+ {n:'Tin (cassiterite)',f:'SnO₂',g:'metals',d:'Ntungamo, Isingiro, Kabale, Kisoro',r:'Kikagati 0.38% Sn; Mwerasandu 0.35%',s:'Grades stated',p:31200,u:'/t',ch:1.4},
+ {n:'Tungsten (wolframite)',f:'(Fe,Mn)WO₄',g:'metals',d:'Kabale, Kisoro, Mubende, Rakai',r:'28.4 Mt+ @ 0.15–4%',s:'Resource stated',p:345,u:'/mtu',ch:-.4},
+ {n:'Columbite-tantalite',f:'(Fe,Mn)(Nb,Ta)₂O₆',g:'battery',d:'Ntungamo, Bushenyi, Kanungu, Tororo and 5 more',r:'Nb 130 Mt @ 0.20% (Tororo)',s:'Resource stated',p:158,u:'/kg',ch:.9},
+ {n:'Lithium',f:'Li',g:'battery',d:'Kabale, Ntungamo, Mukono, Mubende',r:'Exploration required',s:'Exploration',p:10850,u:'/t LCE',ch:-2.1},
+ {n:'Beryllium',f:'Be',g:'battery',d:'Ntungamo, Bushenyi, Kanungu and 3 more',r:'Exploration required',s:'Exploration',p:1193.25,u:'/kg',ch:0},
+ {n:'Iron ore',f:'Fe',g:'metals',d:'Kabale, Kisoro, Kanungu, Hoima, Moroto, Kotido',r:'326.77 Mt @ 40–65% Fe (south-west)',s:'Resource stated',p:104,u:'/t',ch:.2},
+ {n:'Rare earths',f:'REE',g:'battery',d:'Manafwa, Tororo, Bugiri, Bugweri, Iganga',r:'73.6 Mt @ 0.32% (Tororo)',s:'Resource stated',p:null},
+ {n:'Graphite',f:'C',g:'battery',d:'Kitgum',r:'24.5 Mt measured @ 6–8% C',s:'Resource stated',p:620,u:'/t',ch:-.7},
+ {n:'Phosphates',f:'Ca₅(PO₄)₃F',g:'industrial',d:'Tororo, Manafwa, Napak',r:'230 Mt @ 13.1% (Sukulu)',s:'Resource stated',p:null},
+ {n:'Vermiculite',f:'(Mg,Fe)₃(Si,Al)₄O₁₀(OH)₂',g:'industrial',d:'Tororo, Manafwa',r:'54.9 Mt (Manafwa)',s:'Resource stated',p:null},
+ {n:'Marble',f:'CaCO₃',g:'industrial',d:'Moroto, Kaabong, Moyo',r:'Over 1 Bt (Karamoja)',s:'Resource stated',p:null},
+];
+const GROUPS=[['all','All'],['metals','Base and precious metals'],['battery','Battery and technology'],['industrial','Industrial']];
+const TICK=MIN.filter(m=>m.p).slice(0,9);
+const LIST=[
+ {t:'Copper sulphide ore, 40 t lot',img:'chalcopyrite',k:'Ore',c:'l-ore',loc:'Kasese',pr:'$2,900 /t',v:1},
+ {t:'Cassiterite tailings, 120 t',img:'cassiterite',k:'Tailings',c:'l-tail',loc:'Ntungamo',pr:'Price on request',v:1},
+ {t:'Wolframite concentrate, 8 t',img:'wolframite',k:'Ore',c:'l-ore',loc:'Kabale',pr:'$270 /mtu',v:1},
+ {t:'Alluvial gold claim, 4.2 ha',img:'gold',k:'Claim',c:'l-claim',loc:'Mubende',pr:'Offers',v:0},
+ {t:'Columbite-tantalite, 2 t',img:'coltan',k:'Ore',c:'l-ore',loc:'Kanungu',pr:'$142 /kg',v:1},
+ {t:'Exfoliated vermiculite, bagged',img:'vermiculite',k:'Industrial',c:'l-ind',loc:'Manafwa',pr:'$380 /t',v:1},
+];
+const EXP=[
+ {n:'Grace Atim',r:'Exploration geologist',p:'Kasese',c:'#2f6db5'},
+ {n:'Daniel Ssempijja',r:'Mining lawyer',p:'Kampala',c:'#a15c07'},
+ {n:'Esther Namubiru',r:'ESG and resettlement specialist',p:'Tororo',c:'#1f7a74'},
+ {n:'Moses Okello',r:'Metallurgist',p:'Kabale',c:'#7a3fb5'},
+];
+const SVC=[
+ {t:'Exploration and geology',d:'Desktop studies, mapping, sampling plans and resource reviews by registered geologists.',i:'<path d="M3 20h18M5 20l5-12 4 7 2-3 3 8"/><circle cx="16" cy="5" r="2"/>'},
+ {t:'Licensing and compliance',d:'Mining licences, environmental approvals and community agreements, handled with local counsel.',i:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'},
+ {t:'Project management',d:'One accountable manager for your programme: budget, contractors, reporting and site visits.',i:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2 2 4-4"/>'},
+ {t:'Expert sourcing',d:'Tell us the brief; we shortlist checked geologists, surveyors, metallurgists and lawyers.',i:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'},
+];
+const SPEC=[
+ ['copper','Native copper','Kasese'],['chalcopyrite','Chalcopyrite (copper ore)','Kasese, Bushenyi'],['malachite','Malachite (copper carbonate)','Copper districts'],
+ ['gold','Gold','Busia, Mubende, Buhweju'],['cassiterite','Cassiterite (tin)','Ntungamo, Isingiro'],['wolframite','Wolframite (tungsten)','Kabale, Kisoro'],
+ ['coltan','Columbite-tantalite','Ntungamo, Kanungu'],['cobaltite','Cobaltite (cobalt)','Kasese'],['spodumene','Spodumene (lithium)','Exploration targets'],
+ ['beryl','Beryl (beryllium)','Ntungamo, Mubende'],['hematite','Hematite (iron)','Kabale, Kisoro'],['monazite','Monazite (rare earths)','Tororo, Manafwa'],
+ ['apatite','Apatite (phosphate)','Tororo (Sukulu)'],['vermiculite','Vermiculite','Manafwa, Tororo'],
+];
+const fmt=(p,u)=>p==null?'<span class="note">No market feed</span>':'$'+p.toLocaleString('en-US',{minimumFractionDigits:p<100?2:0,maximumFractionDigits:2})+' '+u;
+const chg=c=>c==null?'':`<span class="${c>0?'up':c<0?'down':'note'}">${c>0?'▲':c<0?'▼':'■'} ${Math.abs(c).toFixed(1)}%</span>`;
+
+/* ---------- clock ---------- */
+const clk=$('#clock');
+const tickClock=()=>{clk.textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'}).format(new Date())};
+tickClock();setInterval(tickClock,30000);
+
+/* ---------- theme with circular view transition ---------- */
+const root=document.documentElement,tb=$('#theme'),tt=$('#themeTxt');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+const syncT=()=>{tt.textContent=isDark()?'Light':'Dark'};syncT();
+tb.addEventListener('click',e=>{
+  const next=isDark()?'light':'dark';
+  const apply=()=>{root.dataset.theme=next;syncT();try{localStorage.setItem('apx-theme',next)}catch(_){}};
+  if(!document.startViewTransition||reduce){apply();return}
+  const x=e.clientX,y=e.clientY,r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  document.startViewTransition(apply).ready.then(()=>root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:650,easing:'cubic-bezier(.16,1,.3,1)',pseudoElement:'::view-transition-new(root)'}));
+});
+try{const s=localStorage.getItem('apx-theme');if(s){root.dataset.theme=s;syncT()}}catch(_){}
+
+/* ---------- nav: dropdowns, mobile menu, scrolled shadow ---------- */
+const nav=$('#nav');
+document.querySelectorAll('.menu>li>button').forEach(b=>{
+  const dd=document.getElementById(b.getAttribute('aria-controls'));
+  b.addEventListener('click',ev=>{ev.stopPropagation();const o=b.getAttribute('aria-expanded')==='true';closeDd();if(!o){b.setAttribute('aria-expanded','true');dd.classList.add('open')}});
+});
+function closeDd(){document.querySelectorAll('.menu>li>button').forEach(b=>{b.setAttribute('aria-expanded','false');document.getElementById(b.getAttribute('aria-controls')).classList.remove('open')})}
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))closeDd();if(!e.target.closest('.search'))hideS()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDd();hideS()}});
+$('#burger').addEventListener('click',e=>{const o=nav.classList.toggle('mopen');e.currentTarget.setAttribute('aria-expanded',String(o))});
+document.querySelectorAll('.menu a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('mopen');closeDd()}));
+const sent=document.createElement('div');sent.style.cssText='position:absolute;top:120px;height:1px;width:1px';document.body.prepend(sent);
+const navObs=new IntersectionObserver(([e])=>nav.classList.toggle('scrolled',!e.isIntersecting));navObs.observe(sent);
+
+/* ---------- ticker ---------- */
+const tick=$('#tick');
+tick.insertAdjacentHTML('beforeend',TICK.map((m,i)=>`<div class="tc" id="tc${i}"><b>${esc(m.n.split(' (')[0])}</b><span class="v num">${fmt(m.p,m.u)}</span><span class="c num">${chg(m.ch)}</span></div>`).join(''));
+let tickOn=true;
+const tickObs=new IntersectionObserver(([e])=>{tickOn=e.isIntersecting});tickObs.observe(tick);
+setInterval(()=>{
+  if(!tickOn||document.hidden)return;
+  const i=Math.floor(Math.random()*TICK.length),m=TICK[i],d=(Math.random()-.48)*.6;
+  m.p=+(m.p*(1+d/100)).toFixed(m.p<100?2:0);m.ch=+(m.ch+d).toFixed(1);
+  const el=document.getElementById('tc'+i);el.querySelector('.v').innerHTML=fmt(m.p,m.u);el.querySelector('.c').innerHTML=chg(m.ch);
+  if(reduce)return;el.classList.remove('fu','fd');void el.offsetWidth;el.classList.add(d>=0?'fu':'fd');setTimeout(()=>el.classList.remove('fu','fd'),60);
+},2600);
+
+/* ---------- atlas table with tabs, sparklines drawn when visible ---------- */
+const atabs=$('#atabs'),tbody=$('#atable tbody');let grp='all';
+atabs.innerHTML=GROUPS.map(([k,l])=>`<button type="button" role="tab" id="t-${k}" aria-selected="${k==='all'}" data-g="${k}">${l}</button>`).join('');
+function rows(){
+  tbody.innerHTML=MIN.filter(m=>grp==='all'||m.g===grp).map(m=>`<tr data-n="${esc(m.n)}">
+    <td><a class="nm" href="#atlas">${esc(m.n)}</a><span class="f">${esc(m.f)}</span></td>
+    <td>${esc(m.d)}</td><td style="font-size:14px;font-variant-numeric:tabular-nums">${esc(m.r)}</td>
+    <td><span class="lbl ${m.s==='Exploration'?'l-out':m.s.startsWith('Artisanal')?'l-claim':'l-ok'}">${esc(m.s)}</span></td>
+    <td class="r num">${fmt(m.p,m.u)} ${chg(m.ch)}</td>
+    <td>${m.p?`<svg class="spark" data-seed="${m.n.length*7+m.p%97|0}" data-up="${m.ch>=0}" viewBox="0 0 110 30" aria-label="30-day trend, ${m.ch>=0?'up':'down'}"></svg>`:''}</td></tr>`).join('');
+  if(perf.spark)drawSparks();
+}
+function drawSparks(){
+  tbody.querySelectorAll('svg.spark:not([data-done])').forEach(svg=>{
+    let s=+svg.dataset.seed||3;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+    const up=svg.dataset.up==='true';let v=15,pts=[];
+    for(let i=0;i<30;i++){v+=(rnd()-.5)*4+(up?.18:-.18);v=Math.max(3,Math.min(27,v));pts.push([i*110/29,30-v])}
+    const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+    svg.innerHTML=`<path d="${d}" stroke="var(${up?'--up':'--down'})"/>`;svg.dataset.done=1;
+    const p=svg.firstChild,L=p.getTotalLength();
+    if(!reduce){p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.1s cubic-bezier(.16,1,.3,1)';p.style.strokeDashoffset=0}
+  });
+}
+atabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;grp=b.dataset.g;atabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));rows()});
+atabs.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;const bs=[...atabs.querySelectorAll('button')],i=bs.indexOf(document.activeElement);if(i<0)return;const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();n.click()});
+rows();
+const sparkObs=new IntersectionObserver(([e])=>{if(e.isIntersecting){perf.spark=true;drawSparks();sparkObs.disconnect();hudRender()}},{rootMargin:'0px 0px -15% 0px'});
+sparkObs.observe($('#atable'));
+function jumpTo(name){
+  grp='all';atabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.g==='all')));rows();
+  const tr=[...tbody.rows].find(r=>r.dataset.n.toLowerCase().startsWith(name.toLowerCase()));
+  $('#atlas').scrollIntoView({behavior:reduce?'auto':'smooth'});
+  if(tr){tr.classList.remove('hl');void tr.offsetWidth;tr.classList.add('hl')}
+}
+document.querySelectorAll('[data-q]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();jumpTo(a.dataset.q)}));
+
+/* ---------- search suggestions ---------- */
+const q=$('#q'),sugg=$('#sugg');
+const IDX=[...MIN.map(m=>({l:m.n,k:'Mineral',go:()=>jumpTo(m.n)})),
+  ...[...new Set(MIN.flatMap(m=>m.d.split(', ').filter(x=>!x.includes('more'))))].map(d=>({l:d,k:'District',go:()=>{const m=MIN.find(m=>m.d.includes(d));jumpTo(m.n)}})),
+  ...LIST.map(l=>({l:l.t,k:'Listing',go:()=>$('#market').scrollIntoView({behavior:reduce?'auto':'smooth'})}))];
+let hits=[],act=-1;
+function hideS(){sugg.hidden=true;q.setAttribute('aria-expanded','false');act=-1}
+function showS(){
+  const v=q.value.trim().toLowerCase();if(!v){hideS();return}
+  hits=IDX.filter(x=>x.l.toLowerCase().includes(v)).slice(0,8);
+  sugg.innerHTML=hits.length?hits.map((h,i)=>`<li role="option" id="s${i}" aria-selected="${i===act}">${esc(h.l)}<small>${h.k}</small></li>`).join(''):'<li aria-disabled="true"><span class="note">No matches yet. Try a mineral or district.</span></li>';
+  sugg.hidden=false;q.setAttribute('aria-expanded','true');
+}
+q.addEventListener('input',()=>{act=-1;showS()});
+q.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!hits.length)return;act=(act+(e.key==='ArrowDown'?1:hits.length-1))%hits.length;showS();q.setAttribute('aria-activedescendant','s'+act)}
+});
+sugg.addEventListener('click',e=>{const li=e.target.closest('li[id]');if(!li)return;const h=hits[+li.id.slice(1)];q.value=h.l;hideS();h.go()});
+$('#sform').addEventListener('submit',e=>{e.preventDefault();const h=hits[act>=0?act:0];if(h&&q.value.trim()){q.value=h.l;hideS();h.go()}else{q.classList.remove('shake');void q.offsetWidth;q.closest('.ig').classList.add('shake');setTimeout(()=>q.closest('.ig').classList.remove('shake'),500);q.focus()}});
+
+/* ---------- lazy images: native loading=lazy for grids, IntersectionObserver for the gallery ---------- */
+const imgDone=img=>{img.classList.add('ld');perf.imgs++;hudRender()};
+$('#listings').innerHTML=LIST.map(l=>`<article class="thumb rv">
+  <div class="ph-img" style="background-image:url(${LQIP[l.img]})"><img src="img/${l.img}.webp" loading="lazy" decoding="async" alt="" width="720" height="540"><span class="lbl ${l.c}">${l.k}</span></div>
+  <div class="cap"><h3><a href="#market">${esc(l.t)}</a></h3><span class="meta">${esc(l.loc)} district</span>
+  <div class="row"><b class="num">${esc(l.pr)}</b>${l.v?'<span class="lbl l-ok">KYC verified</span>':'<span class="lbl l-out">Awaiting KYC</span>'}</div></div></article>`).join('');
+document.querySelectorAll('#listings img').forEach(i=>i.complete&&i.naturalWidth?imgDone(i):i.addEventListener('load',()=>imgDone(i),{once:true}));
+$('#gal').innerHTML=SPEC.map(([k,n,w])=>`<figure class="thumb" style="margin:0"><div class="ph-img" style="background-image:url(${LQIP[k]})"><img data-src="img/${k}.webp" decoding="async" alt="${esc(n)} specimen" width="720" height="720"></div><figcaption class="cap"><h3>${esc(n)}</h3><span class="meta">Uganda: ${esc(w)}</span></figcaption></figure>`).join('');
+const galObs=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const i=e.target;i.src=i.dataset.src;i.addEventListener('load',()=>imgDone(i),{once:true});galObs.unobserve(i)}),{root:null,rootMargin:'200px'});
+document.querySelectorAll('#gal img[data-src]').forEach(i=>galObs.observe(i));
+const gal=$('#gal');const gstep=d=>gal.scrollBy({left:d*gal.clientWidth*.8,behavior:reduce?'auto':'smooth'});
+$('#gprev').addEventListener('click',()=>gstep(-1));$('#gnext').addEventListener('click',()=>gstep(1));
+gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();gstep(1)}if(e.key==='ArrowLeft'){e.preventDefault();gstep(-1)}});
+
+/* ---------- experts, services, credits ---------- */
+$('#exlist').innerHTML=EXP.map(x=>`<li><span class="av" style="background:${x.c}" aria-hidden="true">${x.n.split(' ').map(w=>w[0]).join('')}</span><span class="t"><b>${esc(x.n)}</b><span>${esc(x.r)} · ${esc(x.p)}</span></span><span class="lbl l-ok">Verified</span></li>`).join('');
+$('#svc').innerHTML=SVC.map(s=>`<article class="rv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.i}</svg></span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><a href="#book">Book this service</a></div></article>`).join('');
+$('#credits').innerHTML=CREDITS.map(c=>`<li>${esc(c.file)}: ${esc(c.author||'Unknown')}, ${esc(c.license)}, <a href="${esc(c.page)}" rel="noopener">Wikimedia Commons</a></li>`).join('');
+
+/* ---------- consultation form: validate, shake invalid fields ---------- */
+const bform=$('#bform');
+const rules={bn:v=>v.trim().length>1,be:v=>/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim()),bs:v=>!!v,bm:v=>v.trim().length>=20};
+function check(id,shake){
+  const el=document.getElementById(id),ok=rules[id](el.value);
+  el.setAttribute('aria-invalid',String(!ok));
+  if(!ok&&shake&&!reduce){
+    if(window.gsap)gsap.fromTo(el,{x:0},{keyframes:{x:[-8,7,-5,3,0]},duration:.42,ease:'power1.inOut'});
+    else{el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+  }
+  return ok;
+}
+Object.keys(rules).forEach(id=>{const el=document.getElementById(id);el.addEventListener('blur',()=>{if(el.value)check(id,true)});el.addEventListener('input',()=>{if(el.getAttribute('aria-invalid')==='true')check(id,false)})});
+bform.addEventListener('submit',e=>{
+  e.preventDefault();
+  const bad=Object.keys(rules).filter(id=>!check(id,true));
+  if(bad.length){document.getElementById(bad[0]).focus();return}
+  $('#bookbody').innerHTML='<div class="alert" role="status"><b>Request received.</b> In the live site a coordinator would call you back within one working day. This prototype sends nothing.</div>';
+});
+
+/* ---------- 3D specimen: three.js loads only when 3D is chosen ---------- */
+const stage=$('#stage'),v2=$('#v2d'),v3=$('#v3d'),img=$('#specimg');let three=null;const ptag=$('#ptag'),PT=ptag.textContent,T3='3D model drawn in code. Drag to turn, scroll to zoom.';
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+v2.addEventListener('click',()=>{v2.setAttribute('aria-pressed','true');v3.setAttribute('aria-pressed','false');img.hidden=false;ptag.textContent=PT;if(three)three.stop()});
+v3.addEventListener('click',async()=>{
+  v3.setAttribute('aria-pressed','true');v2.setAttribute('aria-pressed','false');
+  if(three){img.hidden=true;ptag.textContent=T3;three.start();return}
+  const msg=document.createElement('div');msg.className='msg';msg.innerHTML='<span class="spin"></span>Loading 3D viewer (about 150 KB compressed)…';stage.appendChild(msg);
+  try{
+    const t=performance.now();
+    await load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    await load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+    perf.three=Math.round(performance.now()-t);hudRender();
+    three=make3d();msg.remove();
+    if(v3.getAttribute('aria-pressed')==='true'){img.hidden=true;ptag.textContent=T3;three.start()}
+  }catch(err){msg.textContent='The 3D viewer could not load. The photo is shown instead.';v2.click()}
+});
+function make3d(){
+  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
+  stage.appendChild(R.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);cam.position.set(1.4,1.1,4.2);
+  const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=2.4;ctl.maxDistance=8;ctl.autoRotate=!reduce;ctl.autoRotateSpeed=1.6;
+  const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();
+  const soft=(w,h,col,k,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+  soft(8,3,'#ffffff',3,0,7,2);soft(3,5,'#cfe3ff',1.1,-7,1,1);soft(3,5,'#ffd2a8',1.8,7,1,-1);soft(6,2,'#ffffff',.8,0,-2,-7);
+  scene.environment=pm.fromScene(es,.04).texture;
+  const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(3,4,5);scene.add(key);scene.add(new THREE.AmbientLight(0xffffff,.15));
+  const C=h=>new THREE.Color(h).convertSRGBToLinear(),CU=C('#c8733f'),PA=C('#3f9a7c');
+  const nz=(x,y,z)=>Math.sin(x*1.7+y*.3)*Math.cos(y*1.9-z*.7)*.5+Math.sin(z*2.3+x*1.1)*.35+Math.sin((x+y+z)*3.7)*.15;
+  const g=new THREE.SphereGeometry(1,150,112),p=g.attributes.position,cols=[],v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const r=1+.3*nz(v.x*1.6,v.y*1.6,v.z*1.6)+.12*nz(v.x*4+5,v.y*4,v.z*4-2)+.05*nz(v.x*9,v.y*9+1,v.z*9);
+    const t=Math.min(1,Math.max(0,(r-.78)/.35)),c=PA.clone().lerp(CU,t*t*(3-2*t));cols.push(c.r,c.g,c.b);p.setXYZ(i,v.x*r*1.25,v.y*r*.8,v.z*r*.9)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.9,roughness:.38})));
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  const ro3=new ResizeObserver(size);ro3.observe(stage);size();
+  let on=false,vis=true;
+  const visObs=new IntersectionObserver(([e])=>{vis=e.isIntersecting;if(vis&&on)loop()});visObs.observe(stage);
+  const loop=()=>{if(!on||!vis||document.hidden)return;ctl.update();R.render(scene,cam);requestAnimationFrame(loop)};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loop()});
+  return{start(){R.domElement.hidden=false;on=true;loop()},stop(){on=false;R.domElement.hidden=true}};
+}
+
+/* ---------- GSAP: loaded after first paint, only for scroll motion ---------- */
+const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
+addEventListener('load',()=>idle(async()=>{
+  if(reduce)return;
+  try{
+    let t=performance.now();await load('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js');perf.gsap=Math.round(performance.now()-T0);
+    await load('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js');perf.st=Math.round(performance.now()-T0);hudRender();
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.batch('.rv',{start:'top 92%',once:true,onEnter:els=>gsap.from(els,{y:28,duration:.9,ease:'expo.out',stagger:.07,clearProps:'transform'})});
+    gsap.utils.toArray('.shead h2').forEach(h=>gsap.from(h,{scrollTrigger:{trigger:h,start:'top 90%',once:true},x:-18,duration:.8,ease:'expo.out',clearProps:'transform'}));
+    document.querySelectorAll('[data-count]').forEach(el=>{const n=+el.dataset.count,o={v:0};gsap.to(o,{v:n,duration:1.4,ease:'expo.out',onUpdate:()=>el.textContent=Math.round(o.v)})});
+  }catch(_){}
+}));
+
+/* ---------- performance panel ---------- */
+try{new PerformanceObserver(l=>{const e=l.getEntries().pop();if(e){perf.lcp=Math.round(e.startTime);hudRender()}}).observe({type:'largest-contentful-paint',buffered:true})}catch(_){}
+const hudt=$('#hudt'),hb=$('#hudbtn'),hbox=$('#hudbox');let fpsRun=false;
+function kb(){let b=0;performance.getEntriesByType('resource').forEach(r=>b+=r.transferSize||r.encodedBodySize||0);performance.getEntriesByType('navigation').forEach(r=>b+=r.transferSize||0);return Math.round(b/1024)}
+function hudRender(){
+  if(hbox.hidden)return;
+  const row=(k,v,ok)=>`<tr><td>${k}</td><td class="r ${ok?'ok':'wait'}">${v}</td></tr>`;
+  hudt.innerHTML=
+   row('Largest paint (LCP)',perf.lcp!=null?perf.lcp+' ms':'measuring',perf.lcp!=null)+
+   row('Downloaded so far',kb()+' KB',true)+
+   row('GSAP',perf.gsap?'loaded at '+perf.gsap+' ms, after first paint':(reduce?'skipped (reduced motion)':'waiting for idle'),!!perf.gsap)+
+   row('Sparklines',perf.spark?'drawn when the atlas came into view':'not drawn yet',perf.spark)+
+   row('Photos',perf.imgs+' of '+(LIST.length+SPEC.length)+' loaded as you scroll',perf.imgs>0)+
+   row('three.js 3D viewer',perf.three?'loaded in '+perf.three+' ms on request':'not loaded; loads when you pick 3D',!!perf.three)+
+   row('Frame rate',perf.fps?perf.fps+' fps':'…',!!perf.fps);
+}
+hb.addEventListener('click',()=>{hbox.hidden=!hbox.hidden;hb.setAttribute('aria-expanded',String(!hbox.hidden));if(!hbox.hidden){hudRender();if(!fpsRun){fpsRun=true;let f=0,t=performance.now();const c=n=>{f++;if(n-t>=1000){perf.fps=f;f=0;t=n;hudRender()}if(!hbox.hidden)requestAnimationFrame(c);else fpsRun=false};requestAnimationFrame(c)}}});
+}
+</script>
+</body>
+</html>

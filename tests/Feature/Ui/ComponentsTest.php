@@ -7,9 +7,9 @@ it('renders a button, or a link when given href', function () {
         ->toContain('<button type="button"')
         ->toContain('bg-primary');
 
-    expect(Blade::render('<x-ui.button href="/atlas" variant="outline">Atlas</x-ui.button>'))
+    expect(Blade::render('<x-ui.button href="/atlas" variant="default">Atlas</x-ui.button>'))
         ->toContain('<a href="/atlas"')
-        ->toContain('border-input');
+        ->toContain('bg-card');
 });
 
 it('disables buttons and link buttons accessibly', function () {
@@ -51,4 +51,14 @@ it('hides decorative icons and names meaningful ones', function () {
 it('uses an alert role for danger alerts only', function () {
     expect(Blade::render('<x-ui.alert variant="danger">x</x-ui.alert>'))->toContain('role="alert"');
     expect(Blade::render('<x-ui.alert>x</x-ui.alert>'))->toContain('role="status"');
+});
+
+it('adds the ping ring to calls to action', function () {
+    expect(Blade::render('<x-ui.button ping>Book</x-ui.button>'))->toContain('apx-ping');
+    expect(Blade::render('<x-ui.button>Book</x-ui.button>'))->not->toContain('apx-ping');
+});
+
+it('renders price changes with text, not colour alone', function () {
+    expect(Blade::render('<x-apx.change :value="0.6" />'))->toContain('text-up')->toContain('up')->toContain('0.6%');
+    expect(Blade::render('<x-apx.change :value="-1.2" />'))->toContain('text-down')->toContain('down');
 });

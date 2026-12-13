@@ -4,18 +4,22 @@
 
     @php
         $swatches = [
-            ['bg-background', 'background', 'paper #FAFAF7'],
-            ['bg-foreground', 'foreground', 'ink #0F1A16'],
-            ['bg-primary', 'primary', 'malachite #0B5E48'],
-            ['bg-accent', 'accent', 'copper #C4621D'],
-            ['bg-muted', 'muted', '#F0F1EC'],
-            ['bg-border', 'border', 'stone #E2E4DE'],
-            ['bg-muted-foreground', 'muted-foreground', '#56615C'],
-            ['bg-destructive', 'destructive', 'ruby #B42318'],
+            ['bg-background', 'background', '#f5f5f5 / Gray 950'],
+            ['bg-card', 'card (panel)', '#ffffff / Gray 900'],
+            ['bg-card-head', 'card-head', '#f5f5f5'],
+            ['bg-foreground', 'foreground', '#1f1f1f'],
+            ['bg-primary', 'primary (actions)', 'Bootstrap #337ab7'],
+            ['bg-link', 'link', '#337ab7'],
+            ['bg-up', 'up', '#1b7a34'],
+            ['bg-down', 'down / destructive', '#c42b2b'],
+            ['bg-bar', 'bar', '#222222'],
+            ['bg-border', 'border', '#d2d2d2'],
+            ['bg-muted-foreground', 'muted-foreground', '#5f5f5f'],
+            ['bg-claim', 'claim', '#a15c07'],
         ];
     @endphp
 
-    <x-apx.section title="Tokens" intro="Semantic colours from resources/css/app.css. Components never use brand names or raw hex values.">
+    <x-apx.section title="Tokens" intro="Semantic colours from resources/css/app.css (Bootstrap 3 palette, D-06). Use the theme switch in the top bar to check dark mode.">
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
             @foreach ($swatches as [$class, $name, $value])
                 <div>
@@ -26,15 +30,16 @@
             @endforeach
         </div>
         <div class="mt-8 space-y-2">
-            <p class="font-display text-4xl font-bold">Space Grotesk, display</p>
-            <p class="text-base">Inter, body and interface text. The quick brown fox jumps over the lazy dog.</p>
+            <p class="font-display text-4xl font-extrabold [font-stretch:112%]">Archivo, display (112% width)</p>
+            <p class="text-base">Archivo, body and interface text. The quick brown fox jumps over the lazy dog.</p>
+            <p class="font-mono">IBM Plex Mono for figures: $9,813 /t ▲ 0.6%</p>
         </div>
     </x-apx.section>
 
     <x-apx.section title="Button">
         <div class="space-y-4">
             <div class="flex flex-wrap items-center gap-3">
-                @foreach (['primary', 'secondary', 'outline', 'ghost', 'accent', 'destructive', 'link'] as $variant)
+                @foreach (['primary', 'default', 'ghost', 'destructive', 'link'] as $variant)
                     <x-ui.button :variant="$variant">{{ ucfirst($variant) }}</x-ui.button>
                 @endforeach
             </div>
@@ -42,10 +47,11 @@
                 <x-ui.button size="sm">Small</x-ui.button>
                 <x-ui.button size="md">Medium</x-ui.button>
                 <x-ui.button size="lg">Large</x-ui.button>
-                <x-ui.button size="icon" variant="outline" aria-label="Search"><x-ui.icon name="search" /></x-ui.button>
+                <x-ui.button size="icon" variant="default" aria-label="Search"><x-ui.icon name="search" /></x-ui.button>
                 <x-ui.button><x-ui.icon name="calendar" /> With icon</x-ui.button>
                 <x-ui.button disabled>Disabled</x-ui.button>
-                <x-ui.button href="#button" variant="outline">Link button</x-ui.button>
+                <x-ui.button href="#button" variant="default">Link button</x-ui.button>
+                <x-ui.button ping>With ping</x-ui.button>
             </div>
         </div>
     </x-apx.section>
@@ -89,7 +95,10 @@
             <x-ui.badge>Neutral</x-ui.badge>
             <x-ui.badge variant="primary">Primary</x-ui.badge>
             <x-ui.badge variant="success"><x-ui.icon name="badge-check" /> Verified</x-ui.badge>
-            <x-ui.badge variant="warning"><x-ui.icon name="clock" /> Stale · 26 h</x-ui.badge>
+            <x-ui.badge variant="claim"><x-ui.icon name="clock" /> Stale · 26 h</x-ui.badge>
+            <x-ui.badge variant="ore">Ore</x-ui.badge>
+            <x-ui.badge variant="tail">Tailings</x-ui.badge>
+            <x-ui.badge variant="ind">Industrial</x-ui.badge>
             <x-ui.badge variant="danger">Rejected</x-ui.badge>
             <x-ui.badge variant="outline">Outline</x-ui.badge>
         </div>

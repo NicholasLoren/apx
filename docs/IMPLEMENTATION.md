@@ -63,10 +63,10 @@ Last updated: 13 Dec 2026
 | ID | Task | Phase | Status | Notes |
 |---|---|---|---|---|
 | T-01 | Home page design artifact; agree the visual direction | P0 | done | v1: https://claude.ai/artifact/EeZKjGK36txdxDUuc4JnyS (source `docs/prototypes/home/`) |
-| T-02 | Replace tokens and fonts in `resources/css/app.css`; restyle APX UI; add dark mode | P0 | todo | Bootstrap 3 palette (D-06); Archivo + IBM Plex Mono |
+| T-02 | Replace tokens and fonts in `resources/css/app.css`; restyle APX UI; add dark mode | P0 | done | Bootstrap 3 palette as `light-dark()` tokens; `data-theme` override; self-hosted Archivo + IBM Plex Mono. Button variants now primary / default / ghost / destructive / inverse / link |
 | T-05 | Choose final brand colours with the prototype's colour panel | P1 | todo | Swap token values only; no component changes |
-| T-03 | Motion system: GSAP setup, shared easings, reveal-on-scroll, CTA ping, field shake, reduced-motion | P0 | todo | D-05 |
-| T-04 | Performance budget and checks: LCP < 2.5 s on slow 4G, lazy-loading rules, Lighthouse in CI | P0 | todo | NFR-03, NFR-12 |
+| T-03 | Motion system: GSAP setup, shared easings, reveal-on-scroll, CTA ping, field shake, reduced-motion | P0 | done | `resources/js/motion.js` (GSAP loaded at idle, only if the page has `data-reveal`/`data-count`), `shake.js` (shakes any field that gets `aria-invalid`), `<x-ui.button ping>` |
+| T-04 | Performance budget and checks: LCP < 2.5 s on slow 4G, lazy-loading rules, Lighthouse in CI | P0 | in progress | Lazy rules in place: three.js only on "3D" click, GSAP at idle, `loading=lazy` + LQIP, gallery via `data-src`. Main JS 112 KB gzip (86 KB is Livewire). Lighthouse in CI still todo |
 | T-10 | Remove Filament (package, provider, `/admin` panel, tests) | P0 | todo | D-03. Keep `/admin` URL for our dashboard |
 | T-11 | APX admin shell: layout, sidebar, staff auth gate, dashboard home | P1 | todo | D-03 |
 | T-12 | Admin: users, roles and role-request approval | P1 | todo | FR-111 |
@@ -82,7 +82,7 @@ Last updated: 13 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-01 | Marketing home | Must | P1 | in progress | Placeholder home exists; real design via T-01 |
+| FR-01 | Marketing home | Must | P1 | in progress | Approved design built in Blade (`pages/home`, `components/apx/*`, content in `App\Support\HomeContent`). Prices, listings and experts are labelled samples until their modules exist |
 | FR-02 | Global navigation and search entry | Must | P1 | todo | |
 | FR-03 | About and Help Center | Must | P1–P4 | todo | |
 | FR-04 | Footer legal and standards | Should | P1 | todo | |
@@ -137,7 +137,7 @@ Last updated: 13 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-60 | Consultation form | Must | P1 | todo | |
+| FR-60 | Consultation form | Must | P1 | in progress | `Livewire\Consultations\RequestForm` + `consultations` table; validation, rate limit, guest or signed-in. Staff notification comes with FR-61. `ConsultationRequestTest.php` |
 | FR-61 | Consultation lifecycle | Must | P1 | todo | |
 | FR-62 | Convert to order | Must | P4 | todo | |
 

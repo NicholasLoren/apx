@@ -1,22 +1,65 @@
-<header class="border-b border-border bg-background/95 backdrop-blur" x-data="{ open: false }">
-    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-            <span class="inline-block size-6 rotate-45 rounded-sm bg-primary" aria-hidden="true"></span>
+@php
+    // Module pages arrive phase by phase; until then menu items point at home-page sections.
+    $home = request()->routeIs('home') ? '' : route('home');
+    $menus = [
+        'Atlas' => [
+            ['All minerals', '33 commodities, by group', $home.'#atlas'],
+            ['Districts', 'Where each mineral occurs', $home.'#atlas'],
+            ['Specimen catalogue', 'Photographs of each mineral', $home.'#specimens'],
+        ],
+        'Marketplace' => [
+            ['Ore and concentrate', null, $home.'#market'],
+            ['Tailings', null, $home.'#market'],
+            ['Mines and claims', null, $home.'#market'],
+            ['Equipment', null, $home.'#market'],
+        ],
+    ];
+    $links = [['Prices', $home.'#atlas'], ['Experts', $home.'#experts'], ['Services', $home.'#services']];
+@endphp
+
+<header class="sticky top-0 z-40 border-b border-border bg-card transition-shadow duration-300"
+        x-data="{ mobile: false, scrolled: false }"
+        x-init="new IntersectionObserver(([e]) => scrolled = !e.isIntersecting).observe($refs.sentinel)"
+        :class="scrolled && 'shadow-[0_2px_10px_rgb(0_0_0/0.08)]'"
+        @keydown.escape.window="mobile = false">
+    <span x-ref="sentinel" class="pointer-events-none absolute top-[120px] h-px w-px" aria-hidden="true"></span>
+    <div class="mx-auto flex min-h-16 max-w-[1240px] items-center gap-5 px-[max(16px,3vw)]">
+        <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2.5 text-xl font-extrabold tracking-[0.02em] text-foreground [font-stretch:125%] hover:no-underline" aria-label="APXTRACT home">
+            <x-apx.logo class="size-[26px]" />
             APXTRACT
         </a>
 
-        {{-- Module links are added as each phase ships (atlas in P2, marketplace in P3, experts in P4). --}}
-        <nav aria-label="Account" class="flex items-center gap-2">
-            @auth
-                <x-ui.button href="{{ route('account') }}" variant="ghost" size="sm">Account</x-ui.button>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <x-ui.button type="submit" variant="outline" size="sm">Log out</x-ui.button>
-                </form>
-            @else
-                <x-ui.button href="{{ route('login') }}" variant="ghost" size="sm">Log in</x-ui.button>
-                <x-ui.button href="{{ route('register') }}" size="sm">Create account</x-ui.button>
-            @endauth
+        <nav aria-label="Main" class="contents">
+            <ul class="hidden items-center gap-0.5 lg:flex" :class="mobile && '!flex absolute inset-x-0 top-16 flex-col !items-stretch border-b border-border bg-card px-[max(16px,3vw)] pb-3.5'">
+                @foreach ($menus as $label => $items)
+                    <li class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                        <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-expanded="false"
+                                class="flex h-16 w-full items-center gap-1 px-3 font-medium text-foreground hover:text-link max-lg:h-12 max-lg:px-0">
+                            {{ $label }}
+                            <x-lucide-chevron-down class="size-3.5 transition-transform duration-300 ease-out-expo" ::class="open && 'rotate-180'" aria-hidden="true" />
+                        </button>
+                        <ul x-show="open" x-cloak
+                            x-transition:enter="transition duration-200 ease-out-expo" x-transition:enter-start="opacity-0 -translate-y-1.5"
+                            x-transition:leave="transition duration-150" x-transition:leave-end="opacity-0"
+                            class="z-50 min-w-60 rounded border border-border bg-card py-1.5 shadow-menu lg:absolute lg:left-0 lg:top-[calc(100%-6px)] max-lg:border-0 max-lg:shadow-none">
+                            @foreach ($items as [$text, $sub, $href])
+                                <li><a href="{{ $href }}" @click="open = false; mobile = false" class="block px-[18px] py-2 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
+                                    {{ $text }}
+                                    @if ($sub)<small class="block text-[13px] text-muted-foreground">{{ $sub }}</small>@endif
+                                </a></li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endforeach
+                @foreach ($links as [$text, $href])
+                    <li><a href="{{ $href }}" @click="mobile = false" class="flex h-16 items-center px-3 font-medium text-foreground hover:text-link hover:no-underline max-lg:h-12 max-lg:px-0">{{ $text }}</a></li>
+                @endforeach
+            </ul>
         </nav>
+
+        <span class="flex-1"></span>
+        <x-ui.button :href="$home.'#book'" ping class="max-sm:hidden">Book a geologist</x-ui.button>
+        <button type="button" class="inline-flex h-11 items-center rounded border border-border px-3 lg:hidden"
+                @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-expanded="false">Menu</button>
     </div>
 </header>

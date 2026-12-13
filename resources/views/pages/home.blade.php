@@ -1,43 +1,132 @@
+@php
+    use App\Support\HomeContent;
+
+    $minerals = HomeContent::minerals();
+    $copper = $minerals[0];
+@endphp
+
 <x-layouts::app>
-    <section class="relative overflow-hidden bg-ink text-white">
-        <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-            <div>
-                <p class="mb-4 text-sm font-semibold uppercase tracking-wider text-copper">Uganda's minerals platform</p>
-                <h1 class="text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">Every mineral, market and expert. In one place.</h1>
-                <p class="mt-6 max-w-xl text-lg text-white/75">
-                    A mineral atlas with live prices, a moderated marketplace for mines, ore and equipment,
-                    and vetted geology and governance professionals.
+    <x-slot:head>
+        <link rel="preload" as="image" href="{{ asset('images/specimens/copper.webp') }}" fetchpriority="high">
+    </x-slot:head>
+
+    <x-slot:beforeMain>
+        <x-apx.ticker :items="HomeContent::ticker()" />
+    </x-slot:beforeMain>
+
+    {{-- Hero: search on the left, a real specimen on the right. --}}
+    <section class="py-[clamp(28px,4vw,56px)]">
+        <div class="mx-auto grid max-w-[1240px] items-center gap-[clamp(24px,4vw,56px)] px-[max(16px,3vw)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <div class="[&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:.08s] [&>*:nth-child(3)]:[animation-delay:.16s] [&>*:nth-child(4)]:[animation-delay:.24s] [&>*:nth-child(5)]:[animation-delay:.32s]">
+                <h1 class="text-[clamp(34px,4.6vw,54px)] font-extrabold">Uganda's minerals, priced, mapped and traded in the open.</h1>
+                <p class="mt-[18px] mb-[26px] max-w-[56ch] text-lg text-muted-foreground">
+                    Look up any commodity in the national inventory, check prices, buy or sell ore and equipment,
+                    and hire geologists and lawyers our team has checked.
                 </p>
-                <div class="mt-8 flex flex-wrap gap-3">
-                    <x-ui.button href="{{ route('register') }}" size="lg">Create a free account</x-ui.button>
-                    <x-ui.button href="#pillars" size="lg" variant="outline" class="border-white/30 bg-transparent text-white hover:bg-white/10">See what's coming</x-ui.button>
-                </div>
+
+                <x-apx.mineral-search :minerals="$minerals" />
+
+                <p class="mt-3.5 flex flex-wrap gap-x-3.5 gap-y-2 text-[15px] text-muted-foreground">
+                    Popular:
+                    <a href="#atlas">Copper in Kasese</a>
+                    <a href="#atlas">Tin, Ntungamo</a>
+                    <a href="#atlas">Lithium exploration</a>
+                    <a href="#market">Tailings for sale</a>
+                </p>
+
+                <dl class="mt-[30px] grid grid-cols-3 rounded border border-border bg-card shadow-panel">
+                    @foreach ([[33, 'commodities in the inventory'], [27, 'geothermal areas identified'], [230, 'Mt of phosphate stated at Sukulu']] as [$n, $label])
+                        <div class="border-border-soft px-4 py-3.5 not-last:border-r">
+                            <dt class="sr-only">{{ $label }}</dt>
+                            <dd class="m-0 font-mono text-[clamp(21px,2.2vw,26px)] font-extrabold" data-count="{{ $n }}">{{ $n }}</dd>
+                            <span class="text-sm text-muted-foreground" aria-hidden="true">{{ $label }}</span>
+                        </div>
+                    @endforeach
+                </dl>
             </div>
-            <div class="hidden lg:block" aria-hidden="true">
-                <div class="relative mx-auto aspect-square max-w-sm">
-                    <div class="absolute inset-8 rotate-45 rounded-3xl bg-gradient-to-br from-malachite to-ink shadow-2xl"></div>
-                    <div class="absolute inset-20 rotate-12 rounded-2xl bg-gradient-to-br from-copper/90 to-copper/30"></div>
-                </div>
-            </div>
+
+            <x-apx.specimen-viewer
+                image="copper" name="Native copper" district="Kasese district" href="#atlas"
+                :facts="['Formula' => 'Cu', 'Hardness' => '2.5–3', 'Density' => '8.9 g/cm³', 'Stated resource' => '6.5 Mt @ 1.77%']"
+                :price="HomeContent::price($copper['price'], $copper['unit'])" :change="$copper['change']" />
         </div>
     </section>
 
-    <x-apx.section id="pillars" title="Built for everyone who works with Ugandan minerals" intro="The platform launches in phases. Each part below opens as it is ready.">
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ([
-                ['gem', 'Mineral atlas', 'Profiles, districts, reserves and live prices for every mineral in Uganda\'s inventory.'],
-                ['store', 'Marketplace', 'Moderated listings for mines, ore, tailings, equipment and claims.'],
-                ['users', 'Expert network', 'Geologists, surveyors, lawyers and ESG specialists, verified by our team.'],
-                ['clipboard-list', 'Services', 'Consultations, project management and expert sourcing, booked online.'],
-            ] as [$icon, $title, $text])
-                <x-ui.card class="h-full">
-                    <div class="mb-4 inline-flex size-10 items-center justify-center rounded bg-primary-soft text-primary">
-                        <x-ui.icon :name="$icon" class="size-5" />
-                    </div>
-                    <h3 class="font-semibold">{{ $title }}</h3>
-                    <p class="mt-1 text-sm text-muted-foreground">{{ $text }}</p>
+    <x-apx.section id="atlas" title="Mineral atlas" intro="Where each commodity occurs, what has been stated about it, and what it trades for." class="!pt-0">
+        <x-apx.mineral-table :minerals="$minerals" :groups="HomeContent::mineralGroups()" />
+    </x-apx.section>
+
+    <section id="market" class="pt-2 pb-[clamp(24px,3.5vw,48px)]">
+        <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div>
+                <div class="mb-4">
+                    <h2 data-reveal class="text-[clamp(24px,2.6vw,32px)] font-extrabold">Latest in the marketplace</h2>
+                    <p class="mt-1.5 max-w-[64ch] text-muted-foreground">Every listing is checked by our moderators before it goes live. Sellers of ore and claims pass KYC.</p>
+                </div>
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
+                    @foreach (HomeContent::listings() as $listing)
+                        <x-apx.listing-card :listing="$listing" />
+                    @endforeach
+                </div>
+                <p class="mt-3 text-[13px] text-muted-foreground">Sample listings until the marketplace opens.</p>
+            </div>
+
+            <aside class="grid gap-6">
+                <x-ui.card id="book" title="Book a consultation">
+                    <livewire:consultations.request-form source="home" />
                 </x-ui.card>
+
+                <x-ui.card id="experts" title="Verified experts" flush>
+                    <ul class="m-0 list-none p-0">
+                        @foreach (HomeContent::experts() as $i => $x)
+                            <li class="flex items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0">
+                                <span class="grid size-10 flex-none place-items-center rounded-full text-sm font-bold text-white {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
+                                    {{ collect(explode(' ', $x['name']))->map(fn ($w) => $w[0])->join('') }}
+                                </span>
+                                <span class="flex-1"><b class="block">{{ $x['name'] }}</b><span class="text-sm text-muted-foreground">{{ $x['role'] }} · {{ $x['place'] }}</span></span>
+                                <x-ui.badge variant="success">Verified</x-ui.badge>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Sample profiles until the expert network opens.</span></x-slot:footer>
+                </x-ui.card>
+            </aside>
+        </div>
+    </section>
+
+    <x-apx.section id="services" title="Services" intro="Book a single consultation, or hand us the whole project.">
+        <div class="grid rounded border border-border bg-card shadow-panel md:grid-cols-2">
+            @foreach (HomeContent::services() as $i => $s)
+                <article data-reveal @class([
+                    'flex gap-4 border-border-soft p-[22px]',
+                    'md:border-r' => $i % 2 === 0,
+                    'border-b' => $i < 3,
+                    'md:border-b-0' => $i >= 2,
+                ])>
+                    <span class="grid size-12 flex-none place-items-center rounded border border-border bg-card-head text-primary">
+                        <x-ui.icon :name="$s['icon']" class="size-6" />
+                    </span>
+                    <div>
+                        <h3 class="text-[17px] font-bold [font-stretch:100%] tracking-normal">{{ $s['title'] }}</h3>
+                        <p class="mt-1.5 mb-2.5 text-muted-foreground">{{ $s['text'] }}</p>
+                        <a href="#book">Book this service</a>
+                    </div>
+                </article>
             @endforeach
         </div>
     </x-apx.section>
+
+    <x-apx.section id="specimens" title="Specimen catalogue" intro="Real photographs of each mineral, with where it is found in Uganda." class="!pt-2">
+        <x-apx.specimen-gallery :specimens="HomeContent::specimens()" />
+    </x-apx.section>
+
+    <section class="border-y border-border bg-card">
+        <div class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-[max(16px,3vw)] py-7">
+            <div>
+                <h2 class="text-[clamp(22px,2.4vw,30px)] font-extrabold">Have ore, tailings, a claim or equipment to sell?</h2>
+                <p class="mt-1.5 text-muted-foreground">List it free. Our moderators check it, and verified buyers contact you here.</p>
+            </div>
+            <x-ui.button href="{{ route('register') }}" ping>List for free</x-ui.button>
+        </div>
+    </section>
 </x-layouts::app>

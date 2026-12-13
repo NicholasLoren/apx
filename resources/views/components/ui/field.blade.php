@@ -14,7 +14,7 @@
         <p id="{{ $for }}-hint" class="text-sm text-muted-foreground">{{ $hint }}</p>
     @endif
     @if ($error)
-        <p id="{{ $for }}-error" class="flex items-center gap-1.5 text-sm font-medium text-destructive" role="alert">
+        <p id="{{ $for }}-error" class="flex items-center gap-1.5 text-sm text-destructive" role="alert">
             <x-lucide-circle-alert class="size-4 shrink-0" aria-hidden="true" />
             {{ $error }}
         </p>

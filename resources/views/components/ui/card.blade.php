@@ -1,19 +1,24 @@
-{{-- APX UI · Card. Optional `title`/`description` header and `footer` slot. --}}
-@props(['title' => null, 'description' => null])
+{{--
+    APX UI · Card (Bootstrap "panel"): optional grey heading strip with `title`
+    or a `heading` slot, a body, and an optional `footer` strip.
+    Pass `flush` to remove body padding (tables, lists, images).
+--}}
+@props(['title' => null, 'description' => null, 'flush' => false, 'level' => 'h2'])
 
-<div {{ $attributes->class('rounded-lg border border-border bg-card text-card-foreground shadow-xs') }}>
-    @if ($title || $description)
-        <div class="space-y-1 px-6 pt-6">
+<div {{ $attributes->class('rounded border border-border bg-card text-card-foreground shadow-panel') }}>
+    @if ($title || isset($heading))
+        <div class="flex flex-wrap items-center gap-3 rounded-t border-b border-border bg-card-head px-[15px] py-2.5">
             @if ($title)
-                <h3 class="text-lg font-semibold leading-tight">{{ $title }}</h3>
+                <{{ $level }} class="text-base font-bold [font-stretch:100%] tracking-normal">{{ $title }}</{{ $level }}>
             @endif
-            @if ($description)
-                <p class="text-sm text-muted-foreground">{{ $description }}</p>
-            @endif
+            {{ $heading ?? '' }}
         </div>
     @endif
-    <div class="p-6">{{ $slot }}</div>
+    @if ($description)
+        <p class="px-[15px] pt-3 text-sm text-muted-foreground">{{ $description }}</p>
+    @endif
+    <div @class(['p-[15px]' => ! $flush])>{{ $slot }}</div>
     @isset($footer)
-        <div class="flex items-center gap-3 border-t border-border px-6 py-4">{{ $footer }}</div>
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-b border-t border-border bg-card-head px-[15px] py-2.5 text-[15px]">{{ $footer }}</div>
     @endisset
 </div>

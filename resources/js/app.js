@@ -4,9 +4,60 @@ import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.e
 import focus from '@alpinejs/focus';
 import anchor from '@alpinejs/anchor';
 import collapse from '@alpinejs/collapse';
+import intersect from '@alpinejs/intersect';
+import { themeToggle } from './theme';
+import { shakeInvalid, registerShake } from './shake';
+import { lazyImages } from './lazy';
 
 Alpine.plugin(focus);
 Alpine.plugin(anchor);
 Alpine.plugin(collapse);
+Alpine.plugin(intersect);
+
+Alpine.data('themeToggle', themeToggle);
+
+// <x-apx.specimen-viewer>: three.js is a separate chunk, fetched only on "3D".
+Alpine.data('specimenViewer', () => ({
+    mode: 'photo',
+    state: 'idle', // idle | loading | ready | failed
+    viewer: null,
+    async show3d() {
+        this.mode = '3d';
+        if (this.viewer) { this.viewer.start(); return; }
+        this.state = 'loading';
+        try {
+            const { createSpecimenViewer } = await import('./specimen-3d');
+            this.viewer = createSpecimenViewer(this.$refs.stage);
+            this.state = 'ready';
+            if (this.mode === '3d') this.viewer.start();
+        } catch (e) {
+            this.state = 'failed';
+            this.mode = 'photo';
+        }
+    },
+    showPhoto() {
+        this.mode = 'photo';
+        this.viewer?.stop();
+    },
+    destroy() {
+        this.viewer?.dispose();
+    },
+}));
+
+registerShake(Alpine);
 
 Livewire.start();
+
+// Work that must never block first paint.
+const boot = () => {
+    lazyImages(document);
+    shakeInvalid(document);
+
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && document.querySelector('[data-reveal], [data-count]')) {
+        idle(() => import('./motion').then(({ startMotion }) => startMotion(document)));
+    }
+};
+
+document.addEventListener('livewire:navigated', boot);

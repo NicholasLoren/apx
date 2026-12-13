@@ -6,12 +6,11 @@
 
 <div class="relative">
     <select @if ($invalid) aria-invalid="true" @endif
-            {{ $attributes->class([
-                'block h-11 w-full appearance-none rounded border border-input bg-card pl-3 pr-10 text-base text-foreground shadow-xs sm:text-sm',
-                'focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring/30',
-                'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70',
-                'aria-invalid:border-destructive',
-            ]) }}>
+            {{ $attributes->class('h-11 appearance-none pl-3 pr-10 block w-full rounded border border-input bg-card text-base text-foreground shadow-inset transition-[border-color,box-shadow] duration-150
+           placeholder:text-muted-foreground
+           focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20
+           disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70
+           aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20') }}>
         @if ($placeholder)
             <option value="">{{ $placeholder }}</option>
         @endif

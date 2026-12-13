@@ -1,16 +1,22 @@
-{{-- APX UI · Badge. Variants: neutral, primary, success, warning, danger, outline. --}}
+{{--
+    APX UI · Badge: the square Bootstrap-style label.
+    Variants: neutral, primary, success, danger, outline, and listing kinds ore, tail, claim, ind.
+--}}
 @props(['variant' => 'neutral'])
 
 @php
     $variants = match ($variant) {
-        'neutral' => 'bg-muted text-foreground',
+        'neutral' => 'bg-muted-foreground text-white',
         'primary' => 'bg-primary text-primary-foreground',
-        'success' => 'bg-primary-soft text-primary',
-        'warning' => 'bg-accent-soft text-accent-strong',
-        'danger' => 'bg-destructive-soft text-destructive',
-        'outline' => 'border border-border text-foreground',
+        'success' => 'bg-up text-up-foreground',
+        'danger' => 'bg-destructive text-white',
+        'outline' => 'border border-border text-muted-foreground',
+        'ore' => 'bg-ore text-white',
+        'tail' => 'bg-tail text-white',
+        'claim' => 'bg-claim text-white',
+        'ind' => 'bg-ind text-white',
         default => throw new InvalidArgumentException("Unknown badge variant [{$variant}]"),
     };
 @endphp
 
-<span {{ $attributes->class("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium [&_svg]:size-3.5 $variants") }}>{{ $slot }}</span>
+<span {{ $attributes->class("inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-[7px] pt-0.5 pb-[3px] text-xs font-bold leading-tight [&_svg]:size-3.5 $variants") }}>{{ $slot }}</span>

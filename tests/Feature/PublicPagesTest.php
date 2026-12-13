@@ -1,12 +1,15 @@
 <?php
 
+use App\Livewire\Consultations\RequestForm;
+use App\Support\HomeContent;
+
 it('renders the home page server-side with SEO tags', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('<h1', false)
         ->assertSee('<meta name="description"', false)
         ->assertSee('<link rel="canonical" href="'.url('/').'"', false)
-        ->assertSee('Every mineral, market and expert.');
+        ->assertSee("Uganda's minerals, priced, mapped and traded in the open.", false);
 });
 
 it('marks non-production pages noindex', function () {
@@ -21,4 +24,37 @@ it('lets search engines index production pages', function () {
 
 it('answers the health check', function () {
     $this->get('/up')->assertOk();
+});
+
+it('renders every home page section server-side', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Sample prices, not live')
+        ->assertSee('Mineral atlas')
+        ->assertSee('Kasese, Kotido, Bushenyi, Mbarara')
+        ->assertSee('Latest in the marketplace')
+        ->assertSee('Book a consultation')
+        ->assertSee('Verified experts')
+        ->assertSee('Specimen catalogue')
+        ->assertSee('Photo credits')
+        ->assertSeeLivewire(RequestForm::class);
+});
+
+it('credits every specimen photo it shows', function () {
+    $html = $this->get('/')->getContent();
+
+    foreach (HomeContent::photos() as $name => $photo) {
+        if (str_contains($html, "images/specimens/{$name}.webp")) {
+            expect($html)->toContain(e($photo['license']));
+        }
+    }
+});
+
+it('lazy-loads images below the fold and keeps the hero image eager', function () {
+    $html = $this->get('/')->getContent();
+
+    expect($html)
+        ->toContain('fetchpriority="high"')
+        ->toContain('loading="lazy"')
+        ->toContain('data-src="');
 });

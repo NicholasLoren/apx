@@ -5,7 +5,7 @@
         @endif
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf
-            <x-ui.button type="submit" variant="outline" class="w-full">Resend verification email</x-ui.button>
+            <x-ui.button type="submit" variant="default" class="w-full">Resend verification email</x-ui.button>
         </form>
     </x-apx.auth-card>
 </x-layouts::app>

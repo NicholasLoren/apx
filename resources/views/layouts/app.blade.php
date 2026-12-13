@@ -1,12 +1,12 @@
 @props([
     'title' => null,
-    'description' => 'Uganda\'s minerals, markets and experts in one place: a mineral atlas with live prices, a moderated marketplace, and vetted geology and governance professionals.',
+    'description' => 'Uganda\'s minerals, markets and experts in one place: a mineral atlas with prices, a moderated marketplace for ore, tailings, claims and equipment, and checked geology and governance professionals.',
     'canonical' => null,
     'noindex' => false,
 ])
 
 @php
-    $fullTitle = $title ? $title.' · '.config('app.name') : config('app.name').' · Uganda\'s minerals platform';
+    $fullTitle = $title ? $title.' · '.config('app.name') : config('app.name').' · Uganda\'s minerals, markets and experts';
 @endphp
 
 <!DOCTYPE html>
@@ -15,6 +15,9 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+
+        {{-- Apply a stored theme before first paint (no flash). --}}
+        <script>try{var t=localStorage.getItem('apx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 
         <title>{{ $fullTitle }}</title>
         <meta name="description" content="{{ $description }}">
@@ -30,15 +33,14 @@
         <meta property="og:type" content="website">
         {{ $head ?? '' }}
 
-        @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="flex min-h-dvh flex-col">
-        <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-card focus:px-4 focus:py-2 focus:shadow">
-            Skip to content
-        </a>
+        <a href="#main" class="absolute -top-16 left-3 z-[99] rounded bg-card px-3.5 py-2.5 focus:top-3">Skip to content</a>
 
+        @include('partials.utility-bar')
         @include('partials.header')
+        {{ $beforeMain ?? '' }}
 
         <main id="main" class="flex-1">
             @php
@@ -51,7 +53,7 @@
                 };
             @endphp
             @if ($status)
-                <div class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+                <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
                     <x-ui.alert variant="success">{{ $status }}</x-ui.alert>
                 </div>
             @endif

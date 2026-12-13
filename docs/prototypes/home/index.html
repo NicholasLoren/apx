@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APXTRACT home page</title>
-<meta name="claude:search" content="A design prototype of the APXTRACT home page, a Uganda minerals platform with a price ticker, a mineral atlas table, marketplace listings, a consultation form, verified experts and a specimen photo gallery. A colours panel lets you swap the action, link, background, bar and dark-mode colours from dropdowns and presets. Light mode uses a classic grey page with white bordered panels in the old Bootstrap style; dark mode uses deep neutral greys. Includes a photo and 3D specimen viewer, search suggestions, form validation and a small performance panel showing what has loaded.">
+<meta name="claude:search" content="A design prototype of the APXTRACT home page, a Uganda minerals platform with a price ticker, a mineral atlas table, marketplace listings, a consultation form, verified experts and a specimen photo gallery. A colours panel lets you swap the action, link, background, bar and dark-mode colours from dropdowns and presets. Light mode uses the Bootstrap 3 look by default: a #f5f5f5 grey page, white bordered panels and blue buttons and links; dark mode uses deep neutral greys. Includes a photo and 3D specimen viewer, search suggestions, form validation and a small performance panel showing what has loaded.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="preload" as="image" href="img/copper.webp" fetchpriority="high">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#e9e9e9,#09090b);--panel:light-dark(#fff,#18181b);--head:light-dark(#f5f5f5,#1d1d21);--well:light-dark(#f7f7f7,#111113);
---line:light-dark(#d2d2d2,#27272a);--line2:light-dark(#e6e6e6,#222226);
---ink:light-dark(#1f1f1f,#f4f4f5);--mute:light-dark(#5f5f5f,#a1a1aa);
---link:light-dark(#1d5fa8,#60a5fa);--cta:light-dark(#c2410c,#f97316);--cta-h:light-dark(#9a3412,#fb923c);--cta-ink:light-dark(#fff,#111);
+--bg:light-dark(#f5f5f5,#030712);--panel:light-dark(#fff,#111827);--head:light-dark(#f5f5f5,#18202e);--well:light-dark(#f7f7f7,#0b1120);
+--line:light-dark(#d2d2d2,#1f2937);--line2:light-dark(#e6e6e6,#1a2230);
+--ink:light-dark(#1f1f1f,#f4f4f5);--mute:light-dark(#5f5f5f,#9ca3af);
+--link:light-dark(#337ab7,#7cb7ec);--cta:light-dark(#337ab7,#3b82f6);--cta-h:light-dark(#286090,#60a5fa);--cta-ink:#fff;
 --up:light-dark(#1b7a34,#4ade80);--down:light-dark(#c42b2b,#f87171);--flash-up:light-dark(#dff3e3,#14532d);--flash-down:light-dark(#fbe1e1,#5b1a1a);
---bar:light-dark(#1c1c1c,#000);--bar-ink:#d4d4d4;--stage:#0a0904;
+--bar:light-dark(#222,#000);--bar-ink:#d4d4d4;--stage:#0a0904;
 --ore:light-dark(#2f6db5,#3b82f6);--tail:light-dark(#6b6b6b,#71717a);--claim:light-dark(#a15c07,#d97706);--ind:light-dark(#1f7a74,#14b8a6);
 --shadow:light-dark(0 1px 1px rgba(0,0,0,.05),0 1px 0 rgba(255,255,255,.02));
 --ease:cubic-bezier(.16,1,.3,1);--r:4px}
@@ -763,8 +763,8 @@ hb.addEventListener('click',()=>{hbox.hidden=!hbox.hidden;hb.setAttribute('aria-
 const ld=(a,b)=>`light-dark(${a},${b})`;
 const OPT={
  preset:{label:'Start from a preset',items:[
+  ['bootstrap','Bootstrap 3 classic (default): blue buttons, #f5f5f5 page'],
   ['industrial','Industrial: safety orange, classic blue links'],
-  ['bootstrap','Bootstrap 3 classic: blue buttons, #f5f5f5 page'],
   ['copper','Copper: copper buttons, malachite links'],
   ['malachite','Malachite: green buttons, blue links'],
   ['assay','Assay office: crimson buttons, navy bar'],
@@ -821,7 +821,7 @@ const PRE={industrial:{cta:'orange',link:'classic',page:'e9',panel:'fff',bar:'in
  malachite:{cta:'malachite',link:'classic',page:'e9',panel:'fff',bar:'ink',dark:'neutral',move:'gr'},
  assay:{cta:'crimson',link:'navy',page:'f5',panel:'fff',bar:'navy',dark:'slate',move:'gr'},
  graphite:{cta:'black',link:'classic',page:'e5',panel:'fff',bar:'ink',dark:'zinc',move:'bo'}};
-let cur={...PRE.industrial};
+let cur={...PRE.bootstrap};
 try{const s=JSON.parse(localStorage.getItem('apx-colours')||'null');if(s)cur={...cur,...s}}catch(_){}
 const form=document.getElementById('palform'),R=document.documentElement.style;
 const find=(k,id)=>OPT[k].items.find(i=>i[0]===id);
@@ -855,7 +855,7 @@ form.addEventListener('change',e=>{const k=e.target.dataset.k,v=e.target.value;i
   if(k==='preset'){cur={...PRE[v]};build();document.getElementById('pc-preset').value=v}
   else{cur[k]=v;document.getElementById('ch-'+k).innerHTML=chips(k,v)}
   apply()});
-document.getElementById('palreset').addEventListener('click',()=>{cur={...PRE.industrial};build();apply()});
+document.getElementById('palreset').addEventListener('click',()=>{cur={...PRE.bootstrap};build();apply()});
 document.getElementById('palcopy').addEventListener('click',async e=>{
   const txt=Object.keys(cur).map(k=>{const i=find(k,cur[k]);return `${OPT[k].label}: ${i[1]}`}).join('\n');
   try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch(_){e.target.textContent='Copy blocked'}

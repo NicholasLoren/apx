@@ -15,7 +15,7 @@ Last updated: 13 Dec 2026
 
 | Phase | Weeks | Status | Done / total |
 |---|---|---|---|
-| P0 Foundation | 1–3 | in progress | 11 / 19 |
+| P0 Foundation | 1–3 | in progress | 12 / 19 |
 | P1 Trust shop-front | 4–7 | todo | 0 / 8 |
 | P2 Atlas and prices | 8–12 | todo | 0 / 7 |
 | P3 Marketplace | 13–18 | todo | 0 / 7 |
@@ -31,6 +31,7 @@ Last updated: 13 Dec 2026
 | D-02 | 13 Dec 2026 | Versions brought current: Laravel 13, Livewire 4, Pest 5. Fortify for auth (no starter kit). | Stack v1.2 | yes |
 | D-03 | 13 Dec 2026 | **No Filament.** Staff and admin use our own dashboard, built with APX UI and Livewire. | Remove Filament (T-10); admin screens become our work in every phase (T-11). FR-33, FR-43, FR-120–122 now include building their screens. | **no:** update 04 §1, §2, §3, §4 and 03 phase scopes |
 | D-04 | 13 Dec 2026 | **New visual direction** (replaces paper / ink / malachite / copper). Light mode: classic Bootstrap-era grey page with white panels. Dark mode: Tailwind-style neutral greys. No cream, beige or warm "AI" palette. | Tokens and fonts change once the home page design is approved (T-01, T-02). | **no:** after approval |
+| D-06 | 13 Dec 2026 | **Home page design approved** (prototype v3). Layout, Archivo + IBM Plex Mono, panels, motion and lazy loading are accepted. **Default palette: Bootstrap 3 classic** (#337ab7 buttons and links, #f5f5f5 page, white panels, #222 bar; dark mode on Tailwind Gray). Final brand colours will be chosen later using the prototype's colour panel, so every colour stays a token. | T-02 uses the Bootstrap 3 palette as the starting tokens. T-05 tracks the final colour choice. | no |
 | D-05 | 13 Dec 2026 | **Motion and performance rules.** Use GSAP for animation. Lazy-load anything below the fold with IntersectionObserver (images, 3D, charts, heavy scripts). Ping on primary CTAs; shake invalid form fields. Respect `prefers-reduced-motion`. | Performance budget and motion guidelines (T-03, T-04) | **no:** after approval |
 
 ## 2. Phase 0: Foundation
@@ -48,7 +49,7 @@ Last updated: 13 Dec 2026
 | P0-09 | Pest suite, Pint, architecture tests | done | 37 tests |
 | P0-10 | Git repository on GitHub (SSH remote) | done | |
 | P0-11 | Tracker file (this document) | done | |
-| P0-12 | Design direction approved from home page artifact | in progress | T-01 |
+| P0-12 | Design direction approved from home page artifact | done | D-06 |
 | P0-13 | Audit log table and writer (NFR-06) | todo | |
 | P0-14 | Empty taxonomy tables (mineral groups, districts, listing types) | todo | ERD v0 first |
 | P0-15 | ERD v0 from FRD §5 | todo | |
@@ -61,8 +62,9 @@ Last updated: 13 Dec 2026
 
 | ID | Task | Phase | Status | Notes |
 |---|---|---|---|---|
-| T-01 | Home page design artifact; agree the visual direction | P0 | in progress | v1: https://claude.ai/artifact/EeZKjGK36txdxDUuc4JnyS (source `docs/prototypes/home/`) |
-| T-02 | Replace tokens and fonts in `resources/css/app.css`; restyle APX UI; add dark mode | P0 | todo | After T-01 |
+| T-01 | Home page design artifact; agree the visual direction | P0 | done | v1: https://claude.ai/artifact/EeZKjGK36txdxDUuc4JnyS (source `docs/prototypes/home/`) |
+| T-02 | Replace tokens and fonts in `resources/css/app.css`; restyle APX UI; add dark mode | P0 | todo | Bootstrap 3 palette (D-06); Archivo + IBM Plex Mono |
+| T-05 | Choose final brand colours with the prototype's colour panel | P1 | todo | Swap token values only; no component changes |
 | T-03 | Motion system: GSAP setup, shared easings, reveal-on-scroll, CTA ping, field shake, reduced-motion | P0 | todo | D-05 |
 | T-04 | Performance budget and checks: LCP < 2.5 s on slow 4G, lazy-loading rules, Lighthouse in CI | P0 | todo | NFR-03, NFR-12 |
 | T-10 | Remove Filament (package, provider, `/admin` panel, tests) | P0 | todo | D-03. Keep `/admin` URL for our dashboard |

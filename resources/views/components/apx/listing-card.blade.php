@@ -1,5 +1,5 @@
 {{-- APX · Listing card (Bootstrap "thumbnail"). Photo lazy-loads over a blurred placeholder. --}}
-@props(['listing'])
+@props(['listing', 'level' => 'h3'])
 
 @php $photo = \App\Support\HomeContent::photos()[$listing['image']]; @endphp
 
@@ -10,7 +10,7 @@
         <x-ui.badge :variant="$listing['variant']" class="absolute left-2 top-2">{{ $listing['kind'] }}</x-ui.badge>
     </div>
     <div class="flex flex-1 flex-col gap-1 px-2.5 pt-2.5 pb-2">
-        <h3 class="text-[17px] font-bold [font-stretch:100%] tracking-normal"><a href="{{ route('marketplace.show', $listing['slug']) }}" class="text-foreground after:absolute after:inset-0">{{ $listing['title'] }}</a></h3>
+        <{{ $level }} class="text-[17px] font-bold [font-stretch:100%] tracking-normal"><a href="{{ route('marketplace.show', $listing['slug']) }}" class="text-foreground after:absolute after:inset-0">{{ $listing['title'] }}</a></{{ $level }}>
         <span class="text-sm text-muted-foreground">{{ $listing['district'] }} district</span>
         <div class="mt-auto flex items-center justify-between gap-2 pt-2 text-sm">
             <b class="font-mono font-semibold">{{ $listing['price'] }}</b>

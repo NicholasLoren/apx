@@ -14,7 +14,7 @@
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($experts as $i => $x)
                 <li class="flex flex-col rounded border border-border bg-card p-[18px] shadow-panel">
-                    <span class="grid size-14 place-items-center rounded-full text-lg font-bold text-white {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
+                    <span class="grid size-14 place-items-center rounded-full text-lg font-bold text-fill-foreground {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
                         {{ collect(explode(' ', $x['name']))->map(fn ($w) => $w[0])->join('') }}
                     </span>
                     <h2 class="mt-3 text-lg font-bold [font-stretch:100%] tracking-normal">{{ $x['name'] }}</h2>

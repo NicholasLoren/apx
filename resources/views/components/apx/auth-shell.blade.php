@@ -55,8 +55,8 @@
                 </figcaption>
             </figure>
 
-            <p class="{{ $pad }} mb-6 flex-none text-xs text-zinc-500 short:mb-4">
-                Photo: {{ $photo['author'] ?: 'Unknown' }}, {{ $photo['license'] }}, <a href="{{ $photo['source'] }}" rel="noopener" class="text-zinc-400">Wikimedia Commons</a>
+            <p class="{{ $pad }} mb-6 flex-none text-xs text-zinc-400 short:mb-4">
+                Photo: {{ $photo['author'] ?: 'Unknown' }}, {{ $photo['license'] }}, <a href="{{ $photo['source'] }}" rel="noopener" class="text-zinc-300">Wikimedia Commons</a>
             </p>
         </aside>
 

@@ -1,6 +1,6 @@
 {{--
     APX UI · Button. Renders <a> when `href` is given (link-button), otherwise <button>.
-    Variants: primary, default, ghost, destructive, link, inverse.
+    Variants: primary, default, ghost, ghost-danger (quiet destructive), destructive, link, inverse.
     Sizes: sm, md, lg, icon. md/lg/icon keep a 44px+ touch target (NFR-01).
     `ping` adds the soft ping ring used on primary calls to action (D-05).
 --}}
@@ -24,7 +24,8 @@
         'primary' => 'border-transparent bg-primary text-primary-foreground hover:bg-primary-hover',
         'default' => 'border-border bg-card text-foreground hover:bg-card-head',
         'ghost' => 'border-transparent bg-transparent text-foreground hover:bg-card-head',
-        'destructive' => 'border-transparent bg-destructive text-white hover:brightness-95',
+        'ghost-danger' => 'border-transparent bg-transparent text-destructive hover:bg-destructive/10',
+        'destructive' => 'border-transparent bg-destructive text-fill-foreground hover:brightness-95',
         'inverse' => 'border-white/30 bg-transparent text-white hover:bg-white/10',
         'link' => 'border-transparent bg-transparent text-link underline-offset-4 hover:underline',
         default => throw new InvalidArgumentException("Unknown button variant [{$variant}]"),

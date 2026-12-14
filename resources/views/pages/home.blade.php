@@ -82,7 +82,7 @@
                     <ul class="m-0 list-none p-0">
                         @foreach (HomeContent::experts() as $i => $x)
                             <li class="flex items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0">
-                                <span class="grid size-10 flex-none place-items-center rounded-full text-sm font-bold text-white {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
+                                <span class="grid size-10 flex-none place-items-center rounded-full text-sm font-bold text-fill-foreground {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
                                     {{ collect(explode(' ', $x['name']))->map(fn ($w) => $w[0])->join('') }}
                                 </span>
                                 <span class="flex-1"><b class="block">{{ $x['name'] }}</b><span class="text-sm text-muted-foreground">{{ $x['role'] }} · {{ $x['place'] }}</span></span>

@@ -58,3 +58,15 @@ it('lazy-loads images below the fold and keeps the hero image eager', function (
         ->toContain('loading="lazy"')
         ->toContain('data-src="');
 });
+
+it('can be made indexable outside production for SEO audits', function () {
+    config(['app.indexable' => true]);
+
+    $this->get('/')->assertDontSee('noindex', false);
+});
+
+it('keeps pages marked noindex out of the index even when indexable', function () {
+    config(['app.indexable' => true]);
+
+    $this->get('/login')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+});

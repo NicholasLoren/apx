@@ -6,15 +6,15 @@
 
 @php
     $variants = match ($variant) {
-        'neutral' => 'bg-muted-foreground text-white',
+        'neutral' => 'bg-muted-foreground text-fill-foreground',
         'primary' => 'bg-primary text-primary-foreground',
         'success' => 'bg-up text-up-foreground',
-        'danger' => 'bg-destructive text-white',
+        'danger' => 'bg-destructive text-fill-foreground',
         'outline' => 'border border-border text-muted-foreground',
-        'ore' => 'bg-ore text-white',
+        'ore' => 'bg-ore text-fill-foreground',
         'tail' => 'bg-tail text-white',
-        'claim' => 'bg-claim text-white',
-        'ind' => 'bg-ind text-white',
+        'claim' => 'bg-claim text-fill-foreground',
+        'ind' => 'bg-ind text-fill-foreground',
         default => throw new InvalidArgumentException("Unknown badge variant [{$variant}]"),
     };
 @endphp

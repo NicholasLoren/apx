@@ -19,7 +19,7 @@
         <div id="listings" role="tabpanel" :aria-labelledby="'listings-tab-' + type" aria-labelledby="listings-tab-{{ $type }}">
             <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
                 @foreach ($listings as $listing)
-                    <x-apx.listing-card :listing="$listing" x-show="type === 'all' || type === '{{ $listing['type'] }}'"
+                    <x-apx.listing-card :listing="$listing" level="h2" x-show="type === 'all' || type === '{{ $listing['type'] }}'"
                         :style="$type === 'all' || $type === $listing['type'] ? null : 'display: none'" />
                 @endforeach
             </div>

@@ -27,14 +27,17 @@
     --apx-ink: light-dark(#1f1f1f, #f4f4f5);
     --apx-mute: light-dark(#5f5f5f, #9ca3af);
 
-    --apx-link: light-dark(#337ab7, #7cb7ec);
-    --apx-cta: light-dark(#337ab7, #3b82f6);
-    --apx-cta-hover: light-dark(#286090, #60a5fa);
+    --apx-link: light-dark(#2a6aa3, #7cb7ec); /* text links: ≥ 4.5:1 on the grey page as well as on panels (WCAG AA) */
+    --apx-cta: light-dark(#337ab7, #2563eb);
+    --apx-cta-hover: light-dark(#286090, #1d4ed8);
     --apx-cta-ink: #ffffff;
 
     --apx-up: light-dark(#1b7a34, #4ade80);
     --apx-down: light-dark(#c42b2b, #f87171);
     --apx-up-ink: light-dark(#ffffff, #052e16);
+    /* Text on coloured fills (badges, avatars, destructive buttons): white in light mode,
+       near-black in dark mode where the fills are brighter. Keeps ≥ 4.5:1 in both. */
+    --apx-fill-ink: light-dark(#ffffff, #030712);
     --apx-bar: light-dark(#222222, #000000);
     --apx-bar-ink: #d4d4d4;
     --apx-stage: #0a0904;
@@ -76,6 +79,7 @@
     --color-up: var(--apx-up);
     --color-up-foreground: var(--apx-up-ink);
     --color-down: var(--apx-down);
+    --color-fill-foreground: var(--apx-fill-ink);
     --color-destructive: var(--apx-down);
     --color-bar: var(--apx-bar);
     --color-bar-foreground: var(--apx-bar-ink);
@@ -137,6 +141,13 @@
 
     a {
         @apply text-link;
+    }
+
+    /* Links inside sentences need more than colour to stand out (WCAG 1.4.1). */
+    :where(p, dd, figcaption, small, td) > a:not([class*='after:']) {
+        text-decoration-line: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
     }
 
     :focus-visible {

@@ -23,7 +23,7 @@
         <title>{{ $fullTitle }}</title>
         <meta name="description" content="{{ $description }}">
         <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
-        @if ($noindex || ! app()->isProduction())
+        @if ($noindex || ! (config('app.indexable') ?? app()->isProduction()))
             <meta name="robots" content="noindex, nofollow">
         @endif
 

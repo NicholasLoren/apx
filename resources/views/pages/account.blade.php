@@ -83,7 +83,7 @@
     <section aria-labelledby="your-data" class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pb-12">
         <h2 id="your-data" class="mb-1 text-xl font-bold">Your data</h2>
         <p class="mb-4 text-[15px] text-muted-foreground">
-            What we hold and why is in our <a href="{{ route('privacy') }}" class="font-medium text-primary hover:underline">privacy notice</a>.
+            What we hold and why is in our <a href="{{ route('privacy') }}" class="font-medium text-link underline underline-offset-[3px]">privacy notice</a>.
         </p>
         <div class="grid gap-6 lg:grid-cols-2">
             <x-ui.card title="Download my data" level="h3">

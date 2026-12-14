@@ -5,8 +5,8 @@
 --}}
 @props(['items'])
 
-<div class="border-b border-border bg-card" aria-label="Commodity prices">
-    <div class="apx-no-scrollbar relative mx-auto flex max-w-[1240px] items-stretch overflow-x-auto">
+<section class="border-b border-border bg-card" aria-label="Commodity prices">
+    <div class="apx-no-scrollbar relative mx-auto flex max-w-[1240px] items-stretch overflow-x-auto focus-visible:outline-offset-[-2px]" tabindex="0" aria-label="Commodity prices, scroll sideways for more">
         <span class="flex flex-none items-center border-r border-border-soft px-4 text-[13px] text-muted-foreground">Sample prices, not live</span>
         @foreach ($items as $m)
             <div class="grid flex-none grid-cols-[auto_auto] items-baseline gap-x-2.5 border-r border-border-soft px-4 py-2 text-[13px]">
@@ -16,4 +16,4 @@
             </div>
         @endforeach
     </div>
-</div>
+</section>

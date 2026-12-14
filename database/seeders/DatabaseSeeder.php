@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(RolesAndPermissionsSeeder::class);
+        $this->call([RolesAndPermissionsSeeder::class, TaxonomySeeder::class, UgandaLocationsSeeder::class]);
 
         // Local development accounts only. Production admins are created with
         // `php artisan apx:make-admin`.

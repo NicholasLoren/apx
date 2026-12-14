@@ -1,0 +1,168 @@
+# APXTRACT: Data model (ERD v0)
+
+| | |
+|---|---|
+| Version | 0.2 |
+| Date | 14 December 2026 |
+| Source | [02-functional-requirements.md §5](02-functional-requirements.md#5-domain-model-logical), decisions D-07 to D-11 |
+| Tracker | P0-15 |
+
+This turns the FRD's logical model into the physical MySQL schema we will build. Migrations stay the source of truth: when a migration changes a table, update this file in the same commit. Tables marked **built** exist today; the rest are the plan and land in the phase shown.
+
+## 1. Conventions
+
+- **Keys.** `id` is an unsigned big integer. Foreign keys are `<table_singular>_id` with real constraints (`constrained()`), on InnoDB, utf8mb4.
+- **Public URLs use slugs**, never ids. Slugs are unique per table and lower-case with hyphens.
+- **Fixed vocabularies** that code branches on (status, intent, media kind) are short `string` columns backed by a PHP enum in `App\Enums`. Vocabularies that admins edit without a deploy (FR-120) are tables.
+- **Money** is an integer in the smallest unit (`*_minor`) plus a 3-letter `currency`. Never a float.
+- **Soft deletes** (D-10) on user-facing records: users, organisations, profiles, listings, listing media, inquiries, consultations, orders, pages. Taxonomy rows are not soft-deleted; deleting one that is in use is refused.
+- **Flexible attributes** (equipment hours, grade ranges) go in a JSON `attributes` column validated in Laravel against the listing type.
+- **Citations.** Any figure about a deposit, reserve or demand carries `source` (required) and an as-of date or year. No invented numbers (FR-21).
+- **Locations** (D-14). A record that has a place stores `district_id` (for filters and district pages) plus the finest unit known: `village_id`, else `parish_id`, else `sub_county_id`, else `county_id`, all nullable. Saving a finer unit fills `district_id` from the tree, so they cannot disagree.
+- **Audit.** Rows in `audit_logs` are written, never updated or deleted by the app (NFR-06).
+
+## 2. Diagram
+
+```mermaid
+erDiagram
+    users ||--o{ organisation_user : "member of"
+    organisations ||--o{ organisation_user : has
+    users ||--o{ kyc_submissions : submits
+    organisations ||--o{ kyc_submissions : "submits (firm)"
+    users ||--o{ invitations : sends
+
+    services ||--o{ service_activities : lists
+    services ||--o{ packages : offers
+
+    districts ||--o{ counties : contains
+    counties ||--o{ sub_counties : contains
+    sub_counties ||--o{ parishes : contains
+    parishes ||--o{ villages : contains
+
+    mineral_groups ||--o{ minerals : groups
+    minerals }o--o{ districts : "occurs in (mineral_district)"
+    minerals ||--o{ reserve_statements : cites
+    minerals ||--o{ demand_statements : cites
+    minerals ||--o{ price_snapshots : "priced by commodity_code"
+
+    listing_types ||--o{ listings : types
+    districts ||--o{ listings : locates
+    users ||--o{ listings : owns
+    listings ||--o{ listing_intents : has
+    listings }o--o{ minerals : "tagged (listing_mineral)"
+    listings ||--o{ listing_media : has
+
+    users ||--o| profiles : "has (person)"
+    organisations ||--o| profiles : "has (firm)"
+
+    listings ||--o{ inquiries : "subject of"
+    profiles ||--o{ inquiries : "subject of"
+
+    users ||--o{ consultations : requests
+    consultations ||--o| orders : "converts to"
+    users ||--o{ orders : "client of"
+    orders ||--o{ order_artefacts : delivers
+    orders ||--o| reviews : "reviewed by"
+    orders ||--o{ payments : "paid by"
+    orders ||--o{ shortlists : "sourcing shortlist"
+    profiles ||--o{ shortlists : "shortlisted"
+
+    users ||--o{ audit_logs : "acts in"
+```
+
+## 3. Tables by module
+
+### Identity and access (MOD-12, D-07 to D-09)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `users` | id, name, email (unique), phone null, password, email_verified_at, two_factor_*, suspended_at null, timestamps, deleted_at | **built** (P0) | Add `phone`, `suspended_at`, `deleted_at` in P1 (T-13) |
+| `roles`, `permissions`, `model_has_*`, `role_has_permissions` | Spatie | **built** (P0) | Permission names become `resource.ability`; scope own/all is stored on the grant (T-13) |
+| `invitations` | id, email, role, token_hash (unique), invited_by → users, accepted_at null, expires_at, revoked_at null, timestamps | P1 | D-08: single use, 7 days |
+| `role_requests` | id, user_id → users, role, note, status, decided_by → users null, decided_at, reason null, timestamps | P1 | FR-111 |
+| `organisations` | id, slug, name, reg_no null, kyc_status, timestamps, deleted_at | P4 | Companies |
+| `organisation_user` | organisation_id, user_id, role (`owner`/`member`), timestamps; PK (organisation_id, user_id) | P4 | Membership |
+| `kyc_submissions` | id, user_id → users, organisation_id null, status, licence_no null, decided_by null, decided_at null, reason null, timestamps | P3 | Documents in private media collection; decision audited (FR-112) |
+
+### Services (MOD-02)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `services` | id, family (`core`/`governance`), slug, title, summary, body, sort, is_published, timestamps | P1 | FR-10, FR-11 |
+| `service_activities` | id, service_id, title, sort | P1 | Mock-up bullets |
+| `packages` | id, service_id, title, description, price_minor null, currency null, sort, timestamps | P1 | Null price = "quote" (FR-12) |
+
+### Locations (D-13, D-14)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `districts` | id, source_id null (unique), slug, name, region null, latitude null, longitude null, timestamps | **built** (P0-14) | Canonical districts (FR-22). `region`: central, eastern, northern, western; filled by T-23. Centroid for FR-23 |
+| `counties` | id, source_id null, district_id, name, timestamps | **built** | |
+| `sub_counties` | id, source_id null, county_id, name, timestamps | **built** | Includes town councils |
+| `parishes` | id, source_id null, sub_county_id, name, timestamps | **built** | Includes wards |
+| `villages` | id, source_id null, parish_id, name, timestamps | **built** | Includes cells |
+
+Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from the passport portal, around 2018). `source_id` is the package's id. The seeder only adds missing rows and never edits or deletes, so staff changes survive. Units staff add have no `source_id`. Parent foreign keys restrict deletes.
+
+**District splits (D-13).** Staff create the new district, move its counties under it, and relink records in that area (`district_id` follows from the finer unit). The package predates some districts (Kassanda, 2019): T-23 brings it up to date.
+
+### Atlas (MOD-03)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `mineral_groups` | id, slug, name, sort, timestamps | **built** (P0-14) | Metals, energy-transition, industrial, dimension stone, geothermal |
+| `minerals` | id, mineral_group_id, slug, name, symbol null, commodity_code null, one_line_use, products, exploration_required (bool), is_published, timestamps | P2 | FULLTEXT (name, products) |
+| `mineral_district` | mineral_id, district_id, note null; PK (mineral_id, district_id) | P2 | Occurrences by district (atlas filter) |
+| `occurrences` | id, mineral_id, district_id, county_id … village_id null, name (e.g. "Sukulu", "Kikagati"), latitude null, longitude null, source, timestamps | P2 | Named deposits and sites, linked to the finest unit known |
+| `reserve_statements` | id, mineral_id, occurrence_id null, district_id null, text, grade null, source, as_of null, sort, timestamps | P2 | `source` required |
+| `demand_statements` | id, mineral_id, text, source, year, timestamps | P2 | "Reported global demand" (FR-32) |
+
+### Prices (MOD-04)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `price_snapshots` | id, commodity_code, price_minor, currency, unit, basis, source (`feed:<name>` or `manual`), captured_at, expires_at null, reason null, created_by null, timestamps; index (commodity_code, captured_at) | P2 | Override = `source=manual` with reason and expiry (FR-33); kept ≥ 90 days |
+| `price_feeds` | id, commodity_code (unique), provider, last_success_at, last_error_at, last_error | P2 | Feed health for the admin queue (FR-30, FR-121) |
+
+### Marketplace (MOD-05)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `listing_types` | id, slug, name, sort, timestamps | **built** (P0-14) | mine, ore, tailings, equipment, claim-or-property |
+| `listings` | id, owner_id → users, organisation_id null, listing_type_id, district_id, county_id … village_id null, slug, title, body, attributes (JSON), price_minor null, currency null, contact_preference, status, rejection_reason null, submitted_at, published_at, timestamps, deleted_at | P3 | Owned by a person, optionally on a firm's behalf (D-12). `status`: draft, pending, approved, rejected, taken_down. Public index shows approved only. FULLTEXT (title, body) |
+| `listing_intents` | listing_id, intent; PK (listing_id, intent) | P3 | sale, lease, joint_venture; a table so browse can filter (FR-40) |
+| `listing_mineral` | listing_id, mineral_id; PK | P3 | Commodity tags |
+| `media` | Spatie media library | **built** (P0) | `listing_media` in the FRD is the `media` table with collections `images`, `video`, `documents`; `custom_properties` holds `is_public` and `sensitive` |
+| `inquiries` | id, subject_type, subject_id, user_id null, name, email, phone null, body, status, verified_at null, timestamps, deleted_at | P3 | Polymorphic: listing or profile (FR-44, FR-53) |
+| `inquiry_messages` | id, inquiry_id, user_id null, body, timestamps | P3 | The thread |
+
+### Professionals (MOD-06)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `profiles` | id, profileable_type, profileable_id (user or organisation), slug, headline, bio, disciplines (JSON), status, timestamps, deleted_at | P4 | FULLTEXT (headline) |
+| `district_profile`, `mineral_profile` | pivots | P4 | Coverage and commodities |
+
+### Consultations, orders, payments (MOD-07 to MOD-11)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `consultations` | id, user_id null, name, email, service, details, status, source, assigned_to null, timestamps, deleted_at | **built** (P1, FR-60) | `assigned_to` and `deleted_at` come with FR-61 |
+| `orders` | id, reference (unique), type, status, client_id → users, consultation_id null, service_id null, listing_id null, profile_id null, total_minor null, currency null, timestamps, deleted_at | P4 | Delivery spine |
+| `order_artefacts` | id, order_id, title, published_at null, timestamps | P4 | File in private media collection |
+| `reviews` | id, order_id (unique), rating, body, public_consent, timestamps | P4 | |
+| `payments` | id, payable_type, payable_id, psp, method, amount_minor, currency, status, psp_ref (unique per psp), raw (JSON), timestamps | P5 | Order or consultation; state changes audited |
+| `shortlists` | id, order_id, profile_id, client_decision null, note, timestamps | P4 | Expert sourcing |
+
+### Content and operations (MOD-13, NFR-06)
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `pages` | id, slug, title, body, kind (`page`/`help`/`legal`), status, published_at, timestamps, deleted_at | P1 | FR-122 |
+| `audit_logs` | id, actor_id null → users, action, subject_type null, subject_id null, meta (JSON) null, ip null, user_agent null, created_at | **built** (P0-13) | Append-only. `action` is `resource.verb`, e.g. `listing.published` |
+
+## 4. Decided questions
+
+1. **Listing owner** (D-12): a person always; a firm too when listed on its behalf.
+2. **District splits** (D-13): create the new district, move counties, relink records.
+3. **Places below district** (D-14): the full tree to village is seeded; named sites such as Sukulu or Kikagati become `occurrences` linked to the finest unit.

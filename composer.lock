@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f17ccb89e8ee5719259dd9a9863ff1bd",
+    "content-hash": "1d2da2de8df00d8dc961d15477deafdf",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1372,6 +1372,70 @@
                 }
             ],
             "time": "2026-08-24T17:13:02+00:00"
+        },
+        {
+            "name": "kusaasira/uganda-geo",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/kusaasira/uganda-geo-data.git",
+                "reference": "6c9594fe01ad703a1c71cabfc3b53abf0adca469"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/kusaasira/uganda-geo-data/zipball/6c9594fe01ad703a1c71cabfc3b53abf0adca469",
+                "reference": "6c9594fe01ad703a1c71cabfc3b53abf0adca469",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.3",
+                "phpunit/phpunit": "^11.5",
+                "symfony/yaml": "^7.4",
+                "symplify/easy-coding-standard": "^13.2"
+            },
+            "suggest": {
+                "ext-intl": "Optional ICU dependency for Unicode-aware exact, prefix and fuzzy administrative searches"
+            },
+            "default-branch": true,
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Uganda\\": "src/Uganda/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Joshua Kusaasira",
+                    "email": "joshuakusaasira@gmail.com"
+                }
+            ],
+            "description": "Identity-safe Uganda administrative geography for PHP, with district-to-village lookups and optional GIS tooling",
+            "homepage": "https://github.com/kusaasira/uganda-geo-data",
+            "keywords": [
+                "Subcounties",
+                "Uganda",
+                "administrative-areas",
+                "counties",
+                "districts",
+                "geography",
+                "geospatial",
+                "parishes",
+                "villages"
+            ],
+            "support": {
+                "docs": "https://github.com/kusaasira/uganda-geo-data/blob/main/README.md",
+                "issues": "https://github.com/kusaasira/uganda-geo-data/issues",
+                "source": "https://github.com/kusaasira/uganda-geo-data"
+            },
+            "time": "2026-11-12T10:21:42+00:00"
         },
         {
             "name": "laravel/fortify",
@@ -12632,7 +12696,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "kusaasira/uganda-geo": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

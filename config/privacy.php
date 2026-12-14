@@ -1,0 +1,34 @@
+<?php
+
+/*
+| Retention periods for personal data (docs/06-privacy.md). Applied daily by
+| `php artisan apx:prune-personal-data`. Change the record of processing
+| activities when you change a value here.
+*/
+
+return [
+
+    // Anonymise consultation requests not updated for this many months.
+    'consultations_months' => (int) env('PRIVACY_CONSULTATIONS_MONTHS', 24),
+
+    // Clear ip and user_agent on audit rows older than this. The rows stay (NFR-06).
+    'audit_network_days' => (int) env('PRIVACY_AUDIT_NETWORK_DAYS', 90),
+
+    // Delete accounts that never verified their email after this many days.
+    'unverified_account_days' => (int) env('PRIVACY_UNVERIFIED_ACCOUNT_DAYS', 30),
+
+    /*
+    | Cookie consent (D-17). Optional categories are off until the visitor opts in.
+    | Bump `version` when categories or their purposes change: everyone is asked again.
+    */
+    'consent' => [
+        'cookie' => 'apx_consent',
+        'version' => (int) env('PRIVACY_CONSENT_VERSION', 1),
+        'days' => 180,
+        'categories' => [
+            'analytics' => 'Analytics: counts visits and pages anonymously so we can improve the site.',
+            'marketing' => 'Marketing: measures campaigns and shows relevant content on other sites.',
+        ],
+    ],
+
+];

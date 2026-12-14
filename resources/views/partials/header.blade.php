@@ -1,20 +1,20 @@
 @php
-    // Module pages arrive phase by phase; until then menu items point at home-page sections.
-    $home = request()->routeIs('home') ? '' : route('home');
     $menus = [
-        'Atlas' => [
-            ['All minerals', '33 commodities, by group', $home.'#atlas'],
-            ['Districts', 'Where each mineral occurs', $home.'#atlas'],
-            ['Specimen catalogue', 'Photographs of each mineral', $home.'#specimens'],
-        ],
-        'Marketplace' => [
-            ['Ore and concentrate', null, $home.'#market'],
-            ['Tailings', null, $home.'#market'],
-            ['Mines and claims', null, $home.'#market'],
-            ['Equipment', null, $home.'#market'],
-        ],
+        'Atlas' => ['match' => ['atlas.*', 'districts.*', 'prices', 'specimens'], 'items' => [
+            ['All minerals', 'Every commodity, by group', route('atlas.index')],
+            ['Districts', 'Where each mineral occurs', route('districts.index')],
+            ['Prices', 'Indicative global prices', route('prices')],
+            ['Specimen catalogue', 'Photographs of each mineral', route('specimens')],
+        ]],
+        'Marketplace' => ['match' => ['marketplace.*'], 'items' => [
+            ['All listings', 'Checked by our moderators', route('marketplace.index')],
+            ['Ore and concentrate', null, route('marketplace.index', ['type' => 'ore'])],
+            ['Tailings', null, route('marketplace.index', ['type' => 'tailings'])],
+            ['Mines and claims', null, route('marketplace.index', ['type' => 'claim'])],
+            ['Equipment', null, route('marketplace.index', ['type' => 'equipment'])],
+        ]],
     ];
-    $links = [['Prices', $home.'#atlas'], ['Experts', $home.'#experts'], ['Services', $home.'#services']];
+    $links = [['Experts', route('experts'), 'experts'], ['Services', route('services.index'), 'services.*'], ['About', route('about'), 'about']];
 @endphp
 
 <header class="sticky top-0 z-40 border-b border-border bg-card transition-shadow duration-300"
@@ -31,10 +31,11 @@
 
         <nav aria-label="Main" class="contents">
             <ul class="hidden items-center gap-0.5 lg:flex" :class="mobile && '!flex absolute inset-x-0 top-16 flex-col !items-stretch border-b border-border bg-card px-[max(16px,3vw)] pb-3.5'">
-                @foreach ($menus as $label => $items)
+                @foreach ($menus as $label => $menu)
+                    @php $items = $menu['items']; $current = request()->routeIs(...$menu['match']); @endphp
                     <li class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                         <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-expanded="false"
-                                class="flex h-16 w-full items-center gap-1 px-3 font-medium text-foreground hover:text-link max-lg:h-12 max-lg:px-0">
+                                @class(['flex h-16 w-full items-center gap-1 px-3 font-medium text-foreground hover:text-link max-lg:h-12 max-lg:px-0', 'lg:shadow-[inset_0_-3px_0_var(--color-primary)]' => $current])>
                             {{ $label }}
                             <x-lucide-chevron-down class="size-3.5 transition-transform duration-300 ease-out-expo" ::class="open && 'rotate-180'" aria-hidden="true" />
                         </button>
@@ -51,14 +52,16 @@
                         </ul>
                     </li>
                 @endforeach
-                @foreach ($links as [$text, $href])
-                    <li><a href="{{ $href }}" @click="mobile = false" class="flex h-16 items-center px-3 font-medium text-foreground hover:text-link hover:no-underline max-lg:h-12 max-lg:px-0">{{ $text }}</a></li>
+                @foreach ($links as [$text, $href, $pattern])
+                    @php $current = request()->routeIs($pattern); @endphp
+                    <li><a href="{{ $href }}" @click="mobile = false" @if ($current) aria-current="page" @endif
+                           @class(['flex h-16 items-center px-3 font-medium text-foreground hover:text-link hover:no-underline max-lg:h-12 max-lg:px-0', 'lg:shadow-[inset_0_-3px_0_var(--color-primary)]' => $current])>{{ $text }}</a></li>
                 @endforeach
             </ul>
         </nav>
 
         <span class="flex-1"></span>
-        <x-ui.button :href="$home.'#book'" ping class="max-sm:hidden">Book a geologist</x-ui.button>
+        <x-ui.button :href="route('book')" ping class="max-sm:hidden">Book a geologist</x-ui.button>
         <button type="button" class="inline-flex h-11 items-center rounded border border-border px-3 lg:hidden"
                 @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-expanded="false">Menu</button>
     </div>

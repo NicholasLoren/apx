@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Site\AtlasController;
+use App\Http\Controllers\Site\DistrictController;
+use App\Http\Controllers\Site\MarketplaceController;
+use App\Http\Controllers\Site\ServiceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,6 +14,26 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::view('/', 'pages.home')->name('home');
+
+// Public pages (NFR-11). Sample content until each module lands; see HomeContent.
+Route::get('/atlas', [AtlasController::class, 'index'])->name('atlas.index');
+Route::get('/atlas/{slug}', [AtlasController::class, 'show'])->name('atlas.show');
+Route::get('/prices', [AtlasController::class, 'prices'])->name('prices');
+Route::get('/districts', [DistrictController::class, 'index'])->name('districts.index');
+Route::get('/districts/{district:slug}', [DistrictController::class, 'show'])->name('districts.show');
+Route::get('/marketplace', [MarketplaceController::class, 'index'])->name('marketplace.index');
+Route::get('/marketplace/{slug}', [MarketplaceController::class, 'show'])->name('marketplace.show');
+Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
+Route::view('/experts', 'pages.experts')->name('experts');
+Route::view('/specimens', 'pages.specimens')->name('specimens');
+Route::view('/book', 'pages.book')->name('book');
+Route::view('/about', 'pages.about')->name('about');
+
+// Legal notices (GDPR, Uganda DPPA 2019). Drafts until legal review (T-31).
+Route::view('/privacy', 'pages.legal.privacy')->name('privacy');
+Route::view('/cookies', 'pages.legal.cookies')->name('cookies');
+Route::view('/terms', 'pages.legal.terms')->name('terms');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account', fn () => view('pages.account', ['user' => auth()->user()]))->name('account');

@@ -1,0 +1,37 @@
+@php $experts = \App\Support\HomeContent::experts(); @endphp
+
+<x-layouts::app title="Mining experts in Uganda"
+    description="Geologists, mining lawyers, ESG specialists and metallurgists in Uganda, checked by the APXTRACT team. Hire one directly or let us shortlist for you.">
+    <x-apx.page-header title="Experts" eyebrow="Professional network"
+        lead="Geologists, lawyers, ESG specialists and metallurgists our team has checked: qualifications, registration and references.">
+        <x-slot:actions>
+            <x-ui.button :href="route('book', ['service' => 'expert-sourcing'])" ping>Find me an expert</x-ui.button>
+            <x-ui.button :href="route('register')" variant="default">Join as a professional</x-ui.button>
+        </x-slot:actions>
+    </x-apx.page-header>
+
+    <div class="mx-auto max-w-[1240px] space-y-4 px-[max(16px,3vw)] pb-12">
+        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach ($experts as $i => $x)
+                <li class="flex flex-col rounded border border-border bg-card p-[18px] shadow-panel">
+                    <span class="grid size-14 place-items-center rounded-full text-lg font-bold text-white {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
+                        {{ collect(explode(' ', $x['name']))->map(fn ($w) => $w[0])->join('') }}
+                    </span>
+                    <h2 class="mt-3 text-lg font-bold [font-stretch:100%] tracking-normal">{{ $x['name'] }}</h2>
+                    <p class="text-muted-foreground">{{ $x['role'] }}</p>
+                    <p class="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><x-ui.icon name="map-pin" class="size-3.5" /> {{ $x['place'] }}</p>
+                    <ul class="mt-3 flex flex-wrap gap-1.5">
+                        @foreach ($x['skills'] as $skill)
+                            <li><x-ui.badge variant="outline">{{ $skill }}</x-ui.badge></li>
+                        @endforeach
+                    </ul>
+                    <div class="mt-auto flex items-center justify-between gap-2 pt-4">
+                        <x-ui.badge variant="success"><x-ui.icon name="badge-check" /> Verified</x-ui.badge>
+                        <a href="{{ route('book', ['service' => 'expert-sourcing']) }}" class="text-sm font-semibold">Contact</a>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+        <x-apx.sample-notice>Sample profiles until the expert network opens (P4). Profiles, filters by discipline and district, and direct contact arrive with it.</x-apx.sample-notice>
+    </div>
+</x-layouts::app>

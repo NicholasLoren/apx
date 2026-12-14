@@ -1,0 +1,101 @@
+<?php
+
+use App\Livewire\Consultations\RequestForm;
+use App\Models\County;
+use App\Models\District;
+use App\Support\HomeContent;
+use Livewire\Livewire;
+
+function kasese(): District
+{
+    $district = District::create(['slug' => 'kasese', 'name' => 'Kasese']);
+    County::create(['district_id' => $district->id, 'name' => 'Busongora County North']);
+
+    return $district;
+}
+
+it('serves every public page server-side with its own title and canonical URL', function (string $path, string $h1) {
+    kasese();
+
+    $this->get($path)
+        ->assertOk()
+        ->assertSee('<h1', false)
+        ->assertSee($h1)
+        ->assertSee('<link rel="canonical" href="'.url(strtok($path, '?')), false)
+        ->assertSee('<meta name="description"', false);
+})->with([
+    ['/atlas', 'Mineral atlas'],
+    ['/atlas/copper', 'Copper'],
+    ['/prices', 'Prices'],
+    ['/districts', 'Districts'],
+    ['/districts/kasese', 'Kasese district'],
+    ['/marketplace', 'Marketplace'],
+    ['/marketplace/cassiterite-tailings-120-t', 'Cassiterite tailings, 120 t'],
+    ['/services', 'Services'],
+    ['/services/exploration-and-geology', 'Exploration and geology'],
+    ['/experts', 'Experts'],
+    ['/specimens', 'Specimen catalogue'],
+    ['/book', 'Book a consultation'],
+    ['/about', 'About APXTRACT'],
+    ['/privacy', 'Privacy notice'],
+    ['/cookies', 'Cookies'],
+    ['/terms', 'Terms of use'],
+]);
+
+it('returns 404 for unknown slugs', function (string $path) {
+    $this->get($path)->assertNotFound();
+})->with(['/atlas/unobtainium', '/districts/atlantis', '/marketplace/nothing', '/services/magic']);
+
+it('links the navigation to pages, not home-page anchors', function () {
+    $html = $this->get('/about')->getContent();
+
+    expect($html)->not->toMatch('/href="[^"]*#(atlas|market|services|experts|book|specimens)"/')
+        ->toContain('href="'.route('atlas.index').'"')
+        ->toContain('href="'.route('privacy').'"')
+        ->toContain('aria-current="page"');
+});
+
+it('links each mineral to the districts that exist', function () {
+    kasese();
+
+    $this->get('/atlas/copper')
+        ->assertSee('href="'.route('districts.show', 'kasese').'"', false)
+        ->assertSee('Kotido'); // named but not seeded: shown without a link
+});
+
+it('shows a district with its counties and recorded minerals', function () {
+    kasese();
+
+    $this->get('/districts/kasese')
+        ->assertSee('Busongora County North')
+        ->assertSee('Copper')
+        ->assertSee('Cobalt');
+});
+
+it('keeps the marketplace filter in the URL', function () {
+    $this->get('/marketplace?type=tailings')
+        ->assertSee('aria-selected="true"', false)
+        ->assertSee("type: 'tailings'", false);
+
+    $this->get('/marketplace?type=bogus')->assertSee("type: 'all'", false);
+});
+
+it('preselects the service on a service page and on /book', function () {
+    $this->get('/services/licensing-and-compliance')->assertSeeLivewire(RequestForm::class);
+
+    Livewire::test(RequestForm::class, ['source' => 'book', 'preselect' => 'compliance'])->assertSet('service', 'compliance');
+    Livewire::test(RequestForm::class, ['source' => 'book', 'preselect' => 'nonsense'])->assertSet('service', '');
+});
+
+it('states the retention periods the prune command applies', function () {
+    config(['privacy.consultations_months' => 18, 'privacy.audit_network_days' => 60]);
+
+    $this->get('/privacy')->assertSee('18 months')->assertSee('60 days');
+});
+
+it('gives every sample mineral, listing and service a unique slug', function () {
+    foreach ([HomeContent::minerals(), HomeContent::listings(), HomeContent::services()] as $rows) {
+        $slugs = array_column($rows, 'slug');
+        expect($slugs)->toHaveCount(count(array_unique($slugs)));
+    }
+});

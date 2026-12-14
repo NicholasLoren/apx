@@ -27,9 +27,13 @@ class RequestForm extends Component
 
     public bool $sent = false;
 
-    public function mount(string $source = 'home'): void
+    /** `preselect` picks a service (e.g. from /book?service=…); unknown values are ignored. */
+    public function mount(string $source = 'home', ?string $preselect = null): void
     {
         $this->source = $source;
+        if (array_key_exists((string) $preselect, Consultation::SERVICES)) {
+            $this->service = $preselect;
+        }
         if ($user = auth()->user()) {
             $this->name = $user->name;
             $this->email = $user->email;

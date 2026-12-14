@@ -1,0 +1,120 @@
+@php
+    use App\Support\HomeContent;
+
+    $stage = HomeContent::stage($mineral['stage']);
+    $groups = HomeContent::mineralGroups();
+    $photo = $mineral['image'] ? HomeContent::photos()[$mineral['image']] : null;
+    $up = ($mineral['change'] ?? 0) >= 0;
+@endphp
+
+<x-layouts::app :title="$mineral['name'].' in Uganda'"
+    :description="$mineral['name'].' in Uganda: districts where it occurs ('.$mineral['districts'].'), stated resources, indicative price, listings and experts.'">
+    @if ($photo)
+        <x-slot:head><meta property="og:image" content="{{ asset('images/specimens/'.$mineral['image'].'.webp') }}"></x-slot:head>
+    @endif
+
+    <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
+        <x-apx.breadcrumbs :items="['Atlas' => route('atlas.index'), $mineral['name'] => null]" />
+    </div>
+
+    <x-apx.page-header :title="$mineral['name']" class="!pt-5 !pb-6">
+        <x-slot:actions>
+            <span class="font-mono text-lg text-muted-foreground">{{ $mineral['formula'] }}</span>
+            <x-ui.badge variant="outline">{{ $groups[$mineral['group']] }}</x-ui.badge>
+            <x-ui.badge :variant="$stage['variant']">{{ $stage['label'] }}</x-ui.badge>
+        </x-slot:actions>
+    </x-apx.page-header>
+
+    <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div class="grid gap-6">
+            <x-ui.card title="Where it occurs" description="Districts named in the national inventory.">
+                <ul class="flex flex-wrap gap-2">
+                    @foreach ($districtNames as $name)
+                        <li>
+                            @if ($d = $districts[$name] ?? null)
+                                <a href="{{ route('districts.show', $d->slug) }}" class="inline-flex h-9 items-center gap-1.5 rounded border border-border bg-card-head px-3 text-sm text-foreground hover:border-link hover:no-underline">
+                                    <x-ui.icon name="map-pin" class="size-3.5 text-muted-foreground" /> {{ $name }}
+                                </a>
+                            @else
+                                <span class="inline-flex h-9 items-center rounded border border-dashed border-border px-3 text-sm text-muted-foreground">{{ $name }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                @if (str_contains($mineral['districts'], ' more'))
+                    <p class="mt-3 text-sm text-muted-foreground">The full list of districts arrives with the atlas data (P2).</p>
+                @endif
+            </x-ui.card>
+
+            <x-ui.card title="Stated resource">
+                <p class="font-mono text-lg">{{ $mineral['resource'] }}</p>
+                @if ($mineral['stage'] === 'exploration')
+                    <p class="mt-2 text-muted-foreground">No resource has been stated. Exploration is required before any tonnage can be given.</p>
+                @endif
+                <x-slot:footer>
+                    <span class="text-[13px] text-muted-foreground">Source: APXTRACT planning inventory. A cited source (report, author, year) is required before launch (FR-21).</span>
+                </x-slot:footer>
+            </x-ui.card>
+
+            <section aria-labelledby="listings-h">
+                <div class="mb-3 flex items-end justify-between gap-3">
+                    <h2 id="listings-h" class="text-2xl font-extrabold">{{ $mineral['name'] }} in the marketplace</h2>
+                    <a href="{{ route('marketplace.index') }}" class="text-sm">All listings</a>
+                </div>
+                @if ($listings)
+                    <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
+                        @foreach ($listings as $listing)
+                            <x-apx.listing-card :listing="$listing" />
+                        @endforeach
+                    </div>
+                @else
+                    <div class="rounded border border-dashed border-border bg-card p-6 text-center">
+                        <p class="font-semibold">No {{ strtolower($mineral['name']) }} listings yet.</p>
+                        <p class="mt-1 text-sm text-muted-foreground">Selling {{ strtolower($mineral['name']) }} ore, tailings or a claim? <a href="{{ route('register') }}">List it for free</a>.</p>
+                    </div>
+                @endif
+            </section>
+        </div>
+
+        <aside class="grid gap-6">
+            @if ($photo)
+                <figure class="m-0 rounded border border-border bg-card p-1 shadow-panel">
+                    <div class="aspect-square overflow-hidden rounded-[2px] bg-muted bg-cover bg-center" style="background-image:url({{ $photo['placeholder'] }})">
+                        <img src="{{ asset('images/specimens/'.$mineral['image'].'.webp') }}" alt="{{ $mineral['name'] }} specimen" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" class="apx-lazy size-full object-cover" fetchpriority="high">
+                    </div>
+                    <figcaption class="px-2.5 pt-2 pb-1.5 text-[13px] text-muted-foreground">
+                        Specimen photo: {{ $photo['author'] ?: 'Unknown' }}, {{ $photo['license'] }}, <a href="{{ $photo['source'] }}" rel="noopener">Wikimedia Commons</a>
+                    </figcaption>
+                </figure>
+            @endif
+
+            <x-ui.card title="Global price">
+                @if ($mineral['price'] !== null)
+                    <p class="font-mono text-3xl font-semibold">{{ HomeContent::price($mineral['price'], $mineral['unit']) }}</p>
+                    <p class="mt-1 text-sm"><x-apx.change :value="$mineral['change']" /> <span class="text-muted-foreground">over 30 days</span></p>
+                    <svg viewBox="0 0 110 30" class="mt-4 block h-16 w-full" preserveAspectRatio="none" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
+                        <path d="{{ HomeContent::trend($mineral['name'], $up) }}" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke" class="{{ $up ? 'stroke-up' : 'stroke-down' }}" />
+                    </svg>
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Sample price. The live feed (FR-30) shows source, basis and time.</span></x-slot:footer>
+                @else
+                    <p class="text-muted-foreground">No market feed for {{ strtolower($mineral['name']) }}. Prices are agreed between buyer and seller.</p>
+                @endif
+            </x-ui.card>
+
+            <x-ui.card title="Work on {{ strtolower($mineral['name']) }}">
+                @if ($experts)
+                    <ul class="mb-4 grid gap-2">
+                        @foreach ($experts as $x)
+                            <li><b>{{ $x['name'] }}</b> <span class="text-sm text-muted-foreground">· {{ $x['role'] }}, {{ $x['place'] }}</span></li>
+                        @endforeach
+                    </ul>
+                @endif
+                <p class="text-sm text-muted-foreground">Geologists, metallurgists and lawyers our team has checked.</p>
+                <x-slot:footer>
+                    <x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">Book a geologist</x-ui.button>
+                    <x-ui.button :href="route('experts')" size="sm" variant="ghost">All experts</x-ui.button>
+                </x-slot:footer>
+            </x-ui.card>
+        </aside>
+    </div>
+</x-layouts::app>

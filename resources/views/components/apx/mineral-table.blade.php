@@ -2,11 +2,17 @@
     APX · Mineral atlas table with group tabs (Alpine; no server round trip, NFR-12).
     Rows render server-side for search engines; tabs only hide rows.
     Sparklines draw when the table scrolls into view.
+    `selected` sets the first tab; with `sync`, the tab is kept in the URL (?group=) so a filtered view can be shared (NFR-11).
 --}}
-@props(['minerals', 'groups'])
+@props(['minerals', 'groups', 'selected' => 'all', 'sync' => false])
+
+@php
+    $counts = ['all' => count($minerals)] + collect($minerals)->countBy('group')->all();
+@endphp
 
 <div {{ $attributes->class('rounded border border-border bg-card shadow-panel') }}
-     x-data="{ group: 'all', drawn: false }"
+     x-data="{ group: @js($selected), drawn: false }"
+     @if ($sync) x-effect="const u = new URL(location); group === 'all' ? u.searchParams.delete('group') : u.searchParams.set('group', group); history.replaceState(history.state, '', u)" @endif
      x-intersect.once.margin.-15%="drawn = true"
      @apx-find-mineral.window="
         group = 'all';
@@ -15,18 +21,10 @@
             $el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             if (row) { row.classList.remove('animate-highlight'); void row.offsetWidth; row.classList.add('animate-highlight') }
         })">
-    <div class="apx-no-scrollbar flex gap-0.5 overflow-x-auto border-b border-border bg-card-head px-[15px]" role="tablist" aria-label="Mineral groups"
-         @keydown.right.prevent="$focus.wrap().next(); $focus.focused().click()" @keydown.left.prevent="$focus.wrap().prev(); $focus.focused().click()">
-        @foreach ($groups as $key => $label)
-            <button type="button" role="tab" @click="group = '{{ $key }}'" :aria-selected="(group === '{{ $key }}').toString()"
-                    aria-selected="{{ $key === 'all' ? 'true' : 'false' }}" :tabindex="group === '{{ $key }}' ? 0 : -1"
-                    class="-mb-px h-11 flex-none rounded-t border border-b-0 border-transparent px-3.5 font-medium text-link aria-selected:border-border aria-selected:bg-card aria-selected:font-bold aria-selected:text-foreground">
-                {{ $label }}
-            </button>
-        @endforeach
-    </div>
+    <x-ui.tabs model="group" :selected="$selected" :items="$groups" :counts="$counts" label="Mineral groups" controls="atlas-rows"
+               class="rounded-t border-b border-border bg-card-head px-[11px]" />
 
-    <div class="relative overflow-x-auto">
+    <div id="atlas-rows" role="tabpanel" :aria-labelledby="'atlas-rows-tab-' + group" aria-labelledby="atlas-rows-tab-{{ $selected }}" class="relative overflow-x-auto">
         <table class="apx-table w-full border-collapse text-[15px] max-sm:block">
             <thead class="max-sm:hidden">
                 <tr class="text-left text-[13px] text-muted-foreground">
@@ -44,10 +42,10 @@
                         $stage = \App\Support\HomeContent::stage($m['stage']);
                         $up = ($m['change'] ?? 0) >= 0;
                     @endphp
-                    <tr x-show="group === 'all' || group === '{{ $m['group'] }}'" data-mineral="{{ $m['name'] }}"
+                    <tr x-show="group === 'all' || group === '{{ $m['group'] }}'" @unless ($selected === 'all' || $selected === $m['group']) style="display: none" @endunless data-mineral="{{ $m['name'] }}"
                         class="max-sm:grid max-sm:gap-1 max-sm:border-b max-sm:border-border-soft max-sm:px-[15px] max-sm:py-3 [&>td]:max-sm:border-0 [&>td]:max-sm:p-0">
                         <td class="border-b border-border-soft px-[15px] py-2.5">
-                            <span class="font-bold">{{ $m['name'] }}</span>
+                            <a href="{{ route('atlas.show', $m['slug']) }}" class="font-bold text-foreground hover:text-link">{{ $m['name'] }}</a>
                             <span class="ml-1.5 text-[13px] text-muted-foreground">{{ $m['formula'] }}</span>
                         </td>
                         <td class="border-b border-border-soft px-[15px] py-2.5"><span class="text-muted-foreground sm:hidden">Districts: </span>{{ $m['districts'] }}</td>

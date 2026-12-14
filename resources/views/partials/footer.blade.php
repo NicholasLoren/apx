@@ -1,9 +1,9 @@
 @php
-    $home = request()->routeIs('home') ? '' : route('home');
     $cols = [
-        'Atlas' => [['Minerals', '#atlas'], ['Districts', '#atlas'], ['Prices', '#atlas'], ['Specimens', '#specimens']],
-        'Marketplace' => [['Ore', '#market'], ['Tailings', '#market'], ['Claims', '#market'], ['Equipment', '#market']],
-        'Services' => [['Geology', '#services'], ['Compliance', '#services'], ['Project management', '#services'], ['Experts', '#experts']],
+        'Atlas' => [['Minerals', route('atlas.index')], ['Districts', route('districts.index')], ['Prices', route('prices')], ['Specimens', route('specimens')]],
+        'Marketplace' => [['Ore', route('marketplace.index', ['type' => 'ore'])], ['Tailings', route('marketplace.index', ['type' => 'tailings'])], ['Claims', route('marketplace.index', ['type' => 'claim'])], ['Equipment', route('marketplace.index', ['type' => 'equipment'])]],
+        'Services' => [['Geology', route('services.show', 'exploration-and-geology')], ['Compliance', route('services.show', 'licensing-and-compliance')], ['Project management', route('services.show', 'project-management')], ['Experts', route('experts')]],
+        'Company' => [['About', route('about')], ['Book a consultation', route('book')], ['Privacy', route('privacy')], ['Cookies', route('cookies')], ['Terms', route('terms')]],
     ];
     $photos = \App\Support\HomeContent::photos();
 @endphp
@@ -19,21 +19,12 @@
                 <div>
                     <h2 class="mb-2.5 text-[15px] font-bold text-white [font-stretch:100%]">{{ $heading }}</h2>
                     <ul class="grid gap-1.5">
-                        @foreach ($links as [$text, $anchor])
-                            <li><a href="{{ $home.$anchor }}" class="text-zinc-300">{{ $text }}</a></li>
+                        @foreach ($links as [$text, $href])
+                            <li><a href="{{ $href }}" class="text-zinc-300">{{ $text }}</a></li>
                         @endforeach
                     </ul>
                 </div>
             @endforeach
-            <div>
-                <h2 class="mb-2.5 text-[15px] font-bold text-white [font-stretch:100%]">Company</h2>
-                <ul class="grid gap-1.5">
-                    <li><span class="text-zinc-500">About (soon)</span></li>
-                    <li><span class="text-zinc-500">Help centre (soon)</span></li>
-                    <li><span class="text-zinc-500">Terms (soon)</span></li>
-                    <li><span class="text-zinc-500">Privacy (soon)</span></li>
-                </ul>
-            </div>
         </div>
 
         <details class="mt-4 text-[13px]">
@@ -47,6 +38,7 @@
 
         <div class="mt-8 flex flex-wrap justify-between gap-4 border-t border-zinc-800 pt-4 text-[13px]">
             <span>&copy; {{ now()->year }} APXTRACT. Prices are indicative and are not an offer to buy or sell.</span>
+            <button type="button" class="cursor-pointer text-zinc-300 underline-offset-4 hover:underline" @click="$dispatch('apx-cookie-settings')" x-data>Cookie settings</button>
         </div>
     </div>
 </footer>

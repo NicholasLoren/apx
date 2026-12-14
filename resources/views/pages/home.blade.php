@@ -28,10 +28,10 @@
 
                 <p class="mt-3.5 flex flex-wrap gap-x-3.5 gap-y-2 text-[15px] text-muted-foreground">
                     Popular:
-                    <a href="#atlas">Copper in Kasese</a>
-                    <a href="#atlas">Tin, Ntungamo</a>
-                    <a href="#atlas">Lithium exploration</a>
-                    <a href="#market">Tailings for sale</a>
+                    <a href="{{ route('atlas.show', 'copper') }}">Copper in Kasese</a>
+                    <a href="{{ route('atlas.show', 'tin') }}">Tin, Ntungamo</a>
+                    <a href="{{ route('atlas.show', 'lithium') }}">Lithium exploration</a>
+                    <a href="{{ route('marketplace.index', ['type' => 'tailings']) }}">Tailings for sale</a>
                 </p>
 
                 <dl class="mt-[30px] grid grid-cols-3 rounded border border-border bg-card shadow-panel">
@@ -46,13 +46,14 @@
             </div>
 
             <x-apx.specimen-viewer
-                image="copper" name="Native copper" district="Kasese district" href="#atlas"
+                image="copper" name="Native copper" district="Kasese district" :href="route('atlas.show', 'copper')"
                 :facts="['Formula' => 'Cu', 'Hardness' => '2.5–3', 'Density' => '8.9 g/cm³', 'Stated resource' => '6.5 Mt @ 1.77%']"
                 :price="HomeContent::price($copper['price'], $copper['unit'])" :change="$copper['change']" />
         </div>
     </section>
 
     <x-apx.section id="atlas" title="Mineral atlas" intro="Where each commodity occurs, what has been stated about it, and what it trades for." class="!pt-0">
+        <x-slot:actions><a href="{{ route('atlas.index') }}" class="font-semibold">Open the atlas</a></x-slot:actions>
         <x-apx.mineral-table :minerals="$minerals" :groups="HomeContent::mineralGroups()" />
     </x-apx.section>
 
@@ -60,6 +61,7 @@
         <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div>
                 <div class="mb-4">
+                    <a href="{{ route('marketplace.index') }}" class="float-right mt-2 font-semibold">All listings</a>
                     <h2 data-reveal class="text-[clamp(24px,2.6vw,32px)] font-extrabold">Latest in the marketplace</h2>
                     <p class="mt-1.5 max-w-[64ch] text-muted-foreground">Every listing is checked by our moderators before it goes live. Sellers of ore and claims pass KYC.</p>
                 </div>
@@ -88,13 +90,14 @@
                             </li>
                         @endforeach
                     </ul>
-                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Sample profiles until the expert network opens.</span></x-slot:footer>
+                    <x-slot:footer><span class="flex w-full items-center justify-between gap-2 text-[13px] text-muted-foreground">Sample profiles until the expert network opens. <a href="{{ route('experts') }}" class="font-semibold">All experts</a></span></x-slot:footer>
                 </x-ui.card>
             </aside>
         </div>
     </section>
 
     <x-apx.section id="services" title="Services" intro="Book a single consultation, or hand us the whole project.">
+        <x-slot:actions><a href="{{ route('services.index') }}" class="font-semibold">All services</a></x-slot:actions>
         <div class="grid rounded border border-border bg-card shadow-panel md:grid-cols-2">
             @foreach (HomeContent::services() as $i => $s)
                 <article data-reveal @class([
@@ -109,7 +112,7 @@
                     <div>
                         <h3 class="text-[17px] font-bold [font-stretch:100%] tracking-normal">{{ $s['title'] }}</h3>
                         <p class="mt-1.5 mb-2.5 text-muted-foreground">{{ $s['text'] }}</p>
-                        <a href="#book">Book this service</a>
+                        <a href="{{ route('services.show', $s['slug']) }}">Details and booking</a>
                     </div>
                 </article>
             @endforeach
@@ -117,6 +120,7 @@
     </x-apx.section>
 
     <x-apx.section id="specimens" title="Specimen catalogue" intro="Real photographs of each mineral, with where it is found in Uganda." class="!pt-2">
+        <x-slot:actions><a href="{{ route('specimens') }}" class="font-semibold">Full catalogue</a></x-slot:actions>
         <x-apx.specimen-gallery :specimens="HomeContent::specimens()" />
     </x-apx.section>
 

@@ -22,7 +22,10 @@
                 <x-ui.icon name="loader-circle" class="animate-spin" wire:loading wire:target="submit" />
                 Request a call back
             </x-ui.button>
-            <p class="text-[13px] text-muted-foreground">We reply within one working day.</p>
+            <p class="text-[13px] text-muted-foreground">
+                We reply within one working day. We use these details only to answer your request.
+                See our <a href="{{ url('/privacy') }}" class="font-medium text-primary hover:underline">privacy notice</a>.
+            </p>
         </form>
     @endif
 </div>

@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The browser writes the cookie-consent choice (D-17), so it is stored in plain text.
+        $middleware->encryptCookies(except: ['apx_consent']);
+
         $middleware->alias([
             'styleguide' => StyleguideAccess::class,
         ]);

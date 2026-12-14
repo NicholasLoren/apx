@@ -17,6 +17,8 @@ This pack turns the APXTRACT mock-up into documents a product and engineering te
 | 02 | [02-functional-requirements.md](02-functional-requirements.md) | Actors, MoSCoW requirements, domain model, mineral seed inventory |
 | 03 | [03-development-roadmap.md](03-development-roadmap.md) | Seven phases (P0–P6), ~34 weeks, staffing, dependencies |
 | 04 | [04-technology-stack.md](04-technology-stack.md) | Laravel 13 + Livewire 4 + MySQL 8, the APX UI component library, and the supporting platform |
+| 05 | [05-data-model.md](05-data-model.md) | ERD v0: physical MySQL tables by module and phase |
+| 06 | [06-privacy.md](06-privacy.md) | Privacy and data protection: record of processing, retention, rights, breaches (GDPR, Uganda DPPA 2019) |
 
 ## Recommended first commercial cut
 

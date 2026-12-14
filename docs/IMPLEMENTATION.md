@@ -9,13 +9,13 @@ The single place to see what is built, what is in progress, and what is left. Up
 - Keep IDs stable. New work that has no FR gets a `T-` task ID in §3.
 - Decisions that change the plan go in §1 first, then the planning documents.
 
-Last updated: 13 Dec 2026
+Last updated: 14 Dec 2026
 
 ## Summary
 
 | Phase | Weeks | Status | Done / total |
 |---|---|---|---|
-| P0 Foundation | 1–3 | in progress | 12 / 19 |
+| P0 Foundation | 1–3 | in progress | 15 / 19 |
 | P1 Trust shop-front | 4–7 | todo | 0 / 8 |
 | P2 Atlas and prices | 8–12 | todo | 0 / 7 |
 | P3 Marketplace | 13–18 | todo | 0 / 7 |
@@ -38,6 +38,12 @@ Last updated: 13 Dec 2026
 | D-09 | 14 Dec 2026 | **Permissions are `resource.ability` with a scope of own or all.** Abilities: browse, view, create, update, delete, restore, forceDelete, export; plus specials (`listings.moderate`, `kyc.decide`, `prices.override`, `users.invite`, `users.inviteAdmin`, `users.impersonate`, `users.suspend`). Code checks permissions, never role names. | Replaces the current `App\Enums\Permission` (T-13); policies check scope | yes (04 v1.3) |
 | D-10 | 14 Dec 2026 | **Soft deletes with a trash.** Deleted records go to a Trash page for 30 days, then are purged by a scheduled job. Restore needs `restore`; deleting forever early needs `forceDelete` (super admin by default). | `SoftDeletes` on user-facing models; Trash component (T-15) | no |
 | D-11 | 14 Dec 2026 | **One dashboard for every user** at `/dashboard`. The menu and screens follow permissions: staff see queues, clients and listers see only their own records. No separate `/admin` area. Amends D-03 and T-10's note. | T-10, T-11 | yes (04 v1.3) |
+| D-12 | 14 Dec 2026 | **A listing can belong to a person or a firm.** `owner_id` is always the person; `organisation_id` is set when they list on a firm's behalf. | `listings` schema (P3) | yes (05) |
+| D-13 | 14 Dec 2026 | **District splits: create the new district and relink.** When Uganda creates a district, staff add it, move its counties under it, and relink every record that sat in the old district's area. | Seeder never overwrites rows (staff moves survive); relink tool with the districts admin (FR-120) | yes (05) |
+| D-14 | 14 Dec 2026 | **Full administrative tree, seeded.** District > county > sub-county > parish > village, from `kusaasira/uganda-geo` (MIT, data from the passport portal), seeded idempotently by package id. Records link to the finest unit known. | `UgandaLocationsSeeder`; answers ERD question on localities | yes (05) |
+| D-15 | 14 Dec 2026 | **Every area gets its own page now, on sample content.** Atlas, mineral profiles, prices, districts, marketplace, listings, services, experts, specimens, booking, about and legal pages replace home-page anchors. Sample content (`HomeContent`) is labelled on each page and replaced module by module. Districts and their units are real data. | T-24; FR-02, FR-04 | no |
+| D-16 | 14 Dec 2026 | **Privacy baseline: GDPR and Uganda DPPA 2019.** Only strictly necessary cookies, so no consent banner; any analytics or third-party embed needs consent first. Self-service account deletion is a hard erasure (an exception to D-10 trash): consultations are anonymised, the audit row keeps only the old id. Retention: consultations anonymised after 24 months, audit IP and browser cleared after 90 days, unverified accounts deleted after 30 days (`config/privacy.php`, daily `apx:prune-personal-data`). | T-25, T-32; [06-privacy.md](06-privacy.md) | yes (06) |
+| D-17 | 14 Dec 2026 | **Cookie banner, ready for optional cookies.** Amends D-16 ("no banner"). Necessary cookies always run; analytics and marketing are opt-in, unticked, with reject as prominent as accept; choice kept 180 days in `apx_consent`; reopened from the footer. Optional scripts are gated server-side and as inert templates the banner activates. | `CookieConsent`, `consent.js`, `x-apx.cookie-banner`; `/cookies` updated | yes (06) |
 
 ## 2. Phase 0: Foundation
 
@@ -51,14 +57,14 @@ Last updated: 13 Dec 2026
 | P0-06 | APX UI v0 components + `/styleguide` | done | `tests/Feature/Ui/ComponentsTest.php`; restyle under D-04 |
 | P0-07 | Layout with SEO slots (title, description, canonical, OG, noindex off-production) | done | `tests/Feature/PublicPagesTest.php` |
 | P0-08 | Horizon installed, Admin-only | done | `tests/Feature/AdminAccessTest.php` |
-| P0-09 | Pest suite, Pint, architecture tests | done | 37 tests |
+| P0-09 | Pest suite, Pint, architecture tests | done | 93 tests |
 | P0-10 | Git repository on GitHub (SSH remote) | done | |
 | P0-11 | Tracker file (this document) | done | |
 | P0-12 | Design direction approved from home page artifact | done | D-06 |
-| P0-13 | Audit log table and writer (NFR-06) | todo | |
-| P0-14 | Empty taxonomy tables (mineral groups, districts, listing types) | todo | ERD v0 first |
-| P0-15 | ERD v0 from FRD §5 | todo | |
-| P0-16 | S3-compatible storage (Cloudflare R2) with a dummy upload | todo | |
+| P0-13 | Audit log table and writer (NFR-06) | done | `App\Support\Auditor`, append-only `AuditLog`. `tests/Feature/AuditLogTest.php` |
+| P0-14 | Empty taxonomy tables (mineral groups, districts, listing types) | done | Groups and types seeded by `TaxonomySeeder`. Districts to villages seeded by `UgandaLocationsSeeder` (D-14): 135 / 303 / 2,120 / 10,365 / 71,250. `tests/Feature/TaxonomyTest.php`, `UgandaLocationsSeederTest.php` |
+| P0-15 | ERD v0 from FRD §5 | done | [05-data-model.md](05-data-model.md); open questions answered by D-12 to D-14 |
+| P0-16 | S3-compatible storage with a dummy upload | todo | Provider not chosen yet; pick with P0-18 hosting |
 | P0-17 | CI on GitHub Actions: Pint, Pest, `npm run build`, Playwright smoke | todo | |
 | P0-18 | Staging server (VPS) and measured latency to Kampala | todo | See hosting discussion; Ubuntu 24.04, Forge or Ploi |
 | P0-19 | Content spreadsheet template for minerals and services | todo | Content track, with the geologist |
@@ -81,8 +87,13 @@ Last updated: 13 Dec 2026
 | T-20 | Mineral photography and 3D scans (or licensed models) for flagship minerals | P2 | todo | Content track; record licence per asset |
 | T-21 | Catalogue 2D/3D viewer (three.js or `<model-viewer>`, lazy-loaded) | P2 | todo | Extends FR-20, FR-21 |
 | T-22 | Bring Meilisearch search forward to P2 | P2 | todo | Proposal; FR-131 Should → Must if agreed |
+| T-23 | Bring location data up to date: districts created after the package data (Kassanda, 2019, and others), relinking their counties (D-13); fill `region` and centroids for each district | P2 | todo | Content track with the geologist; needed before FR-22, FR-23 |
 | T-30 | Payment provider merchant onboarding (company KYC) | P3 | todo | Start early; takes weeks |
-| T-31 | Legal: marketplace terms, privacy notice, disclaimers | P1 | todo | Freeze in week 32 |
+| T-31 | Legal: marketplace terms, privacy notice, disclaimers | P1 | in progress | Drafts live at `/privacy`, `/cookies`, `/terms`, marked for counsel review. Marketplace terms before P3. Freeze in week 32 |
+| T-24 | Public page shells on sample content (D-15) | P1 | done | `App\Http\Controllers\Site\*`, `pages/{atlas,districts,marketplace,services,legal}`. `tests/Feature/SitePagesTest.php` |
+| T-25 | Privacy features: download my data, delete my account, retention command, collection notices, cookie banner | P1 | done | `App\Support\PersonalData`, `Livewire\Account\*`, `apx:prune-personal-data`, `App\Support\CookieConsent`. `tests/Feature/PrivacyTest.php`, `CookieConsentTest.php` |
+| T-32 | Data protection admin: register with Uganda's PDPO, set up privacy@ mailbox and a DPO contact, processor agreements once hosting, storage and email are chosen, DPIA before KYC (P3) | P1 | todo | Open actions in [06-privacy.md](06-privacy.md) §8 |
+| T-33 | When the D-10 trash is built: emptying a user from the trash must also erase their personal data like self-deletion | P1 | todo | D-16 |
 
 ## 4. Functional requirements
 
@@ -91,9 +102,9 @@ Last updated: 13 Dec 2026
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | FR-01 | Marketing home | Must | P1 | in progress | Approved design built in Blade (`pages/home`, `components/apx/*`, content in `App\Support\HomeContent`). Prices, listings and experts are labelled samples until their modules exist |
-| FR-02 | Global navigation and search entry | Must | P1 | todo | |
+| FR-02 | Global navigation and search entry | Must | P1 | in progress | Header and footer link to real pages with current-section state (D-15). Global search entry still todo |
 | FR-03 | About and Help Center | Must | P1–P4 | todo | |
-| FR-04 | Footer legal and standards | Should | P1 | todo | |
+| FR-04 | Footer legal and standards | Should | P1 | in progress | Privacy, cookies and terms linked (drafts, T-31) |
 
 ### MOD-02 Services catalogue
 

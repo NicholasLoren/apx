@@ -1,0 +1,99 @@
+# APXTRACT: Privacy and data protection
+
+| | |
+|---|---|
+| Version | 0.1 |
+| Date | 14 December 2026 |
+| Laws | Uganda Data Protection and Privacy Act 2019 (DPPA) and its 2021 Regulations; EU GDPR where we serve people in the EU |
+| Code | `config/privacy.php`, `App\Support\PersonalData`, `apx:prune-personal-data`, account page "Your data" |
+| Tracker | T-31 (notices), P3 (KYC) |
+
+> **Not legal advice.** This is the engineering team's record of what the platform does with personal data. Counsel must review it, and the public notices built from it, before launch. Section references to the DPPA are to be confirmed by counsel.
+
+This file is our record of processing activities (GDPR Art. 30; DPPA duty to keep records and register as a data collector and processor). When a feature starts collecting new personal data, or a retention period in `config/privacy.php` changes, update this file in the same commit.
+
+## 1. Controller
+
+| | |
+|---|---|
+| Controller | APXTRACT, Kampala, Uganda |
+| Contact | privacy@apxtract.com **(TODO: placeholder, mailbox not set up)** |
+| Data protection officer | **TODO:** appoint and publish a contact |
+| Supervisory authority | Personal Data Protection Office (PDPO), Uganda. EU lead authority: TBD if we establish in, or target, the EU |
+
+## 2. Processing activities
+
+Lawful basis wording: GDPR article first, then the nearest DPPA ground. The DPPA starts from consent (s.7(1)) and lists exceptions in s.7(2), such as performance of a contract the person is party to and compliance with a legal obligation. It has no general "legitimate interests" ground, so counsel should confirm the DPPA basis for the rows marked †.
+
+| Activity | People | Data | Purpose | Lawful basis | Retention | Recipients / processors | Transfers outside Uganda |
+|---|---|---|---|---|---|---|---|
+| **Accounts** (built) | Registered users | Name, email, password hash, email verified date, 2FA secret and recovery codes (encrypted), roles | Sign-in, account security, roles and permissions | GDPR 6(1)(b) contract. DPPA s.7(2) performance of a contract | Until the user deletes the account. Unverified accounts: 30 days | Hosting (TBD, P0-18); email provider for verification and resets (TBD); Redis for sessions (self-hosted) | TBD with hosting choice |
+| **Consultation requests** (built, FR-60) | Guests and users | Name, work email, service, free-text project details, link to account | Answer the request and run the consultation | GDPR 6(1)(b) steps before a contract at the person's request. DPPA s.7(2) contract | Anonymised 24 months after last update, or at once when the user deletes the account | Hosting; email provider; staff with consultation permissions | TBD with hosting choice |
+| **Listings and KYC** (planned, P3) | Listers, companies, professionals | Identity documents, company registration, licence numbers, contact details, listing content | Verify sellers and professionals, publish listings | GDPR 6(1)(b) contract; 6(1)(c) legal obligation where licensing law requires checks. DPPA s.7(2) contract / legal obligation | TBD before P3. Run a DPIA first | Hosting; object storage (TBD, P0-16); Meilisearch (self-hosted) for public listing text only, never KYC files | TBD |
+| **Enquiries** (planned) | Buyers, listers | Name, email, message, listing | Pass an enquiry to the lister | GDPR 6(1)(b) steps before a contract. DPPA s.7(2) contract | TBD (proposal: 24 months, as consultations) | Hosting; email provider; the lister who receives it | TBD |
+| **Payments** (planned, P5) | Paying users | Billing name, amounts, order history, payment provider reference (no card numbers) | Take payment, keep accounts | GDPR 6(1)(b) contract; 6(1)(c) tax records. DPPA s.7(2) contract / legal obligation | As tax law requires (to confirm, usually several years) | Payment provider (TBD); hosting | TBD |
+| **Audit log** (built, NFR-06) | Users and staff who act | Actor id, action, subject, meta, IP address, user agent | Security, accountability for publishing, KYC, prices, payments and roles | GDPR 6(1)(f) legitimate interests (security, accountability) † | Rows kept. IP and user agent cleared after 90 days | Hosting | TBD |
+| **Server logs and sessions** (built) | All visitors | IP, user agent, URL, time; session id and CSRF token cookies | Run and secure the site | GDPR 6(1)(f) legitimate interests (security) † | Sessions: until expiry (`SESSION_LIFETIME`). Logs: TBD with hosting (proposal 14 days) | Hosting; Redis (self-hosted) | TBD |
+
+Self-hosted components (Meilisearch, Redis, MySQL) run on our own servers and are not separate processors; the hosting company is. Fonts and images are self-hosted; the site makes no third-party requests from the browser.
+
+## 3. Rights of data subjects
+
+| Right | How we fulfil it |
+|---|---|
+| Access and portability | Account page → **Download my data**: a JSON file with profile, roles, consultation requests and the user's audit-log rows. Secrets (password hash, remember token, 2FA secret, recovery codes) are left out. Each export is audit-logged (`user.data_exported`) and limited to 3 an hour. Guests ask by email. |
+| Erasure | Account page → **Delete my account**: needs the current password and a tick-box. The account is **hard-deleted** (an erasure request, not D-10 archiving). Consultation requests are anonymised and kept for counts; roles, sessions and reset tokens are removed; audit rows keep no actor. One audit row `user.deleted` records only the old user id. Guests ask by email. |
+| Rectification | Account page → Profile form (name, email; a changed email is re-verified). Other data by email. |
+| Objection, restriction, withdrawal of consent | By email to the privacy contact; handled by staff. |
+| Complaints | To us first, then the PDPO (or an EU authority where GDPR applies). |
+
+We answer within 30 days (GDPR Art. 12(3); DPPA and 2021 Regulations timelines to be confirmed by counsel), free of charge, after confirming the requester's identity.
+
+## 4. Retention schedule
+
+Applied daily at 03:15 by `php artisan apx:prune-personal-data` (scheduled in `routes/console.php`). Values live in `config/privacy.php`; keep this table in step.
+
+| Data | Rule | Config key |
+|---|---|---|
+| Consultation requests | Anonymise (name → "Deleted user", email → `deleted-{id}@invalid`, details removed, account link cleared) when `updated_at` is older than 24 months | `consultations_months` = 24 |
+| Audit log network details | Clear `ip` and `user_agent` on rows older than 90 days. The rows stay (NFR-06); this is the only change ever made to audit rows | `audit_network_days` = 90 |
+| Unverified accounts | Delete accounts whose email was never verified, 30 days after sign-up, anonymising their consultations first | `unverified_account_days` = 30 |
+| Deleted accounts | Removed at once on request (hard delete) | n/a |
+
+The command is idempotent and prints what it changed.
+
+## 5. Personal data breaches
+
+1. **Assess.** Whoever spots a possible breach tells the privacy contact at once. Establish what data, how many people, and whether it is still happening.
+2. **Contain.** Revoke keys, rotate secrets, close the hole, preserve logs.
+3. **Notify the regulator.** Notify the PDPO immediately (DPPA s.23). Where GDPR applies, notify the EU lead authority within 72 hours of becoming aware, unless the breach is unlikely to put people at risk.
+4. **Notify people** when the breach is likely to put them at high risk: plainly, with what happened and what they should do.
+5. **Log every breach**, including ones not notified: date, facts, effects, actions taken, and why we did or did not notify.
+
+## 6. Cookies and browser storage
+
+- **Necessary:** the session cookie, `XSRF-TOKEN` (CSRF protection), `remember_web_*` (only with "Remember me") and `apx_consent` (the visitor's choice). No consent needed.
+- **Optional, behind consent (D-17):** analytics and marketing. None are used yet. A cookie banner asks on the first visit; "Reject optional" is as prominent as "Accept all"; nothing is pre-ticked; choices last 180 days; "Cookie settings" in the footer reopens it; Global Privacy Control is acknowledged.
+- **How to add an optional script:** list its cookies and provider on `/cookies` first, then gate it: on the server with `app(CookieConsent::class)->allows('analytics')`, and in the page as `<script type="text/plain" data-consent="analytics">`, which `resources/js/consent.js` activates when consent is given. Withdrawing consent reloads the page so the script stops.
+- **Changing categories or purposes:** bump `PRIVACY_CONSENT_VERSION`; everyone is asked again.
+- **Proof of consent** (GDPR Art. 7(1)): the cookie holds the choice, version and time. When the first optional cookie is added, also log each choice server-side (anonymous id, version, choices, time).
+- **Theme preference** (light or dark) is kept in `localStorage`, never sent to the server.
+- **No third-party requests.** Fonts and images are self-hosted.
+
+## 7. Collection notices
+
+- Consultation form: "We use these details only to answer your request. See our privacy notice." No consent tick-box: the basis is steps before a contract.
+- Registration: "By creating an account you agree to our terms. We handle your data as described in our privacy notice."
+- `/privacy` and `/cookies` pages carry the full notices (T-31).
+
+## 8. Open actions
+
+- [ ] Register with the PDPO as a data collector and processor (DPPA s.29) before launch.
+- [ ] Appoint a data protection officer contact; set up privacy@apxtract.com.
+- [ ] Sign a data processing agreement with each processor once chosen: hosting (P0-18), object storage (P0-16), email provider, payment provider (P5).
+- [ ] Decide and document international transfers with the hosting choice (DPPA s.19 and GDPR Chapter V).
+- [ ] Counsel to confirm the DPPA lawful basis for the audit log and server logs († above), and the response timelines.
+- [ ] Legal review of the privacy notice, cookie notice and terms (T-31).
+- [ ] Data protection impact assessment (DPIA) before KYC is built (P3); set KYC document retention.
+- [ ] Set server log retention with hosting (P0-18).
+- [ ] Reconcile D-10 (soft deletes, 30-day trash) with erasure: self-service account deletion is a hard delete by design; staff deletions through the trash must also purge personal data when the trash is emptied.

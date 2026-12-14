@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Consultation;
+use App\Models\User;
+use App\Support\PersonalData;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Applies the retention schedule in config/privacy.php (docs/06-privacy.md).
+ * Safe to run repeatedly: rows already handled are skipped. Scheduled daily.
+ */
+#[Signature('apx:prune-personal-data')]
+#[Description('Anonymise, clear or delete personal data past its retention period')]
+class PrunePersonalData extends Command
+{
+    public function handle(PersonalData $data): int
+    {
+        $consultations = $data->anonymiseConsultations(
+            Consultation::where('updated_at', '<', now()->subMonths(config('privacy.consultations_months'))),
+        );
+
+        // The one sanctioned change to audit rows (NFR-06): network details are
+        // cleared after the retention period; the rows themselves stay. The
+        // query builder skips AuditLog's no-update guard on purpose.
+        $auditRows = DB::table('audit_logs')
+            ->where('created_at', '<', now()->subDays(config('privacy.audit_network_days')))
+            ->where(fn ($q) => $q->whereNotNull('ip')->orWhereNotNull('user_agent'))
+            ->update(['ip' => null, 'user_agent' => null]);
+
+        $users = 0;
+        User::whereNull('email_verified_at')
+            ->where('created_at', '<', now()->subDays(config('privacy.unverified_account_days')))
+            ->chunkById(100, function ($chunk) use ($data, &$users) {
+                foreach ($chunk as $user) {
+                    $data->erase($user, 'unverified');
+                    $users++;
+                }
+            });
+
+        $this->components->twoColumnDetail('Consultations anonymised', (string) $consultations);
+        $this->components->twoColumnDetail('Audit rows network details cleared', (string) $auditRows);
+        $this->components->twoColumnDetail('Unverified accounts deleted', (string) $users);
+
+        return self::SUCCESS;
+    }
+}

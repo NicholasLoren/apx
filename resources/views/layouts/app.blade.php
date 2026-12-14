@@ -62,6 +62,7 @@
         </main>
 
         @include('partials.footer')
+        <x-apx.cookie-banner />
 
         @livewireScriptConfig
     </body>

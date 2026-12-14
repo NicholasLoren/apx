@@ -6,6 +6,7 @@ import anchor from '@alpinejs/anchor';
 import collapse from '@alpinejs/collapse';
 import intersect from '@alpinejs/intersect';
 import { themeToggle } from './theme';
+import { cookieConsent } from './consent';
 import { shakeInvalid, registerShake } from './shake';
 import { lazyImages } from './lazy';
 
@@ -15,6 +16,7 @@ Alpine.plugin(collapse);
 Alpine.plugin(intersect);
 
 Alpine.data('themeToggle', themeToggle);
+Alpine.data('cookieConsent', cookieConsent);
 
 // <x-apx.specimen-viewer>: three.js is a separate chunk, fetched only on "3D".
 Alpine.data('specimenViewer', () => ({

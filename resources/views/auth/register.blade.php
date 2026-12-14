@@ -18,6 +18,10 @@
                 <x-ui.input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" />
             </x-ui.field>
             <x-ui.button type="submit" class="w-full">Create account</x-ui.button>
+            <p class="text-[13px] text-muted-foreground">
+                By creating an account you agree to our <a href="{{ url('/terms') }}" class="font-medium text-primary hover:underline">terms</a>.
+                We handle your data as described in our <a href="{{ url('/privacy') }}" class="font-medium text-primary hover:underline">privacy notice</a>.
+            </p>
         </form>
         <x-slot:below>Already have an account? <a href="{{ route('login') }}" class="font-medium text-primary hover:underline">Log in</a></x-slot:below>
     </x-apx.auth-card>

@@ -45,6 +45,8 @@ Last updated: 14 Dec 2026
 | D-16 | 14 Dec 2026 | **Privacy baseline: GDPR and Uganda DPPA 2019.** Only strictly necessary cookies, so no consent banner; any analytics or third-party embed needs consent first. Self-service account deletion is a hard erasure (an exception to D-10 trash): consultations are anonymised, the audit row keeps only the old id. Retention: consultations anonymised after 24 months, audit IP and browser cleared after 90 days, unverified accounts deleted after 30 days (`config/privacy.php`, daily `apx:prune-personal-data`). | T-25, T-32; [06-privacy.md](06-privacy.md) | yes (06) |
 | D-17 | 14 Dec 2026 | **Cookie banner, ready for optional cookies.** Amends D-16 ("no banner"). Necessary cookies always run; analytics and marketing are opt-in, unticked, with reject as prominent as accept; choice kept 180 days in `apx_consent`; reopened from the footer. Optional scripts are gated server-side and as inert templates the banner activates. | `CookieConsent`, `consent.js`, `x-apx.cookie-banner`; `/cookies` updated | yes (06) |
 | D-18 | 14 Dec 2026 | **Sign in with Google or X** (Laravel Socialite). New accounts are Client (D-08). A provider-verified email links to an existing account; an unverified match is refused. Staff (anyone with `access admin panel`) cannot use provider sign-in. Only the provider id and email are stored, no tokens. Provider-only users can set a password later. Password forms use one field with a show toggle (no confirmation field). Auth screens are a focused split screen with a specimen from the atlas. | `SocialAuthController`, `social_accounts`, `x-apx.auth-shell`, `x-ui.password-input`; privacy notice and record updated | yes (06) |
+| D-19 | 14 Dec 2026 | **How grants are stored.** `resource.ability` is the all-records grant and `resource.ability.own` the own-records grant, both as Spatie permissions; `User::grant()` returns All, Own or none. A built-in role gets its default grants only when first created; after that the roles screen is the source of truth, a permission new in a release goes to the roles whose defaults include it, and `apx:roles:reset` restores defaults. `team.member` marks staff (team queues, password sign-in only). | `App\Enums\{Resource,Ability,Scope,Permission}`, `RoleGrants` | yes (04) |
+| D-20 | 14 Dec 2026 | **Account actions by staff.** Suspending signs the person out everywhere and blocks sign-in (password and Google/X). Moving a user to the trash is a soft delete; the email stays taken until the trash is emptied. Role requests (FR-111) are decided with `roleRequests.decide` (Staff and Admin), with a reason when rejecting. | `UserAdmin`, `TrackAccountState` | no |
 
 ## 2. Phase 0: Foundation
 
@@ -58,7 +60,7 @@ Last updated: 14 Dec 2026
 | P0-06 | APX UI v0 components + `/styleguide` | done | `tests/Feature/Ui/ComponentsTest.php`; restyle under D-04 |
 | P0-07 | Layout with SEO slots (title, description, canonical, OG, noindex off-production) | done | `tests/Feature/PublicPagesTest.php` |
 | P0-08 | Horizon installed, Admin-only | done | `tests/Feature/AdminAccessTest.php` |
-| P0-09 | Pest suite, Pint, architecture tests | done | 114 tests |
+| P0-09 | Pest suite, Pint, architecture tests | done | 154 tests |
 | P0-10 | Git repository on GitHub (SSH remote) | done | |
 | P0-11 | Tracker file (this document) | done | |
 | P0-12 | Design direction approved from home page artifact | done | D-06 |
@@ -66,7 +68,7 @@ Last updated: 14 Dec 2026
 | P0-14 | Empty taxonomy tables (mineral groups, districts, listing types) | done | Groups and types seeded by `TaxonomySeeder`. Districts to villages seeded by `UgandaLocationsSeeder` (D-14): 135 / 303 / 2,120 / 10,365 / 71,250. `tests/Feature/TaxonomyTest.php`, `UgandaLocationsSeederTest.php` |
 | P0-15 | ERD v0 from FRD §5 | done | [05-data-model.md](05-data-model.md); open questions answered by D-12 to D-14 |
 | P0-16 | S3-compatible storage with a dummy upload | todo | Provider not chosen yet; pick with P0-18 hosting |
-| P0-17 | CI on GitHub Actions: Pint, Pest, `npm run build`, Playwright smoke | todo | |
+| P0-17 | CI on GitHub Actions: Pint, Pest, `npm run build`, Playwright smoke | done | `.github/workflows/ci.yml`: Pint, Pest, build plus a check that `public/build` matches, Playwright smoke with axe (WCAG 2.2 AA) on public pages in light and dark and on the dashboard, Lighthouse CI budgets (`lighthouserc.json`). First run happens on the next push |
 | P0-18 | Staging server (VPS) and measured latency to Kampala | todo | See hosting discussion; Ubuntu 24.04, Forge or Ploi |
 | P0-19 | Content spreadsheet template for minerals and services | todo | Content track, with the geologist |
 
@@ -78,23 +80,23 @@ Last updated: 14 Dec 2026
 | T-02 | Replace tokens and fonts in `resources/css/app.css`; restyle APX UI; add dark mode | P0 | done | Bootstrap 3 palette as `light-dark()` tokens; `data-theme` override; self-hosted Archivo + IBM Plex Mono. Button variants now primary / default / ghost / destructive / inverse / link |
 | T-05 | Choose final brand colours with the prototype's colour panel | P1 | todo | Swap token values only; no component changes |
 | T-03 | Motion system: GSAP setup, shared easings, reveal-on-scroll, CTA ping, field shake, reduced-motion | P0 | done | `resources/js/motion.js` (GSAP loaded at idle, only if the page has `data-reveal`/`data-count`), `shake.js` (shakes any field that gets `aria-invalid`), `<x-ui.button ping>` |
-| T-04 | Performance budget and checks: LCP < 2.5 s on slow 4G, lazy-loading rules, Lighthouse in CI | P0 | in progress | Lazy rules in place: three.js only on "3D" click, GSAP at idle, `loading=lazy` + LQIP, gallery via `data-src`. Main JS 112 KB gzip (86 KB is Livewire). Lighthouse in CI still todo |
+| T-04 | Performance budget and checks: LCP < 2.5 s on slow 4G, lazy-loading rules, Lighthouse in CI | P0 | in progress | Lighthouse CI asserts performance ≥ 0.9, accessibility ≥ 0.95, LCP < 2.5 s, CLS < 0.1 on desktop. Slow-4G mobile budget still to add once staging exists (P0-18) |
 | T-10 | Remove Filament (package, provider, `/admin` panel, tests) | P0 | done | Package, provider, published assets and `FilamentUser` removed; `/admin` now 404s (test). `access admin panel` permission kept for `/styleguide` until T-13 |
-| T-11 | Dashboard shell: layout, sidebar, breadcrumbs, permission-driven menu, home | P1 | todo | D-03, D-11. Prototype v2: https://claude.ai/artifact/2SzRASvhrtq14Jeb9KZDC7 (source `docs/prototypes/admin/`) |
-| T-13 | Permission scheme `resource.ability` + own/all scope, SuperAdmin role, roles matrix screen | P1 | todo | D-07, D-09 |
-| T-14 | Invitations: invite, resend, revoke, accept (sets password) | P1 | todo | D-08 |
-| T-15 | APX UI data components: datatable (views, filters, sort, columns, resize, bulk, export, pagination; list mode on phones), searchable select, context menu, quick view drawer, trash | P1 | todo | Show each on `/styleguide`; behaviour as in the prototype. D-10 |
-| T-12 | Admin: users, roles and role-request approval | P1 | todo | FR-111 |
+| T-11 | Dashboard shell: layout, sidebar, breadcrumbs, permission-driven menu, home | P1 | done | `/dashboard`, `layouts/dashboard`, `App\Support\Dashboard\Menu`: dark side menu that follows permissions, groups that collapse, icon-only rail, phone drawer, account menu, breadcrumbs. Screens not built yet show as "Soon". Sign-in now lands here |
+| T-13 | Permission scheme `resource.ability` + own/all scope, SuperAdmin role, roles matrix screen | P1 | done | D-19. `Resource` × `Ability` enums, `.own` grants, special permissions in `Permission`, super admin via `Gate::before`, roles matrix at `/dashboard/roles` (super admins edit, others read). `apx:roles:reset`; `apx:make-admin --super` |
+| T-14 | Invitations: invite, resend, revoke, accept (sets password) | P1 | done | `/dashboard/invitations`; accept at `/invitations/{token}`. Hashed tokens, 7-day links that work once, resend issues a new link, revoke, audit. Admin-level roles need `users.inviteAdmin`. Deleted 90 days after they close |
+| T-15 | APX UI data components: datatable (views, filters, sort, columns, resize, bulk, export, pagination; list mode on phones), searchable select, context menu, quick view drawer, trash | P1 | done | `WithDataTable` (search, sort, page size in the URL; CSV export with formula-injection guard), `x-ui.table`, `th`, `search`, `empty`, `pager`, `menu`, `menu-item`, `drawer`, `modal`, button `ghost-danger`; on `/styleguide`. Saved views, column resize and bulk actions are not built yet |
+| T-12 | Admin: users, roles and role-request approval | P1 | done | `/dashboard/users` (search, role and status filters, quick view, change roles, suspend, trash, export) and `/dashboard/role-requests` (FR-111). Clients request a role from the dashboard. Nobody acts on their own account; only super admins act on admins |
 | T-20 | Mineral photography and 3D scans (or licensed models) for flagship minerals | P2 | todo | Content track; record licence per asset |
 | T-21 | Catalogue 2D/3D viewer (three.js or `<model-viewer>`, lazy-loaded) | P2 | todo | Extends FR-20, FR-21 |
 | T-22 | Bring Meilisearch search forward to P2 | P2 | todo | Proposal; FR-131 Should → Must if agreed |
-| T-23 | Bring location data up to date: districts created after the package data (Kassanda, 2019, and others), relinking their counties (D-13); fill `region` and centroids for each district | P2 | todo | Content track with the geologist; needed before FR-22, FR-23 |
+| T-23 | Bring location data up to date: districts created after the package data (Kassanda, 2019, and others), relinking their counties (D-13); fill `region` and centroids for each district | P2 | done | `apx:locations:reconcile` (also run by `db:seed`): sets the region of every district, retires 7 counties the package lists twice and relinks to the copy in the new district, creates Terego from Arua (D-13). Data in `database/data/uganda-location-changes.php`; verify regions against UBOS. Centroids still empty |
 | T-30 | Payment provider merchant onboarding (company KYC) | P3 | todo | Start early; takes weeks |
 | T-31 | Legal: marketplace terms, privacy notice, disclaimers | P1 | in progress | Drafts live at `/privacy`, `/cookies`, `/terms`, marked for counsel review. Marketplace terms before P3. Freeze in week 32 |
 | T-24 | Public page shells on sample content (D-15) | P1 | done | `App\Http\Controllers\Site\*`, `pages/{atlas,districts,marketplace,services,legal}`. `tests/Feature/SitePagesTest.php` |
 | T-25 | Privacy features: download my data, delete my account, retention command, collection notices, cookie banner | P1 | done | `App\Support\PersonalData`, `Livewire\Account\*`, `apx:prune-personal-data`, `App\Support\CookieConsent`. `tests/Feature/PrivacyTest.php`, `CookieConsentTest.php` |
 | T-32 | Data protection admin: register with Uganda's PDPO, set up privacy@ mailbox and a DPO contact, processor agreements once hosting, storage and email are chosen, DPIA before KYC (P3) | P1 | todo | Open actions in [06-privacy.md](06-privacy.md) §8 |
-| T-33 | When the D-10 trash is built: emptying a user from the trash must also erase their personal data like self-deletion | P1 | todo | D-16 |
+| T-33 | When the D-10 trash is built: emptying a user from the trash must also erase their personal data like self-deletion | P1 | done | `/dashboard/trash` (D-10): users and consultations; restore, or delete forever (users are erased like self-deletion). The daily prune erases anything trashed 30+ days ago |
 
 ## 4. Functional requirements
 

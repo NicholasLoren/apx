@@ -46,12 +46,14 @@ Open http://localhost:8000.
 
 | Email | Password | Role |
 |---|---|---|
-| admin@apxtract.test | password | Admin: `/horizon` (dashboard comes with T-11) |
-| client@apxtract.test | password | Client |
+| super@apxtract.test | password | Super admin: everything, including roles and admins |
+| admin@apxtract.test | password | Admin: users, invitations, audit log, `/horizon` |
+| staff@apxtract.test | password | Staff moderator: consultations and role requests |
+| client@apxtract.test | password | Client: own requests, request a role |
 
 Mail goes to `storage/logs/laravel.log` locally (`MAIL_MAILER=log`). Open the verification link from there.
 
-To create an admin on a server: `php artisan apx:make-admin you@example.com`.
+To create the first super admin on a server: `php artisan apx:make-admin you@example.com --super` (keep at least two). Everyone else joins by invitation from `/dashboard/invitations`.
 
 ## Useful URLs
 
@@ -60,7 +62,8 @@ To create an admin on a server: `php artisan apx:make-admin you@example.com`.
 | `/` | Home |
 | `/styleguide` | APX UI reference: every component and variant. Staff-only in production. |
 | `/login`, `/register` | Auth (Fortify, APX UI screens) |
-| `/account` | Profile and password (signed in, verified) |
+| `/dashboard` | One dashboard for everyone; the menu follows permissions (D-11) |
+| `/account` | Profile, password, sign-in methods, your data (signed in, verified) |
 | `/horizon` | Queue dashboard (Admin) |
 | `/up` | Health check |
 

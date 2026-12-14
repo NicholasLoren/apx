@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Support\Locations\Reconciler;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,6 +41,12 @@ class UgandaLocationsSeeder extends Seeder
             $rows = json_decode(file_get_contents("{$this->dataPath}/{$file}.json"), true, flags: JSON_THROW_ON_ERROR);
             $parentIds = $parentTable ? DB::table($parentTable)->whereNotNull('source_id')->pluck('id', 'source_id') : null;
             $existing = DB::table($table)->whereNotNull('source_id')->pluck('source_id')->flip();
+            // Duplicates retired by apx:locations:reconcile are never re-imported (T-23).
+            if ($table === 'counties') {
+                foreach (array_keys(Reconciler::changes()['retired_counties']) as $retired) {
+                    $existing[$retired] = true;
+                }
+            }
             $now = now();
 
             $inserts = collect($rows)->reject(fn (array $row) => $existing->has((int) $row['id']))->map(function (array $row) use ($table, $parentKey, $parentFk, $parentIds, $now) {

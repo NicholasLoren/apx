@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\Dashboard\OverviewController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
@@ -45,6 +47,22 @@ Route::delete('/auth/{provider}', [SocialAuthController::class, 'disconnect'])->
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account', fn () => view('pages.account', ['user' => auth()->user()]))->name('account');
+
+    // One dashboard for everyone; menu and screens follow permissions (D-11).
+    Route::get('/dashboard', OverviewController::class)->name('dashboard');
+    Route::view('/dashboard/consultations', 'dashboard.consultations')->name('dashboard.consultations'); // own or all: checked inside
+    Route::view('/dashboard/role-requests', 'dashboard.role-requests')->middleware('can:roleRequests.decide')->name('dashboard.role-requests');
+    Route::view('/dashboard/users', 'dashboard.users')->middleware('can:users.browse')->name('dashboard.users');
+    Route::view('/dashboard/audit', 'dashboard.audit-log')->middleware('can:audit.browse')->name('dashboard.audit');
+    Route::view('/dashboard/trash', 'dashboard.trash')->name('dashboard.trash'); // per-type restore grants: checked inside
+    Route::view('/dashboard/roles', 'dashboard.roles')->middleware('can:roles.browse')->name('dashboard.roles');
+    Route::view('/dashboard/invitations', 'dashboard.invitations')->middleware('can:invitations.browse')->name('dashboard.invitations');
+});
+
+// Invitations (D-08): open to guests; accepting adds the role or creates the account.
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
+    Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
 });
 
 // APX UI reference: open locally and on staging; staff-only in production.

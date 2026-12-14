@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Styleguide\DataDemo;
 use Illuminate\Support\Facades\Blade;
 
 it('renders a button, or a link when given href', function () {
@@ -76,4 +77,16 @@ it('renders accessible tabs bound to an Alpine variable', function () {
         ->toMatch('/id="rows-tab-all".*?aria-selected="true"/s')
         ->toMatch('/id="rows-tab-metals".*?aria-selected="false"/s')
         ->toContain('>9</span>');
+});
+
+it('renders the data components on the styleguide', function () {
+    $this->get('/styleguide')->assertOk()
+        ->assertSee('Kilembe copper tailings')->assertSee('aria-sort="ascending"', false)->assertSee('Actions for Wolframite concentrate');
+});
+
+it('sorts and searches the data demo', function () {
+    Livewire\Livewire::test(DataDemo::class)
+        ->call('sortBy', 'tonnes')->assertSeeInOrder(['Wolframite', 'Cassiterite', 'Vermiculite', 'Kilembe'])
+        ->set('search', 'kisoro')->assertSee('Wolframite')->assertDontSee('Kilembe')
+        ->call('sortBy', 'password')->assertStatus(422);
 });

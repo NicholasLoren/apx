@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ConsultationStatus;
 use App\Enums\Role;
 use App\Livewire\Consultations\RequestForm;
 use App\Models\Consultation;
@@ -33,7 +34,7 @@ it('stores a valid request from a guest (FR-60)', function () {
     expect(Consultation::sole())
         ->name->toBe('Amina Nakato')
         ->service->toBe('geology')
-        ->status->toBe('new')
+        ->status->toBe(ConsultationStatus::New)
         ->source->toBe('home')
         ->user_id->toBeNull();
 });

@@ -8,6 +8,7 @@ import intersect from '@alpinejs/intersect';
 import { themeToggle } from './theme';
 import { cookieConsent } from './consent';
 import { passwordField, emailSuggest } from './auth';
+import dashboardShell from './dashboard';
 import { shakeInvalid, registerShake } from './shake';
 import { lazyImages } from './lazy';
 
@@ -20,6 +21,7 @@ Alpine.data('themeToggle', themeToggle);
 Alpine.data('cookieConsent', cookieConsent);
 Alpine.data('passwordField', passwordField);
 Alpine.data('emailSuggest', emailSuggest);
+Alpine.data('dashboardShell', dashboardShell);
 
 // <x-apx.specimen-viewer>: three.js is a separate chunk, fetched only on "3D".
 Alpine.data('specimenViewer', () => ({

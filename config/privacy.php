@@ -17,6 +17,12 @@ return [
     // Delete accounts that never verified their email after this many days.
     'unverified_account_days' => (int) env('PRIVACY_UNVERIFIED_ACCOUNT_DAYS', 30),
 
+    // D-10: records in the trash are restorable for this long, then erased.
+    'trash_days' => (int) env('PRIVACY_TRASH_DAYS', 30),
+
+    // Invitations (names, emails) are deleted this long after they were used, revoked or expired.
+    'invitation_days' => (int) env('PRIVACY_INVITATION_DAYS', 90),
+
     /*
     | Cookie consent (D-17). Optional categories are off until the visitor opts in.
     | Bump `version` when categories or their purposes change: everyone is asked again.

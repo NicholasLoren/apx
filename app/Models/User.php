@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Enums\Permission;
+use App\Enums\Role;
+use App\Enums\Scope;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -18,12 +23,14 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -33,9 +40,58 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(SocialAccount::class);
     }
 
+    public function roleRequests(): HasMany
+    {
+        return $this->hasMany(RoleRequest::class);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    public function initials(): string
+    {
+        return collect(explode(' ', $this->name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+    }
+
     /** People who joined with Google or X have no password until they set one. */
     public function hasPassword(): bool
     {
         return filled($this->password);
+    }
+
+    /**
+     * How far a permission reaches for this user (D-09): every record, only
+     * their own, or not at all. `$key` is `resource.ability`, e.g. `listings.update`.
+     */
+    public function grant(string $key): ?Scope
+    {
+        return match (true) {
+            $this->can($key) => Scope::All,
+            $this->can("{$key}.own") => Scope::Own,
+            default => null,
+        };
+    }
+
+    /** Whether the user may act on this record: everyone's with an `all` grant, their own with `own`. */
+    public function mayOn(string $key, Model $record, string $ownerKey = 'user_id'): bool
+    {
+        return match ($this->grant($key)) {
+            Scope::All => true,
+            Scope::Own => (int) $record->getAttribute($ownerKey) === (int) $this->getKey(),
+            null => false,
+        };
+    }
+
+    /** Team members see the team's queues and must sign in with a password (D-18). */
+    public function isTeamMember(): bool
+    {
+        return $this->can(Permission::TeamMember->value);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(Role::SuperAdmin->value);
     }
 }

@@ -1,4 +1,4 @@
-<div class="bg-bar text-[13px] text-bar-foreground">
+<section class="bg-bar text-[13px] text-bar-foreground" aria-label="Local time, theme and account">
     <div class="mx-auto flex min-h-9 max-w-[1240px] flex-wrap items-center gap-4 px-[max(16px,3vw)]">
         <span class="inline-flex items-center gap-2">
             <span class="apx-live-dot" aria-hidden="true"></span>
@@ -14,7 +14,7 @@
             <span x-text="dark ? 'Light' : 'Dark'">Dark</span>
         </button>
         @auth
-            <a href="{{ route('account') }}" class="text-white">Account</a>
+            <a href="{{ route('dashboard') }}" class="text-white">Dashboard</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="text-white">Log out</button>
@@ -24,4 +24,4 @@
             <a href="{{ route('register') }}" class="text-white max-sm:hidden">Create account</a>
         @endauth
     </div>
-</div>
+</section>

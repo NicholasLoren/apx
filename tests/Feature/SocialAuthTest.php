@@ -27,7 +27,7 @@ function fakeProvider(string $provider, RemoteUser $user): void
 it('creates a verified Client account from a Google sign-in', function () {
     fakeProvider('google', remote(['email_verified' => true]));
 
-    $this->get('/auth/google/callback?code=x')->assertRedirect('/account');
+    $this->get('/auth/google/callback?code=x')->assertRedirect('/dashboard');
 
     $user = User::firstWhere('email', 'grace@example.com');
     $this->assertAuthenticatedAs($user);
@@ -42,7 +42,7 @@ it('signs a known provider identity back in', function () {
     SocialAccount::create(['user_id' => $user->id, 'provider' => 'x', 'provider_user_id' => 'x-9']);
     fakeProvider('x', remote([], 'x-9', null));
 
-    $this->get('/auth/x/callback?code=x')->assertRedirect('/account');
+    $this->get('/auth/x/callback?code=x')->assertRedirect('/dashboard');
 
     $this->assertAuthenticatedAs($user);
 });

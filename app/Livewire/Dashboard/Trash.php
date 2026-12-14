@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Livewire\Dashboard;
+
+use App\Models\Consultation;
+use App\Models\User;
+use App\Support\Auditor;
+use App\Support\PersonalData;
+use App\Support\UserAdmin;
+use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+/**
+ * Trash (D-10). Deleted records stay restorable for `privacy.trash_days`,
+ * then the daily prune erases them. Restoring needs `{type}.restore`;
+ * deleting forever early needs `{type}.forceDelete`. A user deleted forever
+ * is erased like a self-deletion (T-33).
+ */
+class Trash extends Component
+{
+    use WithPagination;
+
+    /** type => [model, permission resource, label] */
+    private const TYPES = [
+        'users' => [User::class, 'Users'],
+        'consultations' => [Consultation::class, 'Consultations'],
+    ];
+
+    #[Url(except: '')]
+    public string $type = '';
+
+    public ?string $notice = null;
+
+    public function mount(): void
+    {
+        abort_if($this->types() === [], 403);
+        if (! isset($this->types()[$this->type])) {
+            $this->type = array_key_first($this->types());
+        }
+    }
+
+    public function updatedType(): void
+    {
+        abort_unless(isset($this->types()[$this->type]), 403);
+        $this->resetPage();
+    }
+
+    /** Types the user may restore. */
+    private function types(): array
+    {
+        return array_filter(self::TYPES, fn ($t, $key) => auth()->user()->grant("{$key}.restore") !== null, ARRAY_FILTER_USE_BOTH);
+    }
+
+    private function find(string $type, int $id): Model
+    {
+        abort_unless(isset($this->types()[$type]), 403);
+        $record = self::TYPES[$type][0]::onlyTrashed()->findOrFail($id);
+        abort_unless(auth()->user()->mayOn("{$type}.restore", $record, $type === 'users' ? 'id' : 'user_id'), 403);
+        if ($record instanceof User) {
+            abort_unless(UserAdmin::mayManage(auth()->user(), $record), 403);
+        }
+
+        return $record;
+    }
+
+    public function restore(string $type, int $id, Auditor $auditor): void
+    {
+        $record = $this->find($type, $id);
+        $record->restore();
+        $auditor->record("{$this->singular($type)}.restored", $record);
+        $this->notice = $this->title($record).' restored.';
+    }
+
+    public function forceDelete(string $type, int $id, PersonalData $data, Auditor $auditor): void
+    {
+        $record = $this->find($type, $id);
+        abort_unless(auth()->user()->can("{$type}.forceDelete"), 403);
+        $title = $this->title($record);
+
+        if ($record instanceof User) {
+            $data->erase($record, 'deleted_from_trash');
+        } else {
+            $auditor->record("{$this->singular($type)}.deleted_forever", meta: ['id' => $record->getKey()]);
+            $record->forceDelete();
+        }
+        $this->notice = "{$title} deleted for good.";
+    }
+
+    private function singular(string $type): string
+    {
+        return rtrim($type, 's');
+    }
+
+    public function title(Model $record): string
+    {
+        return $record instanceof User ? $record->name : "Consultation #{$record->getKey()} from {$record->name}";
+    }
+
+    public function render()
+    {
+        $types = $this->types();
+        [$model] = self::TYPES[$this->type];
+        $user = auth()->user();
+        $query = $model::onlyTrashed()
+            ->when($this->type === 'consultations' && $user->grant('consultations.restore')?->value === 'own', fn ($q) => $q->where('user_id', $user->id));
+
+        return view('livewire.dashboard.trash', [
+            'types' => array_map(fn ($t) => $t[1], $types),
+            'counts' => array_map(fn ($t) => $t[0]::onlyTrashed()->count(), $types),
+            'rows' => $query->latest('deleted_at')->paginate(25),
+            'days' => config('privacy.trash_days'),
+            'canForce' => $user->can("{$this->type}.forceDelete"),
+        ]);
+    }
+}

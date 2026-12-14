@@ -6,10 +6,13 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
@@ -29,6 +32,19 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Suspended accounts cannot sign in (T-12); the same message for a wrong password stays generic.
+        Fortify::authenticateUsing(function (Request $request) {
+            $user = User::where('email', $request->string('email'))->first();
+            if (! $user || ! $user->hasPassword() || ! Hash::check($request->string('password'), $user->password)) {
+                return null;
+            }
+            if ($user->isSuspended()) {
+                throw ValidationException::withMessages([Fortify::username() => 'This account is suspended. Write to support@apxtract.com if you think this is a mistake.']);
+            }
+
+            return $user;
+        });
+
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);

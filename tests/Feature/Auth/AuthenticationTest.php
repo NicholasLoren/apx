@@ -15,7 +15,7 @@ it('registers a user as a Client and asks them to verify', function () {
         'email' => 'amina@example.com',
         'password' => 'correct-horse-battery',
         'password_confirmation' => 'correct-horse-battery',
-    ])->assertRedirect('/account');
+    ])->assertRedirect('/dashboard');
 
     $user = User::where('email', 'amina@example.com')->firstOrFail();
     expect($user->hasRole(Role::Client->value))->toBeTrue()
@@ -33,7 +33,7 @@ it('logs in with valid credentials and rejects invalid ones', function () {
     $this->assertGuest();
 
     $this->post('/login', ['email' => $user->email, 'password' => 'password'])
-        ->assertRedirect('/account');
+        ->assertRedirect('/dashboard');
     $this->assertAuthenticatedAs($user);
 });
 

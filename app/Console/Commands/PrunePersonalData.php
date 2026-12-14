@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Consultation;
+use App\Models\Invitation;
 use App\Models\User;
 use App\Support\PersonalData;
 use Illuminate\Console\Attributes\Description;
@@ -21,7 +22,7 @@ class PrunePersonalData extends Command
     public function handle(PersonalData $data): int
     {
         $consultations = $data->anonymiseConsultations(
-            Consultation::where('updated_at', '<', now()->subMonths(config('privacy.consultations_months'))),
+            Consultation::withTrashed()->where('updated_at', '<', now()->subMonths(config('privacy.consultations_months'))),
         );
 
         // The one sanctioned change to audit rows (NFR-06): network details are
@@ -42,7 +43,27 @@ class PrunePersonalData extends Command
                 }
             });
 
+        // D-10 / T-33: the trash is emptied after its retention period. A user
+        // emptied from the trash is erased like a self-deletion.
+        $cutoff = now()->subDays(config('privacy.trash_days'));
+        $trashedUsers = 0;
+        User::onlyTrashed()->where('deleted_at', '<', $cutoff)->chunkById(100, function ($chunk) use ($data, &$trashedUsers) {
+            foreach ($chunk as $user) {
+                $data->erase($user, 'trash_expired');
+                $trashedUsers++;
+            }
+        });
+        $trashedConsultations = Consultation::onlyTrashed()->where('deleted_at', '<', $cutoff)->forceDelete();
+
+        $closed = now()->subDays(config('privacy.invitation_days'));
+        $invitations = Invitation::where(fn ($q) => $q->where('accepted_at', '<', $closed)
+            ->orWhere('revoked_at', '<', $closed)
+            ->orWhere(fn ($q) => $q->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '<', $closed)))->delete();
+
         $this->components->twoColumnDetail('Consultations anonymised', (string) $consultations);
+        $this->components->twoColumnDetail('Trashed accounts erased', (string) $trashedUsers);
+        $this->components->twoColumnDetail('Trashed consultations deleted', (string) $trashedConsultations);
+        $this->components->twoColumnDetail('Old invitations deleted', (string) $invitations);
         $this->components->twoColumnDetail('Audit rows network details cleared', (string) $auditRows);
         $this->components->twoColumnDetail('Unverified accounts deleted', (string) $users);
 

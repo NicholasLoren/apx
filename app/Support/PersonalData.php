@@ -30,7 +30,7 @@ class PersonalData
             'profile' => $user->attributesToArray(),
             'roles' => $user->getRoleNames()->values()->all(),
             'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
-            'consultations' => Consultation::where('user_id', $user->id)->orderBy('id')->get()->toArray(),
+            'consultations' => Consultation::withTrashed()->where('user_id', $user->id)->orderBy('id')->get()->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($row) => ['meta' => json_decode((string) $row->meta, true)] + (array) $row)
                 ->all(),
@@ -48,7 +48,7 @@ class PersonalData
         (clone $query)->where('email', 'not like', 'deleted-%@invalid')
             ->select('id')->chunkById(500, function ($rows) use (&$count) {
                 foreach ($rows as $row) {
-                    $count += Consultation::whereKey($row->id)->update([
+                    $count += Consultation::withTrashed()->whereKey($row->id)->update([
                         'name' => self::DELETED_NAME,
                         'email' => "deleted-{$row->id}@invalid",
                         'details' => self::REMOVED_DETAILS,
@@ -67,7 +67,7 @@ class PersonalData
     public function erase(User $user, string $reason = 'user_request'): void
     {
         DB::transaction(function () use ($user, $reason) {
-            $this->anonymiseConsultations(Consultation::where('user_id', $user->id));
+            $this->anonymiseConsultations(Consultation::withTrashed()->where('user_id', $user->id));
 
             $user->syncRoles([]);
             $user->syncPermissions([]);
@@ -76,7 +76,7 @@ class PersonalData
 
             $this->auditor->record('user.deleted', meta: ['user_id' => $user->id, 'reason' => $reason], system: true);
 
-            $user->delete();
+            $user->forceDelete(); // erasure, not the D-10 trash
         });
     }
 }

@@ -12,17 +12,19 @@ use Illuminate\Support\Facades\Validator;
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
-#[Signature('apx:make-admin {email?} {--name=}')]
-#[Description('Create an Admin account, or give an existing account the Admin role')]
+#[Signature('apx:make-admin {email?} {--name=} {--super : Make a super admin (D-07); keep at least two}')]
+#[Description('Create an Admin or Super admin account, or give an existing account that role')]
 class MakeAdmin extends Command
 {
     public function handle(): int
     {
+        $role = $this->option('super') ? Role::SuperAdmin : Role::Admin;
+
         $email = $this->argument('email') ?? text('Email', required: true, validate: ['email' => 'email']);
 
         if ($user = User::where('email', $email)->first()) {
-            $user->assignRole(Role::Admin->value);
-            $this->components->info("{$email} now has the Admin role.");
+            $user->assignRole($role->value);
+            $this->components->info("{$email} now has the {$role->label()} role.");
 
             return self::SUCCESS;
         }
@@ -39,9 +41,9 @@ class MakeAdmin extends Command
 
         $user = User::create(['name' => $name, 'email' => $email, 'password' => $secret]);
         $user->forceFill(['email_verified_at' => now()])->save();
-        $user->assignRole(Role::Admin->value);
+        $user->assignRole($role->value);
 
-        $this->components->info("Admin {$email} created.");
+        $this->components->info("{$role->label()} {$email} created.");
 
         return self::SUCCESS;
     }

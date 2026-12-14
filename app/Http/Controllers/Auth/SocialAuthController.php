@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\Permission;
 use App\Enums\Role;
 use App\Enums\SocialProvider;
 use App\Http\Controllers\Controller;
@@ -96,11 +95,19 @@ class SocialAuthController extends Controller
             $user = $existing;
         }
 
+        if (! $user && $email && User::onlyTrashed()->where('email', $email)->exists()) {
+            return $this->fail('This account was closed by our team. Write to support@apxtract.com to ask about it.');
+        }
+
         if (! $user && ! $email) {
             return $this->fail("{$provider->label()} did not share an email address with us. Continue with another option, or sign up with your email.");
         }
 
-        if ($user?->can(Permission::AccessAdminPanel->value)) {
+        if ($user?->isSuspended()) {
+            return $this->fail('This account is suspended. Write to support@apxtract.com if you think this is a mistake.');
+        }
+
+        if ($user?->isTeamMember()) {
             return $this->fail('Staff accounts sign in with email and password.');
         }
 

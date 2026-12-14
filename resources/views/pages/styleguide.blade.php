@@ -39,7 +39,7 @@
     <x-apx.section title="Button">
         <div class="space-y-4">
             <div class="flex flex-wrap items-center gap-3">
-                @foreach (['primary', 'default', 'ghost', 'destructive', 'link'] as $variant)
+                @foreach (['primary', 'default', 'ghost', 'ghost-danger', 'destructive', 'link'] as $variant)
                     <x-ui.button :variant="$variant">{{ ucfirst($variant) }}</x-ui.button>
                 @endforeach
             </div>
@@ -94,6 +94,10 @@
 
     <x-apx.section title="Livewire form" intro="APX UI controls bound with wire:model, validated on the server when you leave each field.">
         <livewire:styleguide.form-demo />
+    </x-apx.section>
+
+    <x-apx.section title="Data" intro="Dashboard lists: sortable headings (x-ui.th), search, empty state, row menu (x-ui.menu), quick-view drawer and modal. Select a material or open a row's … menu.">
+        <livewire:styleguide.data-demo />
     </x-apx.section>
 
     <x-apx.section title="Badge">

@@ -3,17 +3,20 @@
 namespace App\Enums;
 
 /**
- * Roles from FRD §2. A user may hold several roles; authorization checks
- * permissions, not role names, wherever a permission exists.
+ * Built-in roles (FRD §2, D-07). A user may hold several roles and gets the
+ * widest grant of each. Code checks permissions, never role names; the one
+ * exception is Super admin, which passes every check (Gate::before, D-07).
  */
 enum Role: string
 {
-    case Client = 'client';
+    case SuperAdmin = 'super-admin';
+    case Admin = 'admin';
+    case Staff = 'staff';
+    case Analyst = 'analyst';
     case Professional = 'professional';
     case Company = 'company';
     case Lister = 'lister';
-    case Staff = 'staff';
-    case Admin = 'admin';
+    case Client = 'client';
 
     /** Roles a signed-in user may request (FR-111). Staff approve. */
     public static function requestable(): array
@@ -21,14 +24,67 @@ enum Role: string
         return [self::Professional, self::Company, self::Lister];
     }
 
-    /** Staff roles: they see the team's queues in the dashboard (D-11). */
-    public static function staff(): array
+    /** Roles only someone with `users.inviteAdmin` may hand out (D-08). */
+    public function isAdminLevel(): bool
     {
-        return [self::Staff, self::Admin];
+        return in_array($this, [self::SuperAdmin, self::Admin], true);
     }
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::SuperAdmin => 'Super admin',
+            self::Staff => 'Staff moderator',
+            self::Analyst => 'Market analyst',
+            default => ucfirst($this->value),
+        };
+    }
+
+    public function describe(): string
+    {
+        return match ($this) {
+            self::SuperAdmin => 'Owns the platform. Passes every check and is the only role that manages admins and roles.',
+            self::Admin => 'Runs the platform day to day. Cannot change roles or invite admins.',
+            self::Staff => 'Works the queues: consultations, listing moderation and KYC checks.',
+            self::Analyst => 'Keeps prices and atlas content up to date.',
+            self::Professional => 'Geologist, lawyer or specialist with a public expert profile. Needs KYC.',
+            self::Company => 'Company profile and team. Needs KYC.',
+            self::Lister => 'Posts marketplace listings. Needs KYC.',
+            self::Client => 'Every account that signs up. Books and enquires.',
+        };
+    }
+
+    /**
+     * Default grants, applied when the role is first created (and by
+     * `apx:roles:reset`). After that the roles screen is the source of truth.
+     *
+     * @return array<string, Scope> permission key => scope
+     */
+    public function defaults(): array
+    {
+        $grant = fn (Resource $r, array $abilities, Scope $scope = Scope::All) => collect($abilities)
+            ->mapWithKeys(fn (Ability $a) => [$r->key($a, Scope::All) => $scope])->all();
+        $every = fn (Resource $r) => $grant($r, $r->abilities());
+        $special = fn (Permission ...$p) => collect($p)->mapWithKeys(fn (Permission $x) => [$x->value => Scope::All])->all();
+        [$B, $V, $C, $U, $D, $R, $E] = [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Restore, Ability::Export];
+        $self = $grant(Resource::Users, [$V, $U], Scope::Own);
+        $enquire = $grant(Resource::Consultations, [$B, $V], Scope::Own) + $grant(Resource::Consultations, [$C]);
+
+        return match ($this) {
+            self::SuperAdmin => [],
+            self::Admin => $grant(Resource::Users, [$B, $V, $U, $D, $R, $E]) + $every(Resource::Invitations)
+                + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings)
+                + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Audit)
+                + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::KycDecide, Permission::PricesOverride,
+                    Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide),
+            self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U])
+                + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V])
+                + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::KycDecide, Permission::RoleRequestsDecide),
+            self::Analyst => $every(Resource::Prices) + $grant(Resource::Minerals, [$B, $V, $C, $U, $E])
+                + $grant(Resource::Listings, [$B, $V]) + $self
+                + $special(Permission::TeamMember, Permission::PricesOverride),
+            self::Lister => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $self,
+            self::Professional, self::Company, self::Client => $enquire + $self,
+        };
     }
 }

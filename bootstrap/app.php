@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\StyleguideAccess;
+use App\Http\Middleware\TrackAccountState;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // The browser writes the cookie-consent choice (D-17), so it is stored in plain text.
         $middleware->encryptCookies(except: ['apx_consent']);
+
+        $middleware->web(append: [TrackAccountState::class]);
 
         $middleware->alias([
             'styleguide' => StyleguideAccess::class,

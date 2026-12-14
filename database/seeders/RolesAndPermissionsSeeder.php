@@ -2,32 +2,52 @@
 
 namespace Database\Seeders;
 
-use App\Enums\Permission;
 use App\Enums\Role;
+use App\Support\Access\Catalogue;
+use App\Support\Access\RoleGrants;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role as RoleModel;
 use Spatie\Permission\PermissionRegistrar;
 
-/** Idempotent: safe to run on every deploy. */
+/**
+ * Idempotent: safe to run on every deploy. Creates every permission and role.
+ * A role gets its default grants only when it is first created; after that,
+ * edits made on the roles screen stand (`apx:roles:reset` restores defaults).
+ * A permission added in a release is granted to the roles whose defaults have it.
+ * Permissions no longer in the catalogue are removed.
+ */
 class RolesAndPermissionsSeeder extends Seeder
 {
     public function run(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (Permission::cases() as $permission) {
-            PermissionModel::findOrCreate($permission->value, 'web');
+        $names = Catalogue::names();
+        $added = [];
+        foreach ($names as $name) {
+            if (PermissionModel::findOrCreate($name, 'web')->wasRecentlyCreated) {
+                $added[] = $name;
+            }
         }
+        PermissionModel::whereNotIn('name', $names)->get()->each->delete();
 
         foreach (Role::cases() as $role) {
-            RoleModel::findOrCreate($role->value, 'web');
+            $model = RoleModel::findOrCreate($role->value, 'web');
+            if ($model->wasRecentlyCreated) {
+                RoleGrants::sync($model, $role->defaults());
+
+                continue;
+            }
+
+            // A permission new in this release goes to the roles whose defaults include it.
+            $grants = RoleGrants::of($model);
+            $new = collect($role->defaults())->filter(fn ($scope, $key) => in_array($scope->value === 'own' ? "{$key}.own" : $key, $added, true));
+            if ($new->isNotEmpty()) {
+                RoleGrants::sync($model, $grants + $new->all());
+            }
         }
 
-        RoleModel::findByName(Role::Staff->value, 'web')
-            ->syncPermissions(array_map(fn (Permission $p) => $p->value, Permission::forStaff()));
-
-        RoleModel::findByName(Role::Admin->value, 'web')
-            ->syncPermissions(array_map(fn (Permission $p) => $p->value, Permission::cases()));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

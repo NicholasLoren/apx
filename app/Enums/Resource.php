@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Things a permission can be about (D-09). Each resource lists the abilities
+ * that make sense for it, and whether a grant can be limited to the user's
+ * own records. Permission names are `resource.ability`, plus `.own` for the
+ * own-records grant: `listings.update` reaches every listing,
+ * `listings.update.own` only the user's own.
+ */
+enum Resource: string
+{
+    case Users = 'users';
+    case Invitations = 'invitations';
+    case Roles = 'roles';
+    case Consultations = 'consultations';
+    case Listings = 'listings';
+    case Kyc = 'kyc';
+    case Prices = 'prices';
+    case Minerals = 'minerals';
+    case Audit = 'audit';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Kyc => 'KYC checks',
+            self::Minerals => 'Atlas content',
+            self::Audit => 'Audit log',
+            default => ucfirst($this->value),
+        };
+    }
+
+    /** @return list<Ability> */
+    public function abilities(): array
+    {
+        $all = Ability::cases();
+
+        return match ($this) {
+            self::Users => array_values(array_filter($all, fn (Ability $a) => $a !== Ability::Create)), // people join or are invited
+            self::Invitations => [Ability::Browse, Ability::View, Ability::Delete, Ability::Export], // sending one needs users.invite
+            self::Roles => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete],
+            self::Kyc => [Ability::Browse, Ability::View, Ability::Export],
+            self::Prices => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Export],
+            self::Audit => [Ability::Browse, Ability::View, Ability::Export],
+            default => $all,
+        };
+    }
+
+    /** Whether a grant can be limited to the user's own records. */
+    public function ownable(): bool
+    {
+        return in_array($this, [self::Users, self::Consultations, self::Listings], true);
+    }
+
+    public function supports(Ability $ability): bool
+    {
+        return in_array($ability, $this->abilities(), true);
+    }
+
+    public function key(Ability $ability, ?Scope $scope = Scope::All): string
+    {
+        return $this->value.'.'.$ability->value.($scope === Scope::Own ? '.own' : '');
+    }
+}

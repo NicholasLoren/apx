@@ -62,3 +62,18 @@ it('renders price changes with text, not colour alone', function () {
     expect(Blade::render('<x-apx.change :value="0.6" />'))->toContain('text-up')->toContain('up')->toContain('0.6%');
     expect(Blade::render('<x-apx.change :value="-1.2" />'))->toContain('text-down')->toContain('down');
 });
+
+it('renders accessible tabs bound to an Alpine variable', function () {
+    $html = Blade::render(
+        '<x-ui.tabs model="group" label="Groups" controls="rows" :items="[\'all\' => \'All\', \'metals\' => \'Metals\']" :counts="[\'all\' => 9]" />'
+    );
+
+    expect($html)
+        ->toContain('role="tablist" aria-label="Groups"')
+        ->toContain('id="rows-tab-all"')
+        ->toContain('aria-controls="rows"')
+        ->toContain('@click="group = \'metals\'"')
+        ->toMatch('/id="rows-tab-all".*?aria-selected="true"/s')
+        ->toMatch('/id="rows-tab-metals".*?aria-selected="false"/s')
+        ->toContain('>9</span>');
+});

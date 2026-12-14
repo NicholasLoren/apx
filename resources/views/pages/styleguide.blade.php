@@ -104,6 +104,24 @@
         </div>
     </x-apx.section>
 
+    <x-apx.section title="Tabs" intro="Underline tabs bound to an Alpine variable. No server request; arrow keys, Home and End work.">
+        <div class="grid gap-6 md:grid-cols-2">
+            <div x-data="{ kind: 'ore' }" class="rounded border border-border bg-card shadow-panel">
+                <x-ui.tabs model="kind" label="Listing types" controls="sg-tabs-panel" class="rounded-t border-b border-border bg-card-head px-[11px]"
+                           :items="['ore' => 'Ore', 'tailings' => 'Tailings', 'equipment' => 'Equipment', 'claims' => 'Claims']"
+                           :counts="['ore' => 14, 'tailings' => 3, 'equipment' => 27, 'claims' => 6]" />
+                <div id="sg-tabs-panel" role="tabpanel" class="p-[15px] text-sm">
+                    Showing <strong x-text="kind">ore</strong> listings.
+                </div>
+            </div>
+            <div x-data="{ view: 'profile' }">
+                <x-ui.tabs model="view" label="Mineral sections" class="border-b border-border"
+                           :items="['profile' => 'Profile', 'districts' => 'Districts', 'prices' => 'Prices', 'listings' => 'Listings']" />
+                <p class="pt-3 text-sm text-muted-foreground">Without counts, on the page background.</p>
+            </div>
+        </div>
+    </x-apx.section>
+
     <x-apx.section title="Alert">
         <div class="grid gap-4 md:grid-cols-2">
             <x-ui.alert title="Information">Prices update every 15 minutes during trading hours.</x-ui.alert>

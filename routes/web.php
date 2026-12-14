@@ -4,8 +4,9 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | Public pages are server-rendered Blade; interactive parts are Livewire.
-| Areas are grouped as in docs/04-technology-stack.md §8. Staff tools live
-| in Filament at /admin; queues at /horizon (Admin only).
+| Areas are grouped as in docs/04-technology-stack.md §8. Everyone signs in
+| to one dashboard that follows their permissions (D-11); queues at /horizon
+| (Admin only).
 */
 
 Route::view('/', 'pages.home')->name('home');

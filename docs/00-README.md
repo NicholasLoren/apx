@@ -49,6 +49,7 @@ Do not attempt to ship every surface at once.
 | 1.0 | 15 Sep 2026 | First issue. Stack: Laravel API + React 19 SPA + MySQL. | |
 | 1.1 | 12 Dec 2026 | **Stack change:** the React SPA is replaced by server-rendered Laravel Livewire 3 with Blade and Alpine.js, mainly so public pages (atlas, listings, profiles) are fully readable by search engines on first load. Tailwind CSS is kept, and an in-house shadcn-style component library (APX UI) is added. Updates to the four documents follow from this (see the "Changes in 1.1" note at the top of each). Also corrected: the roadmap's phase count (seven, P0–P6), and the external-dependencies table, which was scrambled in the v1.0 PDF and has been rebuilt. | [Product owner], [Tech lead] |
 | 1.2 | 13 Dec 2026 | Application scaffolded. Versions brought current: Laravel 13, Livewire 4, Filament 5 (Laravel 11 is out of support). Fortify for auth. Details in 04 §10 and its revision history. | [Tech lead] |
+| 1.3 | 14 Dec 2026 | Filament removed. One permission-driven dashboard for every user; `resource.ability` permissions with own/all scope, Super admin, invite-only staff, soft deletes with trash. Details in 04 v1.3 and IMPLEMENTATION D-07 to D-11. | [Tech lead] |
 
 ## Open data questions (not changed in 1.1)
 

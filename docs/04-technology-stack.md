@@ -58,7 +58,6 @@ Do not introduce a second backend (Nest, Django), a JavaScript SPA framework (Re
 | Spatie laravel-permission | Roles from FRD §2 |
 | Spatie laravel-medialibrary | Images, video, PDFs on listings and KYC, bound to S3 |
 | Spatie laravel-sitemap | XML sitemaps for atlas, districts, listings, profiles, Help |
-| Filament 5 | Staff and admin panels (taxonomies, queues, moderation, KYC). Built on Livewire, so the whole product shares one approach. |
 | Laravel Horizon | Queue observability for price jobs, mail, webhooks |
 | Laravel Reverb (optional, P5+) | Real-time enquiry threads if `wire:poll` is not enough |
 | Pest + PHPUnit | Feature tests for policies, payments, moderation, and Livewire component tests |
@@ -120,7 +119,7 @@ One repository, one Laravel application. There is no separate front-end app and 
 - **Billing** - payments, receipts, PSP webhooks
 - **Ops** - audit log, feature flags, feed health
 
-**Staff UI decision:** Filament for staff and admin panels throughout. Public and account pages use APX UI. Do not build two admin consoles for the same queue, and do not restyle Filament to look like APX UI beyond its theme colours and fonts.
+**Dashboard decision (v1.3):** there is no Filament and no separate admin area. Every signed-in user, from Client to Super admin, uses one dashboard at `/dashboard`, built with APX UI and Livewire. Its menu, screens and buttons follow the user's permissions: staff see the team's queues; clients, listers and professionals see only their own records. Shared data components (datatable with list mode on phones, searchable select, context menu, quick view, trash) live in APX UI. Reference prototype: `docs/prototypes/admin/`.
 
 ## 4. APX UI component library
 
@@ -222,6 +221,10 @@ A Laravel command `prices:refresh` runs on the scheduler (every 30–60 minutes 
 
 ## 6. Security and authorization
 
+- **Permissions (v1.3)** are named `resource.ability` and granted with a scope: `own` (records the user owns) or `all`. Abilities: `browse`, `view`, `create`, `update`, `delete`, `restore`, `forceDelete`, `export`; plus special permissions `listings.moderate`, `kyc.decide`, `prices.override`, `users.invite`, `users.inviteAdmin`, `users.impersonate`, `users.suspend`. Roles are sets of grants; a user with several roles gets the widest grant. Code checks permissions, never role names.
+- **Super admin** passes every check through `Gate::before`, cannot be edited or deleted, and is the only role that manages admins and roles. Keep at least two people in it.
+- **Accounts:** public sign-ups become Client. Staff and admin accounts are created only by invitation (single-use link, expires after 7 days).
+- **Soft deletes:** user-facing records are soft-deleted to a Trash for 30 days, then purged by a scheduled job. `restore` and `forceDelete` are separate permissions; impersonation and every export are written to the audit log.
 - Laravel Policies for listing visibility (public only if approved), KYC (owner + staff), artefacts (order parties + staff).
 - **Livewire state is user input.** Public properties can be changed by the browser, so: mark record IDs and other fixed values `#[Locked]`; re-check the policy inside every action (`$this->authorize(...)`), not only on mount; validate every action's input; never put secrets or other users' data in public properties.
 - Queries use `auth()->id()` and policies, never a user id taken from the request or component state.
@@ -253,7 +256,7 @@ Prefer a VPS or cloud region with acceptable round-trip time to Kampala (often J
 
 ## 8. Front-end conventions
 
-- **Routes:** grouped by area in `routes/web.php` (public marketing, atlas, marketplace, experts, account). Staff and admin live in Filament.
+- **Routes:** grouped by area in `routes/web.php` (public marketing, atlas, marketplace, experts, account). Everyone signs in to one dashboard (`/dashboard`) that follows their permissions.
 - **Blade or Livewire:** a page is plain Blade unless it needs server-backed interaction; then only the interactive part is a Livewire component, or the whole page if most of it is interactive.
 - **Alpine or Livewire:** if an interaction only changes what is shown (open a menu, switch a tab, expand a section), it is Alpine. If it needs data from the server or saves something, it is Livewire.
 - **Keep requests small:** use `wire:model.live.blur` or `.live.debounce` (in Livewire 4, plain `.blur` no longer sends a request; `.live.blur` does) for inputs rather than sending every keystroke; lazy-load heavy sections (`#[Lazy]`); computed properties for derived data; don't hold large collections in public properties.
@@ -288,7 +291,7 @@ Prefer a VPS or cloud region with acceptable round-trip time to Kampala (often J
 | Firebase Auth | No - Laravel session auth |
 | WordPress for the brochure | No - CMS tables in Laravel so taxonomies stay one graph |
 
-**Change protocol:** Replacing Laravel, Livewire, or MySQL requires a written decision in this document's revision history. Adding Redis, Meilisearch, Filament, Reverb, or a PSP is not a stack change; adding a second language runtime or a JavaScript SPA framework is.
+**Change protocol:** Replacing Laravel, Livewire, or MySQL requires a written decision in this document's revision history. Adding Redis, Meilisearch, Reverb, or a PSP is not a stack change; adding a second language runtime or a JavaScript SPA framework is.
 
 ### Revision history
 
@@ -297,6 +300,7 @@ Prefer a VPS or cloud region with acceptable round-trip time to Kampala (often J
 | 1.0 | 15 Sep 2026 | Laravel 11 API + React 19 SPA + MySQL 8. |
 | 1.1 | 12 Dec 2026 | React SPA replaced by server-rendered Livewire 3 + Blade + Alpine.js, chiefly so public pages are fully readable by search engines on first load, and so the team works in one language. Tailwind CSS v4 kept. APX UI, an in-house shadcn-style component library, added (§4). Separate JSON API deferred until a mobile client is approved. |
 | 1.2 | 13 Dec 2026 | Versions brought current at scaffolding: Laravel 13 (Laravel 11 is out of support), Livewire 4, Filament 5 (Filament 4's Livewire 4 successor), Pest 5, Vite 8. Fortify chosen over Breeze. `tailwind-merge-laravel` not adopted (incompatible). A version update within the same products, not a stack change. |
+| 1.3 | 14 Dec 2026 | **Filament removed** (D-03). One permission-driven dashboard for every user at `/dashboard` (D-11), built with APX UI. Permissions become `resource.ability` with own/all scope; Super admin role; invite-only staff accounts; soft deletes with a 30-day trash (D-07 to D-10). Removing a vendor admin package, not a stack change. |
 
 ## 10. Version summary (quick reference)
 
@@ -314,7 +318,7 @@ Prefer a VPS or cloud region with acceptable round-trip time to Kampala (often J
 | Auth | Laravel session auth via Fortify |
 | Permissions | Spatie laravel-permission |
 | Media | Spatie laravel-medialibrary |
-| Admin | Filament 5 |
+| Dashboard | Our own, APX UI + Livewire (no Filament) |
 | Queues | Laravel Horizon |
 | Real-time (optional) | Laravel Reverb |
 | Maps | Leaflet + OSM |

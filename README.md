@@ -6,7 +6,7 @@ Planning documents are in [`docs/`](docs/00-README.md). Read [`docs/04-technolog
 
 ## Stack
 
-Laravel 13 · Livewire 4 · Blade · Alpine.js · Tailwind CSS v4 · **APX UI** (our own components) · MySQL 8 · Redis · Meilisearch · Filament 5 (staff panel) · Horizon · Pest.
+Laravel 13 · Livewire 4 · Blade · Alpine.js · Tailwind CSS v4 · **APX UI** (our own components) · MySQL 8 · Redis · Meilisearch · Horizon · Pest.
 
 Public pages are server-rendered for search engines. There is no SPA and no JSON API.
 
@@ -46,7 +46,7 @@ Open http://localhost:8000.
 
 | Email | Password | Role |
 |---|---|---|
-| admin@apxtract.test | password | Admin: `/admin` (Filament) and `/horizon` |
+| admin@apxtract.test | password | Admin: `/horizon` (dashboard comes with T-11) |
 | client@apxtract.test | password | Client |
 
 Mail goes to `storage/logs/laravel.log` locally (`MAIL_MAILER=log`). Open the verification link from there.
@@ -61,7 +61,6 @@ To create an admin on a server: `php artisan apx:make-admin you@example.com`.
 | `/styleguide` | APX UI reference: every component and variant. Staff-only in production. |
 | `/login`, `/register` | Auth (Fortify, APX UI screens) |
 | `/account` | Profile and password (signed in, verified) |
-| `/admin` | Staff panel (Staff and Admin roles) |
 | `/horizon` | Queue dashboard (Admin) |
 | `/up` | Health check |
 
@@ -76,7 +75,6 @@ To create an admin on a server: `php artisan apx:make-admin you@example.com`.
 | `app/Livewire/` + `resources/views/livewire/` | Livewire components (class-based) |
 | `resources/css/app.css` | Tailwind v4 entry and design tokens (`@theme`) |
 | `app/Enums/Role.php`, `Permission.php` | FRD roles and staff permissions; seeded by `RolesAndPermissionsSeeder` |
-| `app/Filament/` | Staff panel resources |
 
 Rules: components use semantic tokens (`bg-primary`, `text-muted-foreground`), never raw hex (a test enforces this). Every Livewire action re-authorizes. In Livewire 4 use `wire:model.live.blur` for validate-on-blur; plain `.blur` no longer sends a request.
 

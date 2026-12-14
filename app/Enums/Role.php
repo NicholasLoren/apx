@@ -21,7 +21,7 @@ enum Role: string
         return [self::Professional, self::Company, self::Lister];
     }
 
-    /** Roles that may open the Filament staff panel. */
+    /** Staff roles: they see the team's queues in the dashboard (D-11). */
     public static function staff(): array
     {
         return [self::Staff, self::Admin];

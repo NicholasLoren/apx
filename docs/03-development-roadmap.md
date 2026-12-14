@@ -80,7 +80,7 @@ Scope:
 - Home, How it works (4 steps), Services indexes and offering pages (FR-01, FR-10, FR-11)
 - Company: About, Help Center skeleton (8 articles), Book consultation as a Livewire form (FR-60, FR-61)
 - Solutions landings for PM and Expert sourcing (FR-90, FR-100) as content + CTA
-- Admin (Filament): service taxonomy CRUD, consultation queue
+- Dashboard (ours, APX UI): service taxonomy CRUD, consultation queue
 - Transactional email: consultation received
 - Components added: navigation menu (mobile), dropdown, file input, toast/flash message
 

@@ -2,20 +2,11 @@
 
 use App\Enums\Role;
 
-it('sends guests to the staff login', function () {
-    $this->get('/admin')->assertRedirect('/admin/login');
-});
-
-it('lets verified staff and admins into the panel', function (Role $role) {
-    $this->actingAs(userWithRole($role))->get('/admin')->assertOk();
-})->with([Role::Staff, Role::Admin]);
-
-it('keeps everyone else out of the panel', function (Role $role) {
-    $this->actingAs(userWithRole($role))->get('/admin')->assertForbidden();
-})->with([Role::Client, Role::Professional, Role::Company, Role::Lister]);
-
-it('keeps unverified staff out of the panel', function () {
-    $this->actingAs(userWithRole(Role::Staff, verified: false))->get('/admin')->assertForbidden();
+// D-03 / T-10: Filament is gone. Everyone will use one dashboard (D-11, T-11).
+it('no longer serves the Filament panel', function () {
+    $this->get('/admin')->assertNotFound();
+    $this->get('/admin/login')->assertNotFound();
+    $this->actingAs(userWithRole(Role::Admin))->get('/admin')->assertNotFound();
 });
 
 it('limits Horizon to admins', function () {

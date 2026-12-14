@@ -3,6 +3,7 @@
     'description' => 'Uganda\'s minerals, markets and experts in one place: a mineral atlas with prices, a moderated marketplace for ore, tailings, claims and equipment, and checked geology and governance professionals.',
     'canonical' => null,
     'noindex' => false,
+    'bare' => false, // focused screens (sign-in): no site header or footer
 ])
 
 @php
@@ -38,9 +39,11 @@
     <body class="flex min-h-dvh flex-col">
         <a href="#main" class="absolute -top-16 left-3 z-[99] rounded bg-card px-3.5 py-2.5 focus:top-3">Skip to content</a>
 
-        @include('partials.utility-bar')
-        @include('partials.header')
-        {{ $beforeMain ?? '' }}
+        @unless ($bare)
+            @include('partials.utility-bar')
+            @include('partials.header')
+            {{ $beforeMain ?? '' }}
+        @endunless
 
         <main id="main" class="flex-1">
             @php
@@ -52,7 +55,7 @@
                     default => session('status'),
                 };
             @endphp
-            @if ($status)
+            @if ($status && ! $bare)
                 <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
                     <x-ui.alert variant="success">{{ $status }}</x-ui.alert>
                 </div>
@@ -61,7 +64,9 @@
             {{ $slot }}
         </main>
 
-        @include('partials.footer')
+        @unless ($bare)
+            @include('partials.footer')
+        @endunless
         <x-apx.cookie-banner />
 
         @livewireScriptConfig

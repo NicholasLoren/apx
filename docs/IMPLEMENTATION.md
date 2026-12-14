@@ -44,6 +44,7 @@ Last updated: 14 Dec 2026
 | D-15 | 14 Dec 2026 | **Every area gets its own page now, on sample content.** Atlas, mineral profiles, prices, districts, marketplace, listings, services, experts, specimens, booking, about and legal pages replace home-page anchors. Sample content (`HomeContent`) is labelled on each page and replaced module by module. Districts and their units are real data. | T-24; FR-02, FR-04 | no |
 | D-16 | 14 Dec 2026 | **Privacy baseline: GDPR and Uganda DPPA 2019.** Only strictly necessary cookies, so no consent banner; any analytics or third-party embed needs consent first. Self-service account deletion is a hard erasure (an exception to D-10 trash): consultations are anonymised, the audit row keeps only the old id. Retention: consultations anonymised after 24 months, audit IP and browser cleared after 90 days, unverified accounts deleted after 30 days (`config/privacy.php`, daily `apx:prune-personal-data`). | T-25, T-32; [06-privacy.md](06-privacy.md) | yes (06) |
 | D-17 | 14 Dec 2026 | **Cookie banner, ready for optional cookies.** Amends D-16 ("no banner"). Necessary cookies always run; analytics and marketing are opt-in, unticked, with reject as prominent as accept; choice kept 180 days in `apx_consent`; reopened from the footer. Optional scripts are gated server-side and as inert templates the banner activates. | `CookieConsent`, `consent.js`, `x-apx.cookie-banner`; `/cookies` updated | yes (06) |
+| D-18 | 14 Dec 2026 | **Sign in with Google or X** (Laravel Socialite). New accounts are Client (D-08). A provider-verified email links to an existing account; an unverified match is refused. Staff (anyone with `access admin panel`) cannot use provider sign-in. Only the provider id and email are stored, no tokens. Provider-only users can set a password later. Password forms use one field with a show toggle (no confirmation field). Auth screens are a focused split screen with a specimen from the atlas. | `SocialAuthController`, `social_accounts`, `x-apx.auth-shell`, `x-ui.password-input`; privacy notice and record updated | yes (06) |
 
 ## 2. Phase 0: Foundation
 
@@ -57,7 +58,7 @@ Last updated: 14 Dec 2026
 | P0-06 | APX UI v0 components + `/styleguide` | done | `tests/Feature/Ui/ComponentsTest.php`; restyle under D-04 |
 | P0-07 | Layout with SEO slots (title, description, canonical, OG, noindex off-production) | done | `tests/Feature/PublicPagesTest.php` |
 | P0-08 | Horizon installed, Admin-only | done | `tests/Feature/AdminAccessTest.php` |
-| P0-09 | Pest suite, Pint, architecture tests | done | 93 tests |
+| P0-09 | Pest suite, Pint, architecture tests | done | 114 tests |
 | P0-10 | Git repository on GitHub (SSH remote) | done | |
 | P0-11 | Tracker file (this document) | done | |
 | P0-12 | Design direction approved from home page artifact | done | D-06 |

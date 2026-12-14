@@ -19,8 +19,11 @@ class DeleteAccount extends Component
 
     protected function rules(): array
     {
+        // People who joined with Google or X have no password: they type their email instead.
         return [
-            'password' => ['required', 'string', 'current_password:web'],
+            'password' => auth()->user()?->hasPassword()
+                ? ['required', 'string', 'current_password:web']
+                : ['required', 'string', fn ($attribute, $value, $fail) => strcasecmp(trim($value), auth()->user()->email) === 0 || $fail('Type the email address of this account.')],
             'confirm' => ['accepted'],
         ];
     }
@@ -63,6 +66,6 @@ class DeleteAccount extends Component
 
     public function render()
     {
-        return view('livewire.account.delete-account');
+        return view('livewire.account.delete-account', ['hasPassword' => auth()->user()?->hasPassword() ?? true]);
     }
 }

@@ -1,12 +1,14 @@
-<x-layouts::app title="Confirm your password" noindex>
-    <x-apx.auth-card title="Confirm your password" description="This is a protected area. Enter your password to continue.">
-        <form method="POST" action="{{ route('password.confirm') }}" class="space-y-5">
-            @csrf
-            <x-ui.field label="Password" for="password">
-                <x-ui.input id="password" name="password" type="password" required autofocus autocomplete="current-password"
-                            :invalid="$errors->has('password')" aria-describedby="password-error" />
-            </x-ui.field>
-            <x-ui.button type="submit" class="w-full">Confirm</x-ui.button>
-        </form>
-    </x-apx.auth-card>
-</x-layouts::app>
+<x-apx.auth-shell title="Confirm it's you" specimen="gold"
+    lead="You're about to change something sensitive. Enter your password to continue.">
+    <form method="POST" action="{{ route('password.confirm') }}" class="space-y-4 short:space-y-3" novalidate x-data="{ busy: false }" @submit="busy = true">
+        @csrf
+        <x-ui.field label="Password" for="password">
+            <x-ui.password-input id="password" name="password" required autofocus autocomplete="current-password"
+                                 :invalid="$errors->has('password')" aria-describedby="password-error" />
+        </x-ui.field>
+        <x-ui.button type="submit" size="lg" class="w-full short:min-h-11" ::disabled="busy">
+            <x-ui.icon name="loader-circle" class="animate-spin" x-show="busy" x-cloak />
+            Continue
+        </x-ui.button>
+    </form>
+</x-apx.auth-shell>

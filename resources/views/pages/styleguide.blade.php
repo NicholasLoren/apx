@@ -67,6 +67,12 @@
             <x-ui.field label="Select" for="sg-select">
                 <x-ui.select id="sg-select" placeholder="Choose a district" :options="['kasese' => 'Kasese', 'tororo' => 'Tororo', 'mubende' => 'Mubende']" />
             </x-ui.field>
+            <x-ui.field label="Password" for="sg-password">
+                <x-ui.password-input id="sg-password" autocomplete="current-password" />
+            </x-ui.field>
+            <x-ui.field label="New password (with checks)" for="sg-new-password">
+                <x-ui.password-input id="sg-new-password" new autocomplete="new-password" />
+            </x-ui.field>
             <x-ui.field label="Disabled input" for="sg-disabled">
                 <x-ui.input id="sg-disabled" value="Read only value" disabled />
             </x-ui.field>

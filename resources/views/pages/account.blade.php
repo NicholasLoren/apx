@@ -1,7 +1,7 @@
 <x-layouts::app title="Your account" noindex>
     <x-apx.page-header title="Your account" lead="Manage your profile, password and data." />
 
-    <div class="mx-auto grid max-w-[1240px] gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-2">
+    <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-2">
         <x-ui.card title="Profile">
             <form method="POST" action="{{ route('user-profile-information.update') }}" class="space-y-5">
                 @csrf
@@ -27,28 +27,63 @@
             </form>
         </x-ui.card>
 
-        <x-ui.card title="Password">
-            <form method="POST" action="{{ route('user-password.update') }}" class="space-y-5">
-                @csrf
-                @method('PUT')
-                <x-ui.field label="Current password" for="current_password" :error="$errors->updatePassword->first('current_password')">
-                    <x-ui.input id="current_password" name="current_password" type="password" required autocomplete="current-password" />
-                </x-ui.field>
-                <x-ui.field label="New password" for="password" :error="$errors->updatePassword->first('password')">
-                    <x-ui.input id="password" name="password" type="password" required autocomplete="new-password" />
-                </x-ui.field>
-                <x-ui.field label="Confirm new password" for="password_confirmation">
-                    <x-ui.input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" />
-                </x-ui.field>
-                <x-ui.button type="submit">Change password</x-ui.button>
-            </form>
-        </x-ui.card>
+        <div class="grid content-start gap-6">
+            <x-ui.card :title="$user->hasPassword() ? 'Password' : 'Set a password'">
+                @unless ($user->hasPassword())
+                    <p class="mb-5 text-[15px] text-muted-foreground">You joined with {{ $user->socialAccounts->map(fn ($a) => $a->provider->label())->join(' and ') ?: 'a sign-in provider' }}. Add a password to also log in with your email.</p>
+                @endunless
+                <form method="POST" action="{{ route('user-password.update') }}" class="space-y-5">
+                    @csrf
+                    @method('PUT')
+                    @if ($user->hasPassword())
+                        <x-ui.field label="Current password" for="current_password" :error="$errors->updatePassword->first('current_password')">
+                            <x-ui.password-input id="current_password" name="current_password" required autocomplete="current-password"
+                                                 :invalid="$errors->updatePassword->has('current_password')" aria-describedby="current_password-error" />
+                        </x-ui.field>
+                    @endif
+                    <x-ui.field label="New password" for="password" :error="$errors->updatePassword->first('password')">
+                        <x-ui.password-input id="password" name="password" new required autocomplete="new-password"
+                                             :invalid="$errors->updatePassword->has('password')" aria-describedby="password-error" />
+                    </x-ui.field>
+                    <x-ui.button type="submit">{{ $user->hasPassword() ? 'Change password' : 'Set password' }}</x-ui.button>
+                </form>
+            </x-ui.card>
+
+            <x-ui.card title="Sign-in methods" description="Log in with Google or X as well as your email." flush>
+                @error('social')
+                    <div class="px-[15px] pt-3"><x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert></div>
+                @enderror
+                <ul>
+                    @foreach (\App\Enums\SocialProvider::cases() as $provider)
+                        @php $linked = $user->socialAccounts->firstWhere('provider', $provider); @endphp
+                        <li class="flex flex-wrap items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0">
+                            <span class="grid size-10 place-items-center rounded border border-border bg-card"><x-apx.brand-logo :brand="$provider->value" /></span>
+                            <span class="min-w-0 flex-1">
+                                <b class="block">{{ $provider->label() }}</b>
+                                <span class="block truncate text-sm text-muted-foreground">
+                                    {{ $linked ? 'Connected'.($linked->email ? ' as '.$linked->email : '') : 'Not connected' }}
+                                </span>
+                            </span>
+                            @if ($linked)
+                                <form method="POST" action="{{ route('social.disconnect', $provider) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.button type="submit" variant="default" size="sm">Disconnect</x-ui.button>
+                                </form>
+                            @elseif ($provider->configured() || app()->isLocal())
+                                <x-ui.button :href="route('social.redirect', $provider)" variant="default" size="sm">Connect</x-ui.button>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ui.card>
+        </div>
     </div>
 
     <section aria-labelledby="your-data" class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pb-12">
         <h2 id="your-data" class="mb-1 text-xl font-bold">Your data</h2>
         <p class="mb-4 text-[15px] text-muted-foreground">
-            What we hold and why is in our <a href="{{ url('/privacy') }}" class="font-medium text-primary hover:underline">privacy notice</a>.
+            What we hold and why is in our <a href="{{ route('privacy') }}" class="font-medium text-primary hover:underline">privacy notice</a>.
         </p>
         <div class="grid gap-6 lg:grid-cols-2">
             <x-ui.card title="Download my data" level="h3">

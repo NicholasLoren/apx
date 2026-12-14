@@ -1,20 +1,46 @@
-<x-layouts::app title="Log in" noindex>
-    <x-apx.auth-card title="Log in" description="Welcome back to APXTRACT.">
-        <form method="POST" action="{{ route('login') }}" class="space-y-5">
-            @csrf
-            <x-ui.field label="Email" for="email">
-                <x-ui.input id="email" name="email" type="email" :value="old('email')" required autofocus autocomplete="email"
-                            :invalid="$errors->has('email')" aria-describedby="email-error" />
-            </x-ui.field>
-            <x-ui.field label="Password" for="password">
-                <x-ui.input id="password" name="password" type="password" required autocomplete="current-password" />
-            </x-ui.field>
-            <div class="flex items-center justify-between gap-4">
-                <x-ui.checkbox name="remember" id="remember" label="Remember me" />
-                <a href="{{ route('password.request') }}" class="text-sm font-medium text-primary hover:underline">Forgot password?</a>
+@php
+    // Fortify reports a failed or throttled login on `email`. It is about the pair,
+    // not the field, so it is shown once at the top and both fields are marked.
+    $failed = $errors->first('email');
+@endphp
+
+<x-apx.auth-shell title="Log in" specimen="tin"
+    lead="Use your email and password, or the Google or X account you joined with."
+    :switch="['New to APXTRACT?', 'Create an account', route('register')]">
+    <x-apx.social-sign-in verb="log in" />
+
+    @if ($failed)
+        <x-ui.alert variant="danger" class="mb-5" role="alert">
+            {{ $failed }}
+            <a href="{{ route('password.request') }}" class="mt-1 block font-semibold">Reset your password</a>
+        </x-ui.alert>
+    @endif
+
+    @if (session('status'))
+        <x-ui.alert variant="success" class="mb-5">{{ session('status') }}</x-ui.alert>
+    @endif
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-4 short:space-y-3" novalidate
+          x-data="{ busy: false }" @submit="busy = true">
+        @csrf
+        <x-ui.field label="Email" for="email" error="">
+            <x-ui.input id="email" name="email" type="email" :value="old('email')" required autofocus autocomplete="username" inputmode="email" spellcheck="false"
+                        :invalid="(bool) $failed" />
+        </x-ui.field>
+
+        <div class="space-y-1.5">
+            <div class="flex items-baseline justify-between gap-4">
+                <x-ui.label for="password">Password</x-ui.label>
+                <a href="{{ route('password.request') }}" class="text-sm">Forgot password?</a>
             </div>
-            <x-ui.button type="submit" class="w-full">Log in</x-ui.button>
-        </form>
-        <x-slot:below>New to APXTRACT? <a href="{{ route('register') }}" class="font-medium text-primary hover:underline">Create an account</a></x-slot:below>
-    </x-apx.auth-card>
-</x-layouts::app>
+            <x-ui.password-input id="password" name="password" required autocomplete="current-password" :invalid="(bool) $failed" />
+        </div>
+
+        <x-ui.checkbox name="remember" id="remember" label="Keep me signed in on this device" :checked="(bool) old('remember')" />
+
+        <x-ui.button type="submit" size="lg" class="w-full short:min-h-11" ::disabled="busy">
+            <x-ui.icon name="loader-circle" class="animate-spin" x-show="busy" x-cloak />
+            Log in
+        </x-ui.button>
+    </form>
+</x-apx.auth-shell>

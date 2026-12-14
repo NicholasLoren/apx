@@ -17,6 +17,7 @@
         <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Why, and our legal basis</th></tr></thead>
         <tbody>
             <tr><td>You create an account</td><td>Name, email, password (stored only as a secure hash), roles, two-factor settings if you turn them on</td><td>To run your account and keep it secure. Basis: contract.</td></tr>
+            <tr><td>You sign in with Google or X</td><td>Your name, the email the provider shares with us, and the provider's id for your account. We do not receive your provider password, and we keep no access tokens or profile photo.</td><td>To create your account and sign you in. Basis: contract.</td></tr>
             <tr><td>You request a consultation</td><td>Name, work email, the service you chose and your project details</td><td>To answer your request and prepare a quote. Basis: steps you asked for before a contract.</td></tr>
             <tr><td>You take certain actions</td><td>An audit record of what was done, when, by which account, with IP address and browser type</td><td>Security and accountability for publishing, verification, prices, payments and role changes. Basis: legitimate interests in running a secure, trustworthy marketplace.</td></tr>
             <tr><td>You use the site</td><td>A session cookie and a security token (see <a href="{{ route('cookies') }}">cookies</a>)</td><td>To keep you signed in and protect forms. Strictly necessary.</td></tr>
@@ -28,6 +29,7 @@
     <ul>
         <li>APXTRACT staff who need it for their work, with access limited by role.</li>
         <li>Service providers who host and run the platform for us (hosting, file storage, email delivery), under contracts that require them to protect it. We will name them here once they are chosen.</li>
+        <li>Google or X, only if you choose to sign in with them: they learn that you used their account to sign in to APXTRACT, under their own privacy policies.</li>
         <li>Authorities, where the law requires it.</li>
     </ul>
     <p>If personal data is stored or processed outside Uganda, we will say where and use safeguards the law requires.</p>

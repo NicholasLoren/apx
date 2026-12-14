@@ -16,6 +16,7 @@
         "laravel/framework": "^13.17",
         "laravel/horizon": "^5.52",
         "laravel/scout": "^11.11",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4",
         "mallardduck/blade-lucide-icons": "^2.0",

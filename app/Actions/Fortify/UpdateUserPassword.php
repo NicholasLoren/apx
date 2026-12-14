@@ -22,7 +22,8 @@ class UpdateUserPassword implements UpdatesUserPasswords
     public function update(User $user, array $input): void
     {
         Validator::make($input, [
-            'current_password' => ['required', 'string', 'current_password:web'],
+            // People who joined with Google or X have no password yet: they set one.
+            'current_password' => $user->hasPassword() ? ['required', 'string', 'current_password:web'] : ['nullable'],
             'password' => $this->passwordRules(),
         ], [
             'current_password.current_password' => __('The provided password does not match your current password.'),

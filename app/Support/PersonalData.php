@@ -29,6 +29,7 @@ class PersonalData
             // (password, remember_token, two-factor secret and recovery codes).
             'profile' => $user->attributesToArray(),
             'roles' => $user->getRoleNames()->values()->all(),
+            'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
             'consultations' => Consultation::where('user_id', $user->id)->orderBy('id')->get()->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($row) => ['meta' => json_decode((string) $row->meta, true)] + (array) $row)

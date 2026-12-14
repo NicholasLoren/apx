@@ -3,10 +3,17 @@
         This deletes your account and signs you out. Your consultation requests are kept without your name, email or
         details. You cannot undo this.
     </p>
-    <x-ui.field label="Current password" for="delete-password" :error="$errors->first('password')">
-        <x-ui.input id="delete-password" type="password" wire:model="password" autocomplete="current-password"
-                    :invalid="$errors->has('password')" aria-describedby="delete-password-error" />
-    </x-ui.field>
+    @if ($hasPassword)
+        <x-ui.field label="Current password" for="delete-password" :error="$errors->first('password')">
+            <x-ui.input id="delete-password" type="password" wire:model="password" autocomplete="current-password"
+                        :invalid="$errors->has('password')" aria-describedby="delete-password-error" />
+        </x-ui.field>
+    @else
+        <x-ui.field label="Type your email to confirm" for="delete-password" :error="$errors->first('password')">
+            <x-ui.input id="delete-password" type="email" wire:model="password" autocomplete="off"
+                        :invalid="$errors->has('password')" aria-describedby="delete-password-error" />
+        </x-ui.field>
+    @endif
     <div>
         <x-ui.checkbox id="delete-confirm" wire:model="confirm" label="I understand my account will be deleted permanently"
                        aria-describedby="delete-confirm-error" />

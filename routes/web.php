@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
@@ -34,6 +35,13 @@ Route::view('/about', 'pages.about')->name('about');
 Route::view('/privacy', 'pages.legal.privacy')->name('privacy');
 Route::view('/cookies', 'pages.legal.cookies')->name('cookies');
 Route::view('/terms', 'pages.legal.terms')->name('terms');
+
+// Sign in, sign up or connect with Google or X (D-18). Signed-in users connect.
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])->name('social.redirect');
+    Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('social.callback');
+});
+Route::delete('/auth/{provider}', [SocialAuthController::class, 'disconnect'])->middleware('auth')->name('social.disconnect');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account', fn () => view('pages.account', ['user' => auth()->user()]))->name('account');

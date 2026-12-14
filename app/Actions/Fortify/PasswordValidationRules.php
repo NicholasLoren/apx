@@ -10,10 +10,13 @@ trait PasswordValidationRules
     /**
      * Get the validation rules used to validate passwords.
      *
+     * No `confirmed` rule: forms use one password field with a show toggle
+     * (<x-ui.password-input>), which prevents typos better than typing it twice.
+     *
      * @return array<int, Rule|array<mixed>|string>
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return ['required', 'string', Password::default()];
     }
 }

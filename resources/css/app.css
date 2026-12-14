@@ -50,6 +50,9 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* Short windows (laptops, phones): single-screen layouts such as the auth shell tighten up. */
+@custom-variant short (@media (max-height: 860px));
+
 @theme inline {
     --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
     --font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;

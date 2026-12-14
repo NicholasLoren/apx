@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Consultation;
+use App\Models\Inquiry;
+use App\Models\Listing;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +33,15 @@ class PersonalData
             'roles' => $user->getRoleNames()->values()->all(),
             'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
             'consultations' => Consultation::withTrashed()->where('user_id', $user->id)->orderBy('id')->get()->toArray(),
+            'listings' => Listing::withTrashed()->with('type:id,slug', 'minerals:id,slug')->where('owner_id', $user->id)->orderBy('id')->get()
+                ->map(fn (Listing $l) => $l->attributesToArray() + [
+                    'type' => $l->type?->slug,
+                    'minerals' => $l->minerals->pluck('slug')->all(),
+                    'intents' => array_map(fn ($i) => $i->value, $l->intents()),
+                    'files' => $l->media->map(fn ($m) => ['collection' => $m->collection_name, 'name' => $m->file_name, 'size' => $m->size])->all(),
+                ])->all(),
+            'enquiries_sent' => Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->orderBy('id')
+                ->get(['id', 'subject_type', 'subject_id', 'name', 'email', 'phone', 'body', 'created_at'])->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($row) => ['meta' => json_decode((string) $row->meta, true)] + (array) $row)
                 ->all(),
@@ -68,6 +79,9 @@ class PersonalData
     {
         DB::transaction(function () use ($user, $reason) {
             $this->anonymiseConsultations(Consultation::withTrashed()->where('user_id', $user->id));
+            // Listings go with their photos and reports; enquiries the person sent go too.
+            Listing::withTrashed()->where('owner_id', $user->id)->each(fn (Listing $l) => $l->forceDelete());
+            Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->forceDelete();
 
             $user->syncRoles([]);
             $user->syncPermissions([]);

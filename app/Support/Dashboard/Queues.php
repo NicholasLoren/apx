@@ -5,6 +5,7 @@ namespace App\Support\Dashboard;
 use App\Enums\Permission;
 use App\Models\Consultation;
 use App\Models\Invitation;
+use App\Models\Listing;
 use App\Models\RoleRequest;
 use App\Models\User;
 
@@ -18,6 +19,9 @@ class Queues
 
         if ($user->isTeamMember() && $user->can('consultations.browse')) {
             $counts['consultations'] = Consultation::where('status', 'new')->count();
+        }
+        if ($user->can(Permission::ListingsModerate->value)) {
+            $counts['moderation'] = Listing::where('status', 'pending')->where('owner_id', '!=', $user->id)->count();
         }
         if ($user->can(Permission::RoleRequestsDecide->value)) {
             $counts['role-requests'] = RoleRequest::pending()->where('user_id', '!=', $user->id)->count();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Consultations\RequestForm;
+use App\Livewire\Marketplace\Browse;
 use App\Models\County;
 use App\Models\District;
 use App\Support\HomeContent;
@@ -72,12 +73,9 @@ it('shows a district with its counties and recorded minerals', function () {
         ->assertSee('Cobalt');
 });
 
-it('keeps the marketplace filter in the URL', function () {
-    $this->get('/marketplace?type=tailings')
-        ->assertSee('aria-selected="true"', false)
-        ->assertSee("type: 'tailings'", false);
-
-    $this->get('/marketplace?type=bogus')->assertSee("type: 'all'", false);
+it('renders the marketplace filters, which live in the URL (FR-45)', function () {
+    $this->get('/marketplace?type=tailings')->assertOk()->assertSeeLivewire(Browse::class)->assertSee('wire:model.live="type"', false);
+    $this->get('/marketplace?type=bogus&intent=nope')->assertOk(); // unknown values match nothing, never error
 });
 
 it('preselects the service on a service page and on /book', function () {

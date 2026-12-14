@@ -63,14 +63,15 @@
                 <div class="mb-4">
                     <a href="{{ route('marketplace.index') }}" class="float-right mt-2 font-semibold">All listings</a>
                     <h2 data-reveal class="text-[clamp(24px,2.6vw,32px)] font-extrabold">Latest in the marketplace</h2>
-                    <p class="mt-1.5 max-w-[64ch] text-muted-foreground">Every listing is checked by our moderators before it goes live. Sellers of ore and claims pass KYC.</p>
+                    <p class="mt-1.5 max-w-[64ch] text-muted-foreground">Every listing is checked by our moderators before it goes live.</p>
                 </div>
+                @php $latest = \App\Models\Listing::published()->with('type', 'district', 'media')->latest('published_at')->limit(6)->get(); @endphp
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
-                    @foreach (HomeContent::listings() as $listing)
+                    @foreach ($latest->isNotEmpty() ? $latest->map->card() : HomeContent::listings() as $listing)
                         <x-apx.listing-card :listing="$listing" />
                     @endforeach
                 </div>
-                <p class="mt-3 text-[13px] text-muted-foreground">Sample listings until the marketplace opens.</p>
+                @if ($latest->isEmpty()) <p class="mt-3 text-[13px] text-muted-foreground">Sample listings until the first real listing is approved.</p> @endif
             </div>
 
             <aside class="grid gap-6">

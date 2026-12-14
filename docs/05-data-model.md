@@ -16,7 +16,7 @@ This turns the FRD's logical model into the physical MySQL schema we will build.
 - **Fixed vocabularies** that code branches on (status, intent, media kind) are short `string` columns backed by a PHP enum in `App\Enums`. Vocabularies that admins edit without a deploy (FR-120) are tables.
 - **Money** is an integer in the smallest unit (`*_minor`) plus a 3-letter `currency`. Never a float.
 - **Soft deletes** (D-10) on user-facing records: users, organisations, profiles, listings, listing media, inquiries, consultations, orders, pages. Taxonomy rows are not soft-deleted; deleting one that is in use is refused.
-- **Flexible attributes** (equipment hours, grade ranges) go in a JSON `attributes` column validated in Laravel against the listing type.
+- **Flexible attributes** (equipment hours, grade ranges) go in a JSON `specs` column validated in Laravel against the listing type.
 - **Citations.** Any figure about a deposit, reserve or demand carries `source` (required) and an as-of date or year. No invented numbers (FR-21).
 - **Locations** (D-14). A record that has a place stores `district_id` (for filters and district pages) plus the finest unit known: `village_id`, else `parish_id`, else `sub_county_id`, else `county_id`, all nullable. Saving a finer unit fills `district_id` from the tree, so they cannot disagree.
 - **Audit.** Rows in `audit_logs` are written, never updated or deleted by the app (NFR-06).
@@ -111,7 +111,7 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
 | `mineral_groups` | id, slug, name, sort, timestamps | **built** (P0-14) | Metals, energy-transition, industrial, dimension stone, geothermal |
-| `minerals` | id, mineral_group_id, slug, name, symbol null, commodity_code null, one_line_use, products, exploration_required (bool), is_published, timestamps | P2 | FULLTEXT (name, products) |
+| `minerals` | id, mineral_group_id, slug, name, symbol null, commodity_code null, one_line_use, products, exploration_required (bool), is_published, timestamps | **partly built** | Built now: id, slug, name, formula, mineral_group_id, sort, seeded from the atlas samples for listing tags (`MineralsSeeder`). The other columns come with the atlas CMS (P2). FULLTEXT (name, products) |
 | `mineral_district` | mineral_id, district_id, note null; PK (mineral_id, district_id) | P2 | Occurrences by district (atlas filter) |
 | `occurrences` | id, mineral_id, district_id, county_id … village_id null, name (e.g. "Sukulu", "Kikagati"), latitude null, longitude null, source, timestamps | P2 | Named deposits and sites, linked to the finest unit known |
 | `reserve_statements` | id, mineral_id, occurrence_id null, district_id null, text, grade null, source, as_of null, sort, timestamps | P2 | `source` required |
@@ -129,11 +129,11 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
 | `listing_types` | id, slug, name, sort, timestamps | **built** (P0-14) | mine, ore, tailings, equipment, claim-or-property |
-| `listings` | id, owner_id → users, organisation_id null, listing_type_id, district_id, county_id … village_id null, slug, title, body, attributes (JSON), price_minor null, currency null, contact_preference, status, rejection_reason null, submitted_at, published_at, timestamps, deleted_at | P3 | Owned by a person, optionally on a firm's behalf (D-12). `status`: draft, pending, approved, rejected, taken_down. Public index shows approved only. FULLTEXT (title, body) |
-| `listing_intents` | listing_id, intent; PK (listing_id, intent) | P3 | sale, lease, joint_venture; a table so browse can filter (FR-40) |
-| `listing_mineral` | listing_id, mineral_id; PK | P3 | Commodity tags |
+| `listings` | id, owner_id → users, organisation_id null, listing_type_id, district_id, county_id … village_id null, slug, title, body, specs (JSON; named `specs` because Eloquent reserves `attributes`), price_unit null, price_minor null, currency null, contact_preference, status, rejection_reason null, submitted_at, published_at, timestamps, deleted_at | **built** | Owned by a person, optionally on a firm's behalf (D-12); `organisation_id` and county-to-village links come with MOD-06. `status`: draft, pending, approved, rejected, taken_down. Public index shows approved only. FULLTEXT (title, body) |
+| `listing_intents` | listing_id, intent; PK (listing_id, intent) | **built** | sale, lease, joint_venture; a table so browse can filter (FR-40) |
+| `listing_mineral` | listing_id, mineral_id; PK | **built** | Commodity tags |
 | `media` | Spatie media library | **built** (P0) | `listing_media` in the FRD is the `media` table with collections `images`, `video`, `documents`; `custom_properties` holds `is_public` and `sensitive` |
-| `inquiries` | id, subject_type, subject_id, user_id null, name, email, phone null, body, status, verified_at null, timestamps, deleted_at | P3 | Polymorphic: listing or profile (FR-44, FR-53) |
+| `inquiries` | id, subject_type, subject_id, user_id null, name, email, phone null, body, status, verified_at null, timestamps, deleted_at | **built** | Polymorphic: listing or profile (FR-44, FR-53) |
 | `inquiry_messages` | id, inquiry_id, user_id null, body, timestamps | P3 | The thread |
 
 ### Professionals (MOD-06)

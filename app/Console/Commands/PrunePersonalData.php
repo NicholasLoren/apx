@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Models\Consultation;
+use App\Models\Inquiry;
 use App\Models\Invitation;
+use App\Models\Listing;
 use App\Models\User;
 use App\Support\PersonalData;
 use Illuminate\Console\Attributes\Description;
@@ -54,6 +56,14 @@ class PrunePersonalData extends Command
             }
         });
         $trashedConsultations = Consultation::onlyTrashed()->where('deleted_at', '<', $cutoff)->forceDelete();
+        // One by one, so each listing's photos and reports leave the disk too.
+        $trashedListings = 0;
+        Listing::onlyTrashed()->where('deleted_at', '<', $cutoff)->each(function (Listing $l) use (&$trashedListings) {
+            $l->forceDelete();
+            $trashedListings++;
+        });
+        // A guest who never confirmed their enquiry: their details go after 30 days.
+        $unconfirmed = Inquiry::whereNull('verified_at')->where('created_at', '<', now()->subDays(30))->forceDelete();
 
         $closed = now()->subDays(config('privacy.invitation_days'));
         $invitations = Invitation::where(fn ($q) => $q->where('accepted_at', '<', $closed)
@@ -63,6 +73,8 @@ class PrunePersonalData extends Command
         $this->components->twoColumnDetail('Consultations anonymised', (string) $consultations);
         $this->components->twoColumnDetail('Trashed accounts erased', (string) $trashedUsers);
         $this->components->twoColumnDetail('Trashed consultations deleted', (string) $trashedConsultations);
+        $this->components->twoColumnDetail('Trashed listings deleted', (string) $trashedListings);
+        $this->components->twoColumnDetail('Unconfirmed enquiries deleted', (string) $unconfirmed);
         $this->components->twoColumnDetail('Old invitations deleted', (string) $invitations);
         $this->components->twoColumnDetail('Audit rows network details cleared', (string) $auditRows);
         $this->components->twoColumnDetail('Unverified accounts deleted', (string) $users);

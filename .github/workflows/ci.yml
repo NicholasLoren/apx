@@ -86,7 +86,7 @@ jobs:
           node-version: 24
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
-      - run: touch database/ci.sqlite && php artisan migrate --seed --force
+      - run: touch database/ci.sqlite && php artisan storage:link && php artisan migrate --seed --force
       - run: php artisan serve --port=8000 > storage/logs/serve.log 2>&1 &
       - run: npm i --no-save playwright@1 axe-core@4 && npx playwright install --with-deps chromium
       - run: node tests/Browser/smoke.mjs http://127.0.0.1:8000

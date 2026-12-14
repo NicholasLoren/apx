@@ -50,6 +50,7 @@ Open http://localhost:8000.
 | admin@apxtract.test | password | Admin: users, invitations, audit log, `/horizon` |
 | staff@apxtract.test | password | Staff moderator: consultations and role requests |
 | client@apxtract.test | password | Client: own requests, request a role |
+| lister@apxtract.test | password | Lister: six demo listings (live, in review, draft) |
 
 Mail goes to `storage/logs/laravel.log` locally (`MAIL_MAILER=log`). Open the verification link from there.
 

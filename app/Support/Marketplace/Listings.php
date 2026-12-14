@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Support\Marketplace;
+
+use App\Enums\ListingStatus;
+use App\Enums\Permission;
+use App\Models\Listing;
+use App\Models\User;
+use App\Notifications\ListingDecided;
+use App\Support\Auditor;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Listing lifecycle (FR-41, FR-43). Owners submit and withdraw; moderators
+ * approve, reject with a reason, or take down. Every step is audited and the
+ * owner is told about each decision.
+ */
+class Listings
+{
+    public function __construct(private Auditor $auditor) {}
+
+    /** What a listing needs before moderators see it. @return list<string> */
+    public static function missing(Listing $listing): array
+    {
+        $listing->loadMissing('type', 'minerals', 'intentRows');
+
+        return array_values(array_filter([
+            mb_strlen((string) $listing->title) < 10 ? 'a title of at least 10 characters' : null,
+            mb_strlen(strip_tags((string) $listing->body)) < 80 ? 'a description of at least 80 characters' : null,
+            ! $listing->district_id ? 'the district' : null,
+            $listing->intentRows->isEmpty() ? 'what you offer: sale, lease or joint venture' : null,
+            $listing->type?->slug !== 'equipment' && $listing->minerals->isEmpty() ? 'at least one mineral' : null,
+            $listing->getMedia('images')->isEmpty() ? 'at least one photo' : null,
+        ]));
+    }
+
+    public function submit(User $owner, Listing $listing): void
+    {
+        $this->ownerGuard($owner, $listing, 'listings.update');
+        if (! $listing->status->editable()) {
+            throw ValidationException::withMessages(['listing' => 'Only drafts and rejected listings can be submitted.']);
+        }
+        if (! $owner->hasVerifiedEmail()) {
+            throw ValidationException::withMessages(['listing' => 'Verify your email address before submitting a listing.']);
+        }
+        if ($missing = static::missing($listing)) {
+            throw ValidationException::withMessages(['listing' => 'Add '.implode(', ', $missing).' before submitting.']);
+        }
+
+        $listing->forceFill(['status' => ListingStatus::Pending, 'submitted_at' => now()])->save();
+        $this->auditor->record('listing.submitted', $listing, actor: $owner);
+    }
+
+    /** Take a live or waiting listing back to draft, so the owner can edit it. */
+    public function withdraw(User $owner, Listing $listing): void
+    {
+        $this->ownerGuard($owner, $listing, 'listings.update');
+        if (! in_array($listing->status, [ListingStatus::Pending, ListingStatus::Approved], true)) {
+            return;
+        }
+
+        $listing->forceFill(['status' => ListingStatus::Draft, 'published_at' => null])->save();
+        $this->auditor->record('listing.withdrawn', $listing, actor: $owner);
+    }
+
+    public function approve(User $moderator, Listing $listing): void
+    {
+        $this->moderatorGuard($moderator, $listing);
+        if ($listing->status !== ListingStatus::Pending) {
+            throw ValidationException::withMessages(['listing' => 'Only listings in review can be approved.']);
+        }
+
+        $listing->forceFill([
+            'status' => ListingStatus::Approved, 'published_at' => now(),
+            'rejection_reason' => null, 'moderated_by' => $moderator->id,
+        ])->save();
+        $this->decided($moderator, $listing, 'listing.approved');
+    }
+
+    public function reject(User $moderator, Listing $listing, string $reason): void
+    {
+        $this->moderatorGuard($moderator, $listing);
+        $this->needsReason($reason);
+        if ($listing->status !== ListingStatus::Pending) {
+            throw ValidationException::withMessages(['listing' => 'Only listings in review can be rejected.']);
+        }
+
+        $listing->forceFill(['status' => ListingStatus::Rejected, 'rejection_reason' => trim($reason), 'moderated_by' => $moderator->id])->save();
+        $this->decided($moderator, $listing, 'listing.rejected', $reason);
+    }
+
+    /** Immediate removal of a live listing (FR-43). */
+    public function takeDown(User $moderator, Listing $listing, string $reason): void
+    {
+        $this->moderatorGuard($moderator, $listing);
+        $this->needsReason($reason);
+        if ($listing->status !== ListingStatus::Approved) {
+            throw ValidationException::withMessages(['listing' => 'Only live listings can be taken down.']);
+        }
+
+        $listing->forceFill([
+            'status' => ListingStatus::TakenDown, 'published_at' => null,
+            'rejection_reason' => trim($reason), 'moderated_by' => $moderator->id,
+        ])->save();
+        $this->decided($moderator, $listing, 'listing.taken_down', $reason);
+    }
+
+    private function decided(User $moderator, Listing $listing, string $action, ?string $reason = null): void
+    {
+        $this->auditor->record($action, $listing, array_filter(['title' => $listing->title, 'reason' => $reason]), $moderator);
+        $listing->owner?->notify(new ListingDecided($listing));
+    }
+
+    private function needsReason(string $reason): void
+    {
+        if (mb_strlen(trim($reason)) < 10) {
+            throw ValidationException::withMessages(['reason' => 'Give a reason the seller can act on (at least 10 characters).']);
+        }
+    }
+
+    private function ownerGuard(User $owner, Listing $listing, string $permission): void
+    {
+        if (! $owner->mayOn($permission, $listing, 'owner_id')) {
+            throw new AuthorizationException;
+        }
+    }
+
+    private function moderatorGuard(User $moderator, Listing $listing): void
+    {
+        if (! $moderator->can(Permission::ListingsModerate->value) || $moderator->id === $listing->owner_id) {
+            throw new AuthorizationException;
+        }
+    }
+}

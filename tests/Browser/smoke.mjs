@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:8000';
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const pages = ['/', '/atlas', '/atlas/copper', '/prices', '/districts', '/marketplace', '/services', '/experts',
+const pages = ['/', '/atlas', '/atlas/copper', '/prices', '/districts', '/marketplace', '/marketplace/copper-sulphide-ore-40-t-lot', '/services', '/experts',
     '/specimens', '/book', '/about', '/privacy', '/cookies', '/terms', '/login', '/register', '/forgot-password'];
 
 const browser = await chromium.launch();
@@ -44,7 +44,7 @@ await page.goto(base + '/login');
 await page.fill('#email', 'admin@apxtract.test');
 await page.fill('#password', 'password');
 await Promise.all([page.waitForURL('**/dashboard'), page.click('button[type=submit]')]);
-for (const path of ['/dashboard', '/dashboard/users', '/dashboard/consultations', '/dashboard/role-requests', '/dashboard/invitations', '/dashboard/roles', '/dashboard/audit', '/dashboard/trash']) {
+for (const path of ['/dashboard', '/dashboard/users', '/dashboard/consultations', '/dashboard/role-requests', '/dashboard/invitations', '/dashboard/roles', '/dashboard/audit', '/dashboard/trash', '/dashboard/listings', '/dashboard/moderation', '/dashboard/listings/new']) {
     const response = await page.goto(base + path, { waitUntil: 'networkidle' });
     if (response.status() !== 200) failures.push(`dashboard ${path}: HTTP ${response.status()}`);
     await page.addScriptTag({ content: axe });

@@ -3,6 +3,7 @@
 namespace App\Livewire\Dashboard;
 
 use App\Models\Consultation;
+use App\Models\Listing;
 use App\Models\User;
 use App\Support\Auditor;
 use App\Support\PersonalData;
@@ -26,7 +27,11 @@ class Trash extends Component
     private const TYPES = [
         'users' => [User::class, 'Users'],
         'consultations' => [Consultation::class, 'Consultations'],
+        'listings' => [Listing::class, 'Listings'],
     ];
+
+    /** Column that names the owner, for `own`-scope grants. */
+    private const OWNER = ['users' => 'id', 'consultations' => 'user_id', 'listings' => 'owner_id'];
 
     #[Url(except: '')]
     public string $type = '';
@@ -57,7 +62,7 @@ class Trash extends Component
     {
         abort_unless(isset($this->types()[$type]), 403);
         $record = self::TYPES[$type][0]::onlyTrashed()->findOrFail($id);
-        abort_unless(auth()->user()->mayOn("{$type}.restore", $record, $type === 'users' ? 'id' : 'user_id'), 403);
+        abort_unless(auth()->user()->mayOn("{$type}.restore", $record, self::OWNER[$type]), 403);
         if ($record instanceof User) {
             abort_unless(UserAdmin::mayManage(auth()->user(), $record), 403);
         }
@@ -95,21 +100,24 @@ class Trash extends Component
 
     public function title(Model $record): string
     {
-        return $record instanceof User ? $record->name : "Consultation #{$record->getKey()} from {$record->name}";
+        return match (true) {
+            $record instanceof User => $record->name,
+            $record instanceof Listing => "Listing \"{$record->title}\"",
+            default => "Consultation #{$record->getKey()} from {$record->name}",
+        };
     }
 
     public function render()
     {
         $types = $this->types();
-        [$model] = self::TYPES[$this->type];
         $user = auth()->user();
-        $query = $model::onlyTrashed()
-            ->when($this->type === 'consultations' && $user->grant('consultations.restore')?->value === 'own', fn ($q) => $q->where('user_id', $user->id));
+        $scoped = fn (string $type) => self::TYPES[$type][0]::onlyTrashed()
+            ->when($user->grant("{$type}.restore")?->value === 'own', fn ($q) => $q->where(self::OWNER[$type], $user->id));
 
         return view('livewire.dashboard.trash', [
             'types' => array_map(fn ($t) => $t[1], $types),
-            'counts' => array_map(fn ($t) => $t[0]::onlyTrashed()->count(), $types),
-            'rows' => $query->latest('deleted_at')->paginate(25),
+            'counts' => array_map(fn ($type) => $scoped($type)->count(), array_combine(array_keys($types), array_keys($types))),
+            'rows' => $scoped($this->type)->latest('deleted_at')->paginate(25),
             'days' => config('privacy.trash_days'),
             'canForce' => $user->can("{$this->type}.forceDelete"),
         ]);

@@ -26,11 +26,11 @@ class Menu
             ['Work', [
                 ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
                 ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
-                ['moderation', 'Listing moderation', 'shield-check', null, $user->can(Permission::ListingsModerate->value)],
+                ['moderation', 'Listing moderation', 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
                 ['kyc', 'KYC checks', 'id-card', null, $user->can(Permission::KycDecide->value)],
             ]],
             ['Records', [
-                ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', null, $user->grant('listings.browse') !== null],
+                ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
             ]],
             ['People', [
                 ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],
@@ -41,7 +41,7 @@ class Menu
                 ['prices', 'Prices', 'trending-up', null, $user->can('prices.browse')],
                 ['minerals', 'Atlas content', 'gem', null, $user->can('minerals.browse')],
                 ['audit', 'Audit log', 'history', 'dashboard.audit', $user->can('audit.browse')],
-                ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
+                ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
             ]],
             ['Design', [
                 ['components', 'Components', 'component', 'styleguide', $user->isTeamMember()],

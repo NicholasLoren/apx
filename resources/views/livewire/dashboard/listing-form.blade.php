@@ -1,0 +1,230 @@
+@php
+    use App\Enums\ListingIntent;
+    use App\Models\Listing;
+    $status = $listing?->status;
+@endphp
+
+<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <form wire:submit="save" class="grid gap-6" novalidate>
+        @if ($notice)
+            <x-ui.alert variant="success" role="status" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
+        @endif
+        @error('listing') <x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert> @enderror
+        @if ($status === App\Enums\ListingStatus::Rejected && $listing->rejection_reason)
+            <x-ui.alert variant="danger" title="Our moderators asked for changes">{{ $listing->rejection_reason }}</x-ui.alert>
+        @endif
+        @unless ($editable)
+            <x-ui.alert variant="info">This listing is {{ strtolower($status->label()) }}. To change it, take it back to draft first: it stops being public until moderators approve it again.
+                <x-ui.button size="sm" variant="default" class="mt-3" wire:click="withdraw" wire:confirm="Take this listing back to draft? It will not be public until it is approved again.">Back to draft and edit</x-ui.button>
+            </x-ui.alert>
+        @endunless
+
+        <fieldset @disabled(! $editable) class="grid gap-6">
+            <x-ui.card title="What you are listing">
+                <div class="grid gap-5">
+                    <fieldset>
+                        <legend class="text-[15px] font-semibold">Type</legend>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                            @foreach ($types as $slug => $name)
+                                <label class="flex cursor-pointer items-center gap-2.5 rounded border border-border px-3 py-2.5 text-[15px] has-checked:border-link has-checked:bg-link/5 has-checked:font-semibold">
+                                    <input type="radio" value="{{ $slug }}" wire:model.live="type" class="size-4 accent-link"> {{ $name }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <x-ui.field label="Title" for="l-title" :hint="'What and how much, e.g. “Cassiterite tailings, 120 t”.'" :error="$errors->first('title')">
+                        <x-ui.input id="l-title" wire:model.live.blur="title" maxlength="120" :invalid="$errors->has('title')" aria-describedby="l-title-hint l-title-error" />
+                    </x-ui.field>
+                    <fieldset>
+                        <legend class="text-[15px] font-semibold">You are offering it</legend>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach (ListingIntent::cases() as $intent)
+                                <label class="flex cursor-pointer items-center gap-2 rounded border border-border px-3 py-2 text-[15px] has-checked:border-link has-checked:bg-link/5">
+                                    <input type="checkbox" value="{{ $intent->value }}" wire:model.live="intents" class="size-4 accent-link"> {{ $intent->label() }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                </div>
+            </x-ui.card>
+
+            <x-ui.card title="Details">
+                <div class="grid gap-5">
+                    <x-ui.field label="Description" for="l-body" hint="Where it is, how it was measured, access, licences, condition. At least 80 characters." :error="$errors->first('body')">
+                        <x-ui.textarea id="l-body" wire:model.live.blur="body" rows="7" maxlength="10000" aria-describedby="l-body-hint l-body-error" />
+                    </x-ui.field>
+                    @if ($type !== 'equipment')
+                        <fieldset>
+                            <legend class="text-[15px] font-semibold">Minerals <span class="font-normal text-muted-foreground">(up to 6)</span></legend>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach ($allMinerals as $m)
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-checked:border-link has-checked:bg-link/10 has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+                                        <input type="checkbox" value="{{ $m->slug }}" wire:model.live="minerals" class="sr-only"> {{ $m->name }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('minerals') <p class="mt-2 text-sm font-semibold text-destructive">{{ $message }}</p> @enderror
+                        </fieldset>
+                    @endif
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <x-ui.field label="District" for="l-district" :error="$errors->first('district')">
+                            <x-ui.select id="l-district" wire:model.live="district" placeholder="Choose the district">
+                                @foreach ($districts as $region => $list)
+                                    <optgroup label="{{ $region }}">
+                                        @foreach ($list as $d) <option value="{{ $d->slug }}">{{ $d->name }}</option> @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </x-ui.select>
+                        </x-ui.field>
+                        @foreach ($fields as $key => [$label, $input, $hint])
+                            <x-ui.field :label="$label" for="l-spec-{{ $key }}" :hint="$hint" :error="$errors->first('specs.'.$key)">
+                                <x-ui.input id="l-spec-{{ $key }}" :type="$input" wire:model.blur="specs.{{ $key }}" :step="$input === 'number' ? 'any' : null" :invalid="$errors->has('specs.'.$key)" />
+                            </x-ui.field>
+                        @endforeach
+                    </div>
+                </div>
+            </x-ui.card>
+
+            <x-ui.card title="Price">
+                <div class="flex flex-wrap gap-2">
+                    @foreach (['fixed' => 'Set a price', 'offers' => 'Invite offers'] as $mode => $label)
+                        <label class="flex cursor-pointer items-center gap-2 rounded border border-border px-3 py-2 text-[15px] has-checked:border-link has-checked:bg-link/5 has-checked:font-semibold">
+                            <input type="radio" value="{{ $mode }}" wire:model.live="priceMode" class="size-4 accent-link"> {{ $label }}
+                        </label>
+                    @endforeach
+                </div>
+                @if ($priceMode === 'fixed')
+                    <div class="mt-4 grid gap-4 sm:grid-cols-[120px_1fr_180px]">
+                        <x-ui.field label="Currency" for="l-currency">
+                            <x-ui.select id="l-currency" wire:model="currency" :options="array_combine(array_keys(Listing::CURRENCIES), array_keys(Listing::CURRENCIES))" />
+                        </x-ui.field>
+                        <x-ui.field label="Amount" for="l-amount" :error="$errors->first('amount')">
+                            <x-ui.input id="l-amount" type="number" step="any" min="0" inputmode="decimal" wire:model.blur="amount" :invalid="$errors->has('amount')" />
+                        </x-ui.field>
+                        <x-ui.field label="Unit" for="l-unit">
+                            <x-ui.select id="l-unit" wire:model="unit" :options="Listing::UNITS" />
+                        </x-ui.field>
+                    </div>
+                @else
+                    <p class="mt-3 text-sm text-muted-foreground">Buyers see "Offers" and send you their price through an enquiry.</p>
+                @endif
+            </x-ui.card>
+
+            <x-ui.card title="Photos and video">
+                <p class="text-sm text-muted-foreground">Up to {{ Listing::MAX_IMAGES }} photos (JPEG, PNG or WebP, at least 640 × 480, 10 MB each). The first is the cover. One MP4 video up to 50 MB.</p>
+                @php $images = $listing?->getMedia('images') ?? collect(); @endphp
+                @if ($images->isNotEmpty() || $photos)
+                    <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+                        @foreach ($images as $img)
+                            <li wire:key="img-{{ $img->id }}" class="group relative overflow-hidden rounded border border-border bg-card-head">
+                                <img src="{{ $img->getUrl('card') }}" alt="{{ $img->name }}" class="aspect-[4/3] w-full object-cover" loading="lazy">
+                                @if ($loop->first) <x-ui.badge variant="primary" class="absolute top-1.5 left-1.5">Cover</x-ui.badge> @endif
+                                @if ($editable)
+                                    <span class="absolute right-1.5 bottom-1.5 flex gap-1">
+                                        @unless ($loop->first)
+                                            <button type="button" wire:click="makeCover({{ $img->id }})" class="cursor-pointer rounded bg-black/70 px-2 py-1 text-xs font-semibold text-white" aria-label="Make {{ $img->name }} the cover">Cover</button>
+                                        @endunless
+                                        <button type="button" wire:click="removeMedia({{ $img->id }})" class="cursor-pointer rounded bg-black/70 p-1 text-white" aria-label="Remove {{ $img->name }}"><x-ui.icon name="trash-2" class="size-4" /></button>
+                                    </span>
+                                @endif
+                            </li>
+                        @endforeach
+                        @foreach ($photos as $i => $photo)
+                            <li wire:key="new-{{ $i }}" class="relative overflow-hidden rounded border border-dashed border-link">
+                                @if ($photo->isPreviewable()) <img src="{{ $photo->temporaryUrl() }}" alt="" class="aspect-[4/3] w-full object-cover opacity-80"> @endif
+                                <x-ui.badge variant="outline" class="absolute top-1.5 left-1.5 bg-card">Not saved</x-ui.badge>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if ($editable)
+                    <label class="mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded border-2 border-dashed border-border px-4 py-6 text-center hover:border-link"
+                           x-data="{ busy: false }" x-on:livewire-upload-start="busy = true" x-on:livewire-upload-finish="busy = false" x-on:livewire-upload-error="busy = false">
+                        <x-ui.icon name="image-plus" class="size-6 text-muted-foreground" />
+                        <span class="font-semibold text-link">Add photos</span>
+                        <span class="text-sm text-muted-foreground" x-show="! busy">Select several at once</span>
+                        <span class="text-sm text-muted-foreground" x-show="busy" x-cloak>Uploading…</span>
+                        <input type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
+                    </label>
+                    @error('photos') <p class="mt-2 text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
+                    @foreach ($errors->get('photos.*') as $messages) <p class="mt-2 text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
+                @endif
+
+                <div class="mt-5 border-t border-border-soft pt-4">
+                    @if ($v = $listing?->getFirstMedia('video'))
+                        <p class="flex items-center gap-2 text-[15px]"><x-ui.icon name="film" /> {{ $v->file_name }} <span class="text-muted-foreground">({{ $v->human_readable_size }})</span>
+                            @if ($editable) <x-ui.button size="sm" variant="ghost-danger" class="ml-auto" wire:click="removeMedia({{ $v->id }})">Remove</x-ui.button> @endif</p>
+                    @elseif ($editable)
+                        <x-ui.field label="Video (optional)" for="l-video" :error="$errors->first('video')">
+                            <input id="l-video" type="file" wire:model="video" accept="video/mp4" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
+                        </x-ui.field>
+                    @endif
+                </div>
+            </x-ui.card>
+
+            <x-ui.card title="Reports">
+                <p class="text-sm text-muted-foreground">Assay results, survey reports, licences: PDF, up to 20 MB each. Reports marked sensitive are shown only to signed-in visitors who accept your terms.</p>
+                @php $docs = $listing?->getMedia('documents') ?? collect(); @endphp
+                @if ($docs->isNotEmpty())
+                    <ul class="mt-4 divide-y divide-border-soft rounded border border-border">
+                        @foreach ($docs as $doc)
+                            <li wire:key="doc-{{ $doc->id }}" class="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[15px]">
+                                <x-ui.icon name="file-text" class="text-muted-foreground" />
+                                <span class="min-w-0 flex-1 truncate">{{ $doc->name }}.pdf <span class="text-sm text-muted-foreground">{{ $doc->human_readable_size }}</span></span>
+                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" @checked($doc->getCustomProperty('sensitive')) @disabled(! $editable) wire:click="toggleSensitive({{ $doc->id }})" class="size-4 accent-link"> Sensitive</label>
+                                @if ($editable) <x-ui.button size="sm" variant="ghost-danger" wire:click="removeMedia({{ $doc->id }})">Remove</x-ui.button> @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if ($editable)
+                    <div class="mt-4 grid gap-3">
+                        <input type="file" wire:model="documents" multiple accept="application/pdf" aria-label="Add PDF reports" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
+                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="documentsSensitive" class="size-4 accent-link"> Mark these reports sensitive</label>
+                        @foreach ($errors->get('documents*') as $messages) <p class="text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
+                    </div>
+                @endif
+            </x-ui.card>
+        </fieldset>
+    </form>
+
+    <aside class="grid gap-4 xl:sticky xl:top-20">
+        <x-ui.card :title="$listing ? 'Status' : 'New listing'">
+            @if ($status)
+                <p class="flex items-center gap-2"><x-ui.badge :variant="$status->badge()">{{ $status->label() }}</x-ui.badge>
+                    @if ($status === App\Enums\ListingStatus::Approved) <a href="{{ route('marketplace.show', $listing->slug) }}" class="text-sm">View public page</a> @endif</p>
+            @endif
+            @if ($editable)
+                @if ($missing)
+                    <p class="mt-3 text-sm font-semibold">Before you submit, add:</p>
+                    <ul class="mt-1.5 space-y-1 text-sm text-muted-foreground">
+                        @foreach ($missing as $m) <li class="flex gap-2"><x-ui.icon name="circle" class="mt-0.5 size-3.5 flex-none" /> {{ ucfirst($m) }}</li> @endforeach
+                    </ul>
+                @else
+                    <p class="mt-3 flex items-center gap-2 text-sm text-up"><x-ui.icon name="circle-check" /> Ready to submit</p>
+                @endif
+                <div class="mt-4 grid gap-2">
+                    <x-ui.button wire:click="submit" wire:loading.attr="disabled" wire:target="submit,save,photos,video,documents">
+                        <x-ui.icon name="loader-circle" class="animate-spin" wire:loading wire:target="submit" /> Submit for review
+                    </x-ui.button>
+                    <x-ui.button variant="default" wire:click="save" wire:loading.attr="disabled" wire:target="submit,save,photos,video,documents">Save draft</x-ui.button>
+                </div>
+                <p class="mt-3 text-xs text-muted-foreground">Moderators check every listing before it goes public, usually within one working day.</p>
+            @endif
+        </x-ui.card>
+
+        @if ($listing)
+            <x-ui.card title="Enquiries" flush>
+                @forelse ($inquiries as $q)
+                    <div class="border-b border-border-soft px-[15px] py-3 last:border-0">
+                        <p class="flex items-baseline gap-2 text-[15px]"><span class="font-semibold">{{ $q->name }}</span> <span class="ml-auto text-xs text-muted-foreground">{{ $q->created_at->diffForHumans(short: true) }}</span></p>
+                        <p class="mt-1 text-sm whitespace-pre-line">{{ $q->body }}</p>
+                        <p class="mt-1 text-sm"><a href="mailto:{{ $q->email }}">{{ $q->email }}</a>@if ($q->phone) · <a href="tel:{{ $q->phone }}">{{ $q->phone }}</a>@endif</p>
+                    </div>
+                @empty
+                    <p class="px-[15px] py-4 text-sm text-muted-foreground">Buyers' questions appear here and in your email once the listing is live.</p>
+                @endforelse
+            </x-ui.card>
+        @endif
+    </aside>
+</div>

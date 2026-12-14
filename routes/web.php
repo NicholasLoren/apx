@@ -7,6 +7,7 @@ use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
 use App\Http\Controllers\Site\ServiceController;
+use App\Models\Listing;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +27,10 @@ Route::get('/districts', [DistrictController::class, 'index'])->name('districts.
 Route::get('/districts/{district:slug}', [DistrictController::class, 'show'])->name('districts.show');
 Route::get('/marketplace', [MarketplaceController::class, 'index'])->name('marketplace.index');
 Route::get('/marketplace/{slug}', [MarketplaceController::class, 'show'])->name('marketplace.show');
+Route::match(['get', 'post'], '/marketplace/{slug}/documents/{uuid}', [MarketplaceController::class, 'document'])
+    ->middleware('throttle:30,1')->name('listings.document');
+Route::get('/enquiries/{inquiry}/confirm', [MarketplaceController::class, 'confirmInquiry'])
+    ->middleware(['signed', 'throttle:10,1'])->name('inquiries.confirm');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
 Route::view('/experts', 'pages.experts')->name('experts');
@@ -51,6 +56,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // One dashboard for everyone; menu and screens follow permissions (D-11).
     Route::get('/dashboard', OverviewController::class)->name('dashboard');
     Route::view('/dashboard/consultations', 'dashboard.consultations')->name('dashboard.consultations'); // own or all: checked inside
+    Route::view('/dashboard/listings', 'dashboard.listings')->name('dashboard.listings'); // own or all: checked inside
+    Route::get('/dashboard/listings/new', fn () => view('dashboard.listing-form', ['listing' => null]))->middleware('can:listings.create')->name('dashboard.listings.create');
+    Route::get('/dashboard/listings/{listing}', fn (Listing $listing) => view('dashboard.listing-form', ['listing' => $listing]))->name('dashboard.listings.edit'); // owner or all: checked inside
+    Route::view('/dashboard/moderation', 'dashboard.moderation')->middleware('can:listings.moderate')->name('dashboard.moderation');
     Route::view('/dashboard/role-requests', 'dashboard.role-requests')->middleware('can:roleRequests.decide')->name('dashboard.role-requests');
     Route::view('/dashboard/users', 'dashboard.users')->middleware('can:users.browse')->name('dashboard.users');
     Route::view('/dashboard/audit', 'dashboard.audit-log')->middleware('can:audit.browse')->name('dashboard.audit');

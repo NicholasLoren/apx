@@ -18,7 +18,7 @@ Last updated: 14 Dec 2026
 | P0 Foundation | 1–3 | in progress | 15 / 19 |
 | P1 Trust shop-front | 4–7 | todo | 0 / 8 |
 | P2 Atlas and prices | 8–12 | todo | 0 / 7 |
-| P3 Marketplace | 13–18 | todo | 0 / 7 |
+| P3 Marketplace | 13–18 | in progress | Listings, moderation, enquiries, browse built; KYC, scanning, payments open |
 | P4 Network, orders, MVP gate | 19–24 | todo | 0 / 10 |
 | P5 Money and delivery | 25–30 | todo | 0 / 5 |
 | P6 Harden and launch | 31–34 | todo | 0 / 6 |
@@ -47,6 +47,7 @@ Last updated: 14 Dec 2026
 | D-18 | 14 Dec 2026 | **Sign in with Google or X** (Laravel Socialite). New accounts are Client (D-08). A provider-verified email links to an existing account; an unverified match is refused. Staff (anyone with `access admin panel`) cannot use provider sign-in. Only the provider id and email are stored, no tokens. Provider-only users can set a password later. Password forms use one field with a show toggle (no confirmation field). Auth screens are a focused split screen with a specimen from the atlas. | `SocialAuthController`, `social_accounts`, `x-apx.auth-shell`, `x-ui.password-input`; privacy notice and record updated | yes (06) |
 | D-19 | 14 Dec 2026 | **How grants are stored.** `resource.ability` is the all-records grant and `resource.ability.own` the own-records grant, both as Spatie permissions; `User::grant()` returns All, Own or none. A built-in role gets its default grants only when first created; after that the roles screen is the source of truth, a permission new in a release goes to the roles whose defaults include it, and `apx:roles:reset` restores defaults. `team.member` marks staff (team queues, password sign-in only). | `App\Enums\{Resource,Ability,Scope,Permission}`, `RoleGrants` | yes (04) |
 | D-20 | 14 Dec 2026 | **Account actions by staff.** Suspending signs the person out everywhere and blocks sign-in (password and Google/X). Moving a user to the trash is a soft delete; the email stays taken until the trash is emptied. Role requests (FR-111) are decided with `roleRequests.decide` (Staff and Admin), with a reason when rejecting. | `UserAdmin`, `TrackAccountState` | no |
+| D-21 | 14 Dec 2026 | **Marketplace rules.** A listing is draft → in review → live, or rejected (with a reason) → edited → in review again; a live listing can be taken down (with a reason) or withdrawn to draft by its owner, and is edited only as a draft. A moderator never decides on their own listing. Photos and video are public files; PDF reports sit on the private disk and download through a controller; a sensitive report needs a signed-in visitor who accepts the terms, and each such download is audited. A guest's enquiry reaches the seller only after the guest confirms their email; unconfirmed enquiries are deleted after 30 days. Sample listings show until the first real one is approved. KYC (FR-112) will gate submitting, not drafting. | FR-40 to FR-45; 06-privacy rows for listings and enquiries | no |
 
 ## 2. Phase 0: Foundation
 
@@ -139,12 +140,12 @@ Last updated: 14 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-40 | Listing types and intent | Must | P3 | todo | |
-| FR-41 | Create and edit listing | Must | P3 | todo | |
-| FR-42 | Media and documents | Must | P3 | todo | NFR-05 scanning |
-| FR-43 | Moderation | Must | P3 | todo | Admin screen is ours (D-03) |
-| FR-44 | Enquire on a listing | Must | P3 | todo | |
-| FR-45 | Listing search and filters | Must | P3 | todo | Filters in URL |
+| FR-40 | Listing types and intent | Must | P3 | done | Types from `listing_types`; intents in `listing_intents`; type-specific fields in `Listing::FIELDS` (JSON `specs`) |
+| FR-41 | Create and edit listing | Must | P3 | done | `Livewire\Dashboard\ListingForm`: drafts, checklist, submit; owners edit drafts and rejected listings (D-21). KYC gate waits for FR-112 |
+| FR-42 | Media and documents | Must | P3 | in progress | Images (JPEG/PNG/WebP, ≥ 640 × 480, 10 MB, 12 max, webp card + large), MP4 ≤ 50 MB, PDF ≤ 20 MB on the private disk, sensitive click-through. Virus scanning (NFR-05) and caps in Help still open |
+| FR-43 | Moderation | Must | P3 | done | `/dashboard/moderation`: queue oldest first, approve, ask for changes, take down; owner emailed; audited |
+| FR-44 | Enquire on a listing | Must | P3 | done | `Livewire\Marketplace\Enquire`: throttled, honeypot; guests confirm by email; seller emailed; enquiries on the listing's dashboard page. Phone verification not built |
+| FR-45 | Listing search and filters | Must | P3 | done | `Livewire\Marketplace\Browse`: keyword, type, intent, mineral, district, has report or video; AND, in the URL |
 
 ### MOD-06 Professionals and companies
 

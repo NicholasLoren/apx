@@ -75,6 +75,7 @@
             @include('partials.footer')
         @endunless
         <x-apx.cookie-banner />
+        <x-ui.confirm-dialog />
 
         @livewireScriptConfig
     </body>

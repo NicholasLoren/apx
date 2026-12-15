@@ -21,6 +21,7 @@ use App\Support\Brand;
 use App\Support\Format;
 use App\Support\Settings\Catalogue;
 use App\Support\Settings\Settings as Store;
+use Carbon\CarbonImmutable;
 use Database\Seeders\MineralsSeeder;
 use Database\Seeders\TaxonomySeeder;
 use Illuminate\Http\UploadedFile;
@@ -92,7 +93,7 @@ it('checks values, saves only what changed, and records old and new values in th
 
     expect(Setting::pluck('key')->sort()->values()->all())->toBe(['formats.currencies', 'formats.currency', 'formats.date', 'formats.decimal', 'formats.thousands'])
         ->and(Format::number(1250000.5, 1))->toBe('1.250.000,5')
-        ->and(Format::date(now()->setDate(2026, 12, 15)))->toBe('15/12/2026');
+        ->and(Format::date(CarbonImmutable::create(2026, 12, 15, 12, 0, 0, 'UTC')))->toBe('15/12/2026');
 
     $log = AuditLog::where('action', 'settings.updated')->sole();
     expect($log->meta['group'])->toBe('formats')
@@ -158,10 +159,11 @@ it('sends optional emails only while they are turned on', function () {
     $user = userWithRole(Role::Lister);
     $export = Export::create(['user_id' => $user->id, 'component' => Listings::class, 'name' => 'listings', 'permission' => 'listings.export', 'format' => 'csv', 'state' => []]);
 
-    expect((new ExportReady($export))->via($user))->toBe(['mail']);
+    expect((new ExportReady($export))->via($user))->toBe(['database', 'mail']);
     saveSettings(['notifications.export_ready' => false, 'notifications.listing_decided' => false, 'notifications.reply_to' => 'desk@example.com']);
-    expect((new ExportReady($export))->via($user))->toBe([])
-        ->and((new ListingDecided(new Listing))->via($user))->toBe([])
+    // The bell still gets them; only the email stops.
+    expect((new ExportReady($export))->via($user))->toBe(['database'])
+        ->and((new ListingDecided(new Listing))->via($user))->toBe(['database'])
         ->and(Mail::make()->replyTo)->toBe([['desk@example.com', null]]);
 });
 

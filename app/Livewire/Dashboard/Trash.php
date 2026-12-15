@@ -12,6 +12,8 @@ use App\Support\PersonalData;
 use App\Support\UserAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -20,6 +22,10 @@ use Livewire\Component;
  * then the daily prune erases them. Restoring needs `{type}.restore`;
  * deleting forever early needs `{type}.forceDelete`. A user deleted forever
  * is erased like a self-deletion (T-33).
+ *
+ * The "All" view (the default) lists every kind together. Its rows are keyed
+ * `id * 10 + kind` (KINDS), so selection, the quick view and the row keys keep
+ * working with whole numbers; a single-kind view keys rows by their id.
  */
 class Trash extends Component
 {
@@ -32,11 +38,14 @@ class Trash extends Component
         'listings' => [Listing::class, 'Listings'],
     ];
 
+    /** Kind digit in an "All" row key. */
+    private const KINDS = ['users' => 1, 'consultations' => 2, 'listings' => 3];
+
     /** Column that names the owner, for `own`-scope grants. */
     private const OWNER = ['users' => 'id', 'consultations' => 'user_id', 'listings' => 'owner_id'];
 
-    #[Url(except: '')]
-    public string $type = '';
+    #[Url(except: 'all')]
+    public string $type = 'all';
 
     /** Only items erased within 7 days. */
     #[Url(except: false)]
@@ -49,14 +58,14 @@ class Trash extends Component
     public function mount(): void
     {
         abort_if($this->types() === [], 403);
-        if (! isset($this->types()[$this->type])) {
-            $this->type = array_key_first($this->types());
+        if ($this->type !== 'all' && ! isset($this->types()[$this->type])) {
+            $this->type = 'all';
         }
     }
 
     public function updatedType(): void
     {
-        abort_unless(isset($this->types()[$this->type]), 403);
+        abort_unless($this->type === 'all' || isset($this->types()[$this->type]), 403);
         $this->viewing = null;
         $this->filtersChanged();
     }
@@ -74,7 +83,55 @@ class Trash extends Component
 
     protected function matching(): Builder
     {
+        abort_if($this->type === 'all', 404); // the All view is a union: see matchingIds()
+
         return $this->scoped($this->type);
+    }
+
+    /** Row keys of everything the view and filters match (for "Select all that match"). */
+    protected function matchingIds(): array
+    {
+        if ($this->type !== 'all') {
+            return $this->scoped($this->type)->reorder()->limit(1000)->pluck('id')->all();
+        }
+
+        return $this->everything()->orderByDesc('deleted_at')->limit(1000)->get()
+            ->map(fn ($r) => $this->key($r->kind, $r->id))->all();
+    }
+
+    /** Every kind the user may restore, as one query of (kind, id, deleted_at). */
+    private function everything(): QueryBuilder
+    {
+        $parts = array_map(fn ($type) => $this->scoped($type)->toBase()->select(DB::raw($this->pdoQuote($type).' as kind'), 'id', 'deleted_at'), array_keys($this->types()));
+        $union = array_shift($parts);
+        foreach ($parts as $part) {
+            $union->unionAll($part);
+        }
+
+        return DB::query()->fromSub($union, 'trash');
+    }
+
+    private function pdoQuote(string $type): string
+    {
+        return DB::getPdo()->quote($type);
+    }
+
+    /** The row key for a record: its id, or id and kind in the All view. */
+    private function key(string $type, int $id): int
+    {
+        return $this->type === 'all' ? $id * 10 + self::KINDS[$type] : $id;
+    }
+
+    /** @return array{0: string, 1: int} the kind and id behind a row key */
+    private function ref(int $key): array
+    {
+        if ($this->type !== 'all') {
+            return [$this->type, $key];
+        }
+        $type = array_search($key % 10, self::KINDS, true);
+        abort_if($type === false, 404);
+
+        return [$type, intdiv($key, 10)];
     }
 
     /** Trashed records of a type the user may restore, with the search and filter applied. */
@@ -97,8 +154,8 @@ class Trash extends Component
     public function restoreSelected(Auditor $auditor): void
     {
         $ids = $this->selectedIds();
-        foreach ($ids as $id) {
-            $this->restore($this->type, $id, $auditor);
+        foreach ($ids as $key) {
+            $this->restore(...[...$this->ref($key), $auditor]);
         }
         $this->selected = [];
         $this->toast((count($ids) === 1 ? '1 item' : count($ids).' items').' restored.');
@@ -106,10 +163,13 @@ class Trash extends Component
 
     public function forceDeleteSelected(PersonalData $data, Auditor $auditor): void
     {
-        abort_unless(auth()->user()->can("{$this->type}.forceDelete"), 403);
         $ids = $this->selectedIds();
-        foreach ($ids as $id) {
-            $this->forceDelete($this->type, $id, $data, $auditor);
+        // Check every kind first, so a refusal stops the whole batch before anything is deleted.
+        foreach ($ids as $key) {
+            abort_unless(auth()->user()->can($this->ref($key)[0].'.forceDelete'), 403);
+        }
+        foreach ($ids as $key) {
+            $this->forceDelete(...[...$this->ref($key), $data, $auditor]);
         }
         $this->selected = [];
         $this->toast((count($ids) === 1 ? '1 item' : count($ids).' items').' deleted for good.');
@@ -175,25 +235,57 @@ class Trash extends Component
     public function render()
     {
         $types = $this->types();
-        $rows = $this->applySort($this->scoped($this->type), 'deleted_at')->paginate($this->perPage);
+        $user = auth()->user();
+
+        if ($this->type === 'all') {
+            $dir = $this->sortList()[0][1] ?? 'desc';
+            $rows = $this->everything()->orderBy('deleted_at', $dir)->orderBy('id', $dir)->paginate($this->perPage);
+            $records = collect($rows->items())->groupBy('kind')
+                ->map(fn ($group, $type) => self::TYPES[$type][0]::onlyTrashed()->whereIn('id', $group->pluck('id'))->get()->keyBy('id'));
+            $rows->setCollection(collect($rows->items())
+                ->map(fn ($r) => isset($records[$r->kind][$r->id]) ? $this->item($r->kind, $records[$r->kind][$r->id]) : null)->filter()->values());
+        } else {
+            $rows = $this->applySort($this->scoped($this->type), 'deleted_at')->paginate($this->perPage);
+            $rows->setCollection($rows->getCollection()->map(fn ($record) => $this->item($this->type, $record)));
+        }
 
         // Who moved each item to the trash, from the audit log.
-        $model = self::TYPES[$this->type][0];
-        $by = AuditLog::with('actor:id,name')->where('subject_type', (new $model)->getMorphClass())
-            ->whereIn('subject_id', $rows->pluck('id'))->where('action', $this->singular($this->type).'.trashed')
-            ->latest('id')->get()->unique('subject_id')->mapWithKeys(fn ($e) => [$e->subject_id => $e->actor?->name ?? 'System']);
+        $by = [];
+        foreach ($rows->getCollection()->groupBy('kind') as $type => $items) {
+            $names = AuditLog::with('actor:id,name')->where('subject_type', (new (self::TYPES[$type][0]))->getMorphClass())
+                ->whereIn('subject_id', $items->pluck('record.id'))->where('action', $this->singular($type).'.trashed')
+                ->latest('id')->get()->unique('subject_id')->mapWithKeys(fn ($e) => [$e->subject_id => $e->actor?->name ?? 'System']);
+            foreach ($items as $item) {
+                $by[$item['key']] = $names[$item['record']->id] ?? null;
+            }
+        }
 
-        $viewed = $this->viewing ? $model::onlyTrashed()->find($this->viewing) : null;
+        $viewed = null;
+        if ($this->viewing) {
+            [$type, $id] = $this->ref($this->viewing);
+            $record = isset($types[$type]) ? self::TYPES[$type][0]::onlyTrashed()->find($id) : null;
+            // The id comes from the URL: only show an item the user may restore.
+            $viewed = $record && $user->mayOn("{$type}.restore", $record, self::OWNER[$type]) ? $this->item($type, $record) : null;
+        }
+
+        $counts = array_map(fn ($type) => $this->scoped($type)->count(), array_combine(array_keys($types), array_keys($types)));
 
         return view('livewire.dashboard.trash', [
-            'types' => array_map(fn ($t) => $t[1], $types),
-            'counts' => array_map(fn ($type) => $this->scoped($type)->count(), array_combine(array_keys($types), array_keys($types))),
+            'types' => ['all' => 'All'] + array_map(fn ($t) => $t[1], $types),
+            'counts' => ['all' => array_sum($counts)] + $counts,
             'rows' => $rows,
             'by' => $by,
-            // The id comes from the URL: only show an item the user may restore.
-            'viewed' => $viewed && auth()->user()->mayOn("{$this->type}.restore", $viewed, self::OWNER[$this->type]) ? $viewed : null,
+            'viewed' => $viewed,
             'days' => config('privacy.trash_days'),
-            'canForce' => auth()->user()->can("{$this->type}.forceDelete"),
+            // In the All view, Delete forever shows only to someone who may do it to every kind listed.
+            'canForce' => collect($this->type === 'all' ? array_keys($types) : [$this->type])->every(fn ($t) => $user->can("{$t}.forceDelete")),
+            'mayForce' => fn (string $type) => $user->can("{$type}.forceDelete"),
         ]);
+    }
+
+    /** @return array{key: int, kind: string, record: Model, title: string} */
+    private function item(string $type, Model $record): array
+    {
+        return ['key' => $this->key($type, $record->getKey()), 'kind' => $type, 'record' => $record, 'title' => $this->title($record)];
     }
 }

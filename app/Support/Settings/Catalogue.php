@@ -113,8 +113,8 @@ class Catalogue
                 'from_name' => Field::text('Emails come from (name)', 'APXTRACT', 80)->required()->config('mail.from.name'),
                 'reply_to' => Field::email('Replies go to')->hint('Optional. Without it, replies go to the sending address.'),
                 'signature' => Field::text('Sign-off at the end of emails', 'The APXTRACT team', 120),
-                'inquiry_received' => Field::bool('Tell sellers about a new enquiry', true),
-                'listing_decided' => Field::bool('Tell sellers when a listing is approved or sent back', true),
+                'inquiry_received' => Field::bool('Email sellers about a new enquiry', true),
+                'listing_decided' => Field::bool('Email sellers when a listing is approved or sent back', true),
                 'export_ready' => Field::bool('Email people when a big export is ready', true)
                     ->hint('Exports are always listed under My exports as well. Emails that confirm an address, reset a password or invite someone are always sent.'),
             ],
@@ -152,6 +152,8 @@ class Catalogue
                 'audit_network_days' => Field::number('Keep IP addresses in the audit log for', 90, 7, 730, 'days')->config('privacy.audit_network_days'),
                 'unverified_account_days' => Field::number('Remove accounts never verified after', 30, 1, 365, 'days')->config('privacy.unverified_account_days'),
                 'invitation_days' => Field::number('Remove old invitations after', 90, 7, 730, 'days')->config('privacy.invitation_days'),
+                'notification_days' => Field::number('Remove notifications after', 180, 7, 730, 'days')->config('privacy.notification_days')
+                    ->hint('Notifications in the bell and on the Notifications page, read or not.'),
             ],
         ];
     }

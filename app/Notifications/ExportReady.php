@@ -15,7 +15,21 @@ class ExportReady extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return setting('notifications.export_ready') ? ['mail'] : []; // Settings → Notifications
+        // Always in the bell; by email unless Settings → Notifications turns it off.
+        return setting('notifications.export_ready') ? ['database', 'mail'] : ['database'];
+    }
+
+    /** The bell and the Notifications page. */
+    public function toArray(object $notifiable): array
+    {
+        $e = $this->export;
+
+        return [
+            'icon' => 'download',
+            'title' => 'Your export is ready',
+            'body' => ucfirst(str_replace('-', ' ', $e->name)).', '.Format::number($e->rows).' rows, '.strtoupper($e->format),
+            'url' => route('dashboard.exports'),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

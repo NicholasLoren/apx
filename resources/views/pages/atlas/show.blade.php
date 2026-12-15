@@ -4,13 +4,14 @@
     $stage = HomeContent::stage($mineral['stage']);
     $groups = HomeContent::mineralGroups();
     $photo = $mineral['image'] ? HomeContent::photos()[$mineral['image']] : null;
+    $photoUrl = $mineral['photo'] ?? ($photo ? asset('images/specimens/'.$mineral['image'].'.webp') : null);
     $up = ($mineral['change'] ?? 0) >= 0;
 @endphp
 
 <x-layouts::app :title="$mineral['name'].' in Uganda'"
     :description="$mineral['name'].' in Uganda: districts where it occurs ('.$mineral['districts'].'), stated resources, indicative price, listings and experts.'">
-    @if ($photo)
-        <x-slot:head><meta property="og:image" content="{{ asset('images/specimens/'.$mineral['image'].'.webp') }}"></x-slot:head>
+    @if ($photoUrl)
+        <x-slot:head><meta property="og:image" content="{{ $photoUrl }}"></x-slot:head>
     @endif
 
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
@@ -27,6 +28,16 @@
 
     <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div class="grid gap-6">
+            @if ($mineral['summary'])
+                <x-ui.card title="About {{ strtolower($mineral['name']) }} in Uganda">
+                    <div class="max-w-[70ch] space-y-3 text-[15px] leading-relaxed">
+                        @foreach (preg_split('/\R{2,}/', trim($mineral['summary'])) as $para)
+                            <p>{{ $para }}</p>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+
             <x-ui.card title="Where it occurs" description="Districts named in the national inventory.">
                 <ul class="flex flex-wrap gap-2">
                     @foreach ($districtNames as $name)
@@ -41,9 +52,6 @@
                         </li>
                     @endforeach
                 </ul>
-                @if (str_contains($mineral['districts'], ' more'))
-                    <p class="mt-3 text-sm text-muted-foreground">The full list of districts arrives with the atlas data (P2).</p>
-                @endif
             </x-ui.card>
 
             <x-ui.card title="Stated resource">
@@ -52,7 +60,7 @@
                     <p class="mt-2 text-muted-foreground">No resource has been stated. Exploration is required before any tonnage can be given.</p>
                 @endif
                 <x-slot:footer>
-                    <span class="text-[13px] text-muted-foreground">Source: APXTRACT planning inventory. A cited source (report, author, year) is required before launch (FR-21).</span>
+                    <span class="text-[13px] text-muted-foreground">Source: {{ $mineral['source'] ?: config('app.name').' planning inventory. A cited source (report, author, year) is required before launch (FR-21).' }}</span>
                 </x-slot:footer>
             </x-ui.card>
 
@@ -77,7 +85,13 @@
         </div>
 
         <aside class="grid gap-6">
-            @if ($photo)
+            @if ($mineral['photo'])
+                <figure class="m-0 rounded border border-border bg-card p-1 shadow-panel">
+                    <div class="aspect-square overflow-hidden rounded-[2px] bg-muted">
+                        <img src="{{ $mineral['photo'] }}" alt="{{ $mineral['name'] }}" class="size-full object-cover" fetchpriority="high">
+                    </div>
+                </figure>
+            @elseif ($photo)
                 <figure class="m-0 rounded border border-border bg-card p-1 shadow-panel">
                     <div class="aspect-square overflow-hidden rounded-[2px] bg-muted bg-cover bg-center" style="background-image:url({{ $photo['placeholder'] }})">
                         <img src="{{ asset('images/specimens/'.$mineral['image'].'.webp') }}" alt="{{ $mineral['name'] }} specimen" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" class="apx-lazy size-full object-cover" fetchpriority="high">

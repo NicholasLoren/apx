@@ -125,9 +125,12 @@ it('filters invitations by status and search in the URL', function () {
     invite($admin, 'b@example.com');
     Invitation::firstWhere('email', 'b@example.com')->forceFill(['revoked_at' => now()])->save();
 
-    Livewire::actingAs($admin)->test(Invitations::class)
+    // All is the default view; Pending hides closed ones.
+    Livewire::actingAs($admin)->test(Invitations::class)->assertSet('status', 'all')
+        ->assertSee('a@example.com')->assertSee('b@example.com');
+    Livewire::actingAs($admin)->withQueryParams(['status' => 'pending'])->test(Invitations::class)
         ->assertSee('a@example.com')->assertDontSee('b@example.com');
-    Livewire::actingAs($admin)->withQueryParams(['status' => 'all', 'q' => 'b@'])->test(Invitations::class)
+    Livewire::actingAs($admin)->withQueryParams(['q' => 'b@'])->test(Invitations::class)
         ->assertSee('b@example.com')->assertDontSee('a@example.com');
 });
 

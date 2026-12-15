@@ -25,8 +25,8 @@ class Consultations extends Component
     use WithDataTable;
     use WorksOnConsultations;
 
-    #[Url(except: 'open')]
-    public string $status = 'open';
+    #[Url(except: 'all')]
+    public string $status = 'all';
 
     /** @var list<string> service keys */
     #[Url(as: 'service', except: [])]
@@ -209,9 +209,10 @@ class Consultations extends Component
         $team = $user->grant('consultations.browse') === Scope::All;
         $base = Consultation::query()->when(! $team, fn ($q) => $q->where('user_id', $user->id));
 
-        $tabs = ['open' => 'Open'] + ($team ? ['mine' => 'Assigned to me', 'unassigned' => 'Unassigned'] : [])
-            + collect(ConsultationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all() + ['all' => 'All'];
+        $tabs = ['all' => 'All', 'open' => 'Open'] + ($team ? ['mine' => 'Assigned to me', 'unassigned' => 'Unassigned'] : [])
+            + collect(ConsultationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all();
         $counts = [
+            'all' => (clone $base)->count(),
             'open' => (clone $base)->whereIn('status', ['new', 'qualified', 'booked'])->count(),
             'new' => (clone $base)->where('status', 'new')->count(),
         ] + ($team ? [

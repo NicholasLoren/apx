@@ -16,8 +16,8 @@ class Invitations extends Component
 {
     use WithDataTable;
 
-    #[Url]
-    public string $status = 'pending';
+    #[Url(except: 'all')]
+    public string $status = 'all';
 
     /** @var list<string> role filter */
     #[Url(as: 'role', except: [])]
@@ -164,8 +164,8 @@ class Invitations extends Component
             'viewed' => $this->viewing ? Invitation::with('inviter:id,name')->find($this->viewing) : null,
             'rows' => $this->applySort($this->filtered()->with('inviter:id,name'), 'sent_at')->paginate($this->perPage),
             'counts' => [
-                'pending' => $this->filtered('status')->pending()->count(),
                 'all' => $this->filtered('status')->count(),
+                'pending' => $this->filtered('status')->pending()->count(),
             ],
             'roleFacet' => array_map(fn (Role $r) => [$r->value, $r->label(), $byRole[$r->value] ?? 0], Role::cases()),
             'roles' => InvitationService::rolesFor($user),

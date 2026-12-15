@@ -15,7 +15,28 @@ class ListingDecided extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return setting('notifications.listing_decided') ? ['mail'] : []; // Settings → Notifications
+        // Always in the bell; by email unless Settings → Notifications turns it off.
+        return setting('notifications.listing_decided') ? ['database', 'mail'] : ['database'];
+    }
+
+    /** The bell and the Notifications page (escaped when shown). */
+    public function toArray(object $notifiable): array
+    {
+        $l = $this->listing;
+
+        return [
+            'icon' => match ($l->status) {
+                ListingStatus::Approved => 'circle-check', ListingStatus::Rejected => 'pencil', default => 'circle-alert'
+            },
+            'title' => match ($l->status) {
+                ListingStatus::Approved => 'Your listing is live',
+                ListingStatus::Rejected => 'Changes needed to your listing',
+                ListingStatus::TakenDown => 'Your listing was taken down',
+                default => 'Your listing is now '.$l->status->label(),
+            },
+            'body' => $l->title,
+            'url' => route('dashboard.listings.show', $l),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

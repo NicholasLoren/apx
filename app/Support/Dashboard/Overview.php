@@ -46,7 +46,7 @@ class Overview
         }
         if ($user->can('invitations.browse')) {
             $tiles[] = self::tile('invitations', 'Pending invitations', 'mail', Invitation::pending()->count(), null,
-                'links expire after 7 days', null, route('dashboard.invitations'));
+                'links expire after 7 days', null, route('dashboard.invitations', ['status' => 'pending']));
         }
 
         return $tiles;

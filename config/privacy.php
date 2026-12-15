@@ -23,6 +23,9 @@ return [
     // Invitations (names, emails) are deleted this long after they were used, revoked or expired.
     'invitation_days' => (int) env('PRIVACY_INVITATION_DAYS', 90),
 
+    // In-app notifications (the bell) are deleted this long after they were sent.
+    'notification_days' => (int) env('PRIVACY_NOTIFICATION_DAYS', 180),
+
     /*
     | Cookie consent (D-17). Optional categories are off until the visitor opts in.
     | Bump `version` when categories or their purposes change: everyone is asked again.

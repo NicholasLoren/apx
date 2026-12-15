@@ -6,7 +6,7 @@
                      search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
                      label="Invitations" :sorts="['sent_at' => 'Sent', 'email' => 'Email']" :sorted="$this->sortList()">
         <x-slot:views>
-            <x-ui.dt-views model="status" :current="$status" :items="['pending' => 'Pending', 'all' => 'All']" :counts="$counts" label="Invitation views" />
+            <x-ui.dt-views model="status" :current="$status" :items="['all' => 'All', 'pending' => 'Pending']" :counts="$counts" label="Invitation views" />
         </x-slot:views>
         @if ($roles)
             <x-slot:menu><x-ui.menu-item icon="user-plus" wire:click="$set('inviting', true)">Invite user</x-ui.menu-item></x-slot:menu>

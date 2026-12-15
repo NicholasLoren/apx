@@ -107,9 +107,10 @@
                 <span class="flex-1"></span>
                 @php
                     $bell = collect($menu)->flatMap(fn ($s) => $s['items'])->filter(fn ($i) => $i['hot'] && $i['count']);
-                    // Background exports that are ready and not downloaded yet.
-                    $ready = auth()->user()->exports()->where('status', 'ready')->whereNull('downloaded_at')->where('expires_at', '>', now())->latest('id')->limit(3)->get();
-                    $waiting = $bell->sum('count') + $ready->count();
+                    // The person's own unread notifications (enquiries, moderation decisions, exports).
+                    $unreadCount = auth()->user()->unreadNotifications()->count();
+                    $unread = $unreadCount ? auth()->user()->unreadNotifications()->limit(5)->get() : collect();
+                    $waiting = $bell->sum('count') + $unreadCount;
                 @endphp
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false; $refs.bell.focus()">
                     <button type="button" x-ref="bell" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu"
@@ -123,22 +124,30 @@
                         @endif
                     </button>
                     <div x-show="open" x-cloak x-transition.origin.top.right role="menu"
-                         class="absolute right-0 mt-1.5 w-72 rounded border border-border bg-card py-1.5 shadow-lg">
+                         class="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-24px)] rounded border border-border bg-card py-1.5 shadow-lg">
                         <p class="border-b border-border-soft px-4 pt-1 pb-2 text-xs font-semibold text-muted-foreground">Notifications</p>
-                        @foreach ($ready as $e)
-                            <a role="menuitem" href="{{ route('dashboard.exports') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
-                                <x-ui.icon name="download" class="size-4 text-muted-foreground" />
-                                <span>Export of {{ str_replace('-', ' ', $e->name) }} is ready</span>
+                        @foreach ($unread as $n)
+                            <a role="menuitem" href="{{ route('dashboard.notifications.open', $n->id) }}" class="flex items-start gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
+                                <x-ui.icon :name="$n->data['icon'] ?? 'bell'" class="mt-1 size-4 flex-none text-muted-foreground" />
+                                <span class="min-w-0">
+                                    <span class="block font-semibold">{{ $n->data['title'] ?? 'Notification' }}</span>
+                                    @if ($n->data['body'] ?? null) <span class="block truncate text-sm text-muted-foreground">{{ $n->data['body'] }}</span> @endif
+                                    <span class="block text-[13px] text-muted-foreground">{{ $n->created_at->diffForHumans() }}</span>
+                                </span>
                             </a>
                         @endforeach
+                        @if ($unread->isNotEmpty() && $bell->isNotEmpty()) <hr class="my-1.5 border-border-soft"> @endif
                         @forelse ($bell as $item)
-                            <a role="menuitem" href="{{ $item['url'] }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
+                            <a role="menuitem" href="{{ $item['key'] === 'consultations' ? route('dashboard.consultations', ['status' => 'new']) : $item['url'] }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
                                 <x-ui.icon :name="$item['icon']" class="size-4 text-muted-foreground" />
                                 <span><b class="font-mono font-semibold">{{ $item['count'] }}</b> {{ ['consultations' => 'new consultations', 'moderation' => 'listings to review', 'role-requests' => 'role requests waiting'][$item['key']] ?? mb_strtolower($item['label']) }}</span>
                             </a>
                         @empty
-                            @if ($ready->isEmpty()) <p class="px-4 py-3 text-sm text-muted-foreground">Nothing needs you right now.</p> @endif
+                            @if ($unread->isEmpty()) <p class="px-4 py-3 text-sm text-muted-foreground">Nothing needs you right now.</p> @endif
                         @endforelse
+                        <a role="menuitem" href="{{ route('dashboard.notifications') }}" class="mt-1.5 flex items-center justify-between gap-2 border-t border-border-soft px-4 pt-2.5 pb-1.5 text-sm font-semibold hover:no-underline">
+                            All notifications @if ($unreadCount > $unread->count()) <span class="font-mono text-muted-foreground">{{ $unreadCount }} unread</span> @endif
+                        </a>
                     </div>
                 </div>
                 <button type="button" x-data="themeToggle" @click="toggle($event)" class="grid size-10 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card-head hover:text-foreground"

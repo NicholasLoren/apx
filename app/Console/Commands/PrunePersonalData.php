@@ -70,6 +70,9 @@ class PrunePersonalData extends Command
             ->orWhere('revoked_at', '<', $closed)
             ->orWhere(fn ($q) => $q->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '<', $closed)))->delete();
 
+        $notifications = DB::table('notifications')->where('created_at', '<', now()->subDays(config('privacy.notification_days')))->delete();
+
+        $this->components->twoColumnDetail('Old notifications deleted', (string) $notifications);
         $this->components->twoColumnDetail('Consultations anonymised', (string) $consultations);
         $this->components->twoColumnDetail('Trashed accounts erased', (string) $trashedUsers);
         $this->components->twoColumnDetail('Trashed consultations deleted', (string) $trashedConsultations);

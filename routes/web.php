@@ -73,6 +73,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/roles', 'dashboard.roles')->middleware('can:roles.browse')->name('dashboard.roles');
     Route::view('/dashboard/invitations', 'dashboard.invitations')->middleware('can:invitations.browse')->name('dashboard.invitations');
     Route::view('/dashboard/exports', 'dashboard.exports')->name('dashboard.exports'); // each person sees only their own
+    Route::view('/dashboard/notifications', 'dashboard.notifications')->name('dashboard.notifications'); // each person sees only their own
+    Route::get('/dashboard/notifications/{id}', function (string $id) {
+        // From the bell: mark one of the person's own notifications read, then follow it (links are built with route()).
+        $notification = auth()->user()->notifications()->whereKey($id)->firstOrFail();
+        $notification->markAsRead();
+        $url = $notification->data['url'] ?? null;
+
+        return redirect()->to($url && str_starts_with($url, url('/')) ? $url : route('dashboard.notifications'));
+    })->name('dashboard.notifications.open');
+    Route::view('/dashboard/atlas', 'dashboard.atlas')->name('dashboard.atlas'); // minerals.browse: checked inside
     Route::view('/dashboard/settings', 'dashboard.settings')->name('dashboard.settings'); // settings.view or a group's permission: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });

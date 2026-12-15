@@ -124,6 +124,14 @@
         </div>
     </x-apx.section>
 
+    <x-apx.section title="Confirmation dialog" intro="x-ui.confirm-dialog answers every wire:confirm, so the browser's own confirm(), alert() and prompt() are never used. The question becomes the title; the button repeats the control's text. wire:confirm.prompt=&quot;…|delete&quot; asks the person to type a word first. Scripts call await apxConfirm({ message }).">
+        <div class="flex flex-wrap gap-3">
+            <x-ui.button variant="default" x-data @click="apxConfirm({ message: 'Publish the price update? Buyers see the new prices straight away.', label: 'Publish' }).then(ok => ok && $dispatch('toast', { message: 'Published.' }))">Publish</x-ui.button>
+            <x-ui.button variant="ghost-danger" x-data @click="apxConfirm({ message: 'Move this listing to the trash? It can be restored for 30 days.', label: 'Move to trash', danger: true })"><x-ui.icon name="trash-2" /> Move to trash</x-ui.button>
+            <x-ui.button variant="ghost-danger" x-data @click="apxConfirm({ message: 'Delete this account for good? This cannot be undone.', label: 'Delete forever', danger: true, expected: 'delete' })">Delete forever (type to confirm)</x-ui.button>
+        </div>
+    </x-apx.section>
+
     <x-apx.section title="Livewire form" intro="APX UI controls bound with wire:model, validated on the server when you leave each field.">
         <livewire:styleguide.form-demo />
     </x-apx.section>

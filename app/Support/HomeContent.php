@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Mineral;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -15,56 +17,41 @@ use Illuminate\Support\Str;
  */
 class HomeContent
 {
-    /** Specimen photo for each mineral page (resources/data/specimens.php). */
-    private const MINERAL_IMAGES = [
-        'copper' => 'copper', 'cobalt' => 'cobaltite', 'gold' => 'gold', 'tin' => 'cassiterite',
-        'tungsten' => 'wolframite', 'columbite-tantalite' => 'coltan', 'lithium' => 'spodumene',
-        'beryllium' => 'beryl', 'iron-ore' => 'hematite', 'rare-earths' => 'monazite',
-        'phosphates' => 'apatite', 'vermiculite' => 'vermiculite',
+    /** SAMPLE prices until the price feed (P2, FR-30): [price in USD, unit, 30-day change %]. */
+    private const SAMPLE_PRICES = [
+        'copper' => [9813, '/t', 0.6], 'cobalt' => [26.40, '/kg', -1.2], 'gold' => [2650, '/oz', 0.3],
+        'tin' => [31200, '/t', 1.4], 'tungsten' => [345, '/mtu', -0.4], 'columbite-tantalite' => [158, '/kg', 0.9],
+        'lithium' => [10850, '/t LCE', -2.1], 'beryllium' => [1193.25, '/kg', 0.0], 'iron-ore' => [104, '/t', 0.2],
+        'graphite' => [620, '/t', -0.7],
     ];
 
-    /** @return array<string, string> */
+    /** @return array{0: float, 1: string, 2: float}|null */
+    public static function samplePrice(string $slug): ?array
+    {
+        return self::SAMPLE_PRICES[$slug] ?? null;
+    }
+
+    /** Group tabs for the atlas: "All", then each group that has a published mineral, in the groups' order. */
     public static function mineralGroups(): array
     {
-        return [
-            'all' => 'All',
-            'metals' => 'Base and precious metals',
-            'battery' => 'Battery and technology',
-            'industrial' => 'Industrial',
-        ];
+        return ['all' => 'All'] + collect(self::minerals())->sortBy('groupSort')->pluck('groupName', 'group')->all();
     }
 
     /**
-     * Inventory rows. `price` is a sample (null = no market feed).
+     * The published atlas minerals (Dashboard → Atlas content), cached until a mineral changes.
+     * `price` is a sample (null = no market feed).
      *
-     * @return list<array{name: string, formula: string, group: string, districts: string, resource: string, stage: string, price: ?float, unit: ?string, change: ?float}>
+     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float}>
      */
     public static function minerals(): array
     {
-        $rows = [
-            ['Copper', 'Cu', 'metals', 'Kasese, Kotido, Bushenyi, Mbarara', '6.5 Mt @ 1.77% Cu', 'stated', 9813, '/t', 0.6],
-            ['Cobalt', 'Co', 'battery', 'Kasese', '5.5 Mt @ 0.17% Co', 'stated', 26.40, '/kg', -1.2],
-            ['Gold', 'Au', 'metals', 'Buhweju, Busia, Mubende, Kassanda, Moroto and 7 more', 'Not yet sourced', 'artisanal', 2650, '/oz', 0.3],
-            ['Tin (cassiterite)', 'SnO₂', 'metals', 'Ntungamo, Isingiro, Kabale, Kisoro', 'Kikagati 0.38% Sn; Mwerasandu 0.35%', 'grades', 31200, '/t', 1.4],
-            ['Tungsten (wolframite)', '(Fe,Mn)WO₄', 'metals', 'Kabale, Kisoro, Mubende, Rakai', '28.4 Mt+ @ 0.15–4%', 'stated', 345, '/mtu', -0.4],
-            ['Columbite-tantalite', '(Fe,Mn)(Nb,Ta)₂O₆', 'battery', 'Ntungamo, Bushenyi, Kanungu, Tororo and 5 more', 'Nb 130 Mt @ 0.20% (Tororo)', 'stated', 158, '/kg', 0.9],
-            ['Lithium', 'Li', 'battery', 'Kabale, Ntungamo, Mukono, Mubende', 'Exploration required', 'exploration', 10850, '/t LCE', -2.1],
-            ['Beryllium', 'Be', 'battery', 'Ntungamo, Bushenyi, Kanungu and 3 more', 'Exploration required', 'exploration', 1193.25, '/kg', 0.0],
-            ['Iron ore', 'Fe', 'metals', 'Kabale, Kisoro, Kanungu, Hoima, Moroto, Kotido', '326.77 Mt @ 40–65% Fe (south-west)', 'stated', 104, '/t', 0.2],
-            ['Rare earths', 'REE', 'battery', 'Manafwa, Tororo, Bugiri, Bugweri, Iganga', '73.6 Mt @ 0.32% (Tororo)', 'stated', null, null, null],
-            ['Graphite', 'C', 'battery', 'Kitgum', '24.5 Mt measured @ 6–8% C', 'stated', 620, '/t', -0.7],
-            ['Phosphates', 'Ca₅(PO₄)₃F', 'industrial', 'Tororo, Manafwa, Napak', '230 Mt @ 13.1% (Sukulu)', 'stated', null, null, null],
-            ['Vermiculite', '(Mg,Fe)₃(Si,Al)₄O₁₀(OH)₂', 'industrial', 'Tororo, Manafwa', '54.9 Mt (Manafwa)', 'stated', null, null, null],
-            ['Marble', 'CaCO₃', 'industrial', 'Moroto, Kaabong, Moyo', 'Over 1 Bt (Karamoja)', 'stated', null, null, null],
-        ];
+        return Cache::rememberForever('apx.atlas', fn () => Mineral::with(['group', 'media'])->where('published', true)
+            ->orderBy('sort')->orderBy('name')->get()->map->toAtlas()->all());
+    }
 
-        return array_map(function (array $r) {
-            $m = array_combine(['name', 'formula', 'group', 'districts', 'resource', 'stage', 'price', 'unit', 'change'], $r);
-            $m['slug'] = Str::slug(Str::before($m['name'], ' ('));
-            $m['image'] = self::MINERAL_IMAGES[$m['slug']] ?? null;
-
-            return $m;
-        }, $rows);
+    public static function forgetAtlas(): void
+    {
+        Cache::forget('apx.atlas');
     }
 
     public static function mineral(string $slug): ?array
@@ -72,20 +59,16 @@ class HomeContent
         return collect(self::minerals())->firstWhere('slug', $slug);
     }
 
-    /**
-     * District names given for a mineral, without the "and 7 more" tail.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public static function districtNames(array $mineral): array
     {
-        return array_map('trim', explode(',', preg_replace('/ and \d+ more$/', '', $mineral['districts'])));
+        return $mineral['districtList'];
     }
 
     /** Minerals whose district list names this district. */
     public static function mineralsIn(string $district): array
     {
-        return array_values(array_filter(self::minerals(), fn ($m) => in_array($district, self::districtNames($m), true)));
+        return array_values(array_filter(self::minerals(), fn ($m) => in_array($district, $m['districtList'], true)));
     }
 
     /** @return array{label: string, variant: string} */

@@ -16,8 +16,12 @@
 @php
     use App\Support\HomeContent;
 
+    // The chosen specimen, or the first atlas mineral with a built-in photo if it was hidden or lost its photo.
     $mineral = HomeContent::mineral($specimen);
-    $photo = HomeContent::photos()[$mineral['image']];
+    if (! ($mineral['image'] ?? null)) {
+        $mineral = collect(HomeContent::minerals())->first(fn ($m) => $m['image']);
+    }
+    $photo = $mineral ? HomeContent::photos()[$mineral['image']] : null;
     $socialError = $errors->first('social');
     $pad = 'px-[clamp(32px,4vw,56px)]';
 @endphp
@@ -29,6 +33,7 @@
                 <x-apx.brand mark="size-[26px]" on-dark />
             </a>
 
+            @if ($mineral)
             <figure class="{{ $pad }} mx-auto flex min-h-0 w-full max-w-[520px] flex-1 flex-col justify-center py-8 short:py-5">
                 <div class="flex min-h-0 animate-rise justify-center">
                     <div class="flex min-h-0 rounded border border-white/10 bg-black p-2 shadow-[0_24px_60px_rgb(0_0_0/0.45)]">
@@ -58,6 +63,9 @@
             <p class="{{ $pad }} mb-6 flex-none text-xs text-zinc-400 short:mb-4">
                 Photo: {{ $photo['author'] ?: 'Unknown' }}, {{ $photo['license'] }}, <a href="{{ $photo['source'] }}" rel="noopener" class="text-zinc-300">Wikimedia Commons</a>
             </p>
+            @else
+                <div class="flex-1"></div>
+            @endif
         </aside>
 
         <div class="flex min-h-0 flex-col overflow-y-auto bg-card">

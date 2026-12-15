@@ -14,7 +14,19 @@ class InquiryReceived extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return setting('notifications.inquiry_received') ? ['mail'] : []; // Settings → Notifications
+        // Always in the bell; by email unless Settings → Notifications turns it off.
+        return setting('notifications.inquiry_received') ? ['database', 'mail'] : ['database'];
+    }
+
+    /** The bell and the Notifications page (escaped when shown). */
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'icon' => 'message-square',
+            'title' => 'New enquiry from '.$this->inquiry->name,
+            'body' => $this->inquiry->subject?->title,
+            'url' => $this->inquiry->subject ? route('dashboard.listings.show', ['listing' => $this->inquiry->subject, 'tab' => 'enquiries']) : null,
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

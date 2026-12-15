@@ -248,6 +248,39 @@ it('shows who deleted an item and filters what is erased within 7 days', functio
         ->set('soon', true)->assertSee('Old heap')->assertDontSee('New heap');
 });
 
+it('lists every kind together in the trash by default, and acts on mixed selections', function () {
+    $admin = userWithRole(Role::Admin);
+    $super = userWithRole(Role::SuperAdmin);
+    $listing = screenListing(userWithRole(Role::Lister), ListingStatus::Draft, 'Tailings heap');
+    $person = User::factory()->create(['name' => 'Grace Atim']);
+    $person->assignRole(Role::Client->value);
+    $c = Consultation::create(['name' => 'Okello', 'email' => 'o@b.c', 'service' => 'geology', 'details' => 'Licence renewal', 'source' => 'test']);
+    Livewire::actingAs($admin)->test(Listings::class)->call('trash', $listing->id);
+    Livewire::actingAs($admin)->test(Users::class)->call('trash', $person->id);
+    $c->delete();
+
+    $page = Livewire::actingAs($admin)->test(Trash::class)->assertSet('type', 'all')
+        ->assertSee('Tailings heap')->assertSee('Grace Atim')->assertSee('Okello')
+        ->assertSee('Delete forever', false); // menu text exists only for kinds the admin may delete…
+    // …but not the bulk button: admins cannot delete people for good, so the All view hides it.
+    expect($page->viewData('canForce'))->toBeFalse();
+
+    // Keys are id * 10 + kind (users 1, consultations 2, listings 3).
+    $page->call('selectMatching');
+    expect($page->get('selected'))->toEqualCanonicalizing([$person->id * 10 + 1, $c->id * 10 + 2, $listing->id * 10 + 3]);
+    $page->call('forceDeleteSelected')->assertForbidden();
+    expect(User::withTrashed()->find($person->id))->not->toBeNull(); // nothing went before the refusal
+
+    Livewire::actingAs($admin)->test(Trash::class)->set('selected', [$listing->id * 10 + 3, $c->id * 10 + 2])->call('restoreSelected');
+    expect($listing->fresh()->trashed())->toBeFalse()->and($c->fresh()->trashed())->toBeFalse();
+
+    // Quick view by key; one kind at a time still works by id.
+    Livewire::actingAs($admin)->withQueryParams(['item' => $person->id * 10 + 1])->test(Trash::class)->assertSee('Person in the trash');
+    Livewire::actingAs($super)->withQueryParams(['type' => 'users'])->test(Trash::class)->assertSee('Grace Atim')
+        ->set('selected', [$person->id])->call('forceDeleteSelected');
+    expect(User::withTrashed()->find($person->id))->toBeNull();
+});
+
 it('opens a record page for each user, listing and consultation, only for people allowed to see it', function () {
     $admin = userWithRole(Role::Admin);
     $lister = userWithRole(Role::Lister);
@@ -403,9 +436,8 @@ it('prepares big exports in the background, for the person who asked, and lets o
     expect($file)->toContain('First lot')->toContain('Second lot')->not->toContain('Hidden draft');
     Notification::assertSentTo($admin, ExportReady::class);
 
-    // The bell and My exports show it; someone else cannot download it.
+    // My exports shows it (the bell is covered in NotificationsTest); someone else cannot download it.
     $this->actingAs($admin)->get('/dashboard/exports')->assertOk()->assertSee('Download');
-    $this->actingAs($admin)->get('/dashboard')->assertSee('Export of listings is ready');
     $this->actingAs(userWithRole(Role::Admin))->get(route('dashboard.exports.download', $export))->assertForbidden();
     $this->actingAs($admin)->get(route('dashboard.exports.download', $export))->assertOk()->assertDownload($export->fileName());
     expect($export->fresh()->downloaded_at)->not->toBeNull()

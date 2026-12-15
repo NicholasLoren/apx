@@ -56,6 +56,8 @@ class AuditLog extends Model
             'location.counties_moved' => 'moved counties to another district',
             'listing.restored' => 'restored a listing', 'consultation.restored' => 'restored a consultation',
             'export.created' => 'exported a list', 'export.downloaded' => 'downloaded an export', 'user.restored' => 'restored a user', 'user.suspended' => 'suspended a user', 'user.reactivated' => 'reactivated a user',
+            'mineral.created' => 'added a mineral to the atlas', 'mineral.updated' => 'edited atlas content',
+            'mineral.deleted' => 'removed a mineral from the atlas', 'mineral.photo_changed' => 'changed an atlas photo',
         ];
         $meta = $this->meta ?? [];
         $detail = $meta['title'] ?? $meta['email'] ?? $meta['county'] ?? (isset($meta['role']) ? str_replace('_', ' ', ucfirst((string) $meta['role'])) : null);

@@ -15,6 +15,7 @@ import { lazyImages } from './lazy';
 import { imageUpload } from './image-editor';
 import { numberInput } from './number-input';
 import { phoneInput } from './phone-input';
+import { confirmStore, registerConfirm } from './confirm';
 
 Alpine.plugin(focus);
 Alpine.plugin(anchor);
@@ -31,6 +32,8 @@ Alpine.data('contextMenu', contextMenu);
 Alpine.data('imageUpload', imageUpload);
 Alpine.data('numberInput', numberInput);
 Alpine.data('phoneInput', phoneInput);
+Alpine.store('confirm', confirmStore());
+registerConfirm(Livewire, Alpine);
 
 // <x-ui.model-viewer>: an uploaded .glb, fetched with three.js only when asked for.
 Alpine.data('modelViewer', (src, label) => ({

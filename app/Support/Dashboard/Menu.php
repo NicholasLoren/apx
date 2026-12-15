@@ -31,6 +31,7 @@ class Menu
             ]],
             ['Records', [
                 ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
+                ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
             ]],
             ['People', [
                 ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],
@@ -49,7 +50,6 @@ class Menu
             ['Coming later', [
                 ['kyc', 'KYC checks', 'id-card', 'P3', $user->can(Permission::KycDecide->value)],
                 ['prices', 'Prices', 'trending-up', 'P2', $user->can('prices.browse')],
-                ['minerals', 'Atlas content', 'gem', 'P2', $user->can('minerals.browse')],
                 ['orders', 'Orders', 'clipboard-list', 'P4', $user->isTeamMember()],
                 ['payments', 'Payments', 'wallet', 'P5', $user->isTeamMember()],
             ]],

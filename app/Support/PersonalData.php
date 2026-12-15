@@ -43,6 +43,7 @@ class PersonalData
                 ])->all(),
             'enquiries_sent' => Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->orderBy('id')
                 ->get(['id', 'subject_type', 'subject_id', 'name', 'email', 'phone', 'body', 'created_at'])->toArray(),
+            'notifications' => $user->notifications()->get(['type', 'data', 'read_at', 'created_at'])->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($row) => ['meta' => json_decode((string) $row->meta, true)] + (array) $row)
                 ->all(),
@@ -88,6 +89,7 @@ class PersonalData
             $user->syncPermissions([]);
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            $user->notifications()->delete();
 
             $this->auditor->record('user.deleted', meta: ['user_id' => $user->id, 'reason' => $reason], system: true);
 

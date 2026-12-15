@@ -18,7 +18,7 @@ it('lists, searches and filters users for people with users.browse', function ()
     userWithRole(Role::Lister)->update(['name' => 'Okello Peter']);
 
     Livewire::actingAs($admin)->withQueryParams(['q' => 'grace'])->test(Users::class)->assertSee('Grace Atim')->assertDontSee('Okello Peter');
-    Livewire::actingAs($admin)->withQueryParams(['role' => 'lister', 'q' => ''])->test(Users::class)->assertSee('Okello Peter')->assertDontSee('Grace Atim');
+    Livewire::actingAs($admin)->withQueryParams(['role' => ['lister'], 'q' => ''])->test(Users::class)->assertSee('Okello Peter')->assertDontSee('Grace Atim');
 
     $this->actingAs(userWithRole(Role::Client))->get('/dashboard/users')->assertForbidden();
     $this->actingAs($admin)->get('/dashboard/users')->assertOk();

@@ -46,6 +46,10 @@
     --apx-tail: light-dark(#6b6b6b, #71717a);
     --apx-claim: light-dark(#a15c07, #d97706);
     --apx-ind: light-dark(#1f7a74, #14b8a6);
+
+    /* Chart series, checked for colour-blind separation and 3:1 contrast on panels in both themes. */
+    --apx-series-in: light-dark(#e07a1f, #e76624);
+    --apx-series-out: light-dark(#337ab7, #3b82f6);
 }
 
 :root[data-theme='light'] { color-scheme: light; }
@@ -88,6 +92,8 @@
     --color-tail: var(--apx-tail);
     --color-claim: var(--apx-claim);
     --color-ind: var(--apx-ind);
+    --color-series-in: var(--apx-series-in);
+    --color-series-out: var(--apx-series-out);
 
     --radius-sm: 3px;
     --radius: 4px;
@@ -208,6 +214,51 @@
     }
     .apx-table tbody tr:hover {
         background: color-mix(in srgb, var(--apx-link) 6%, var(--apx-panel));
+    }
+
+    /* Dashboard data tables (x-ui.data-table): stripes, row height, a header that stays put. */
+    .apx-dt-table {
+        max-height: calc(100dvh - 250px);
+        overflow: auto;
+        scrollbar-width: thin;
+    }
+    .apx-dt-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--apx-head);
+        box-shadow: inset 0 -1px 0 var(--apx-line);
+        font-size: 13px;
+    }
+    .apx-dt-table tbody tr {
+        background: var(--apx-panel);
+    }
+    .apx-dt-table tbody tr:nth-child(even) {
+        background: var(--apx-well);
+    }
+    .apx-dt-table tbody tr:hover {
+        background: color-mix(in srgb, var(--apx-link) 6%, var(--apx-panel));
+    }
+    .apx-dt-table tbody tr[aria-selected='true'] {
+        background: color-mix(in srgb, var(--apx-cta) 12%, var(--apx-panel));
+    }
+    /* The row menu stays in view when the table scrolls sideways. */
+    .apx-dt-table :is(td, th):last-child {
+        position: sticky;
+        right: 0;
+        background: inherit;
+        box-shadow: -1px 0 0 var(--apx-line-soft);
+    }
+    .apx-dt-table thead th:last-child {
+        z-index: 3;
+        background: var(--apx-head);
+    }
+    .apx-dt-table td {
+        height: 52px;
+    }
+    [data-dense='true'] .apx-dt-table td {
+        height: 38px;
+        padding-block: 2px;
     }
 
     /* Native horizontal scroller with snap (galleries, ticker). */

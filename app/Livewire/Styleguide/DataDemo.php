@@ -2,44 +2,76 @@
 
 namespace App\Livewire\Styleguide;
 
+use App\Livewire\Concerns\WithDataTable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Component;
 
 /**
- * Styleguide demo of the APX UI data components (T-15): sortable table,
- * search, empty state, row menu, quick-view drawer and modal. Static rows;
- * real screens use App\Livewire\Concerns\WithDataTable for URL state and paging.
+ * Styleguide demo of the APX UI data components (T-15): the data table frame
+ * with view tabs, filters, chips, columns, row height, selection and pager;
+ * row menu, quick-view drawer and modal. Static rows; real screens query the
+ * database the same way through App\Livewire\Concerns\WithDataTable.
  */
 class DataDemo extends Component
 {
-    public string $search = '';
+    use WithDataTable;
 
-    public string $sort = 'name';
+    public string $view = 'all';
 
-    public string $dir = 'asc';
+    /** @var list<string> */
+    public array $districts = [];
 
     public ?int $viewing = null;
 
     public ?int $confirming = null;
 
     private const ROWS = [
-        1 => ['name' => 'Kilembe copper tailings', 'district' => 'Kasese', 'tonnes' => 1200],
-        2 => ['name' => 'Wolframite concentrate', 'district' => 'Kisoro', 'tonnes' => 18],
-        3 => ['name' => 'Cassiterite, alluvial', 'district' => 'Ntungamo', 'tonnes' => 40],
-        4 => ['name' => 'Vermiculite, graded', 'district' => 'Busia', 'tonnes' => 300],
+        1 => ['name' => 'Kilembe copper tailings', 'district' => 'Kasese', 'tonnes' => 1200, 'live' => true],
+        2 => ['name' => 'Wolframite concentrate', 'district' => 'Kisoro', 'tonnes' => 18, 'live' => true],
+        3 => ['name' => 'Cassiterite, alluvial', 'district' => 'Ntungamo', 'tonnes' => 40, 'live' => false],
+        4 => ['name' => 'Vermiculite, graded', 'district' => 'Busia', 'tonnes' => 300, 'live' => true],
+        5 => ['name' => 'Beryl crystals, sorted', 'district' => 'Ntungamo', 'tonnes' => 2, 'live' => false],
+        6 => ['name' => 'Copper sulphide ore', 'district' => 'Kasese', 'tonnes' => 40, 'live' => true],
     ];
 
-    public function sortBy(string $column): void
+    public function mount(): void
     {
-        abort_unless(in_array($column, ['name', 'district', 'tonnes'], true), 422);
-        [$this->sort, $this->dir] = [$column, $this->sort === $column && $this->dir === 'asc' ? 'desc' : 'asc'];
+        $this->sort = $this->sort ?: 'name';
+    }
+
+    protected function sortable(): array
+    {
+        return ['name', 'district', 'tonnes'];
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array(strtok($property, '.'), ['view', 'districts'], true)) {
+            $this->filtersChanged();
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        [$this->search, $this->districts] = ['', []];
+        $this->filtersChanged();
     }
 
     public function render()
     {
-        $rows = collect(self::ROWS)
+        $base = collect(self::ROWS)->map(fn ($r, $id) => $r + ['id' => $id])
             ->filter(fn ($r) => $this->search === '' || str_contains(mb_strtolower($r['name'].' '.$r['district']), mb_strtolower($this->search)))
-            ->sortBy($this->sort, SORT_NATURAL, $this->dir === 'desc');
+            ->filter(fn ($r) => $this->view === 'all' || $r['live'] === ($this->view === 'live'));
+        $rows = $base->filter(fn ($r) => ! $this->districts || in_array($r['district'], $this->districts, true))
+            ->sortBy($this->sort ?: 'name', SORT_NATURAL, $this->dir === 'desc')->values();
+        $page = $this->getPage();
+        $per = min($this->perPage, 10);
 
-        return view('livewire.styleguide.data-demo', ['rows' => $rows, 'viewed' => self::ROWS[$this->viewing] ?? null]);
+        return view('livewire.styleguide.data-demo', [
+            'rows' => new LengthAwarePaginator($rows->forPage($page, $per)->values(), $rows->count(), $per, $page),
+            'counts' => ['all' => count(self::ROWS), 'live' => collect(self::ROWS)->where('live', true)->count(), 'draft' => collect(self::ROWS)->where('live', false)->count()],
+            'facet' => $base->countBy('district')->sortKeys()->all(),
+            'viewed' => self::ROWS[$this->viewing] ?? null,
+        ]);
     }
 }

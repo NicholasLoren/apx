@@ -11,7 +11,7 @@
 <div {{ $attributes->class('relative inline-block text-left') }} x-data="{ open: false, focus(d) { const i = [...$refs.list.querySelectorAll('[role=menuitem]:not([disabled])')]; const n = i.indexOf(document.activeElement); i[(n + d + i.length) % i.length]?.focus() } }"
      @click.outside="open = false" @keydown.escape.stop="if (open) { open = false; $refs.btn.focus() }">
     <button type="button" x-ref="btn" @click="open = ! open; open && $nextTick(() => focus(1))" :aria-expanded="open.toString()" aria-haspopup="menu" aria-label="{{ $label }}"
-            class="grid size-9 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card-head hover:text-foreground">
+            @class(['cursor-pointer rounded', 'grid size-9 place-items-center text-muted-foreground hover:bg-card-head hover:text-foreground' => ! isset($trigger)])>
         {{ $trigger ?? '' }}
         @unless (isset($trigger)) <x-ui.icon name="ellipsis" class="size-5" /> @endunless
     </button>

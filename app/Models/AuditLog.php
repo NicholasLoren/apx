@@ -37,4 +37,27 @@ class AuditLog extends Model
     {
         return $this->morphTo();
     }
+
+    /** A short sentence for activity feeds: "approved a listing", plus a detail line such as its title. */
+    public function describe(): array
+    {
+        [$area, $verb] = array_pad(explode('.', $this->action, 2), 2, '');
+        $known = [
+            'listing.approved' => 'approved a listing', 'listing.rejected' => 'asked for changes to a listing',
+            'listing.taken_down' => 'took down a listing', 'listing.submitted' => 'submitted a listing for review',
+            'listing.withdrawn' => 'withdrew a listing', 'listing.trashed' => 'moved a listing to the trash',
+            'listing.created' => 'created a listing', 'consultation.updated' => 'updated a consultation',
+            'consultation.trashed' => 'moved a consultation to the trash', 'invitation.sent' => 'sent an invitation',
+            'invitation.resent' => 'resent an invitation', 'invitation.revoked' => 'revoked an invitation',
+            'invitation.accepted' => 'accepted an invitation', 'role_request.approved' => 'approved a role request',
+            'role_request.rejected' => 'turned down a role request', 'user.roles_changed' => 'changed roles',
+            'user.trashed' => 'moved a user to the trash', 'user.deleted' => 'deleted an account',
+            'location.county_retired' => 'retired a county', 'location.district_created' => 'added a district',
+            'location.counties_moved' => 'moved counties to another district',
+        ];
+        $meta = $this->meta ?? [];
+        $detail = $meta['title'] ?? $meta['email'] ?? $meta['county'] ?? (isset($meta['role']) ? str_replace('_', ' ', ucfirst((string) $meta['role'])) : null);
+
+        return [$known[$this->action] ?? trim(str_replace('_', ' ', "{$verb} {$area}")), is_string($detail) ? $detail : null];
+    }
 }

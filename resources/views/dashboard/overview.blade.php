@@ -1,36 +1,133 @@
 @php
-    use App\Models\Consultation;
-
-    $hour = now('Africa/Kampala')->hour;
-    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+    $roles = $user->getRoleNames()->map(fn ($r) => App\Enums\Role::tryFrom($r)?->label() ?? $r)->implode(', ');
     $first = strtok($user->name, ' ');
-    $team = $user->isTeamMember();
 @endphp
 
-<x-layouts::dashboard :title="$greeting.', '.$first"
-    :lead="$team ? 'The work your permissions let you act on. Counts update when you open a page.' : 'Your requests and account in one place.'">
+<x-layouts::dashboard :title="$team ? $headline : 'Welcome back, '.$first.'.'" :crumbs="['Overview' => null]"
+    :lead="$team ? 'Signed in as '.$user->name.' ('.$roles.'). These are the queues your permissions let you act on.' : 'This is the same dashboard the APXTRACT team uses. You see only your own things.'">
 
-    @if ($team)
-        @php
-            $cards = array_filter([
-                $user->can('consultations.browse') ? ['message-square', 'New consultations', $counts['consultations'] ?? 0, 'Reply within one working day.', route('dashboard.consultations')] : null,
-                $user->can('roleRequests.decide') ? ['user-check', 'Role requests', $counts['role-requests'] ?? 0, 'Professionals, companies and listers waiting.', route('dashboard.role-requests')] : null,
-                $user->can('invitations.browse') ? ['mail', 'Pending invitations', $counts['invitations'] ?? 0, 'Links expire after 7 days.', route('dashboard.invitations')] : null,
-            ]);
-        @endphp
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            @foreach ($cards as [$icon, $label, $n, $text, $href])
-                <a href="{{ $href }}" class="group rounded border border-border bg-card p-[15px] text-foreground shadow-panel hover:border-ring hover:no-underline">
-                    <span class="flex items-center gap-2 text-[15px] font-semibold text-muted-foreground"><x-ui.icon :name="$icon" /> {{ $label }}
-                        <x-ui.icon name="arrow-right" class="ml-auto opacity-0 transition-opacity group-hover:opacity-100" /></span>
-                    <span class="mt-2 block text-4xl font-extrabold tabular-nums">{{ $n }}</span>
-                    <span class="mt-1 block text-sm text-muted-foreground">{{ $text }}</span>
-                </a>
-            @endforeach
+    @unless ($team)
+        <x-slot:actions>
+            @if ($user->grant('consultations.browse')) <x-ui.button href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a geologist</x-ui.button> @endif
+            @can('listings.create') <x-ui.button href="{{ route('dashboard.listings.create') }}"><x-ui.icon name="plus" /> New listing</x-ui.button> @endcan
+        </x-slot:actions>
+    @endunless
+
+    {{-- Queue tiles --}}
+    @if ($tiles)
+        <div class="mb-[18px] grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))]">
+            @if ($team)
+                @foreach ($tiles as $t)
+                    <a href="{{ $t['url'] }}" class="flex flex-col rounded border border-border bg-card px-[15px] py-3.5 text-foreground shadow-panel hover:border-primary hover:no-underline">
+                        <span class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><x-ui.icon :name="$t['icon']" class="size-4 flex-none" /> {{ $t['label'] }}</span>
+                        <span class="mt-1.5 mb-0.5 font-mono text-[clamp(32px,3.4vw,42px)] leading-[1.1] font-semibold tabular-nums">{{ $t['count'] }}</span>
+                        <span class="text-[13px] text-muted-foreground">
+                            @if ($t['oldest'])
+                                <b @class(['font-semibold', 'text-destructive' => $t['late'], 'text-foreground' => ! $t['late']])>oldest {{ $t['oldest']->diffForHumans() }}</b>
+                                @if ($t['late']) <span class="sr-only">(past target)</span> @endif ·
+                            @endif
+                            {{ $t['target'] }}
+                        </span>
+                    </a>
+                @endforeach
+            @else
+                @foreach ($tiles as [$label, $n, $note, $href, $icon])
+                    <a href="{{ $href }}" class="flex flex-col rounded border border-border bg-card px-[15px] py-3.5 text-foreground shadow-panel hover:border-primary hover:no-underline">
+                        <span class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><x-ui.icon :name="$icon" class="size-4 flex-none" /> {{ $label }}</span>
+                        <span class="mt-1.5 mb-0.5 font-mono text-[clamp(32px,3.4vw,42px)] leading-[1.1] font-semibold tabular-nums">{{ $n }}</span>
+                        <span class="text-[13px] text-muted-foreground">{{ $note }}</span>
+                    </a>
+                @endforeach
+            @endif
         </div>
     @endif
 
-    <div @class(['mt-6 grid items-start gap-6', 'max-w-3xl' => $team])>
+    <div @class(['grid items-start gap-[18px]', 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' => $team, 'max-w-3xl' => ! $team])>
+        @if ($team)
+            {{-- Work in and out: grouped columns, one pair per day --}}
+            @php
+                $max = max(1, ...array_map(fn ($d) => max($d['in'], $d['out']), $flow));
+                $step = $max <= 4 ? 1 : (int) ceil($max / 4);
+                $top = $step * (int) ceil($max / $step);
+                $ticks = range(0, $top, $step);
+                $n = count($flow);
+            @endphp
+            <x-ui.card flush>
+                <x-slot:heading>
+                    <h2 class="text-base font-bold [font-stretch:100%]">Work in and out, last {{ $n }} days</h2>
+                    <span class="ml-auto flex gap-4 text-[13px] text-muted-foreground">
+                        <span class="flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-[2px] bg-series-in"></i>Arrived</span>
+                        <span class="flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-[2px] bg-series-out"></i>Resolved</span>
+                    </span>
+                </x-slot:heading>
+                <figure x-data="{ tip: null }" class="m-0 px-[15px] pt-4" @mouseleave="tip = null">
+                    <div class="relative ml-7 h-[190px]" role="img" aria-label="Items that arrived and were resolved per day over {{ $n }} days. {{ $flowSummary }}">
+                        @foreach ($ticks as $t)
+                            <span class="absolute inset-x-0 border-t border-border-soft" style="bottom: {{ $t / $top * 100 }}%"></span>
+                            <span class="absolute -left-7 w-5 translate-y-1/2 text-right font-mono text-[11px] text-muted-foreground" style="bottom: {{ $t / $top * 100 }}%">{{ $t }}</span>
+                        @endforeach
+                        <div class="relative grid h-full gap-1.5" style="grid-template-columns: repeat({{ $n }}, minmax(0, 1fr))">
+                            @foreach ($flow as $i => $d)
+                                <div class="flex h-full items-end justify-center gap-0.5"
+                                     @mouseenter="tip = { i: {{ $i }}, label: @js($d['date']->format('D j M')), in: {{ $d['in'] }}, out: {{ $d['out'] }} }">
+                                    <i class="block w-full max-w-3 rounded-t bg-series-in" style="height: {{ $d['in'] / $top * 100 }}%"></i>
+                                    <i class="block w-full max-w-3 rounded-t bg-series-out" style="height: {{ $d['out'] / $top * 100 }}%"></i>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div x-show="tip" x-cloak class="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 rounded border border-border bg-card px-2.5 py-1.5 text-[13px] whitespace-nowrap shadow-menu"
+                             :style="tip && `left: ${(tip.i + .5) / {{ $n }} * 100}%`">
+                            <b class="block" x-text="tip?.label"></b>
+                            <span class="flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-series-in"></i><span x-text="tip?.in"></span> arrived</span>
+                            <span class="flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-series-out"></i><span x-text="tip?.out"></span> resolved</span>
+                        </div>
+                    </div>
+                    <div class="ml-7 grid gap-1.5 pt-1 pb-3 text-center font-mono text-[11px] text-muted-foreground" style="grid-template-columns: repeat({{ $n }}, minmax(0, 1fr))" aria-hidden="true">
+                        @foreach ($flow as $i => $d)
+                            <span>{{ $loop->last ? 'Today' : (($n - 1 - $i) % 2 ? '' : ($n - 1 - $i).'d') }}</span>
+                        @endforeach
+                    </div>
+                    <details class="border-t border-border-soft py-2 text-sm">
+                        <summary class="cursor-pointer text-link">Show as a table</summary>
+                        <table class="mt-2 w-full text-left text-sm">
+                            <thead class="text-muted-foreground"><tr><th class="py-1 font-semibold">Day</th><th class="py-1 text-right font-semibold">Arrived</th><th class="py-1 text-right font-semibold">Resolved</th></tr></thead>
+                            <tbody>
+                                @foreach (array_reverse($flow) as $d)
+                                    <tr class="border-t border-border-soft"><td class="py-1">{{ $d['date']->format('D j M') }}</td><td class="py-1 text-right font-mono">{{ $d['in'] }}</td><td class="py-1 text-right font-mono">{{ $d['out'] }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </details>
+                </figure>
+                <x-slot:footer><span class="text-[13px] text-muted-foreground">{{ $flowSummary }}</span></x-slot:footer>
+            </x-ui.card>
+        @endif
+
+        @if (! $team || $canAudit)
+            <x-ui.card flush>
+                <x-slot:heading>
+                    <h2 class="text-base font-bold [font-stretch:100%]">{{ $team ? 'Recent activity' : 'Recent activity on your account' }}</h2>
+                    @if ($canAudit) <a href="{{ route('dashboard.audit') }}" class="ml-auto text-sm">Audit log</a> @endif
+                </x-slot:heading>
+                @if ($activity->isEmpty())
+                    <p class="px-[15px] py-8 text-center text-sm text-muted-foreground">Nothing yet. Approvals, invitations and role changes show up here.</p>
+                @else
+                    <ol>
+                        @foreach ($activity as $entry)
+                            @php [$verb, $detail] = $entry->describe(); @endphp
+                            <li class="flex gap-2.5 border-b border-border-soft px-[15px] py-2.5 text-sm last:border-0">
+                                <span class="min-w-0">
+                                    <b class="font-semibold">{{ $entry->actor?->name ?? 'System' }}</b> {{ $verb }}
+                                    @if ($detail) <span class="block truncate text-[13px] text-muted-foreground">{{ $detail }}</span> @endif
+                                </span>
+                                <time class="ml-auto flex-none pl-2 text-[13px] whitespace-nowrap text-muted-foreground" datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->diffForHumans(short: true) }}</time>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+            </x-ui.card>
+        @endif
+
         @if (! $team && $user->grant('consultations.browse'))
             <x-ui.card title="Your consultation requests" flush>
                 @forelse ($mine as $c)
@@ -46,49 +143,13 @@
                     <div class="px-[15px] py-8 text-center">
                         <p class="font-semibold">No requests yet</p>
                         <p class="mt-1 text-sm text-muted-foreground">Tell us about your site or question and a geologist replies within one working day.</p>
-                        <x-ui.button href="{{ route('book') }}" class="mt-4">Book a geologist</x-ui.button>
                     </div>
                 @endforelse
-            </x-ui.card>
-        @endif
-
-        @if ($canAudit)
-            <x-ui.card title="Recent activity" flush>
-                @if ($activity->isEmpty())
-                    <p class="px-[15px] py-8 text-center text-sm text-muted-foreground">Nothing recorded yet. Invitations, role changes and account deletions appear here.</p>
-                @endif
-                <ol>
-                    @foreach ($activity as $entry)
-                        <li class="flex items-start gap-3 border-b border-border-soft px-[15px] py-2.5 last:border-0">
-                            <div class="min-w-0 flex-1 text-[15px]">
-                                <span class="font-semibold">{{ $entry->actor?->name ?? 'System' }}</span>
-                                {{ str_replace(['.', '_'], ' ', $entry->action) }}
-                                @if ($detail = $entry->meta['email'] ?? $entry->meta['role'] ?? null)
-                                    <span class="block truncate text-sm text-muted-foreground">{{ $detail }}</span>
-                                @endif
-                            </div>
-                            <time class="flex-none text-sm text-muted-foreground" datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->diffForHumans(short: true) }}</time>
-                        </li>
-                    @endforeach
-                </ol>
             </x-ui.card>
         @endif
     </div>
 
     @unless ($team)
         <div class="mt-6 max-w-3xl"><livewire:account.request-role /></div>
-
-        <div class="mt-6 grid gap-4 sm:grid-cols-3">
-            @foreach ([
-                ['Book a geologist', 'Site visits, sampling and reports.', 'pickaxe', route('book')],
-                ['Browse the marketplace', 'Ore, tailings, claims and equipment.', 'package', route('marketplace.index')],
-                ['Account settings', 'Profile, password, sign-in and your data.', 'user-round-cog', route('account')],
-            ] as [$label, $text, $icon, $href])
-                <a href="{{ $href }}" class="group flex items-start gap-3 rounded border border-border bg-card p-4 text-foreground shadow-panel hover:border-ring hover:no-underline">
-                    <x-ui.icon :name="$icon" class="mt-0.5 size-5 text-link" />
-                    <span><span class="block font-semibold group-hover:underline">{{ $label }}</span><span class="text-sm text-muted-foreground">{{ $text }}</span></span>
-                </a>
-            @endforeach
-        </div>
     @endunless
 </x-layouts::dashboard>

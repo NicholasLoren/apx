@@ -20,7 +20,7 @@ it('shows a client their own requests and no team screens', function () {
     $this->actingAs($client)->get('/dashboard')->assertOk()
         ->assertSee('Your consultation requests')->assertSee('Sampling at Kilembe')
         ->assertSee('My consultations')
-        ->assertDontSee('Roles and permissions')->assertDontSee('Invitations')->assertDontSee('Recent activity');
+        ->assertDontSee('Roles and permissions')->assertDontSee('Invitations')->assertDontSee('Audit log')->assertSee('Recent activity on your account');
 
     $this->actingAs($client)->get('/dashboard/roles')->assertForbidden();
     $this->actingAs($client)->get('/dashboard/invitations')->assertForbidden();

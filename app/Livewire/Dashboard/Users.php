@@ -15,9 +15,11 @@ class Users extends Component
 {
     use WithDataTable;
 
-    #[Url(except: '')]
-    public string $role = '';
+    /** @var list<string> role filter */
+    #[Url(as: 'role', except: [])]
+    public array $roleFilter = [];
 
+    /** View tab: '' (all), active, unverified or suspended. */
     #[Url(except: '')]
     public string $status = '';
 
@@ -48,9 +50,34 @@ class Users extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['role', 'status'], true)) {
-            $this->resetPage();
+        if (in_array(strtok($property, '.'), ['roleFilter', 'status'], true)) {
+            $this->filtersChanged();
         }
+    }
+
+    public function clearFilters(): void
+    {
+        [$this->search, $this->roleFilter] = ['', []];
+        $this->filtersChanged();
+    }
+
+    /** Move the selected people this admin may manage to the trash. */
+    public function trashSelected(UserAdmin $admin): void
+    {
+        $actor = auth()->user();
+        abort_unless($actor->can('users.delete'), 403);
+
+        $moved = 0;
+        foreach (User::whereKey($this->selectedIds())->get() as $user) {
+            if (UserAdmin::mayManage($actor, $user)) {
+                $admin->trash($actor, $user);
+                $moved++;
+            }
+        }
+        $skipped = count($this->selectedIds()) - $moved;
+        $this->selected = [];
+        $this->notice = ($moved === 1 ? '1 person' : "{$moved} people").' moved to the trash.'
+            .($skipped ? " {$skipped} you may not manage stayed." : '').' Restore within 30 days from Trash.';
     }
 
     public function editRoles(int $id): void
@@ -95,7 +122,7 @@ class Users extends Component
     {
         abort_unless(auth()->user()->can('users.export'), 403);
 
-        return $this->csv($this->query(), 'users', [
+        return $this->csv($this->query()->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'users', [
             'ID' => fn ($u) => $u->id,
             'Name' => fn ($u) => $u->name,
             'Email' => fn ($u) => $u->email,
@@ -111,16 +138,28 @@ class Users extends Component
         return $u->isSuspended() ? 'suspended' : ($u->hasVerifiedEmail() ? 'active' : 'unverified');
     }
 
-    private function query(): Builder
+    /** Search and role filter; the status tab applies on top. */
+    private function base(bool $withRoles = true): Builder
     {
         $term = $this->term();
+        $roles = $this->allowed($this->roleFilter, array_column(Role::cases(), 'value'));
 
-        return User::query()->with('roles')
-            ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%")))
-            ->when(Role::tryFrom($this->role), fn ($q, Role $r) => $q->role($r->value))
-            ->when($this->status === 'suspended', fn ($q) => $q->whereNotNull('suspended_at'))
-            ->when($this->status === 'active', fn ($q) => $q->whereNull('suspended_at')->whereNotNull('email_verified_at'))
-            ->when($this->status === 'unverified', fn ($q) => $q->whereNull('suspended_at')->whereNull('email_verified_at'));
+        return User::query()
+            ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('users.name', 'like', "%{$term}%")->orWhere('users.email', 'like', "%{$term}%")))
+            ->when($withRoles && $roles, fn ($q) => $q->role($roles));
+    }
+
+    private function withStatus(Builder $query, string $status): Builder
+    {
+        return $query
+            ->when($status === 'suspended', fn ($q) => $q->whereNotNull('users.suspended_at'))
+            ->when($status === 'active', fn ($q) => $q->whereNull('users.suspended_at')->whereNotNull('users.email_verified_at'))
+            ->when($status === 'unverified', fn ($q) => $q->whereNull('users.suspended_at')->whereNull('users.email_verified_at'));
+    }
+
+    private function query(): Builder
+    {
+        return $this->withStatus($this->base(), $this->status)->with('roles');
     }
 
     public function render()
@@ -128,8 +167,18 @@ class Users extends Component
         $actor = auth()->user();
         $viewed = $this->viewing ? User::with('roles', 'socialAccounts')->find($this->viewing) : null;
 
+        $tabs = ['' => 'All', 'active' => 'Active', 'unverified' => 'Unverified', 'suspended' => 'Suspended'];
+        $roleCounts = Role::cases();
+        $byRole = $this->withStatus($this->base(false), $this->status)->join('model_has_roles', fn ($j) => $j->on('model_has_roles.model_id', '=', 'users.id')
+            ->where('model_has_roles.model_type', (new User)->getMorphClass()))
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')->toBase()->selectRaw('roles.name as k, count(*) as n')->groupBy('roles.name')->pluck('n', 'k');
+
         return view('livewire.dashboard.users', [
             'rows' => $this->applySort($this->query(), 'created_at')->paginate($this->perPage),
+            'tabs' => $tabs,
+            'counts' => collect($tabs)->map(fn ($l, $k) => $this->withStatus($this->base(), $k)->count())->all(),
+            'roleFacet' => array_map(fn (Role $r) => [$r->value, $r->label(), (int) ($byRole[$r->value] ?? 0)], $roleCounts),
+            'trashed' => $actor->grant('users.restore') ? User::onlyTrashed()->count() : null,
             'viewed' => $viewed,
             'editingUser' => $this->editing ? User::find($this->editing) : null,
             'assignable' => UserAdmin::assignable($actor),

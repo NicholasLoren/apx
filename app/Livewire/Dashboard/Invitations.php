@@ -3,23 +3,29 @@
 namespace App\Livewire\Dashboard;
 
 use App\Enums\Role;
+use App\Livewire\Concerns\WithDataTable;
 use App\Models\Invitation;
 use App\Support\Invitations as InvitationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /** Invitations (T-14, D-08): send, resend and revoke. Needs `invitations.browse`; sending needs `users.invite`. */
 class Invitations extends Component
 {
-    use WithPagination;
+    use WithDataTable;
 
     #[Url]
     public string $status = 'pending';
 
-    #[Url(as: 'q')]
-    public string $search = '';
+    /** @var list<string> role filter */
+    #[Url(as: 'role', except: [])]
+    public array $roleFilter = [];
+
+    /** The invite dialog is open; ?invite=1 opens it from a link. */
+    #[Url(as: 'invite', except: false)]
+    public $inviting = false;
 
     public string $email = '';
 
@@ -35,11 +41,66 @@ class Invitations extends Component
         abort_unless(auth()->user()->can('invitations.browse'), 403);
     }
 
+    public function updatedInviting($value): void
+    {
+        $this->inviting = (bool) $value;
+    }
+
+    protected function sortable(): array
+    {
+        return ['sent_at', 'email'];
+    }
+
     public function updated(string $property): void
     {
-        if (in_array($property, ['status', 'search'], true)) {
-            $this->resetPage();
+        if (in_array(strtok($property, '.'), ['status', 'roleFilter'], true)) {
+            $this->filtersChanged();
         }
+    }
+
+    public function clearFilters(): void
+    {
+        [$this->search, $this->roleFilter] = ['', []];
+        $this->filtersChanged();
+    }
+
+    /** Revoke every selected invitation that is still pending. */
+    public function revokeSelected(InvitationService $invitations): void
+    {
+        abort_unless(auth()->user()->can('invitations.delete'), 403);
+
+        $done = 0;
+        foreach (Invitation::whereKey($this->selectedIds())->pending()->get() as $invitation) {
+            $invitations->revoke(auth()->user(), $invitation);
+            $done++;
+        }
+        $this->selected = [];
+        $this->notice = ($done === 1 ? '1 invitation' : "{$done} invitations").' revoked. Their links no longer work.';
+    }
+
+    public function export()
+    {
+        abort_unless(auth()->user()->can('invitations.export'), 403);
+
+        return $this->csv($this->filtered()->with('inviter')->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'invitations', [
+            'Email' => fn ($i) => $i->email,
+            'Name' => fn ($i) => $i->name,
+            'Role' => fn ($i) => $i->role->label(),
+            'Status' => fn ($i) => $i->status(),
+            'Invited by' => fn ($i) => $i->inviter?->name,
+            'Sent' => fn ($i) => $i->sent_at?->toDateTimeString(),
+        ]);
+    }
+
+    private function filtered(?string $except = null): Builder
+    {
+        $term = $this->term();
+        $roles = $this->allowed($this->roleFilter, array_column(Role::cases(), 'value'));
+
+        return Invitation::query()
+            ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('email', 'like', "%{$term}%")->orWhere('name', 'like', "%{$term}%")))
+            ->when($except !== 'status' && $this->status === 'pending', fn ($q) => $q->pending())
+            ->when($except !== 'roles' && $roles, fn ($q) => $q->whereIn('role', $roles));
     }
 
     public function send(InvitationService $invitations): void
@@ -56,6 +117,7 @@ class Invitations extends Component
         $invitations->send(auth()->user(), $data['email'], $data['name'], Role::from($data['role']));
 
         $this->reset('email', 'name', 'role');
+        $this->inviting = false;
         $this->status = 'pending';
         $this->notice = "Invitation sent to {$data['email']}. The link expires in 7 days.";
     }
@@ -77,25 +139,18 @@ class Invitations extends Component
     public function render()
     {
         $user = auth()->user();
-        $base = Invitation::query()
-            ->when(trim($this->search) !== '', fn ($q) => $q->where(fn ($q) => $q
-                ->where('email', 'like', '%'.trim($this->search).'%')
-                ->orWhere('name', 'like', '%'.trim($this->search).'%')));
-
-        $counts = [
-            'pending' => (clone $base)->pending()->count(),
-            'all' => (clone $base)->count(),
-        ];
-
-        $rows = $base->with('inviter:id,name')
-            ->when($this->status === 'pending', fn ($q) => $q->pending())
-            ->latest('sent_at')->paginate(20);
+        $byRole = $this->facet($this->filtered('roles'), 'role');
 
         return view('livewire.dashboard.invitations', [
-            'rows' => $rows,
-            'counts' => $counts,
+            'rows' => $this->applySort($this->filtered()->with('inviter:id,name'), 'sent_at')->paginate($this->perPage),
+            'counts' => [
+                'pending' => $this->filtered('status')->pending()->count(),
+                'all' => $this->filtered('status')->count(),
+            ],
+            'roleFacet' => array_map(fn (Role $r) => [$r->value, $r->label(), $byRole[$r->value] ?? 0], Role::cases()),
             'roles' => InvitationService::rolesFor($user),
             'canRevoke' => $user->can('invitations.delete'),
+            'canExport' => $user->can('invitations.export'),
         ]);
     }
 }

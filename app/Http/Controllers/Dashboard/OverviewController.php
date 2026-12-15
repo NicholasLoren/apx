@@ -2,29 +2,53 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Enums\ConsultationStatus;
+use App\Enums\ListingStatus;
 use App\Models\AuditLog;
 use App\Models\Consultation;
-use App\Support\Dashboard\Queues;
+use App\Models\Inquiry;
+use App\Models\Listing;
+use App\Support\Dashboard\Overview;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Dashboard home (D-11): the team's queues for staff, your own requests for everyone else. */
+/** Dashboard home (D-11): the team's queues for staff, your own things for everyone else. */
 class OverviewController
 {
     public function __invoke(Request $request): View
     {
         $user = $request->user();
+        $team = $user->isTeamMember();
+        $canAudit = $user->can('audit.browse');
 
-        return view('dashboard.overview', [
-            'user' => $user,
-            'counts' => Queues::counts($user),
-            'mine' => $user->grant('consultations.browse')
-                ? Consultation::where('user_id', $user->id)->latest()->limit(5)->get()
-                : collect(),
-            'canAudit' => $user->can('audit.browse'),
-            'activity' => $user->can('audit.browse')
-                ? AuditLog::with('actor')->latest('id')->limit(8)->get()
-                : collect(),
+        $data = ['user' => $user, 'team' => $team, 'canAudit' => $canAudit];
+
+        if ($team) {
+            $tiles = Overview::tiles($user);
+            $flow = Overview::flow($user);
+
+            return view('dashboard.overview', $data + [
+                'tiles' => $tiles,
+                'headline' => Overview::headline($tiles),
+                'flow' => $flow,
+                'flowSummary' => Overview::flowSummary($flow),
+                'activity' => $canAudit ? AuditLog::with('actor')->latest('id')->limit(7)->get() : collect(),
+            ]);
+        }
+
+        $mine = Listing::where('owner_id', $user->id);
+
+        return view('dashboard.overview', $data + [
+            'tiles' => array_values(array_filter([
+                $user->grant('consultations.browse') ? ['My consultations', Consultation::where('user_id', $user->id)
+                    ->whereIn('status', array_map(fn ($s) => $s->value, array_filter(ConsultationStatus::cases(), fn ($s) => $s->isOpen())))->count(), 'open', route('dashboard.consultations'), 'message-square'] : null,
+                $user->grant('listings.browse') ? ['My listings', (clone $mine)->where('status', ListingStatus::Approved)->count(),
+                    'live, '.(clone $mine)->where('status', ListingStatus::Pending)->count().' waiting for review', route('dashboard.listings'), 'package'] : null,
+                $user->grant('listings.browse') ? ['Enquiries', Inquiry::whereNotNull('verified_at')->whereHasMorph('subject', [Listing::class], fn ($q) => $q->where('owner_id', $user->id))->count(),
+                    'on your listings', route('dashboard.listings'), 'inbox'] : null,
+            ])),
+            'mine' => $user->grant('consultations.browse') ? Consultation::where('user_id', $user->id)->latest()->limit(5)->get() : collect(),
+            'activity' => AuditLog::with('actor')->where('actor_id', $user->id)->latest('id')->limit(6)->get(),
         ]);
     }
 }

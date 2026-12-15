@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard;
 
+use App\Livewire\Concerns\WithDataTable;
 use App\Models\Consultation;
 use App\Models\Listing;
 use App\Models\User;
@@ -11,7 +12,6 @@ use App\Support\UserAdmin;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
  * Trash (D-10). Deleted records stay restorable for `privacy.trash_days`,
@@ -21,7 +21,7 @@ use Livewire\WithPagination;
  */
 class Trash extends Component
 {
-    use WithPagination;
+    use WithDataTable;
 
     /** type => [model, permission resource, label] */
     private const TYPES = [
@@ -49,7 +49,33 @@ class Trash extends Component
     public function updatedType(): void
     {
         abort_unless(isset($this->types()[$this->type]), 403);
-        $this->resetPage();
+        $this->filtersChanged();
+    }
+
+    protected function sortable(): array
+    {
+        return ['deleted_at'];
+    }
+
+    public function restoreSelected(Auditor $auditor): void
+    {
+        $ids = $this->selectedIds();
+        foreach ($ids as $id) {
+            $this->restore($this->type, $id, $auditor);
+        }
+        $this->selected = [];
+        $this->notice = (count($ids) === 1 ? '1 item' : count($ids).' items').' restored.';
+    }
+
+    public function forceDeleteSelected(PersonalData $data, Auditor $auditor): void
+    {
+        abort_unless(auth()->user()->can("{$this->type}.forceDelete"), 403);
+        $ids = $this->selectedIds();
+        foreach ($ids as $id) {
+            $this->forceDelete($this->type, $id, $data, $auditor);
+        }
+        $this->selected = [];
+        $this->notice = (count($ids) === 1 ? '1 item' : count($ids).' items').' deleted for good.';
     }
 
     /** Types the user may restore. */
@@ -111,13 +137,15 @@ class Trash extends Component
     {
         $types = $this->types();
         $user = auth()->user();
+        $term = $this->term();
         $scoped = fn (string $type) => self::TYPES[$type][0]::onlyTrashed()
-            ->when($user->grant("{$type}.restore")?->value === 'own', fn ($q) => $q->where(self::OWNER[$type], $user->id));
+            ->when($user->grant("{$type}.restore")?->value === 'own', fn ($q) => $q->where(self::OWNER[$type], $user->id))
+            ->when($term !== '', fn ($q) => $q->where($type === 'listings' ? 'title' : 'name', 'like', "%{$term}%"));
 
         return view('livewire.dashboard.trash', [
             'types' => array_map(fn ($t) => $t[1], $types),
             'counts' => array_map(fn ($type) => $scoped($type)->count(), array_combine(array_keys($types), array_keys($types))),
-            'rows' => $scoped($this->type)->latest('deleted_at')->paginate(25),
+            'rows' => $this->applySort($scoped($this->type), 'deleted_at')->paginate($this->perPage),
             'days' => config('privacy.trash_days'),
             'canForce' => $user->can("{$this->type}.forceDelete"),
         ]);

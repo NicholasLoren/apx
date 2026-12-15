@@ -27,6 +27,14 @@ class Consultations extends Component
     #[Url(except: 'open')]
     public string $status = 'open';
 
+    /** @var list<string> service keys */
+    #[Url(as: 'service', except: [])]
+    public array $services = [];
+
+    /** @var list<string> owner ids, or 'none' for unassigned */
+    #[Url(as: 'owner', except: [])]
+    public array $ownerFilter = [];
+
     #[Url(as: 'c', except: null)]
     public ?int $viewing = null;
 
@@ -47,9 +55,35 @@ class Consultations extends Component
         return ['created_at', 'name', 'status'];
     }
 
-    public function updatedStatus(): void
+    public function updated(string $property): void
     {
-        $this->resetPage();
+        if (in_array(strtok($property, '.'), ['status', 'services', 'ownerFilter'], true)) {
+            $this->filtersChanged();
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        [$this->search, $this->services, $this->ownerFilter] = ['', [], []];
+        $this->filtersChanged();
+    }
+
+    /** Move the selected consultations the user may delete to the trash. */
+    public function trashSelected(Auditor $auditor): void
+    {
+        $user = auth()->user();
+        abort_unless($user->grant('consultations.delete'), 403);
+
+        $moved = 0;
+        foreach (Consultation::whereKey($this->selectedIds())->get() as $c) {
+            if ($user->mayOn('consultations.delete', $c)) {
+                $c->delete();
+                $auditor->record('consultation.trashed', $c);
+                $moved++;
+            }
+        }
+        $this->selected = [];
+        $this->notice = ($moved === 1 ? '1 consultation' : "{$moved} consultations").' moved to the trash. Restore within 30 days from Trash.';
     }
 
     public function updatedViewing(): void
@@ -117,7 +151,7 @@ class Consultations extends Component
     {
         abort_unless(auth()->user()->grant('consultations.export'), 403);
 
-        return $this->csv($this->query(), 'consultations', [
+        return $this->csv($this->query()->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'consultations', [
             'ID' => fn ($c) => $c->id,
             'Received' => fn ($c) => $c->created_at->toDateTimeString(),
             'Name' => fn ($c) => $c->name,
@@ -130,17 +164,28 @@ class Consultations extends Component
         ]);
     }
 
-    private function query(): Builder
+    /** Rows the user may see with the search, the tab and every filter except the one named. */
+    private function filtered(?string $except = null): Builder
     {
         $user = auth()->user();
         $term = $this->term();
+        $owners = array_values(array_filter($this->ownerFilter, fn ($o) => $o === 'none' || ctype_digit((string) $o)));
 
-        return Consultation::query()->with('assignee:id,name')
+        return Consultation::query()
             ->when($user->grant('consultations.browse') === Scope::Own, fn ($q) => $q->where('user_id', $user->id))
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%")->orWhere('details', 'like', "%{$term}%")))
             ->when($this->status === 'open', fn ($q) => $q->whereIn('status', ['new', 'qualified', 'booked']))
             ->when($this->status === 'mine', fn ($q) => $q->where('assigned_to', $user->id))
-            ->when(ConsultationStatus::tryFrom($this->status), fn ($q, $s) => $q->where('status', $s->value));
+            ->when(ConsultationStatus::tryFrom($this->status), fn ($q, $s) => $q->where('status', $s->value))
+            ->when($except !== 'services' && $this->services, fn ($q) => $q->whereIn('service', $this->services))
+            ->when($except !== 'owners' && $owners, fn ($q) => $q->where(fn ($w) => $w
+                ->whereIn('assigned_to', array_map('intval', array_diff($owners, ['none'])))
+                ->when(in_array('none', $owners, true), fn ($w) => $w->orWhereNull('assigned_to'))));
+    }
+
+    private function query(): Builder
+    {
+        return $this->filtered()->with('assignee:id,name');
     }
 
     public function render()
@@ -156,8 +201,20 @@ class Consultations extends Component
             'new' => (clone $base)->where('status', 'new')->count(),
         ] + ($team ? ['mine' => (clone $base)->where('assigned_to', $user->id)->whereIn('status', ['new', 'qualified', 'booked'])->count()] : []);
 
+        $serviceCounts = $this->facet($this->filtered('services'), 'service');
+        $ownerCounts = $team ? $this->facet($this->filtered('owners'), 'assigned_to') : [];
+        $ownerNames = $team ? User::whereIn('id', array_filter(array_keys($ownerCounts)))->orderBy('name')->pluck('name', 'id') : collect();
+
         return view('livewire.dashboard.consultations', [
             'team' => $team,
+            'serviceFacet' => collect(Consultation::SERVICES)->map(fn ($label, $key) => [$key, $label, $serviceCounts[$key] ?? 0])->values()->all(),
+            'ownerFacet' => $team ? array_merge(
+                [['none', 'Unassigned', $ownerCounts[''] ?? 0]],
+                $ownerNames->map(fn ($name, $id) => [(string) $id, $name, $ownerCounts[(string) $id] ?? 0])->values()->all(),
+            ) : [],
+            'trashed' => $user->grant('consultations.restore')
+                ? Consultation::onlyTrashed()->when($user->grant('consultations.restore') === Scope::Own, fn ($q) => $q->where('user_id', $user->id))->count()
+                : null,
             'tabs' => $tabs,
             'counts' => array_filter($counts),
             'rows' => $this->applySort($this->query(), 'created_at')->paginate($this->perPage),

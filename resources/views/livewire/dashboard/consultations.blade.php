@@ -5,59 +5,110 @@
         <x-ui.alert variant="success" role="status" class="mb-4" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card flush>
-        <div x-data="{ status: $wire.entangle('status').live }">
-            <x-ui.tabs model="status" :selected="$status" :items="$tabs" :counts="$counts" label="Consultation status" controls="consultation-rows" class="border-b border-border px-[7px]" />
-        </div>
-        <div class="flex flex-wrap items-center gap-3 px-[15px] py-3">
-            <x-ui.search id="c-search" label="Search name, email or details" wire:model.live.debounce.300ms="search" />
-            <span class="flex-1"></span>
-            <span wire:loading class="text-sm text-muted-foreground">Updating…</span>
-            @if ($can['export'])
-                <x-ui.button variant="default" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button>
-            @endif
-        </div>
+    @php
+        $active = count($services) + count($ownerFilter);
+        $pick = fn ($facet, $chosen) => collect($facet)->whereIn(0, $chosen)->pluck(1)->implode(', ');
+    @endphp
+    <x-ui.data-table id="consultations" :rows="$rows" :columns="array_filter(['service' => 'Service', 'status' => 'Status', 'owner' => $team ? 'Owner' : 'Booked for'])"
+                     search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="count($selected)" :export="$can['export']">
+        <x-slot:views>
+            <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Consultation views">
+                @if ($trashed)
+                    <x-slot:after>
+                        <a href="{{ route('dashboard.trash', ['type' => 'consultations']) }}" class="inline-flex h-11 flex-none items-center gap-1.5 px-3 font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground hover:no-underline" title="Deleted consultations">
+                            <x-ui.icon name="trash-2" class="size-4" /> Trash <span class="font-mono text-xs font-normal">{{ $trashed }}</span>
+                        </a>
+                    </x-slot:after>
+                @endif
+            </x-ui.dt-views>
+        </x-slot:views>
 
-        <div id="consultation-rows" role="tabpanel">
-            @if ($rows->isEmpty())
-                <x-ui.empty icon="message-square" :title="$search !== '' ? 'Nothing matches' : 'No consultations here'">
-                    @if ($team) New requests from the booking form land in Open. @else Requests you send from the booking form appear here with their status. @endif
-                    @unless ($team) <x-slot:action><x-ui.button href="{{ route('book') }}">Book a geologist</x-ui.button></x-slot:action> @endunless
-                </x-ui.empty>
-            @else
-                <x-ui.table caption="Consultations" min="820px" class="border-t border-border">
-                    <x-slot:head>
-                        <x-ui.th column="created_at" :sort="$sort" :dir="$dir">Received</x-ui.th>
-                        <x-ui.th column="name" :sort="$sort" :dir="$dir">{{ $team ? 'From' : 'Request' }}</x-ui.th>
-                        <x-ui.th>Service</x-ui.th>
-                        <x-ui.th column="status" :sort="$sort" :dir="$dir">Status</x-ui.th>
-                        <x-ui.th>{{ $team ? 'Owner' : 'Booked for' }}</x-ui.th>
-                    </x-slot:head>
-                    @foreach ($rows as $c)
-                        @php $late = $c->status === ConsultationStatus::New && $c->created_at->lt(now()->subWeekday()); @endphp
-                        <tr wire:key="c-{{ $c->id }}">
-                            <td class="py-2.5 pr-3 pl-[15px] whitespace-nowrap">
-                                <span class="block">{{ $c->created_at->timezone('Africa/Kampala')->format('j M, H:i') }}</span>
-                                @if ($late && $team) <span class="text-xs font-semibold text-destructive">Past 1 working day</span> @endif
-                            </td>
-                            <td class="max-w-[320px] px-3 py-2.5">
-                                <button type="button" wire:click="$set('viewing', {{ $c->id }})" class="block max-w-full cursor-pointer text-left">
-                                    <span class="block truncate font-semibold text-link hover:underline">{{ $team ? $c->name : 'Request #'.$c->id }}</span>
-                                    <span class="block truncate text-sm text-muted-foreground">{{ $c->details }}</span>
-                                </button>
-                            </td>
-                            <td class="px-3 py-2.5">{{ $c->serviceLabel() }}</td>
-                            <td class="px-3 py-2.5"><x-ui.badge :variant="$c->status->badge()">{{ $c->status->label() }}</x-ui.badge></td>
-                            <td class="py-2.5 pr-[15px] pl-3 whitespace-nowrap text-muted-foreground">
-                                {{ $team ? ($c->assignee?->name ?? 'Unassigned') : ($c->booked_for?->timezone('Africa/Kampala')->format('j M Y, H:i') ?? '—') }}
-                            </td>
-                        </tr>
+        @unless ($team)
+            <x-slot:actions><x-ui.button size="sm" class="h-[38px]" href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a geologist</x-ui.button></x-slot:actions>
+        @endunless
+
+        <x-slot:panel>
+            <x-ui.dt-facet label="Service" :active="count($services)">
+                @foreach ($serviceFacet as [$value, $name, $n])
+                    <x-ui.dt-option wire:model.live="services" value="{{ $value }}" :count="$n" wire:key="f-s-{{ $value }}">{{ $name }}</x-ui.dt-option>
+                @endforeach
+            </x-ui.dt-facet>
+            @if ($team)
+                <x-ui.dt-facet label="Owner" :active="count($ownerFilter)">
+                    @foreach ($ownerFacet as [$value, $name, $n])
+                        <x-ui.dt-option wire:model.live="ownerFilter" value="{{ $value }}" :count="$n" wire:key="f-o-{{ $value }}">{{ $name }}</x-ui.dt-option>
                     @endforeach
-                </x-ui.table>
+                </x-ui.dt-facet>
             @endif
-        </div>
-        <x-ui.pager :rows="$rows" />
-    </x-ui.card>
+        </x-slot:panel>
+
+        <x-slot:chips>
+            @if ($search !== '') <x-ui.dt-chip label="Search" wire:click="$set('search', '')">{{ $search }}</x-ui.dt-chip> @endif
+            @if ($services) <x-ui.dt-chip label="Service" wire:click="$set('services', [])">{{ $pick($serviceFacet, $services) }}</x-ui.dt-chip> @endif
+            @if ($ownerFilter) <x-ui.dt-chip label="Owner" wire:click="$set('ownerFilter', [])">{{ $pick($ownerFacet, $ownerFilter) }}</x-ui.dt-chip> @endif
+        </x-slot:chips>
+
+        <x-slot:bulk>
+            @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($can['delete'])
+                <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected" wire:confirm="Move the selected consultations to the trash? They can be restored for 30 days.">
+                    <x-ui.icon name="trash-2" /> Move to trash
+                </x-ui.button>
+            @endif
+        </x-slot:bulk>
+
+        @if ($rows->isEmpty())
+            @php $filtering = $active || $search !== ''; @endphp
+            <x-ui.empty :icon="$filtering ? 'search' : 'message-square'" :title="$filtering ? 'Nothing matches' : 'No consultations here'">
+                @if ($filtering) Change the search or clear the filters. @elseif ($team) New requests from the booking form land in Open. @else Requests you send from the booking form appear here with their status. @endif
+                <x-slot:action>
+                    @if ($filtering) <x-ui.button variant="default" wire:click="clearFilters">Clear filters</x-ui.button>
+                    @elseif (! $team) <x-ui.button href="{{ route('book') }}">Book a geologist</x-ui.button> @endif
+                </x-slot:action>
+            </x-ui.empty>
+        @else
+            <x-ui.table caption="Consultations" min="820px" class="apx-dt-table">
+                <x-slot:head>
+                    <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
+                    <x-ui.th column="name" :sort="$sort" :dir="$dir">{{ $team ? 'From' : 'Request' }}</x-ui.th>
+                    <x-ui.th data-col="service">Service</x-ui.th>
+                    <x-ui.th data-col="status" column="status" :sort="$sort" :dir="$dir">Status</x-ui.th>
+                    <x-ui.th data-col="owner">{{ $team ? 'Owner' : 'Booked for' }}</x-ui.th>
+                    <x-ui.th column="created_at" :sort="$sort" :dir="$dir">Received</x-ui.th>
+                    <x-ui.th><span class="sr-only">Actions</span></x-ui.th>
+                </x-slot:head>
+                @foreach ($rows as $c)
+                    @php $late = $c->status === ConsultationStatus::New && $c->created_at->lt(now()->subWeekday()); @endphp
+                    <tr wire:key="c-{{ $c->id }}" aria-selected="{{ in_array($c->id, $selected) ? 'true' : 'false' }}">
+                        <x-ui.dt-select :id="$c->id" :label="'Select consultation '.$c->id" />
+                        <td class="max-w-[340px] py-2 pr-3 pl-1">
+                            <button type="button" wire:click="$set('viewing', {{ $c->id }})" class="block max-w-full cursor-pointer text-left">
+                                <span class="block truncate font-semibold hover:text-link">{{ $team ? $c->name : 'Request #'.$c->id }}</span>
+                                <small class="block truncate text-[13px] text-muted-foreground">#{{ $c->id }} · {{ $c->details }}</small>
+                            </button>
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap" data-col="service">{{ $c->serviceLabel() }}</td>
+                        <td class="px-3 py-2" data-col="status"><x-ui.badge :variant="$c->status->badge()">{{ $c->status->label() }}</x-ui.badge></td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="owner">
+                            {{ $team ? ($c->assignee?->name ?? 'Unassigned') : ($c->booked_for?->timezone('Africa/Kampala')->format('j M Y, H:i') ?? '—') }}
+                        </td>
+                        <td class="px-3 py-2 whitespace-nowrap">
+                            <span class="block">{{ $c->created_at->timezone('Africa/Kampala')->format('j M, H:i') }}</span>
+                            @if ($late && $team) <span class="text-xs font-semibold text-destructive">Past 1 working day</span> @endif
+                        </td>
+                        <td class="py-2 pr-3 pl-1 text-right">
+                            <x-ui.menu label="Actions for consultation {{ $c->id }}">
+                                <x-ui.menu-item icon="eye" wire:click="$set('viewing', {{ $c->id }})">Open</x-ui.menu-item>
+                                @if (auth()->user()->mayOn('consultations.delete', $c))
+                                    <x-ui.menu-item icon="trash-2" danger wire:click="trash({{ $c->id }})" wire:confirm="Move consultation #{{ $c->id }} to the trash?">Move to trash</x-ui.menu-item>
+                                @endif
+                            </x-ui.menu>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        @endif
+    </x-ui.data-table>
 
     <x-ui.drawer model="viewing" :title="$viewed ? 'Consultation #'.$viewed->id : 'Consultation'" width="560px">
         @if ($viewed)

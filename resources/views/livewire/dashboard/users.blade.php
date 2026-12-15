@@ -11,51 +11,78 @@
         <x-ui.alert variant="success" role="status" class="mb-4" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card flush>
-        <div class="flex flex-wrap items-center gap-3 px-[15px] py-3">
-            <x-ui.search id="user-search" label="Search by name or email" wire:model.live.debounce.300ms="search" />
-            <label class="sr-only" for="user-role">Role</label>
-            <x-ui.select id="user-role" wire:model.live="role" class="h-11 w-auto min-w-40" placeholder="All roles">
-                @foreach (Role::cases() as $r) <option value="{{ $r->value }}">{{ $r->label() }}</option> @endforeach
-            </x-ui.select>
-            <label class="sr-only" for="user-status">Status</label>
-            <x-ui.select id="user-status" wire:model.live="status" class="h-11 w-auto min-w-36" placeholder="Any status"
-                         :options="['active' => 'Active', 'unverified' => 'Unverified', 'suspended' => 'Suspended']" />
-            @if ($search !== '' || $role !== '' || $status !== '')
-                <x-ui.button variant="link" size="sm" wire:click="$set('search', ''); $set('role', ''); $set('status', '')">Clear filters</x-ui.button>
+    @php $roleNames = collect($roleFacet)->whereIn(0, $roleFilter)->pluck(1)->implode(', '); @endphp
+    <x-ui.data-table id="users" :rows="$rows" :columns="['roles' => 'Roles', 'status' => 'Status', 'joined' => 'Joined', 'seen' => 'Last seen', 'id' => 'ID']" :hidden="['id']"
+                     search="Search by name or email" :filters="1" :active="count($roleFilter)" :selected="count($selected)" :export="$can['export']">
+        <x-slot:views>
+            <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="User views">
+                @if ($trashed)
+                    <x-slot:after>
+                        <a href="{{ route('dashboard.trash', ['type' => 'users']) }}" class="inline-flex h-11 flex-none items-center gap-1.5 px-3 font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground hover:no-underline" title="Deleted users">
+                            <x-ui.icon name="trash-2" class="size-4" /> Trash <span class="font-mono text-xs font-normal">{{ $trashed }}</span>
+                        </a>
+                    </x-slot:after>
+                @endif
+            </x-ui.dt-views>
+        </x-slot:views>
+
+        <x-slot:actions>
+            @can('invitations.create') <x-ui.button size="sm" class="h-[38px]" href="{{ route('dashboard.invitations', ['invite' => 1]) }}"><x-ui.icon name="plus" /> Invite user</x-ui.button> @endcan
+        </x-slot:actions>
+
+        <x-slot:panel>
+            <x-ui.dt-facet label="Role" :active="count($roleFilter)">
+                @foreach ($roleFacet as [$value, $name, $n])
+                    <x-ui.dt-option wire:model.live="roleFilter" value="{{ $value }}" :count="$n" wire:key="f-role-{{ $value }}">{{ $name }}</x-ui.dt-option>
+                @endforeach
+            </x-ui.dt-facet>
+        </x-slot:panel>
+
+        <x-slot:chips>
+            @if ($search !== '') <x-ui.dt-chip label="Search" wire:click="$set('search', '')">{{ $search }}</x-ui.dt-chip> @endif
+            @if ($roleFilter) <x-ui.dt-chip label="Role" wire:click="$set('roleFilter', [])">{{ $roleNames }}</x-ui.dt-chip> @endif
+        </x-slot:chips>
+
+        <x-slot:bulk>
+            @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($can['delete'])
+                <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected"
+                             wire:confirm="Move the selected people to the trash? They are signed out, and accounts can be restored for 30 days.">
+                    <x-ui.icon name="trash-2" /> Move to trash
+                </x-ui.button>
             @endif
-            <span class="flex-1"></span>
-            <span wire:loading class="text-sm text-muted-foreground">Updating…</span>
-            @if ($can['export'])
-                <x-ui.button variant="default" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button>
-            @endif
-        </div>
+        </x-slot:bulk>
 
         @if ($rows->isEmpty())
-            <x-ui.empty icon="users" title="No users match">Try another name, or clear the filters.</x-ui.empty>
+            <x-ui.empty icon="search" title="No users match">Try another name, or clear the filters.
+                <x-slot:action><x-ui.button variant="default" wire:click="clearFilters">Clear filters</x-ui.button></x-slot:action>
+            </x-ui.empty>
         @else
-            <x-ui.table caption="Users" min="820px" class="border-t border-border">
+            <x-ui.table caption="Users" min="820px" class="apx-dt-table">
                 <x-slot:head>
+                    <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
                     <x-ui.th column="name" :sort="$sort" :dir="$dir">Name</x-ui.th>
-                    <x-ui.th>Roles</x-ui.th>
-                    <x-ui.th>Status</x-ui.th>
-                    <x-ui.th column="created_at" :sort="$sort" :dir="$dir">Joined</x-ui.th>
-                    <x-ui.th column="last_seen_at" :sort="$sort" :dir="$dir">Last seen</x-ui.th>
+                    <x-ui.th data-col="roles">Roles</x-ui.th>
+                    <x-ui.th data-col="status">Status</x-ui.th>
+                    <x-ui.th data-col="joined" column="created_at" :sort="$sort" :dir="$dir">Joined</x-ui.th>
+                    <x-ui.th data-col="seen" column="last_seen_at" :sort="$sort" :dir="$dir">Last seen</x-ui.th>
+                    <x-ui.th data-col="id" align="right">ID</x-ui.th>
                     <x-ui.th><span class="sr-only">Actions</span></x-ui.th>
                 </x-slot:head>
                 @foreach ($rows as $u)
                     @php $state = $this->statusOf($u); $manage = UserAdmin::mayManage($me, $u); @endphp
-                    <tr wire:key="u-{{ $u->id }}">
-                        <td class="py-2 pr-3 pl-[15px]">
-                            <button type="button" wire:click="$set('viewing', {{ $u->id }})" class="flex cursor-pointer items-center gap-3 text-left">
-                                <span class="grid size-9 flex-none place-items-center rounded-full bg-card-head text-sm font-bold text-muted-foreground">{{ $u->initials() }}</span>
+                    <tr wire:key="u-{{ $u->id }}" aria-selected="{{ in_array($u->id, $selected) ? 'true' : 'false' }}">
+                        <x-ui.dt-select :id="$u->id" :label="'Select '.$u->name" />
+                        <td class="py-2 pr-3 pl-1">
+                            <button type="button" wire:click="$set('viewing', {{ $u->id }})" class="flex cursor-pointer items-center gap-2.5 text-left">
+                                <span class="grid size-7 flex-none place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground" aria-hidden="true">{{ $u->initials() }}</span>
                                 <span class="min-w-0">
-                                    <span class="block truncate font-semibold text-link hover:underline">{{ $u->name }} @if ($u->is($me)) <span class="font-normal text-muted-foreground">(you)</span> @endif</span>
-                                    <span class="block truncate text-sm text-muted-foreground">{{ $u->email }}</span>
+                                    <span class="block max-w-[30ch] truncate font-semibold hover:text-link">{{ $u->name }} @if ($u->is($me)) <span class="font-normal text-muted-foreground">(you)</span> @endif</span>
+                                    <small class="block max-w-[30ch] truncate text-[13px] text-muted-foreground">{{ $u->email }}</small>
                                 </span>
                             </button>
                         </td>
-                        <td class="px-3 py-2">
+                        <td class="px-3 py-2" data-col="roles">
                             <span class="flex flex-wrap gap-1">
                                 @foreach ($u->roles as $r)
                                     @php $re = Role::tryFrom($r->name); @endphp
@@ -63,10 +90,11 @@
                                 @endforeach
                             </span>
                         </td>
-                        <td class="px-3 py-2"><x-ui.badge :variant="$statusVariant[$state]">{{ ucfirst($state) }}</x-ui.badge></td>
-                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">{{ $u->created_at?->format('j M Y') }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground">{{ $u->last_seen_at?->diffForHumans(short: true) ?? 'Never' }}</td>
-                        <td class="py-2 pr-[15px] pl-3 text-right">
+                        <td class="px-3 py-2" data-col="status"><x-ui.badge :variant="$statusVariant[$state]">{{ ucfirst($state) }}</x-ui.badge></td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="joined">{{ $u->created_at?->format('j M Y') }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="seen">{{ $u->last_seen_at?->diffForHumans(short: true) ?? 'Never' }}</td>
+                        <td class="px-3 py-2 text-right font-mono text-sm text-muted-foreground" data-col="id">{{ $u->id }}</td>
+                        <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for {{ $u->name }}">
                                 <x-ui.menu-item icon="eye" wire:click="$set('viewing', {{ $u->id }})">Quick view</x-ui.menu-item>
                                 @if ($manage && $can['update'])
@@ -87,8 +115,7 @@
                 @endforeach
             </x-ui.table>
         @endif
-        <x-ui.pager :rows="$rows" />
-    </x-ui.card>
+    </x-ui.data-table>
 
     <x-ui.drawer model="viewing" :title="$viewed?->name ?? 'User'">
         @if ($viewed)

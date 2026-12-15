@@ -13,8 +13,9 @@ class AuditLog extends Component
 {
     use WithDataTable;
 
-    #[Url(except: '')]
-    public string $area = '';
+    /** @var list<string> action areas, such as listing or user */
+    #[Url(as: 'area', except: [])]
+    public array $areas = [];
 
     #[Url(except: '')]
     public string $from = '';
@@ -34,16 +35,22 @@ class AuditLog extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['area', 'from'], true)) {
-            $this->resetPage();
+        if (in_array(strtok($property, '.'), ['areas', 'from'], true)) {
+            $this->filtersChanged();
         }
+    }
+
+    public function clearFilters(): void
+    {
+        [$this->search, $this->areas, $this->from] = ['', [], ''];
+        $this->filtersChanged();
     }
 
     public function export()
     {
         abort_unless(auth()->user()->can('audit.export'), 403);
 
-        return $this->csv($this->query(), 'audit-log', [
+        return $this->csv($this->query()->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'audit-log', [
             'ID' => fn ($e) => $e->id,
             'When (UTC)' => fn ($e) => $e->created_at->toDateTimeString(),
             'Who' => fn ($e) => $e->actor?->email ?? 'System',
@@ -54,24 +61,27 @@ class AuditLog extends Component
         ]);
     }
 
-    private function query(): Builder
+    private function query(?string $except = null): Builder
     {
         $term = $this->term();
+        $areas = array_values(array_filter($this->areas, fn ($a) => preg_match('/^[a-z_]+$/', (string) $a)));
 
         return Entry::query()->with('actor:id,name,email')
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('action', 'like', "%{$term}%")
                 ->orWhereHas('actor', fn ($a) => $a->withTrashed()->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%"))))
-            ->when($this->area !== '', fn ($q) => $q->where('action', 'like', str_replace(['%', '_'], ['\%', '\_'], $this->area).'.%'))
+            ->when($except !== 'areas' && $areas, fn ($q) => $q->where(fn ($w) => collect($areas)->each(fn ($a) => $w->orWhere('action', 'like', $a.'.%'))))
             ->when(strtotime($this->from) !== false && $this->from !== '', fn ($q) => $q->where('created_at', '>=', $this->from));
     }
 
     public function render()
     {
-        $areas = Entry::query()->selectRaw("distinct substr(action, 1, instr(action, '.') - 1) as area")->pluck('area')->filter()->sort()->values();
+        $counts = $this->query('areas')->reorder()->toBase()->selectRaw("substr(action, 1, instr(action, '.') - 1) as area, count(*) as n")
+            ->groupBy('area')->pluck('n', 'area');
+        $all = Entry::query()->selectRaw("distinct substr(action, 1, instr(action, '.') - 1) as area")->pluck('area')->filter()->sort()->values();
 
         return view('livewire.dashboard.audit-log', [
             'rows' => $this->applySort($this->query(), 'id')->paginate($this->perPage),
-            'areas' => $areas,
+            'areaFacet' => $all->map(fn ($a) => [$a, ucfirst(str_replace('_', ' ', $a)), (int) ($counts[$a] ?? 0)])->all(),
             'viewed' => $this->viewing ? Entry::with('actor')->find($this->viewing) : null,
             'canExport' => auth()->user()->can('audit.export'),
         ]);

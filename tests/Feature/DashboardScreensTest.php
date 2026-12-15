@@ -2,11 +2,14 @@
 
 use App\Enums\ListingStatus;
 use App\Enums\Role;
+use App\Livewire\Dashboard\ConsultationRecord;
 use App\Livewire\Dashboard\Consultations;
+use App\Livewire\Dashboard\ListingRecord;
 use App\Livewire\Dashboard\Listings;
 use App\Livewire\Dashboard\Moderation;
 use App\Livewire\Dashboard\Palette;
 use App\Livewire\Dashboard\Trash;
+use App\Livewire\Dashboard\UserRecord;
 use App\Livewire\Dashboard\Users;
 use App\Models\Consultation;
 use App\Models\District;
@@ -238,4 +241,63 @@ it('shows who deleted an item and filters what is erased within 7 days', functio
     Livewire::actingAs($admin)->withQueryParams(['type' => 'listings'])->test(Trash::class)
         ->assertSee('Old heap')->assertSee('New heap')->assertSee($admin->name)
         ->set('soon', true)->assertSee('Old heap')->assertDontSee('New heap');
+});
+
+it('opens a record page for each user, listing and consultation, only for people allowed to see it', function () {
+    $admin = userWithRole(Role::Admin);
+    $lister = userWithRole(Role::Lister);
+    $client = userWithRole(Role::Client);
+    $listing = screenListing($lister, ListingStatus::Pending);
+    $mine = Consultation::create(['user_id' => $client->id, 'name' => 'Amina', 'email' => 'a@b.c', 'service' => 'geology', 'details' => 'Sampling at Kilembe', 'source' => 'test']);
+    $theirs = Consultation::create(['name' => 'Okello', 'email' => 'o@b.c', 'service' => 'geology', 'details' => 'Licence renewal', 'source' => 'test']);
+
+    $this->actingAs($admin)->get("/dashboard/users/{$lister->id}")->assertOk()->assertSee($lister->email)->assertSee('Change roles');
+    $this->get("/dashboard/listings/{$listing->id}")->assertOk()->assertSee($listing->title)->assertSee('Review');
+    $this->get("/dashboard/consultations/{$theirs->id}")->assertOk()->assertSee('Licence renewal')->assertSee('Work on it');
+
+    // Everyone sees their own account and records, and nothing else.
+    $this->actingAs($lister)->get("/dashboard/users/{$lister->id}")->assertOk()->assertDontSee('Change roles');
+    $this->get("/dashboard/users/{$client->id}")->assertForbidden();
+    $this->get("/dashboard/listings/{$listing->id}")->assertOk()->assertSee('Change')->assertDontSee('Review');
+    $this->actingAs($client)->get("/dashboard/listings/{$listing->id}")->assertForbidden();
+    $this->get("/dashboard/consultations/{$mine->id}")->assertOk()->assertSee('Sampling at Kilembe')->assertDontSee('Work on it');
+    $this->get("/dashboard/consultations/{$theirs->id}")->assertForbidden();
+});
+
+it('keeps record tabs to what the person may see and steps through the list', function () {
+    $admin = userWithRole(Role::Admin);
+    $lister = userWithRole(Role::Lister);
+    $older = screenListing($lister, ListingStatus::Approved, 'Older lot');
+    $newer = screenListing($lister, ListingStatus::Approved, 'Newer lot');
+    $newer->forceFill(['updated_at' => now()->addMinute()])->saveQuietly();
+
+    Livewire::actingAs($admin)->test(ListingRecord::class, ['listing' => $newer])
+        ->assertSee('1 of 2 in the list')->assertSee(route('dashboard.listings.show', $older))
+        ->set('tab', 'activity')->assertSet('tab', 'activity')
+        ->set('tab', 'nonsense')->assertSet('tab', 'overview');
+
+    // A lister has no audit tab, and no "next" beyond their own listings.
+    Livewire::actingAs($lister)->test(ListingRecord::class, ['listing' => $older])
+        ->set('tab', 'activity')->assertSet('tab', 'overview')
+        ->set('tab', 'enquiries')->assertSet('tab', 'enquiries');
+    Livewire::actingAs($lister)->test(UserRecord::class, ['user' => $lister])
+        ->set('tab', 'listings')->assertSet('tab', 'overview')->assertDontSee('in the list');
+});
+
+it('works on a consultation from its page, and sends trash back to the list', function () {
+    $staff = userWithRole(Role::Staff);
+    $c = Consultation::create(['name' => 'Amina', 'email' => 'a@b.c', 'service' => 'geology', 'details' => 'Sampling at Kilembe', 'source' => 'test']);
+
+    $page = Livewire::actingAs($staff)->test(ConsultationRecord::class, ['consultation' => $c])
+        ->call('assignToMeHere')->assertSet('form.assigned_to', (string) $staff->id)
+        ->call('advanceHere')->assertSet('form.status', 'qualified')
+        ->set('form.status', 'booked')->call('save')->assertHasErrors('form.booked_for')
+        ->set('form.booked_for', '2027-01-10T10:00')->call('save')->assertHasNoErrors();
+    expect($c->fresh()->status->value)->toBe('booked')->and($c->fresh()->assigned_to)->toBe($staff->id);
+    $page->call('trash')->assertForbidden();
+
+    $admin = userWithRole(Role::Admin);
+    Livewire::actingAs($admin)->test(ConsultationRecord::class, ['consultation' => $c])
+        ->call('trash')->assertRedirect(route('dashboard.consultations'));
+    expect($c->fresh()->trashed())->toBeTrue()->and(session('toast'))->toContain('moved to the trash');
 });

@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Livewire\Dashboard;
+
+use App\Enums\Scope;
+use App\Livewire\Concerns\ShowsRecord;
+use App\Models\Listing;
+use App\Support\Auditor;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+/** A listing's page (FR-41): photos, details, reports, enquiries, seller and activity. Editing is on its own page. */
+class ListingRecord extends Component
+{
+    use ShowsRecord;
+
+    #[Locked]
+    public int $listingId;
+
+    public function mount(Listing $listing): void
+    {
+        abort_unless(auth()->user()->mayOn('listings.view', $listing, 'owner_id'), 403);
+        $this->listingId = $listing->id;
+    }
+
+    public function trash(Auditor $auditor)
+    {
+        $listing = Listing::findOrFail($this->listingId);
+        abort_unless(auth()->user()->mayOn('listings.delete', $listing, 'owner_id'), 403);
+        $listing->delete();
+        $auditor->record('listing.trashed', $listing, ['title' => $listing->title]);
+        session()->flash('toast', "\"{$listing->title}\" moved to the trash. Restore from Trash within 30 days.");
+
+        return $this->redirectRoute('dashboard.listings', navigate: true);
+    }
+
+    public function render()
+    {
+        $me = auth()->user();
+        $listing = Listing::with('type', 'district', 'owner', 'media', 'minerals', 'moderator:id,name')->findOrFail($this->listingId);
+        abort_unless($me->mayOn('listings.view', $listing, 'owner_id'), 403);
+
+        $seesEnquiries = $me->mayOn('listings.update', $listing, 'owner_id');
+        $tabs = ['overview' => 'Overview']
+            + ($seesEnquiries ? ['enquiries' => 'Enquiries'] : [])
+            + ($me->can('audit.browse') ? ['activity' => 'Activity'] : []);
+        $tab = $this->pickTab($tabs);
+        $scope = $me->grant('listings.browse');
+
+        return view('livewire.dashboard.listing-record', [
+            'listing' => $listing,
+            'tabs' => $tabs,
+            'near' => $this->neighbours($scope ? Listing::query()->when($scope === Scope::Own, fn ($q) => $q->where('owner_id', $me->id))->latest('updated_at')->orderByDesc('id') : null, $listing->id),
+            'enquiries' => $seesEnquiries ? $listing->inquiries()->whereNotNull('verified_at')->latest()->limit(50)->get() : collect(),
+            'activity' => $tab === 'activity' ? $this->activity($listing) : collect(),
+            'flags' => $me->can('listings.moderate') ? Moderation::flags($listing) : [],
+            'can' => [
+                'update' => $me->mayOn('listings.update', $listing, 'owner_id'),
+                'delete' => $me->mayOn('listings.delete', $listing, 'owner_id'),
+                'moderate' => $me->can('listings.moderate') && $listing->owner_id !== $me->id,
+                'seller' => $listing->owner && $me->mayOn('users.view', $listing->owner, 'id'),
+            ],
+        ]);
+    }
+}

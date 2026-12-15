@@ -102,6 +102,30 @@
         <x-ui.toast />
     </x-apx.section>
 
+    <x-apx.section title="Record page" intro="One user, listing or consultation on its own page (x-ui.record): heading with labels and actions, a More menu that right-click also opens, previous and next in the list, tabs bound to a Livewire property, and a side column of related panels. Tabs here are static.">
+        <div data-dash-content>
+            <x-ui.record title="Kigezi tin concession" sub="L-14 · Kabale" :position="[3, 12]" prev="#" next="#" :tabs="['overview' => 'Overview', 'enquiries' => 'Enquiries', 'activity' => 'Activity']" tab="overview" one="listing">
+                <x-slot:labels><x-ui.badge variant="success">Live</x-ui.badge> <x-ui.badge variant="primary">Concession</x-ui.badge></x-slot:labels>
+                <x-slot:actions><x-ui.button size="sm" variant="default" class="h-[38px]"><x-ui.icon name="pencil" /> Edit</x-ui.button></x-slot:actions>
+                <x-slot:more>
+                    <x-ui.menu-item icon="pencil" key="E">Edit</x-ui.menu-item>
+                    <x-ui.menu-item icon="link" copy="https://apxtract.test/marketplace/kigezi-tin">Copy link</x-ui.menu-item>
+                    <hr class="my-1.5 border-border-soft">
+                    <x-ui.menu-item icon="trash-2" key="Del" danger>Move to trash</x-ui.menu-item>
+                </x-slot:more>
+                <dl class="grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px] [&>dt]:text-muted-foreground">
+                    <dt>Price</dt><dd class="font-mono">USD 1,200,000</dd>
+                    <dt>Area</dt><dd>48 km²</dd>
+                    <dt>District</dt><dd>Kabale</dd>
+                </dl>
+                <x-slot:side>
+                    <x-ui.card title="Seller"><p class="text-[15px]">Kigezi Mining Ltd</p></x-ui.card>
+                    <x-ui.card title="Record"><p class="text-sm text-muted-foreground">Created 3 Dec 2026 · updated 2 days ago</p></x-ui.card>
+                </x-slot:side>
+            </x-ui.record>
+        </div>
+    </x-apx.section>
+
     <x-apx.section title="Badge">
         <div class="flex flex-wrap gap-2">
             <x-ui.badge>Neutral</x-ui.badge>

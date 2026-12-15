@@ -105,7 +105,8 @@ it('lets only the owner edit a listing, and only while it is a draft or rejected
     $owner = userWithRole(Role::Lister);
     $listing = listingFor($owner);
 
-    $this->actingAs(userWithRole(Role::Lister))->get("/dashboard/listings/{$listing->id}")->assertForbidden();
+    $this->actingAs(userWithRole(Role::Lister))->get("/dashboard/listings/{$listing->id}/edit")->assertForbidden();
+    $this->get("/dashboard/listings/{$listing->id}")->assertForbidden();
 
     $form = Livewire::actingAs($owner)->test(ListingForm::class, ['listing' => $listing])->assertSee('Back to draft and edit');
     $form->set('title', 'Changed while live, should not save')->call('save')->assertForbidden();

@@ -100,6 +100,7 @@
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for {{ $u->name }}">
                                 <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $u->id }})">Quick view</x-ui.menu-item>
+                                <x-ui.menu-item icon="arrow-right" key="O" :href="route('dashboard.users.show', $u)">Open page</x-ui.menu-item>
                                 @if ($manage && $can['update'])
                                     <x-ui.menu-item icon="shield" key="E" wire:click="editRoles({{ $u->id }})">Change roles</x-ui.menu-item>
                                 @endif
@@ -110,7 +111,7 @@
                                     </x-ui.menu-item>
                                 @endif
                                 <x-ui.menu-item icon="mail" :copy="$u->email">Copy email</x-ui.menu-item>
-                                <x-ui.menu-item icon="link" :copy="route('dashboard.users', ['user' => $u->id])">Copy link</x-ui.menu-item>
+                                <x-ui.menu-item icon="link" :copy="route('dashboard.users.show', $u)">Copy link</x-ui.menu-item>
                                 @if ($manage && $can['delete'])
                                     <hr class="my-1.5 border-border-soft">
                                     <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash({{ $u->id }})" wire:confirm="Move {{ $u->name }} to the trash? They are signed out, and the account can be restored for 30 days.">Move to trash</x-ui.menu-item>
@@ -152,6 +153,7 @@
             @endif
         @endif
         <x-slot:footer>
+            @if ($viewed) <x-ui.button size="sm" href="{{ route('dashboard.users.show', $viewed) }}" wire:navigate>Open page <x-ui.icon name="arrow-right" /></x-ui.button> @endif
             @if ($viewed && UserAdmin::mayManage($me, $viewed))
                 @if ($can['update']) <x-ui.button size="sm" variant="default" wire:click="editRoles({{ $viewed->id }})"><x-ui.icon name="shield" /> Change roles</x-ui.button> @endif
                 @if ($can['delete']) <x-ui.button size="sm" variant="ghost-danger" class="ml-auto" wire:click="trash({{ $viewed->id }})" wire:confirm="Move {{ $viewed->name }} to the trash?">Move to trash</x-ui.button> @endif
@@ -161,28 +163,7 @@
         </x-slot:footer>
     </x-ui.drawer>
 
-    <x-ui.modal model="editing" :title="'Change roles'.($editingUser ? ' of '.$editingUser->name : '')">
-        <form wire:submit="saveRoles" id="roles-form">
-            <fieldset>
-                <legend class="text-sm text-muted-foreground">A person gets the widest grant of all their roles. Team roles sign in with a password only.</legend>
-                <div class="mt-3 space-y-1">
-                    @foreach (Role::cases() as $r)
-                        @php $allowed = in_array($r, $assignable, true); @endphp
-                        <label @class(['flex items-start gap-3 rounded px-2 py-2', 'hover:bg-card-head cursor-pointer' => $allowed, 'opacity-60' => ! $allowed])>
-                            <input type="checkbox" value="{{ $r->value }}" wire:model="roles" @disabled(! $allowed) class="mt-1 size-[18px] accent-link">
-                            <span><span class="block font-semibold">{{ $r->label() }} @unless ($allowed) <span class="text-xs font-normal text-muted-foreground">(super admin only)</span> @endunless</span>
-                                <span class="block text-sm text-muted-foreground">{{ $r->describe() }}</span></span>
-                        </label>
-                    @endforeach
-                </div>
-            </fieldset>
-            @error('roles') <p class="mt-3 text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
-        </form>
-        <x-slot:footer>
-            <x-ui.button variant="default" wire:click="cancelRoles">Cancel</x-ui.button>
-            <x-ui.button type="submit" form="roles-form" wire:loading.attr="disabled" wire:target="saveRoles">Save roles</x-ui.button>
-        </x-slot:footer>
-    </x-ui.modal>
+    @include('livewire.dashboard.partials.roles-modal')
 
     @if ($can['update'])
         <x-ui.modal model="bulkRoles" :title="'Change roles for '.(count($selected) === 1 ? '1 person' : count($selected).' people')">

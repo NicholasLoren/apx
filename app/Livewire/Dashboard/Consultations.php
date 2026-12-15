@@ -5,12 +5,11 @@ namespace App\Livewire\Dashboard;
 use App\Enums\ConsultationStatus;
 use App\Enums\Scope;
 use App\Livewire\Concerns\WithDataTable;
+use App\Livewire\Concerns\WorksOnConsultations;
 use App\Models\Consultation;
 use App\Models\User;
 use App\Support\Auditor;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -23,6 +22,7 @@ use Livewire\Component;
 class Consultations extends Component
 {
     use WithDataTable;
+    use WorksOnConsultations;
 
     #[Url(except: 'open')]
     public string $status = 'open';
@@ -37,8 +37,6 @@ class Consultations extends Component
 
     #[Url(as: 'c', except: null)]
     public ?int $viewing = null;
-
-    public array $form = ['status' => 'new', 'assigned_to' => '', 'booked_for' => '', 'notes' => ''];
 
     /** The "Assign to…" dialog for the selected rows is open. */
     public ?bool $assigning = false;
@@ -108,29 +106,6 @@ class Consultations extends Component
         return $this->filtered();
     }
 
-    /** Take a consultation: the team member becomes its owner. */
-    public function assignToMe(int $id, Auditor $auditor): void
-    {
-        $c = $this->record($id, 'consultations.update');
-        abort_unless(auth()->user()->isTeamMember(), 403);
-        $this->change($c, ['assigned_to' => auth()->id()], $auditor);
-        $this->toast("#{$c->id} is now yours.");
-    }
-
-    /** Quick status step from the row menu: New → Qualified, Booked → Completed. */
-    public function advance(int $id, Auditor $auditor): void
-    {
-        $c = $this->record($id, 'consultations.update');
-        abort_unless(auth()->user()->isTeamMember(), 403);
-        $next = self::NEXT[$c->status->value] ?? null;
-        abort_if($next === null, 422);
-        $this->change($c, ['status' => $next], $auditor);
-        $this->toast("#{$c->id} marked as ".ConsultationStatus::from($next)->label().'.');
-    }
-
-    /** Statuses the row menu can move to in one step; booking needs a time, so it opens the form. */
-    public const NEXT = ['new' => 'qualified', 'booked' => 'completed'];
-
     public function assignSelected(Auditor $auditor): void
     {
         $user = auth()->user();
@@ -139,7 +114,7 @@ class Consultations extends Component
 
         $n = 0;
         foreach (Consultation::whereKey($this->selectedIds())->get() as $c) {
-            $this->change($c, ['assigned_to' => (int) $this->assignTo], $auditor);
+            $this->changeConsultation($c, ['assigned_to' => (int) $this->assignTo], $auditor);
             $n++;
         }
         $name = User::find((int) $this->assignTo)?->name;
@@ -147,72 +122,22 @@ class Consultations extends Component
         $this->toast(($n === 1 ? '1 consultation' : "{$n} consultations")." assigned to {$name}.");
     }
 
-    /** Save a change and audit what moved, the same way the form does. */
-    private function change(Consultation $c, array $values, Auditor $auditor): void
-    {
-        $before = array_intersect_key(['status' => $c->status->value, 'assigned_to' => $c->assigned_to], $values);
-        $c->forceFill($values)->save();
-        $after = array_intersect_key(['status' => $c->status->value, 'assigned_to' => $c->assigned_to], $values);
-        if ($before != $after) {
-            $auditor->record('consultation.updated', $c, ['from' => $before, 'to' => $after]);
-        }
-    }
-
     public function updatedViewing(): void
     {
-        $c = $this->viewing ? $this->record($this->viewing, 'consultations.view') : null;
-        $this->form = [
-            'status' => $c?->status->value ?? 'new',
-            'assigned_to' => (string) ($c?->assigned_to ?? ''),
-            'booked_for' => $c?->booked_for?->timezone('Africa/Kampala')->format('Y-m-d\TH:i') ?? '',
-            'notes' => (string) ($c?->notes ?? ''),
-        ];
-        $this->resetValidation();
-    }
-
-    private function record(int $id, string $permission): Consultation
-    {
-        $c = Consultation::findOrFail($id);
-        abort_unless(auth()->user()->mayOn($permission, $c), 403);
-
-        return $c;
+        $this->fillForm($this->viewing ? $this->consultation($this->viewing, 'consultations.view') : null);
     }
 
     public function save(Auditor $auditor): void
     {
-        $c = $this->record((int) $this->viewing, 'consultations.update');
-        $team = $this->teamIds();
-
-        $data = $this->validate([
-            'form.status' => ['required', Rule::enum(ConsultationStatus::class)],
-            'form.assigned_to' => ['nullable', Rule::in($team->map(fn ($id) => (string) $id)->all())],
-            'form.booked_for' => ['nullable', 'date', Rule::requiredIf(fn () => $this->form['status'] === ConsultationStatus::Booked->value)],
-            'form.notes' => ['nullable', 'string', 'max:5000'],
-        ], ['form.booked_for.required' => 'Add the booked time: the client sees it.'])['form'];
-
-        $before = ['status' => $c->status->value, 'assigned_to' => $c->assigned_to, 'booked_for' => $c->booked_for?->toIso8601String()];
-        $c->forceFill([
-            'status' => $data['status'],
-            'assigned_to' => $data['assigned_to'] ?: null,
-            'booked_for' => $data['booked_for'] ? Carbon::parse($data['booked_for'], 'Africa/Kampala')->utc() : null,
-            'notes' => $data['notes'] ?: null,
-        ])->save();
-        $after = ['status' => $c->status->value, 'assigned_to' => $c->assigned_to, 'booked_for' => $c->booked_for?->toIso8601String()];
-
-        $auditor->record('consultation.updated', $c, array_filter(['from' => array_diff_assoc($before, $after), 'to' => array_diff_assoc($after, $before)]));
+        $c = $this->consultation((int) $this->viewing, 'consultations.update');
+        $this->saveForm($c, $auditor);
         $this->toast("Consultation #{$c->id} saved.");
         $this->viewing = null;
     }
 
-    /** @return Collection<int, int> people who can own a consultation */
-    private function teamIds()
-    {
-        return User::permission('team.member')->pluck('id')->merge(User::role('super-admin')->pluck('id'))->unique();
-    }
-
     public function trash(int $id, Auditor $auditor): void
     {
-        $c = $this->record($id, 'consultations.delete');
+        $c = $this->consultation($id, 'consultations.delete');
         $c->delete();
         $auditor->record('consultation.trashed', $c);
         $this->viewing = null;

@@ -38,16 +38,16 @@ class Palette extends Component
 
             if ($user->can('users.browse')) {
                 $records = $records->merge(User::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like))->limit(5)->get()
-                    ->map(fn ($u) => ['title' => $u->name, 'sub' => 'User · '.$u->email, 'url' => route('dashboard.users', ['user' => $u->id]), 'icon' => 'user']));
+                    ->map(fn ($u) => ['title' => $u->name, 'sub' => 'User · '.$u->email, 'url' => route('dashboard.users.show', $u), 'icon' => 'user']));
             }
             if ($scope = $user->grant('listings.browse')) {
                 $records = $records->merge(Listing::where('title', 'like', $like)->when($scope === Scope::Own, fn ($w) => $w->where('owner_id', $user->id))->limit(5)->get()
-                    ->map(fn ($l) => ['title' => $l->title, 'sub' => 'Listing · L-'.$l->id.' · '.$l->status->label(), 'url' => route('dashboard.listings.edit', $l), 'icon' => 'package']));
+                    ->map(fn ($l) => ['title' => $l->title, 'sub' => 'Listing · L-'.$l->id.' · '.$l->status->label(), 'url' => route('dashboard.listings.show', $l), 'icon' => 'package']));
             }
             if ($scope = $user->grant('consultations.browse')) {
                 $records = $records->merge(Consultation::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like))
                     ->when($scope === Scope::Own, fn ($w) => $w->where('user_id', $user->id))->limit(5)->get()
-                    ->map(fn ($c) => ['title' => '#'.$c->id.' '.$c->name, 'sub' => 'Consultation · '.$c->serviceLabel(), 'url' => route('dashboard.consultations', ['c' => $c->id]), 'icon' => 'message-square']));
+                    ->map(fn ($c) => ['title' => '#'.$c->id.' '.$c->name, 'sub' => 'Consultation · '.$c->serviceLabel(), 'url' => route('dashboard.consultations.show', $c), 'icon' => 'message-square']));
             }
         }
 

@@ -3,13 +3,14 @@
     Put it once in the layout. From Livewire: $this->dispatch('toast', message: 'Saved');
     with undo: …, undo: $this->getId() calls undo() on that component when Undo is pressed.
     From Alpine: $dispatch('toast', { message: 'Link copied' }).
+    After a redirect: session()->flash('toast', 'Moved to the trash.').
 --}}
 <div x-data="{
         items: [], n: 0,
         push(d) { const id = ++this.n; this.items = [...this.items.slice(-2), { id, message: d.message ?? '', undo: d.undo ?? null }]; setTimeout(() => this.drop(id), 6000) },
         drop(id) { this.items = this.items.filter(t => t.id !== id) },
         undo(t) { this.drop(t.id); window.Livewire?.find(t.undo)?.call('undo') },
-     }" @toast.window="push($event.detail)"
+     }" @toast.window="push($event.detail)" @if (session('toast')) x-init="push({ message: @js(session('toast')) })" @endif
      class="pointer-events-none fixed inset-x-0 bottom-5 z-[80] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
     <template x-for="t in items" :key="t.id">
         <div x-transition:enter="transition duration-300" x-transition:enter-start="translate-y-6 opacity-0" x-transition:leave="transition duration-150" x-transition:leave-end="opacity-0"

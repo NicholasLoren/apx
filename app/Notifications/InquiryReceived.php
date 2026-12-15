@@ -27,6 +27,6 @@ class InquiryReceived extends Notification
             ->line("{$i->name} asked about \"{$i->subject->title}\":")
             ->line($i->body)
             ->line("Reply to {$i->email}".($i->phone ? " or call {$i->phone}" : '').'.')
-            ->action('See all enquiries', route('dashboard.listings.edit', $i->subject));
+            ->action('See all enquiries', route('dashboard.listings.show', ['listing' => $i->subject, 'tab' => 'enquiries']));
     }
 }

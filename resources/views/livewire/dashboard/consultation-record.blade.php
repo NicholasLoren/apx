@@ -1,0 +1,101 @@
+@php
+    use App\Enums\ConsultationStatus;
+    $steps = [ConsultationStatus::New, ConsultationStatus::Qualified, ConsultationStatus::Booked, ConsultationStatus::Completed];
+    $at = $c->status === ConsultationStatus::Lost ? -1 : array_search($c->status, $steps, true);
+    $dl = 'grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px] max-sm:grid-cols-1 max-sm:gap-y-0.5 [&>dt]:text-muted-foreground max-sm:[&>dd]:mb-2.5';
+@endphp
+
+<div>
+    <x-ui.record :title="'#'.$c->id.' '.($team ? $c->name : $c->serviceLabel())" :sub="$team ? $c->serviceLabel() : 'Received '.$c->created_at->timezone('Africa/Kampala')->format('j M Y')"
+                 one="consultation" :tabs="$tabs" :tab="$tab" :position="$near ? [$near[0], $near[1]] : null"
+                 :prev="$near && $near[2] ? route('dashboard.consultations.show', $near[2]) : null" :next="$near && $near[3] ? route('dashboard.consultations.show', $near[3]) : null">
+        <x-slot:labels>
+            <x-ui.badge :variant="$c->status->badge()">{{ $c->status->label() }}</x-ui.badge>
+            @if ($team) <x-ui.badge variant="outline">{{ $c->assignee?->name ?? 'Unassigned' }}</x-ui.badge> @endif
+        </x-slot:labels>
+        <x-slot:actions>
+            @if ($can['update'] && $c->assigned_to !== auth()->id()) <x-ui.button size="sm" variant="default" class="h-[38px]" wire:click="assignToMeHere"><x-ui.icon name="user-round-check" /> Assign to me</x-ui.button> @endif
+            @if ($can['update'] && ($next = $c->status->next())) <x-ui.button size="sm" class="h-[38px]" wire:click="advanceHere"><x-ui.icon name="arrow-right" /> Mark as {{ mb_strtolower($next->label()) }}</x-ui.button> @endif
+        </x-slot:actions>
+        <x-slot:more>
+            @if ($can['update'] && $c->assigned_to !== auth()->id()) <x-ui.menu-item icon="user-round-check" wire:click="assignToMeHere">Assign to me</x-ui.menu-item> @endif
+            @if ($can['update'] && ($next = $c->status->next())) <x-ui.menu-item icon="arrow-right" wire:click="advanceHere">Mark as {{ mb_strtolower($next->label()) }}</x-ui.menu-item> @endif
+            @if ($team) <x-ui.menu-item icon="mail" :copy="$c->email">Copy email</x-ui.menu-item> @endif
+            <x-ui.menu-item icon="link" :copy="route('dashboard.consultations.show', $c)">Copy link</x-ui.menu-item>
+            @if ($can['delete'])
+                <hr class="my-1.5 border-border-soft">
+                <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash" wire:confirm="Move consultation #{{ $c->id }} to the trash?">Move to trash</x-ui.menu-item>
+            @endif
+        </x-slot:more>
+
+        @if ($tab === 'overview')
+            <ol class="mb-5 grid grid-cols-4 gap-1" aria-label="Progress">
+                @foreach ($steps as $i => $s)
+                    <li @class(['border-t-4 pt-1.5 text-xs', 'border-primary' => $at !== -1 && $i <= $at, 'border-border-soft text-muted-foreground' => $at === -1 || $i > $at, 'font-bold' => $i === $at])
+                        @if ($i === $at) aria-current="step" @endif>{{ $s->label() }}</li>
+                @endforeach
+            </ol>
+            @if ($at === -1) <x-ui.alert variant="info" class="mb-5">Marked as lost: the client did not go ahead.</x-ui.alert> @endif
+            <dl class="{{ $dl }}">
+                @if ($team) <dt>From</dt><dd>{{ $c->name }} · <a href="mailto:{{ $c->email }}">{{ $c->email }}</a></dd> @endif
+                <dt>Service</dt><dd>{{ $c->serviceLabel() }}</dd>
+                <dt>Received</dt><dd>{{ $c->created_at->timezone('Africa/Kampala')->format('j F Y, H:i') }} EAT</dd>
+                @if ($team) <dt>Owner</dt><dd>{{ $c->assignee?->name ?? 'Unassigned' }}</dd> @endif
+                <dt>Booked for</dt><dd @class(['font-semibold' => $c->booked_for])>{{ $c->booked_for ? $c->booked_for->timezone('Africa/Kampala')->format('l j F Y, H:i').' EAT' : 'Not booked yet' }}</dd>
+            </dl>
+            <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">Request</h2>
+            <p class="mt-1.5 max-w-[75ch] text-[15px] whitespace-pre-line">{{ $c->details }}</p>
+
+            @if ($can['update'])
+                <form wire:submit="save" class="mt-6 grid gap-4 border-t border-border pt-5" novalidate>
+                    <h2 class="text-base font-bold [font-stretch:100%] tracking-normal">Work on it</h2>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <x-ui.field label="Status" for="c-status">
+                            <x-ui.select id="c-status" wire:model.live="form.status" :options="collect(ConsultationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()" />
+                        </x-ui.field>
+                        <x-ui.field label="Owner" for="c-owner" :error="$errors->first('form.assigned_to')">
+                            <x-ui.select id="c-owner" wire:model="form.assigned_to" placeholder="Unassigned" :options="$owners->all()" />
+                        </x-ui.field>
+                    </div>
+                    <x-ui.field label="Booked for (Kampala time)" for="c-booked" :error="$errors->first('form.booked_for')" :hint="$form['status'] === 'booked' ? 'The client sees this time.' : null">
+                        <x-ui.input id="c-booked" type="datetime-local" wire:model="form.booked_for" :invalid="$errors->has('form.booked_for')" class="sm:max-w-xs" />
+                    </x-ui.field>
+                    <x-ui.field label="Team notes" for="c-notes" hint="Only the team sees notes." :error="$errors->first('form.notes')">
+                        <x-ui.textarea id="c-notes" wire:model="form.notes" rows="4" />
+                    </x-ui.field>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save"><x-ui.icon name="check" /> Save changes</x-ui.button>
+                        <span wire:dirty class="flex items-center gap-2 text-sm font-semibold text-claim"><span class="size-2 rounded-full bg-claim"></span> Unsaved changes</span>
+                    </div>
+                </form>
+            @elseif ($team && $c->notes)
+                <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">Team notes</h2>
+                <p class="mt-1.5 text-[15px] whitespace-pre-line">{{ $c->notes }}</p>
+            @endif
+        @elseif ($tab === 'activity')
+            @include('livewire.dashboard.partials.activity')
+        @endif
+
+        <x-slot:side>
+            @if ($team)
+                <x-ui.card title="Client">
+                    <div class="flex items-center gap-3">
+                        <span class="grid size-10 flex-none place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">{{ collect(explode(' ', $c->name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') }}</span>
+                        <span class="min-w-0">
+                            @if ($can['client']) <a href="{{ route('dashboard.users.show', $c->user) }}" wire:navigate class="block truncate font-semibold">{{ $c->name }}</a>
+                            @else <b class="block truncate font-semibold">{{ $c->name }}</b> @endif
+                            <small class="block truncate text-[13px] text-muted-foreground">{{ $c->user ? 'Has an account' : 'No account' }} · {{ $c->email }}</small>
+                        </span>
+                    </div>
+                </x-ui.card>
+            @endif
+            <x-ui.card title="Record">
+                <dl class="grid grid-cols-[90px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">
+                    <dt>Created</dt><dd>{{ $c->created_at->timezone('Africa/Kampala')->format('j M Y') }}</dd>
+                    <dt>Updated</dt><dd>{{ $c->updated_at->diffForHumans() }}</dd>
+                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for 30 days.</dd>
+                </dl>
+            </x-ui.card>
+        </x-slot:side>
+    </x-ui.record>
+</div>

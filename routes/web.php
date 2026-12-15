@@ -7,7 +7,9 @@ use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
 use App\Http\Controllers\Site\ServiceController;
+use App\Models\Consultation;
 use App\Models\Listing;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -58,7 +60,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/consultations', 'dashboard.consultations')->name('dashboard.consultations'); // own or all: checked inside
     Route::view('/dashboard/listings', 'dashboard.listings')->name('dashboard.listings'); // own or all: checked inside
     Route::get('/dashboard/listings/new', fn () => view('dashboard.listing-form', ['listing' => null]))->middleware('can:listings.create')->name('dashboard.listings.create');
-    Route::get('/dashboard/listings/{listing}', fn (Listing $listing) => view('dashboard.listing-form', ['listing' => $listing]))->name('dashboard.listings.edit'); // owner or all: checked inside
+    Route::get('/dashboard/listings/{listing}', fn (Listing $listing) => view('dashboard.listing', ['listing' => $listing]))->name('dashboard.listings.show'); // owner or all: checked inside
+    Route::get('/dashboard/listings/{listing}/edit', fn (Listing $listing) => view('dashboard.listing-form', ['listing' => $listing]))->name('dashboard.listings.edit'); // owner or all: checked inside
+    Route::get('/dashboard/users/{user}', fn (User $user) => view('dashboard.user', ['user' => $user]))->name('dashboard.users.show'); // own or all: checked inside
+    Route::get('/dashboard/consultations/{consultation}', fn (Consultation $consultation) => view('dashboard.consultation', ['consultation' => $consultation]))->name('dashboard.consultations.show'); // own or all: checked inside
     Route::view('/dashboard/moderation', 'dashboard.moderation')->middleware('can:listings.moderate')->name('dashboard.moderation');
     Route::view('/dashboard/role-requests', 'dashboard.role-requests')->middleware('can:roleRequests.decide')->name('dashboard.role-requests');
     Route::view('/dashboard/users', 'dashboard.users')->middleware('can:users.browse')->name('dashboard.users');

@@ -27,6 +27,16 @@ enum ConsultationStatus: string
         };
     }
 
+    /** The one-step move offered in menus; booking needs a time, so it goes through the form. */
+    public function next(): ?self
+    {
+        return match ($this) {
+            self::New => self::Qualified,
+            self::Booked => self::Completed,
+            default => null,
+        };
+    }
+
     public function isOpen(): bool
     {
         return in_array($this, [self::New, self::Qualified, self::Booked], true);

@@ -3,6 +3,7 @@
 namespace App\Livewire\Dashboard;
 
 use App\Enums\Role;
+use App\Livewire\Concerns\EditsUserRoles;
 use App\Livewire\Concerns\WithDataTable;
 use App\Models\User;
 use App\Support\Auditor;
@@ -14,6 +15,7 @@ use Livewire\Component;
 /** Users (T-12): search, filter, quick view, change roles, suspend, move to trash, export. */
 class Users extends Component
 {
+    use EditsUserRoles;
     use WithDataTable;
 
     /** @var list<string> role filter */
@@ -27,15 +29,6 @@ class Users extends Component
     /** User open in the quick view. */
     #[Url(as: 'user', except: null)]
     public ?int $viewing = null;
-
-    /**
-     * User whose roles are being edited. Not #[Locked]: the modal clears it on
-     * close. saveRoles() re-authorizes against this user on every call.
-     */
-    public ?int $editing = null;
-
-    /** @var list<string> */
-    public array $roles = [];
 
     /** "Change roles" for the selected people: add or remove one role. */
     public ?bool $bulkRoles = false;
@@ -132,29 +125,6 @@ class Users extends Component
         $label = Role::from($this->bulkRole)->label();
         [$this->bulkRoles, $this->bulkRole, $this->selected] = [false, '', []];
         $this->toast($done === 0 ? 'No roles changed.' : ($this->bulkMode === 'add' ? "{$label} added to " : "{$label} removed from ").($done === 1 ? '1 person.' : "{$done} people."));
-    }
-
-    public function editRoles(int $id): void
-    {
-        $user = User::findOrFail($id);
-        abort_unless(auth()->user()->can('users.update') && UserAdmin::mayManage(auth()->user(), $user), 403);
-        $this->editing = $user->id;
-        $this->roles = $user->getRoleNames()->all();
-        $this->resetValidation();
-    }
-
-    public function cancelRoles(): void
-    {
-        $this->editing = null;
-    }
-
-    public function saveRoles(UserAdmin $admin): void
-    {
-        $user = User::findOrFail($this->editing);
-        $this->validate(['roles' => ['array'], 'roles.*' => ['string', 'in:'.implode(',', array_column(Role::cases(), 'value'))]]);
-        $admin->setRoles(auth()->user(), $user, $this->roles);
-        $this->editing = null;
-        $this->toast("Roles of {$user->name} saved.");
     }
 
     public function suspend(int $id, bool $suspend, UserAdmin $admin): void

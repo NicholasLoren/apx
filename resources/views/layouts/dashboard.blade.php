@@ -5,8 +5,9 @@
     The menu can shrink to icons on desktop (remembered) and slides in on phones.
 
     <x-layouts::dashboard title="Invitations" lead="…" :crumbs="['People' => null, 'Invitations' => null]">
+    Record pages pass :heading="false": x-ui.record draws their heading.
 --}}
-@props(['title', 'lead' => null, 'crumbs' => []])
+@props(['title', 'lead' => null, 'crumbs' => [], 'heading' => true])
 
 @php
     use App\Support\Dashboard\Menu;
@@ -212,6 +213,7 @@
                     </ol>
                 </nav>
 
+                @if ($heading)
                 <div class="mt-2 mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
                     <div class="min-w-0 flex-1">
                         <h1 class="text-[clamp(22px,2.3vw,28px)] font-extrabold">{{ $title }}</h1>
@@ -223,6 +225,9 @@
                         <div class="ml-auto flex flex-wrap gap-2">{{ $actions }}</div>
                     @endisset
                 </div>
+                @else
+                    <div class="mt-2"></div>
+                @endif
 
                 @if (session('status'))
                     <x-ui.alert variant="success" class="mb-6" role="status">{{ session('status') }}</x-ui.alert>

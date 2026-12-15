@@ -89,7 +89,7 @@
                 @if ($preview)
                     <p class="text-sm text-muted-foreground">Enquiries open once the listing is approved.</p>
                 @elseif (auth()->id() === $listing->owner_id)
-                    <p class="text-sm text-muted-foreground">This is your listing. Enquiries arrive by email and on <a href="{{ route('dashboard.listings.edit', $listing) }}">the listing's page in your dashboard</a>.</p>
+                    <p class="text-sm text-muted-foreground">This is your listing. Enquiries arrive by email and on <a href="{{ route('dashboard.listings.show', $listing) }}">the listing's page in your dashboard</a>.</p>
                 @else
                     <livewire:marketplace.enquire :listing="$listing" />
                 @endif

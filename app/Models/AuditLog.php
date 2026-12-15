@@ -54,6 +54,8 @@ class AuditLog extends Model
             'user.trashed' => 'moved a user to the trash', 'user.deleted' => 'deleted an account',
             'location.county_retired' => 'retired a county', 'location.district_created' => 'added a district',
             'location.counties_moved' => 'moved counties to another district',
+            'listing.restored' => 'restored a listing', 'consultation.restored' => 'restored a consultation',
+            'user.restored' => 'restored a user', 'user.suspended' => 'suspended a user', 'user.reactivated' => 'reactivated a user',
         ];
         $meta = $this->meta ?? [];
         $detail = $meta['title'] ?? $meta['email'] ?? $meta['county'] ?? (isset($meta['role']) ? str_replace('_', ' ', ucfirst((string) $meta['role'])) : null);

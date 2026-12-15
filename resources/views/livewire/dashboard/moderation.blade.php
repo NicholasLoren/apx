@@ -83,7 +83,7 @@
                     <x-ui.badge :variant="$current->variant()">{{ $current->type?->name }}</x-ui.badge>
                     @unless ($pending) <x-ui.badge :variant="$current->status->badge()">{{ $current->status->label() }}</x-ui.badge> @endunless
                     <span class="flex-1"></span>
-                    <a href="{{ route('dashboard.listings.edit', $current) }}" class="font-mono text-[13px] text-muted-foreground">L-{{ $current->id }}</a>
+                    <a href="{{ route('dashboard.listings.show', $current) }}" class="font-mono text-[13px] text-muted-foreground">L-{{ $current->id }}</a>
                 </header>
 
                 @if ($images->isNotEmpty())
@@ -116,7 +116,7 @@
                         $specs->has('Grade') ? ['Grade', e($specs['Grade'])] : null,
                         $specs->has('Area (hectares)') ? ['Area', e($specs['Area (hectares)']).' ha'] : null,
                         ['District', e($current->district?->name ?? 'Not given')],
-                        ['Seller', $canUsers && $current->owner ? '<a href="'.e(route('dashboard.users', ['user' => $current->owner_id])).'">'.e($current->owner->name).'</a>' : e($current->owner?->name ?? 'Removed')],
+                        ['Seller', $canUsers && $current->owner ? '<a href="'.e(route('dashboard.users.show', $current->owner_id)).'">'.e($current->owner->name).'</a>' : e($current->owner?->name ?? 'Removed')],
                         ['Email', $verified ? '<span class="rounded-sm bg-up px-1.5 py-0.5 text-xs font-bold text-up-foreground">Verified</span>' : '<span class="rounded-sm bg-destructive px-1.5 py-0.5 text-xs font-bold text-fill-foreground">Not verified</span>'],
                         ['Submitted', e($current->submitted_at?->timezone('Africa/Kampala')->format('j M Y, H:i') ?? 'Not yet')],
                     ]) as [$dt, $dd])
@@ -230,9 +230,9 @@
                     @endif
                     <span class="flex-1"></span>
                     <x-ui.menu label="More actions for {{ $current->title }}">
-                        <x-ui.menu-item icon="pencil" :href="route('dashboard.listings.edit', $current)">Open the listing</x-ui.menu-item>
+                        <x-ui.menu-item icon="arrow-right" :href="route('dashboard.listings.show', $current)">Open the listing's page</x-ui.menu-item>
                         @if ($current->isPublic()) <x-ui.menu-item icon="external-link" :href="route('marketplace.show', $current->slug)">View public page</x-ui.menu-item> @endif
-                        @if ($canUsers && $current->owner) <x-ui.menu-item icon="user" :href="route('dashboard.users', ['user' => $current->owner_id])">Seller’s account</x-ui.menu-item> @endif
+                        @if ($canUsers && $current->owner) <x-ui.menu-item icon="user" :href="route('dashboard.users.show', $current->owner_id)">Seller’s account</x-ui.menu-item> @endif
                     </x-ui.menu>
                 </footer>
             </section>

@@ -101,16 +101,17 @@
                         </td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for consultation {{ $c->id }}">
-                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $c->id }})">{{ $can['update'] && $team ? 'Open' : 'Quick view' }}</x-ui.menu-item>
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $c->id }})">Quick view</x-ui.menu-item>
+                                <x-ui.menu-item icon="arrow-right" key="O" :href="route('dashboard.consultations.show', $c)">Open page</x-ui.menu-item>
                                 @if ($team && $can['update'] && auth()->user()->mayOn('consultations.update', $c))
                                     @if ($c->assigned_to !== auth()->id()) <x-ui.menu-item icon="user-round-check" wire:click="assignToMe({{ $c->id }})">Assign to me</x-ui.menu-item> @endif
-                                    @if ($next = App\Livewire\Dashboard\Consultations::NEXT[$c->status->value] ?? null)
-                                        <x-ui.menu-item icon="arrow-right" wire:click="advance({{ $c->id }})">Mark as {{ mb_strtolower(ConsultationStatus::from($next)->label()) }}</x-ui.menu-item>
+                                    @if ($next = $c->status->next())
+                                        <x-ui.menu-item icon="arrow-right" wire:click="advance({{ $c->id }})">Mark as {{ mb_strtolower($next->label()) }}</x-ui.menu-item>
                                     @elseif ($c->status === ConsultationStatus::Qualified)
                                         <x-ui.menu-item icon="calendar" wire:click="$set('viewing', {{ $c->id }})">Book a time…</x-ui.menu-item>
                                     @endif
                                 @endif
-                                <x-ui.menu-item icon="link" :copy="route('dashboard.consultations', ['c' => $c->id, 'status' => 'all'])">Copy link</x-ui.menu-item>
+                                <x-ui.menu-item icon="link" :copy="route('dashboard.consultations.show', $c)">Copy link</x-ui.menu-item>
                                 @if (auth()->user()->mayOn('consultations.delete', $c))
                                     <hr class="my-1.5 border-border-soft">
                                     <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash({{ $c->id }})" wire:confirm="Move consultation #{{ $c->id }} to the trash?">Move to trash</x-ui.menu-item>
@@ -158,6 +159,7 @@
             @endif
         @endif
         <x-slot:footer>
+            @if ($viewed) <x-ui.button size="sm" variant="default" href="{{ route('dashboard.consultations.show', $viewed) }}" wire:navigate>Open page <x-ui.icon name="arrow-right" /></x-ui.button> @endif
             @if ($viewed && $can['update'] && $team)
                 <x-ui.button type="submit" form="consultation-form" wire:loading.attr="disabled" wire:target="save">Save</x-ui.button>
             @endif

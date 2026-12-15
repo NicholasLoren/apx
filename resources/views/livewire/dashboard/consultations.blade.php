@@ -7,7 +7,7 @@
     @endphp
     <x-ui.data-table id="consultations" :rows="$rows" :columns="array_filter(['service' => 'Service', 'status' => 'Status', 'owner' => $team ? 'Owner' : 'Booked for'])"
                      search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="$selected" :export="$this->exportDialog()"
-                     label="Consultations" :sorts="['created_at' => 'Received', 'name' => $team ? 'Name' : 'Request', 'status' => 'Status']" :sorted="[$sort, $dir]">
+                     label="Consultations" :sorts="['created_at' => 'Received', 'name' => $team ? 'Name' : 'Request', 'status' => 'Status']" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Consultation views">
                 @if ($trashed)

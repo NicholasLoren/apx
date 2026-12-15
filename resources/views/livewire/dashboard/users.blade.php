@@ -10,7 +10,7 @@
     @php $roleNames = collect($roleFacet)->whereIn(0, $roleFilter)->pluck(1)->implode(', '); @endphp
     <x-ui.data-table id="users" :rows="$rows" :columns="['roles' => 'Roles', 'status' => 'Status', 'joined' => 'Joined', 'seen' => 'Last seen', 'id' => 'ID']" :hidden="['id']"
                      search="Search by name or email" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
-                     label="Users" :sorts="['name' => 'Name', 'created_at' => 'Joined', 'last_seen_at' => 'Last seen']" :sorted="[$sort, $dir]">
+                     label="Users" :sorts="['name' => 'Name', 'created_at' => 'Joined', 'last_seen_at' => 'Last seen']" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="User views">
                 @if ($trashed)

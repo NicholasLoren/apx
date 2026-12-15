@@ -9,14 +9,16 @@
     Rows (x-ui.dt-row) take the keyboard: ↑ ↓ move, Space selects, Enter, O, E and Del run the
     row-menu item with that key, and right-click shows the row menu (x-ui.context-menu).
     `export` takes the list's exportDialog(): an Export button and dialog (rows, columns, CSV or Excel).
-    Column headings with data-col can be dragged wider or narrower; widths are remembered too.
+    Column headings with data-col can be dragged wider or narrower, and the Columns menu reorders
+    them (drag, arrows, Alt ↑ ↓); widths and order are remembered too. Shift-click headings to sort
+    by several columns (`sorted` takes WithDataTable::sortList()).
     Right-click elsewhere on the list shows the page menu: the `menu` slot plus refresh, export,
     filters, row height and copy link. On phones the same menu sits behind a "…" button, rows
     turn into a list, and the selection bar sticks to the bottom.
 
     <x-ui.data-table id="listings" label="Listings" :rows="$rows" :columns="['type' => 'Type']" :hidden="['district']"
                      search="Search listings" :filters="3" :active="$active" :selected="$selected" :export="$this->exportDialog()"
-                     :sorts="['title' => 'Title', 'updated_at' => 'Updated']" :sorted="[$sort, $dir]">
+                     :sorts="['title' => 'Title', 'updated_at' => 'Updated']" :sorted="$this->sortList()">
         <x-slot:views>…tabs…</x-slot:views>
         <x-slot:actions>…New listing…</x-slot:actions>
         <x-slot:menu>…page menu items (x-ui.menu-item)…</x-slot:menu>
@@ -27,7 +29,7 @@
     </x-ui.data-table>
 --}}
 @props(['id', 'rows', 'label' => null, 'columns' => [], 'hidden' => [], 'search' => 'Search', 'filters' => 0, 'active' => 0,
-        'selected' => [], 'export' => false, 'sorts' => [], 'sorted' => ['', 'asc']])
+        'selected' => [], 'export' => false, 'sorts' => [], 'sorted' => []])
 
 @php
     $label ??= ucfirst($id);
@@ -42,7 +44,7 @@
 
 <div {{ $attributes->class('rounded border border-border bg-card text-card-foreground shadow-panel') }}
      data-dt="{{ $id }}" data-ctx="{{ $label }}" data-ctx-for="{{ $id }}-page-menu"
-     x-data="dataTable(@js($id), @js(array_values($hidden)))" :data-dense="dense"
+     x-data="dataTable(@js($id), @js(array_values($hidden)), @js((object) $columns))" :data-dense="dense"
      @keydown="rowKey($event)" @dblclick="rowOpen($event)" @click.capture="rowCheck($event)">
     <style x-text="hidden.map(c => `[data-dt={{ $id }}] [data-col='${c}']{display:none}`).join('')"></style>
     <style x-text="widthCss"></style>
@@ -81,7 +83,7 @@
                 <p class="px-3.5 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Sort by</p>
                 @foreach ($sorts as $col => $name)
                     @foreach (['asc' => 'arrow-up', 'desc' => 'arrow-down'] as $d => $icon)
-                        <x-ui.menu-item :icon="$sorted[0] === $col && $sorted[1] === $d ? 'check' : $icon" wire:click="sortTo('{{ $col }}', '{{ $d }}')">{{ $name }}, {{ $d === 'asc' ? 'ascending' : 'descending' }}</x-ui.menu-item>
+                        <x-ui.menu-item :icon="($sorted[0] ?? null) === [$col, $d] && count($sorted) === 1 ? 'check' : $icon" wire:click="sortTo('{{ $col }}', '{{ $d }}')">{{ $name }}, {{ $d === 'asc' ? 'ascending' : 'descending' }}</x-ui.menu-item>
                     @endforeach
                 @endforeach
             </x-ui.menu>
@@ -101,18 +103,28 @@
         @if ($columns)
             <x-ui.menu label="Choose columns" class="max-sm:hidden">
                 <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="columns-3" class="size-4" /> Columns</span></x-slot:trigger>
-                <p class="px-4 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Show columns</p>
-                @foreach ($columns as $key => $name)
-                    <button type="button" role="menuitemcheckbox" :aria-checked="(! hidden.includes(@js($key))).toString()" @click.stop="toggleCol(@js($key))"
-                            class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] hover:bg-card-head focus:bg-card-head focus:outline-none">
-                        <span class="grid size-4 place-items-center rounded-sm border border-input" :class="! hidden.includes(@js($key)) && 'border-primary bg-primary text-primary-foreground'">
-                            <x-ui.icon name="check" class="size-3" x-show="! hidden.includes({{ Js::from($key) }})" />
-                        </span>
-                        {{ $name }}
-                    </button>
-                @endforeach
+                <p class="px-4 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Show and order columns</p>
+                <template x-for="(c, i) in colOrder" :key="c">
+                    <div class="group/col flex items-center pr-2 hover:bg-card-head" draggable="true" @dragstart="dragging = c; $event.dataTransfer.effectAllowed = 'move'"
+                         @dragover.prevent @drop.prevent="dropCol(c)" @dragend="dragging = null" :class="dragging === c && 'opacity-40'">
+                        <x-ui.icon name="grip-vertical" class="ml-1.5 size-4 flex-none cursor-grab text-muted-foreground" />
+                        <button type="button" role="menuitemcheckbox" :aria-checked="(! hidden.includes(c)).toString()" @click.stop="toggleCol(c)"
+                                @keydown.alt.up.prevent.stop="moveCol(c, -1); $nextTick(() => $el.focus())" @keydown.alt.down.prevent.stop="moveCol(c, 1); $nextTick(() => $el.focus())"
+                                class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2 pr-2 pl-2 text-left text-[15px] focus:bg-card-head focus:outline-none">
+                            <span class="grid size-4 flex-none place-items-center rounded-sm border border-input" :class="! hidden.includes(c) && 'border-primary bg-primary text-primary-foreground'">
+                                <x-ui.icon name="check" class="size-3" x-show="! hidden.includes(c)" />
+                            </span>
+                            <span class="truncate" x-text="labels[c]"></span>
+                        </button>
+                        <button type="button" tabindex="-1" @click.stop="moveCol(c, -1)" :disabled="i === 0" :aria-label="`Move ${labels[c]} up`"
+                                class="grid size-7 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-30"><x-ui.icon name="chevron-up" class="size-4" /></button>
+                        <button type="button" tabindex="-1" @click.stop="moveCol(c, 1)" :disabled="i === colOrder.length - 1" :aria-label="`Move ${labels[c]} down`"
+                                class="grid size-7 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-30"><x-ui.icon name="chevron-down" class="size-4" /></button>
+                    </div>
+                </template>
+                <p class="px-4 pt-1.5 text-xs text-muted-foreground">Drag or Alt ↑ ↓ to reorder.</p>
                 <hr class="my-1.5 border-border-soft">
-                <button type="button" role="menuitem" @click="hidden = @js(array_values($hidden)); widths = {}; save()" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">Reset to default</button>
+                <button type="button" role="menuitem" @click="resetLayout(@js(array_values($hidden)))" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">Reset to default</button>
             </x-ui.menu>
         @endif
         <button type="button" @click="dense = ! dense" :aria-pressed="dense.toString()" title="Row height"

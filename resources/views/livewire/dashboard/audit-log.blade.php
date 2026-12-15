@@ -2,7 +2,7 @@
     @php $active = count($areas) + ($from !== '' ? 1 : 0); @endphp
     <x-ui.data-table id="audit" :rows="$rows" :columns="['who' => 'Who', 'record' => 'Record']" search="Search action or person"
                      :filters="2" :active="$active" :selected="$selected" :export="$this->exportDialog()" label="Audit log"
-                     :sorts="['created_at' => 'When', 'action' => 'Action']" :sorted="[$sort, $dir]">
+                     :sorts="['created_at' => 'When', 'action' => 'Action']" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="who" :current="$who" :items="['' => 'Everything', 'mine' => 'My actions']" :counts="$counts" label="Audit views" />
         </x-slot:views>

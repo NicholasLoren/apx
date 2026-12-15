@@ -354,3 +354,25 @@ it('offers the export dialog on every list an admin can export', function () {
         }
     }
 });
+
+it('sorts by several columns: shift-click adds, flips, then removes a column', function () {
+    $admin = userWithRole(Role::Admin);
+    $lister = userWithRole(Role::Lister);
+    screenListing($lister, ListingStatus::Approved, 'Beta lot', attrs: ['price_minor' => 100]);
+    screenListing($lister, ListingStatus::Approved, 'Alpha lot', attrs: ['price_minor' => 500]);
+    screenListing($lister, ListingStatus::Approved, 'Gamma lot', attrs: ['price_minor' => 100]);
+
+    $list = Livewire::actingAs($admin)->test(Listings::class)
+        ->call('sortBy', 'price_minor')
+        ->call('sortBy', 'title', true)->assertSet('then', 'title:asc')
+        ->assertSeeInOrder(['Beta lot', 'Gamma lot', 'Alpha lot'])
+        ->call('sortBy', 'title', true)->assertSet('then', 'title:desc')
+        ->assertSeeInOrder(['Gamma lot', 'Beta lot', 'Alpha lot'])
+        ->call('sortBy', 'title', true)->assertSet('then', '');
+
+    // A plain click sorts by that column alone; unknown or repeated columns in the URL are dropped.
+    $list->call('sortBy', 'title', true)->call('sortBy', 'updated_at')->assertSet('sort', 'updated_at')->assertSet('then', '')
+        ->set('then', 'title:desc,password:asc,updated_at:asc,price_minor:asc,status:asc');
+    expect($list->instance()->sortList())->toBe([['updated_at', 'asc'], ['title', 'desc'], ['price_minor', 'asc']]);
+    $list->call('unsortBy', 'title')->assertSet('then', 'price_minor:asc')->call('clearSort')->assertSet('sort', '')->assertSet('then', '');
+});

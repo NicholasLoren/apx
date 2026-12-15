@@ -29,6 +29,13 @@ trait WithDataTable
     #[Url(except: 'asc')]
     public string $dir = 'asc';
 
+    /** Columns to sort by after the first, as "column:dir,column:dir" (shift-click a heading). */
+    #[Url(except: '')]
+    public string $then = '';
+
+    /** Sort by at most this many columns. */
+    public const SORT_MAX = 3;
+
     #[Url(as: 'per', except: 25)]
     public int $perPage = 25;
 
@@ -45,29 +52,77 @@ trait WithDataTable
     /** @return list<string> columns that may be sorted */
     abstract protected function sortable(): array;
 
-    public function sortBy(string $column): void
+    /**
+     * Click a heading: sort by it alone, or flip its direction if it is the only sort.
+     * Shift-click (`$add`): add it to the sort, then flip it, then take it out.
+     */
+    public function sortBy(string $column, bool $add = false): void
     {
         abort_unless(in_array($column, $this->sortable(), true), 422);
+        $list = $this->sortList();
+        $at = array_search($column, array_column($list, 0), true);
 
-        if ($this->sort === $column) {
-            $this->dir = $this->dir === 'asc' ? 'desc' : 'asc';
+        if ($add && $list) {
+            if ($at === false) {
+                $list[] = [$column, 'asc'];
+            } elseif ($list[$at][1] === 'asc') {
+                $list[$at][1] = 'desc';
+            } else {
+                array_splice($list, $at, 1);
+            }
         } else {
-            [$this->sort, $this->dir] = [$column, 'asc'];
+            $list = [[$column, $at === 0 && count($list) === 1 && $list[0][1] === 'asc' ? 'desc' : 'asc']];
         }
-        $this->resetPage();
+        $this->setSorts($list);
     }
 
-    /** Header menu: sort by a column in a set direction. */
+    /** Header menu: sort by a column alone, in a set direction. */
     public function sortTo(string $column, string $dir): void
     {
         abort_unless(in_array($column, $this->sortable(), true) && in_array($dir, ['asc', 'desc'], true), 422);
-        [$this->sort, $this->dir] = [$column, $dir];
-        $this->resetPage();
+        $this->setSorts([[$column, $dir]]);
+    }
+
+    /** Header menu: take one column out of a sort by several. */
+    public function unsortBy(string $column): void
+    {
+        $this->setSorts(array_filter($this->sortList(), fn ($s) => $s[0] !== $column));
     }
 
     public function clearSort(): void
     {
-        [$this->sort, $this->dir] = ['', 'asc'];
+        $this->setSorts([]);
+    }
+
+    /**
+     * The sort in force: the first column (`sort`, `dir`), then the others (`then`).
+     * Unknown columns and repeats from the URL are dropped.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public function sortList(): array
+    {
+        $allowed = $this->sortable();
+        if (! in_array($this->sort, $allowed, true)) {
+            return [];
+        }
+        $list = [[$this->sort, $this->dir === 'desc' ? 'desc' : 'asc']];
+        foreach (array_filter(explode(',', $this->then)) as $part) {
+            [$column, $dir] = array_pad(explode(':', $part, 2), 2, 'asc');
+            if (in_array($column, $allowed, true) && ! in_array($column, array_column($list, 0), true)) {
+                $list[] = [$column, $dir === 'desc' ? 'desc' : 'asc'];
+            }
+        }
+
+        return array_slice($list, 0, self::SORT_MAX);
+    }
+
+    /** @param  array<array{0: string, 1: string}>  $list */
+    private function setSorts(array $list): void
+    {
+        $list = array_slice(array_values($list), 0, self::SORT_MAX);
+        [$this->sort, $this->dir] = $list[0] ?? ['', 'asc'];
+        $this->then = implode(',', array_map(fn ($s) => $s[0].':'.$s[1], array_slice($list, 1)));
         $this->resetPage();
     }
 
@@ -197,10 +252,12 @@ trait WithDataTable
 
     protected function applySort(Builder $query, string $default = 'id', string $defaultDir = 'desc'): Builder
     {
-        $column = in_array($this->sort, $this->sortable(), true) ? $this->sort : $default;
-        $dir = $this->sort !== '' ? ($this->dir === 'desc' ? 'desc' : 'asc') : $defaultDir;
+        $list = $this->sortList() ?: [[$default, $defaultDir]];
+        foreach ($list as [$column, $dir]) {
+            $query->orderBy($column, $dir);
+        }
 
-        return $query->orderBy($column, $dir)->orderBy($query->getModel()->getQualifiedKeyName(), $dir);
+        return $query->orderBy($query->getModel()->getQualifiedKeyName(), $list[0][1]);
     }
 
     protected function term(): string

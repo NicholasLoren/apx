@@ -4,7 +4,7 @@
     @enderror
     <x-ui.data-table id="invitations" :rows="$rows" :columns="['role' => 'Role', 'status' => 'Status', 'inviter' => 'Invited by', 'sent' => 'Sent']"
                      search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
-                     label="Invitations" :sorts="['sent_at' => 'Sent', 'email' => 'Email']" :sorted="[$sort, $dir]">
+                     label="Invitations" :sorts="['sent_at' => 'Sent', 'email' => 'Email']" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="['pending' => 'Pending', 'all' => 'All']" :counts="$counts" label="Invitation views" />
         </x-slot:views>

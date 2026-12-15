@@ -1,7 +1,7 @@
 <div>
     @php $one = ['users' => 'person', 'consultations' => 'consultation', 'listings' => 'listing'][$type]; @endphp
     <x-ui.data-table id="trash" label="Trash" :rows="$rows" :columns="['by' => 'Deleted by', 'deleted' => 'Deleted', 'erased' => 'Gone for good']"
-                     search="Search the trash" :filters="1" :active="$soon ? 1 : 0" :selected="$selected" :sorts="['deleted_at' => 'Deleted']" :sorted="[$sort, $dir]">
+                     search="Search the trash" :filters="1" :active="$soon ? 1 : 0" :selected="$selected" :sorts="['deleted_at' => 'Deleted']" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="type" :current="$type" :items="$types" :counts="$counts" label="Kind of record" />
         </x-slot:views>

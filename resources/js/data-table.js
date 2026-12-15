@@ -15,7 +15,7 @@ const norm = (search) => {
 const toast = (message) => window.dispatchEvent(new CustomEvent('toast', { detail: { message } }));
 
 /** <x-ui.data-table>: Alpine state for one list. */
-export function dataTable(id, hidden) {
+export function dataTable(id, hidden, labels = {}) {
     return {
         key: `apx-dt-${id}`,
         showF: true,
@@ -25,6 +25,9 @@ export function dataTable(id, hidden) {
         hidden,
         widths: {},
         sizing: null,
+        labels,
+        order: [],
+        dragging: null,
         saved: [],
         here: norm(location.search),
         naming: false,
@@ -34,11 +37,23 @@ export function dataTable(id, hidden) {
         init() {
             try {
                 const p = JSON.parse(localStorage.getItem(this.key)) ?? {};
-                ['showF', 'dense', 'hidden', 'widths'].forEach((k) => k in p && (this[k] = p[k]));
+                ['showF', 'dense', 'hidden', 'widths', 'order'].forEach((k) => k in p && (this[k] = p[k]));
                 this.saved = JSON.parse(localStorage.getItem(`${this.key}-views`)) ?? [];
             } catch {}
             matchMedia('(min-width: 768px)').addEventListener('change', (e) => (this.wide = e.matches));
             ['showF', 'dense', 'hidden'].forEach((k) => this.$watch(k, () => this.save()));
+            // Column order is applied in the browser: put the cells back in the server's
+            // order before Livewire compares the page, and in this device's order after.
+            const mine = (component) => {
+                try {
+                    return component.id === this.$wire.$id;
+                } catch {
+                    return false;
+                }
+            };
+            window.Livewire?.hook('morph', ({ component }) => mine(component) && this.arrange([]));
+            window.Livewire?.hook('morphed', ({ component }) => mine(component) && this.arrange(this.colOrder));
+            this.arrange(this.colOrder);
 
             // Livewire rewrites the URL after each update; keep the active saved view in step.
             window.Livewire?.hook('commit', ({ component, succeed }) => {
@@ -47,7 +62,10 @@ export function dataTable(id, hidden) {
         },
         save() {
             try {
-                localStorage.setItem(this.key, JSON.stringify({ showF: this.showF, dense: this.dense, hidden: this.hidden, widths: this.widths }));
+                localStorage.setItem(
+                    this.key,
+                    JSON.stringify({ showF: this.showF, dense: this.dense, hidden: this.hidden, widths: this.widths, order: this.order }),
+                );
             } catch {}
         },
 
@@ -106,6 +124,61 @@ export function dataTable(id, hidden) {
             const { [c]: _, ...rest } = this.widths;
             this.widths = rest;
             this.save();
+        },
+
+        // Column order: arrows, Alt ↑ ↓ or drag in the Columns menu. The first column,
+        // the checkboxes and the row menu stay where they are.
+        get colOrder() {
+            const keys = Object.keys(this.labels);
+            const mine = this.order.filter((k) => keys.includes(k));
+            return [...mine, ...keys.filter((k) => !mine.includes(k))];
+        },
+        arrange(order) {
+            // Found by id: called from inside the Columns menu, $root would be the menu.
+            const table = document.querySelector(`[data-dt="${id}"] table`);
+            if (!table) return;
+            const server = [...table.querySelectorAll('thead th[data-col]')].map((th) => th.dataset.col);
+            const rank = (c) => (order.includes(c) ? order.indexOf(c) : 1000 + server.indexOf(c));
+            table.querySelectorAll('tr').forEach((tr) => {
+                const cells = [...tr.children].filter((td) => td.dataset.col);
+                const want = [...cells].sort((a, b) => rank(a.dataset.col) - rank(b.dataset.col));
+                if (want.every((c, i) => c === cells[i])) return;
+                const marks = cells.map((c) => {
+                    const m = document.createComment('');
+                    c.before(m);
+                    return m;
+                });
+                want.forEach((c, i) => marks[i].replaceWith(c));
+            });
+        },
+        setOrder(o) {
+            this.order = o;
+            this.save();
+            this.arrange([]);
+            this.arrange(o);
+        },
+        moveCol(c, by) {
+            const o = this.colOrder;
+            const i = o.indexOf(c);
+            const j = i + by;
+            if (i < 0 || j < 0 || j >= o.length) return;
+            [o[i], o[j]] = [o[j], o[i]];
+            this.setOrder(o);
+        },
+        dropCol(c) {
+            const from = this.dragging;
+            this.dragging = null;
+            if (!from || from === c) return;
+            const o = this.colOrder;
+            const down = o.indexOf(from) < o.indexOf(c);
+            o.splice(o.indexOf(from), 1);
+            o.splice(o.indexOf(c) + (down ? 1 : 0), 0, from);
+            this.setOrder(o);
+        },
+        resetLayout(hidden) {
+            this.hidden = hidden;
+            this.widths = {};
+            this.setOrder([]);
         },
 
         // Saved views: the search and filters of this list, kept on this device as a tab.

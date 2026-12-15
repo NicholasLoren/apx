@@ -71,6 +71,13 @@ class DataDemo extends Component
             ->filter(fn ($r) => ! $this->districts || in_array($r['district'], $this->districts, true));
     }
 
+    /** The sort as collection comparisons, with the name last so the order is stable. */
+    private function demoSort(): array
+    {
+        return [...array_map(fn ($s) => fn ($a, $b) => ($s[1] === 'desc' ? -1 : 1) * strnatcasecmp((string) $a[$s[0]], (string) $b[$s[0]]), $this->sortList() ?: [['name', 'asc']]),
+            fn ($a, $b) => strnatcasecmp($a['name'], $b['name'])];
+    }
+
     protected function mayExport(): bool
     {
         return true;
@@ -93,7 +100,7 @@ class DataDemo extends Component
 
     protected function exportRecords(?int $limit = null): iterable
     {
-        $rows = $this->rowsMatching()->sortBy($this->sort ?: 'name', SORT_NATURAL, $this->dir === 'desc')->values();
+        $rows = $this->rowsMatching()->sortBy($this->demoSort())->values();
         $rows = match ($this->exportRows) {
             'selected' => $rows->whereIn('id', $this->selectedIds()),
             'page' => $rows->forPage($this->getPage(), min($this->perPage, 10)),
@@ -123,7 +130,7 @@ class DataDemo extends Component
             ->filter(fn ($r) => $this->search === '' || str_contains(mb_strtolower($r['name'].' '.$r['district']), mb_strtolower($this->search)))
             ->filter(fn ($r) => $this->view === 'all' || $r['live'] === ($this->view === 'live'));
         $rows = $base->filter(fn ($r) => ! $this->districts || in_array($r['district'], $this->districts, true))
-            ->sortBy($this->sort ?: 'name', SORT_NATURAL, $this->dir === 'desc')->values();
+            ->sortBy($this->demoSort())->values();
         $page = $this->getPage();
         $per = min($this->perPage, 10);
 

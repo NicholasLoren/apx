@@ -6,7 +6,7 @@
         $pick = fn ($facet, $chosen) => collect($facet)->whereIn(0, $chosen)->pluck(1)->implode(', ');
     @endphp
     <x-ui.data-table id="consultations" :rows="$rows" :columns="array_filter(['service' => 'Service', 'status' => 'Status', 'owner' => $team ? 'Owner' : 'Booked for'])"
-                     search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="$selected" :export="$can['export']"
+                     search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="$selected" :export="$this->exportDialog()"
                      label="Consultations" :sorts="['created_at' => 'Received', 'name' => $team ? 'Name' : 'Request', 'status' => 'Status']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Consultation views">
@@ -52,7 +52,7 @@
 
         <x-slot:bulk>
             @if ($can['assign']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="$set('assigning', true)"><x-ui.icon name="user-round-check" /> Assign to…</x-ui.button> @endif
-            @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($can['delete'])
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected" wire:confirm="Move the selected consultations to the trash? They can be restored for 30 days.">
                     <x-ui.icon name="trash-2" /> Move to trash

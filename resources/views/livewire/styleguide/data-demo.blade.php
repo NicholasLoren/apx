@@ -1,6 +1,6 @@
 <div>
     <x-ui.data-table id="styleguide" label="Sample listings" :rows="$rows" :columns="['district' => 'District', 'tonnes' => 'Tonnes']" search="Search material or district"
-                     :filters="1" :active="count($districts)" :selected="$selected" :sorts="['name' => 'Material', 'tonnes' => 'Tonnes']" :sorted="[$sort, $dir]">
+                     :filters="1" :active="count($districts)" :selected="$selected" :export="$this->exportDialog()" :sorts="['name' => 'Material', 'tonnes' => 'Tonnes']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="view" :current="$view" :items="['all' => 'All', 'live' => 'Live', 'draft' => 'Draft']" :counts="$counts" label="Sample views" />
         </x-slot:views>
@@ -55,7 +55,7 @@
             </x-ui.table>
         @endif
     </x-ui.data-table>
-    <p class="mt-2 text-sm text-muted-foreground"><code class="font-mono">x-ui.data-table</code> with <code class="font-mono">x-ui.dt-views</code>, <code class="font-mono">dt-facet</code>, <code class="font-mono">dt-option</code>, <code class="font-mono">dt-chip</code>, <code class="font-mono">dt-select</code> and <code class="font-mono">dt-row</code> and <code class="font-mono">x-ui.pager</code>. Hidden columns, row height, the filter panel and saved views are remembered on this device. Focus a row and use ↑ ↓, Space, Enter, E and Del; right-click a row for its menu (<code class="font-mono">x-ui.context-menu</code>); actions confirm with <code class="font-mono">x-ui.toast</code>.</p>
+    <p class="mt-2 text-sm text-muted-foreground"><code class="font-mono">x-ui.data-table</code> with <code class="font-mono">x-ui.dt-views</code>, <code class="font-mono">dt-facet</code>, <code class="font-mono">dt-option</code>, <code class="font-mono">dt-chip</code>, <code class="font-mono">dt-select</code> and <code class="font-mono">dt-row</code> and <code class="font-mono">x-ui.pager</code>. Hidden columns, column widths (drag the edge of a heading), row height, the filter panel and saved views are remembered on this device. Export opens a dialog: rows, columns, CSV or Excel. Focus a row and use ↑ ↓, Space, Enter, E and Del; right-click a row for its menu (<code class="font-mono">x-ui.context-menu</code>); actions confirm with <code class="font-mono">x-ui.toast</code>.</p>
 
     <x-ui.drawer model="viewing" :title="$viewed['name'] ?? 'Listing'" :sub="$viewed['district'] ?? null" :ids="$rows->pluck('id')">
         @if ($viewed)

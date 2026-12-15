@@ -7,7 +7,7 @@
 
 <div>
     <x-ui.data-table id="listings" label="Listings" :rows="$rows" :columns="$columns" :hidden="['district']" search="Search listings or L-number"
-                     :filters="3" :active="$active" :selected="$selected" :export="$canExport"
+                     :filters="3" :active="$active" :selected="$selected" :export="$this->exportDialog()"
                      :sorts="['title' => 'Title', 'price_minor' => 'Price', 'updated_at' => 'Updated']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Listing views">
@@ -51,7 +51,7 @@
 
         <x-slot:bulk>
             @if ($canModerate) <x-ui.button size="sm" variant="default" class="h-8" wire:click="approveSelected" wire:confirm="Approve the selected listings that are waiting for review? They go live straight away."><x-ui.icon name="check" /> Approve</x-ui.button> @endif
-            @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($canDelete)
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8 border-destructive" wire:click="trashSelected"
                              wire:confirm="Move the selected listings to the trash? They stop being public and can be restored for 30 days.">

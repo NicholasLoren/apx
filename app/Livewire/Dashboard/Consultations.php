@@ -145,20 +145,35 @@ class Consultations extends Component
         $this->toast("Consultation #{$c->id} moved to the trash.", [$c->id]);
     }
 
-    public function export()
+    protected function mayExport(): bool
     {
-        abort_unless(auth()->user()->grant('consultations.export'), 403);
+        return (bool) auth()->user()->grant('consultations.export');
+    }
 
-        return $this->csv($this->query()->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'consultations', [
-            'ID' => fn ($c) => $c->id,
-            'Received' => fn ($c) => $c->created_at->toDateTimeString(),
-            'Name' => fn ($c) => $c->name,
-            'Email' => fn ($c) => $c->email,
-            'Service' => fn ($c) => $c->serviceLabel(),
-            'Status' => fn ($c) => $c->status->label(),
-            'Owner' => fn ($c) => $c->assignee?->name,
-            'Booked for' => fn ($c) => $c->booked_for?->timezone('Africa/Kampala')->toDateTimeString(),
-            'Details' => fn ($c) => $c->details,
+    protected function exportName(): string
+    {
+        return 'consultations';
+    }
+
+    protected function exportQuery(): Builder
+    {
+        return $this->applySort($this->query(), 'created_at');
+    }
+
+    protected function exportColumns(): array
+    {
+        $team = auth()->user()->isTeamMember();
+
+        return array_filter([
+            'ref' => ['ID', fn ($c) => $c->id],
+            'received' => ['Received (EAT)', fn ($c) => $c->created_at->timezone('Africa/Kampala')->toDateTimeString()],
+            'name' => ['Name', fn ($c) => $c->name],
+            'email' => ['Email', fn ($c) => $c->email],
+            'service' => ['Service', fn ($c) => $c->serviceLabel()],
+            'status' => ['Status', fn ($c) => $c->status->label()],
+            'owner' => $team ? ['Owner', fn ($c) => $c->assignee?->name] : ['Booked for (EAT)', fn ($c) => $c->booked_for?->timezone('Africa/Kampala')->toDateTimeString()],
+            'booked' => $team ? ['Booked for (EAT)', fn ($c) => $c->booked_for?->timezone('Africa/Kampala')->toDateTimeString(), false] : null,
+            'details' => ['Details', fn ($c) => $c->details, false],
         ]);
     }
 

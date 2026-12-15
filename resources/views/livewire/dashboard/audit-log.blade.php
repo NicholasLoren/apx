@@ -1,7 +1,7 @@
 <div>
     @php $active = count($areas) + ($from !== '' ? 1 : 0); @endphp
     <x-ui.data-table id="audit" :rows="$rows" :columns="['who' => 'Who', 'record' => 'Record']" search="Search action or person"
-                     :filters="2" :active="$active" :selected="$selected" :export="$canExport" label="Audit log"
+                     :filters="2" :active="$active" :selected="$selected" :export="$this->exportDialog()" label="Audit log"
                      :sorts="['created_at' => 'When', 'action' => 'Action']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="who" :current="$who" :items="['' => 'Everything', 'mine' => 'My actions']" :counts="$counts" label="Audit views" />
@@ -23,7 +23,7 @@
             @if ($from !== '') <x-ui.dt-chip label="Since" wire:click="$set('from', '')">{{ $from }}</x-ui.dt-chip> @endif
         </x-slot:chips>
         <x-slot:bulk>
-            @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
         </x-slot:bulk>
 
         @if ($rows->isEmpty())

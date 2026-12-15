@@ -84,18 +84,31 @@ class Invitations extends Component
         return $this->filtered();
     }
 
-    public function export()
+    protected function mayExport(): bool
     {
-        abort_unless(auth()->user()->can('invitations.export'), 403);
+        return auth()->user()->can('invitations.export');
+    }
 
-        return $this->csv($this->filtered()->with('inviter')->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'invitations', [
-            'Email' => fn ($i) => $i->email,
-            'Name' => fn ($i) => $i->name,
-            'Role' => fn ($i) => $i->role->label(),
-            'Status' => fn ($i) => $i->status(),
-            'Invited by' => fn ($i) => $i->inviter?->name,
-            'Sent' => fn ($i) => $i->sent_at?->toDateTimeString(),
-        ]);
+    protected function exportName(): string
+    {
+        return 'invitations';
+    }
+
+    protected function exportQuery(): Builder
+    {
+        return $this->applySort($this->filtered()->with('inviter:id,name'), 'sent_at');
+    }
+
+    protected function exportColumns(): array
+    {
+        return [
+            'email' => ['Email', fn ($i) => $i->email],
+            'name' => ['Name', fn ($i) => $i->name],
+            'role' => ['Role', fn ($i) => $i->role->label()],
+            'status' => ['Status', fn ($i) => $i->status()],
+            'inviter' => ['Invited by', fn ($i) => $i->inviter?->name],
+            'sent' => ['Sent (UTC)', fn ($i) => $i->sent_at?->toDateTimeString()],
+        ];
     }
 
     private function filtered(?string $except = null): Builder

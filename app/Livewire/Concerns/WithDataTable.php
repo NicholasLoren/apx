@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Support\Auditor;
+use App\Support\Xlsx;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -11,7 +13,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Shared list behaviour for dashboard tables (T-15): search, sort and page
  * size live in the URL; rows can be selected across pages for bulk actions;
- * CSV export streams the filtered rows (or only the selected ones).
+ * Export opens a dialog: rows, columns, CSV or Excel (see openExport()).
  * The component declares which columns may be sorted (`sortable()`).
  */
 trait WithDataTable
@@ -207,24 +209,190 @@ trait WithDataTable
     }
 
     /**
-     * Stream rows as CSV. Cells that start with = + - @ are prefixed so a
-     * spreadsheet does not run them as formulas.
-     *
-     * @param  array<string, callable>  $columns  heading => fn ($row) => value
+     * The export dialog (prototype v2): which rows (selected, all that match,
+     * this page), which columns (those visible on this device, or all), and
+     * CSV or Excel. Lists say who may export and what a row holds:
+     * mayExport(), exportName() and exportColumns(). Every export is audited.
      */
-    protected function csv(Builder $query, string $name, array $columns): StreamedResponse
-    {
-        return response()->streamDownload(function () use ($query, $columns) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, array_keys($columns));
-            $query->lazyById(500)->each(function ($row) use ($out, $columns) {
-                fputcsv($out, array_map(function ($get) use ($row) {
-                    $v = (string) $get($row);
+    public ?bool $exporting = null;
 
-                    return preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v;
-                }, $columns));
-            });
+    public string $exportRows = 'all';
+
+    public string $exportCols = 'visible';
+
+    public string $exportFormat = 'csv';
+
+    /** Columns hidden on this device when the dialog opened. @var list<string> */
+    public array $exportHidden = [];
+
+    /** Exports stop here; filter the list to get the rest. */
+    public const EXPORT_MAX = 50000;
+
+    protected function mayExport(): bool
+    {
+        return false;
+    }
+
+    protected function exportName(): string
+    {
+        return 'export';
+    }
+
+    /**
+     * What a row holds, in order: key => [heading, fn ($row) => value, on screen].
+     * Keys that match a column's data-col follow the Columns menu; set "on screen"
+     * to false for fields only "All columns" includes.
+     *
+     * @return array<string, array{0: string, 1: callable, 2?: bool}>
+     */
+    protected function exportColumns(): array
+    {
+        return [];
+    }
+
+    /** The rows "All that match" exports, in the list's order. */
+    protected function exportQuery(): Builder
+    {
+        return $this->matching();
+    }
+
+    /** @param  list<string>  $hidden  columns hidden on this device */
+    public function openExport(array $hidden = []): void
+    {
+        abort_unless($this->mayExport(), 403);
+        $this->exportHidden = array_values(array_intersect(array_map('strval', $hidden), array_keys($this->exportColumns())));
+        $this->exportRows = $this->selectedIds() ? 'selected' : 'all';
+        $this->exporting = true;
+    }
+
+    public function export(Auditor $auditor)
+    {
+        abort_unless($this->mayExport(), 403);
+        $this->validate([
+            'exportRows' => ['required', 'in:selected,all,page'],
+            'exportCols' => ['required', 'in:visible,all'],
+            'exportFormat' => ['required', 'in:csv,xlsx'],
+        ]);
+        abort_if($this->exportRows === 'selected' && ! $this->selectedIds(), 422);
+
+        $columns = $this->chosenExportColumns();
+        $rows = collect()->lazy()->concat($this->exportRecords())
+            ->map(fn ($row) => array_map(fn ($c) => (string) ($c[1])($row), array_values($columns)));
+        $headings = array_column($columns, 0);
+        $file = $this->exportName().'-'.now()->format('Y-m-d');
+        $this->auditExport($auditor, [
+            'title' => ucfirst($this->exportName()).', '.$this->exportRowLabel().', '.strtoupper($this->exportFormat),
+            'list' => $this->exportName(), 'rows' => $this->exportRows, 'columns' => array_keys($columns), 'format' => $this->exportFormat,
+        ]);
+        $this->exporting = null;
+
+        if ($this->exportFormat === 'xlsx') {
+            return response()->download(Xlsx::write($headings, $rows, ucfirst($this->exportName())), $file.'.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])->deleteFileAfterSend();
+        }
+
+        return $this->csv($headings, $rows, $file.'.csv');
+    }
+
+    /**
+     * What the dialog shows: the row counts, the columns and a preview.
+     * Null when the person may not export this list.
+     */
+    public function exportDialog(): ?array
+    {
+        if (! $this->mayExport()) {
+            return null;
+        }
+        if (! $this->exporting) {
+            return ['open' => false];
+        }
+        $all = $this->exportColumns();
+        $columns = $this->chosenExportColumns();
+        $preview = collect($this->exportRecords(3))
+            ->map(fn ($row) => array_map(fn ($c) => (string) ($c[1])($row), array_values($columns)))->all();
+        [$matching, $page] = $this->exportCounts();
+
+        return [
+            'open' => true,
+            'selected' => count($this->selectedIds()),
+            'all' => min($matching, self::EXPORT_MAX),
+            'page' => $page,
+            'visible' => count($this->chosenExportColumns('visible')),
+            'columns' => count($all),
+            'headings' => array_column($columns, 0),
+            'preview' => $preview,
+            'max' => self::EXPORT_MAX,
+        ];
+    }
+
+    /** @return array<string, array{0: string, 1: callable, 2?: bool}> */
+    private function chosenExportColumns(?string $which = null): array
+    {
+        $all = $this->exportColumns();
+
+        return ($which ?? $this->exportCols) === 'all' ? $all
+            : array_filter($all, fn ($c, $k) => ($c[2] ?? true) && ! in_array($k, $this->exportHidden, true), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** The chosen rows, in the list's order: all of them, or the first few for the preview. */
+    protected function exportRecords(?int $limit = null): iterable
+    {
+        $query = $this->exportRowsQuery();
+
+        return $limit ? $query->limit($limit)->get() : $query->lazy(500)->take(self::EXPORT_MAX);
+    }
+
+    /** @return array{0: int, 1: int} rows that match, rows on this page */
+    protected function exportCounts(): array
+    {
+        return [$this->exportQuery()->count(), (clone $this->exportQuery())->forPage($this->getPage(), $this->perPage)->count()];
+    }
+
+    protected function auditExport(Auditor $auditor, array $meta): void
+    {
+        $auditor->record('export.created', null, $meta);
+    }
+
+    private function exportRowsQuery(): Builder
+    {
+        $query = $this->exportQuery();
+        $key = $query->getModel()->getQualifiedKeyName();
+
+        return match ($this->exportRows) {
+            'selected' => $query->whereKey($this->selectedIds()),
+            'page' => $query->whereIn($key, (clone $query)->forPage($this->getPage(), $this->perPage)->pluck($key)->all()),
+            default => $query,
+        };
+    }
+
+    private function exportRowLabel(): string
+    {
+        return match ($this->exportRows) {
+            'selected' => count($this->selectedIds()).' selected',
+            'page' => 'page '.$this->getPage(),
+            default => 'all that match',
+        };
+    }
+
+    /**
+     * Stream rows as CSV, with a byte-order mark so Excel reads UTF-8. Cells
+     * that start with = + - @ are prefixed so a spreadsheet does not run them
+     * as formulas.
+     *
+     * @param  list<string>  $headings
+     * @param  iterable<list<string>>  $rows
+     */
+    protected function csv(array $headings, iterable $rows, string $file): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headings, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\u{FEFF}");
+            fputcsv($out, $headings);
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $row));
+            }
             fclose($out);
-        }, $name.'-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, $file, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

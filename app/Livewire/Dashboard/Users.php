@@ -143,19 +143,32 @@ class Users extends Component
         $this->toast("{$user->name} moved to the trash and signed out.", [$user->id]);
     }
 
-    public function export()
+    protected function mayExport(): bool
     {
-        abort_unless(auth()->user()->can('users.export'), 403);
+        return auth()->user()->can('users.export');
+    }
 
-        return $this->csv($this->query()->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'users', [
-            'ID' => fn ($u) => $u->id,
-            'Name' => fn ($u) => $u->name,
-            'Email' => fn ($u) => $u->email,
-            'Roles' => fn ($u) => $u->getRoleNames()->implode(', '),
-            'Status' => fn ($u) => $this->statusOf($u),
-            'Joined' => fn ($u) => $u->created_at?->toDateString(),
-            'Last seen' => fn ($u) => $u->last_seen_at?->toDateTimeString(),
-        ]);
+    protected function exportName(): string
+    {
+        return 'users';
+    }
+
+    protected function exportQuery(): Builder
+    {
+        return $this->applySort($this->query(), 'created_at');
+    }
+
+    protected function exportColumns(): array
+    {
+        return [
+            'name' => ['Name', fn ($u) => $u->name],
+            'email' => ['Email', fn ($u) => $u->email],
+            'roles' => ['Roles', fn ($u) => $u->getRoleNames()->implode(', ')],
+            'status' => ['Status', fn ($u) => $this->statusOf($u)],
+            'joined' => ['Joined', fn ($u) => $u->created_at?->toDateString()],
+            'seen' => ['Last seen (UTC)', fn ($u) => $u->last_seen_at?->toDateTimeString()],
+            'id' => ['ID', fn ($u) => $u->id],
+        ];
     }
 
     public function statusOf(User $u): string

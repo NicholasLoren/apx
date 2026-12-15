@@ -71,6 +71,46 @@ class DataDemo extends Component
             ->filter(fn ($r) => ! $this->districts || in_array($r['district'], $this->districts, true));
     }
 
+    protected function mayExport(): bool
+    {
+        return true;
+    }
+
+    protected function exportName(): string
+    {
+        return 'sample-listings';
+    }
+
+    protected function exportColumns(): array
+    {
+        return [
+            'name' => ['Material', fn ($r) => $r['name']],
+            'district' => ['District', fn ($r) => $r['district']],
+            'tonnes' => ['Tonnes', fn ($r) => $r['tonnes']],
+            'live' => ['Live', fn ($r) => $r['live'] ? 'Yes' : 'No', false],
+        ];
+    }
+
+    protected function exportRecords(?int $limit = null): iterable
+    {
+        $rows = $this->rowsMatching()->sortBy($this->sort ?: 'name', SORT_NATURAL, $this->dir === 'desc')->values();
+        $rows = match ($this->exportRows) {
+            'selected' => $rows->whereIn('id', $this->selectedIds()),
+            'page' => $rows->forPage($this->getPage(), min($this->perPage, 10)),
+            default => $rows,
+        };
+
+        return $rows->take($limit ?? self::EXPORT_MAX)->values();
+    }
+
+    protected function exportCounts(): array
+    {
+        return [$this->rowsMatching()->count(), $this->rowsMatching()->forPage($this->getPage(), min($this->perPage, 10))->count()];
+    }
+
+    /** The demo's rows are not real records: nothing to audit. */
+    protected function auditExport($auditor, array $meta): void {}
+
     public function trashOne(int $id): void
     {
         $this->confirming = null;

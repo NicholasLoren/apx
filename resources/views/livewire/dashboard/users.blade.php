@@ -9,7 +9,7 @@
 <div>
     @php $roleNames = collect($roleFacet)->whereIn(0, $roleFilter)->pluck(1)->implode(', '); @endphp
     <x-ui.data-table id="users" :rows="$rows" :columns="['roles' => 'Roles', 'status' => 'Status', 'joined' => 'Joined', 'seen' => 'Last seen', 'id' => 'ID']" :hidden="['id']"
-                     search="Search by name or email" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$can['export']"
+                     search="Search by name or email" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
                      label="Users" :sorts="['name' => 'Name', 'created_at' => 'Joined', 'last_seen_at' => 'Last seen']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="User views">
@@ -47,7 +47,7 @@
 
         <x-slot:bulk>
             @if ($can['update']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="$set('bulkRoles', true)"><x-ui.icon name="shield" /> Change roles</x-ui.button> @endif
-            @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($can['delete'])
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected"
                              wire:confirm="Move the selected people to the trash? They are signed out, and accounts can be restored for 30 days.">

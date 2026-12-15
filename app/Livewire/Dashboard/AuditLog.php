@@ -50,19 +50,32 @@ class AuditLog extends Component
         $this->filtersChanged();
     }
 
-    public function export()
+    protected function mayExport(): bool
     {
-        abort_unless(auth()->user()->can('audit.export'), 403);
+        return auth()->user()->can('audit.export');
+    }
 
-        return $this->csv($this->query()->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids)), 'audit-log', [
-            'ID' => fn ($e) => $e->id,
-            'When (UTC)' => fn ($e) => $e->created_at->toDateTimeString(),
-            'Who' => fn ($e) => $e->actor?->email ?? 'System',
-            'Action' => fn ($e) => $e->action,
-            'Subject' => fn ($e) => $e->subject_type ? class_basename($e->subject_type).' #'.$e->subject_id : '',
-            'Details' => fn ($e) => $e->meta ? json_encode($e->meta) : '',
-            'IP' => fn ($e) => $e->ip,
-        ]);
+    protected function exportName(): string
+    {
+        return 'audit-log';
+    }
+
+    protected function exportQuery(): Builder
+    {
+        return $this->applySort($this->query(), 'id');
+    }
+
+    protected function exportColumns(): array
+    {
+        return [
+            'ref' => ['ID', fn ($e) => $e->id],
+            'when' => ['When (UTC)', fn ($e) => $e->created_at->toDateTimeString()],
+            'who' => ['Who', fn ($e) => $e->actor?->email ?? 'System'],
+            'action' => ['Action', fn ($e) => $e->action],
+            'record' => ['Record', fn ($e) => $e->subject_type ? class_basename($e->subject_type).' #'.$e->subject_id : ''],
+            'details' => ['Details', fn ($e) => $e->meta ? json_encode($e->meta) : '', false],
+            'ip' => ['IP address', fn ($e) => $e->ip, false],
+        ];
     }
 
     protected function matching(): Builder

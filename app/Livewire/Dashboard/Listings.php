@@ -128,23 +128,33 @@ class Listings extends Component
         return $this->query();
     }
 
-    /** CSV of the selected rows, or of every row that matches when nothing is selected. */
-    public function export()
+    protected function mayExport(): bool
     {
-        abort_unless(auth()->user()->grant('listings.export'), 403);
+        return (bool) auth()->user()->grant('listings.export');
+    }
 
-        $query = $this->query()->with('type', 'district', 'owner')
-            ->when($this->selectedIds(), fn ($q, $ids) => $q->whereKey($ids));
+    protected function exportName(): string
+    {
+        return 'listings';
+    }
 
-        return $this->csv($query, 'listings', [
-            'ID' => fn ($l) => 'L-'.$l->id,
-            'Title' => fn ($l) => $l->title,
-            'Type' => fn ($l) => $l->type?->name,
-            'District' => fn ($l) => $l->district?->name,
-            'Price' => fn ($l) => $l->priceLabel(),
-            'Status' => fn ($l) => $l->status->label(),
-            'Owner' => fn ($l) => $l->owner?->email,
-            'Updated' => fn ($l) => $l->updated_at->toDateTimeString(),
+    protected function exportQuery(): Builder
+    {
+        return $this->applySort($this->query()->with('type', 'district', 'owner')->withCount(['inquiries' => fn ($q) => $q->whereNotNull('verified_at')]), 'updated_at');
+    }
+
+    protected function exportColumns(): array
+    {
+        return array_filter([
+            'ref' => ['ID', fn ($l) => 'L-'.$l->id],
+            'title' => ['Title', fn ($l) => $l->title],
+            'type' => ['Type', fn ($l) => $l->type?->name],
+            'status' => ['Status', fn ($l) => $l->status->label()],
+            'seller' => $this->own() ? null : ['Seller', fn ($l) => $l->owner?->email],
+            'price' => ['Price', fn ($l) => $l->priceLabel()],
+            'district' => ['District', fn ($l) => $l->district?->name],
+            'enquiries' => ['Enquiries', fn ($l) => $l->inquiries_count],
+            'updated' => ['Updated (UTC)', fn ($l) => $l->updated_at->toDateTimeString()],
         ]);
     }
 

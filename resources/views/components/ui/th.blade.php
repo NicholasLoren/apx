@@ -3,7 +3,8 @@
     it calls sortBy() and announces the order with aria-sort.
     <x-ui.th column="name" :sort="$sort" :dir="$dir">Name</x-ui.th>
     Inside x-ui.data-table, a sortable or hideable heading (data-col="…") gets a menu:
-    sort ascending or descending, clear the sort, filter by it (`filter`), hide it.
+    sort ascending or descending, clear the sort, filter by it (`filter`), widen, narrow or reset
+    its width, hide it. Its right edge can be dragged to resize it (double-click resets).
 --}}
 @props(['column' => null, 'sort' => '', 'dir' => 'asc', 'align' => 'left', 'filter' => false])
 
@@ -38,8 +39,18 @@
                 @endif
                 @if ($filter || $col) <hr class="my-1.5 border-border-soft"> @endif
                 @if ($filter) <x-ui.menu-item icon="list-filter" x-on:click="openFilters()">Filter by {{ mb_strtolower($name) }}</x-ui.menu-item> @endif
-                @if ($col) <x-ui.menu-item icon="eye-off" x-on:click="hideCol({{ Js::from($col) }}, {{ Js::from($name) }})">Hide column</x-ui.menu-item> @endif
+                @if ($col)
+                    <x-ui.menu-item icon="move-horizontal" x-on:click="nudgeCol({{ Js::from($col) }}, 40, $el)">Make wider</x-ui.menu-item>
+                    <x-ui.menu-item icon="fold-horizontal" x-on:click="nudgeCol({{ Js::from($col) }}, -40, $el)">Make narrower</x-ui.menu-item>
+                    <template x-if="widths[{{ Js::from($col) }}]"><x-ui.menu-item icon="rotate-ccw" x-on:click="resetCol({{ Js::from($col) }})">Reset width</x-ui.menu-item></template>
+                    <x-ui.menu-item icon="eye-off" x-on:click="hideCol({{ Js::from($col) }}, {{ Js::from($name) }})">Hide column</x-ui.menu-item>
+                @endif
             </x-ui.menu>
         @endif
     </span>
+    @if ($col)
+        <span aria-hidden="true" title="Drag to resize, double-click to reset" @pointerdown="startSize($event, {{ Js::from($col) }})" @dblclick.stop="resetCol({{ Js::from($col) }})" @click.stop
+              class="absolute inset-y-0 -right-[3px] z-[3] w-[7px] cursor-col-resize touch-none after:absolute after:inset-y-2.5 after:left-[3px] after:w-px after:bg-border hover:after:inset-y-0 hover:after:w-0.5 hover:after:bg-primary max-sm:hidden"
+              :class="sizing === {{ Js::from($col) }} && 'after:!inset-y-0 after:!w-0.5 after:!bg-primary'"></span>
+    @endif
 </th>

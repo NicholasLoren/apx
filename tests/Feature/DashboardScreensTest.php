@@ -4,6 +4,7 @@ use App\Enums\ListingStatus;
 use App\Enums\Role;
 use App\Livewire\Dashboard\ConsultationRecord;
 use App\Livewire\Dashboard\Consultations;
+use App\Livewire\Dashboard\Invitations;
 use App\Livewire\Dashboard\ListingRecord;
 use App\Livewire\Dashboard\Listings;
 use App\Livewire\Dashboard\Moderation;
@@ -11,6 +12,7 @@ use App\Livewire\Dashboard\Palette;
 use App\Livewire\Dashboard\Trash;
 use App\Livewire\Dashboard\UserRecord;
 use App\Livewire\Dashboard\Users;
+use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\District;
 use App\Models\Listing;
@@ -300,4 +302,55 @@ it('works on a consultation from its page, and sends trash back to the list', fu
     Livewire::actingAs($admin)->test(ConsultationRecord::class, ['consultation' => $c])
         ->call('trash')->assertRedirect(route('dashboard.consultations'));
     expect($c->fresh()->trashed())->toBeTrue()->and(session('toast'))->toContain('moved to the trash');
+});
+
+it('exports the rows and columns chosen in the export dialog, as CSV or Excel, and audits it', function () {
+    $admin = userWithRole(Role::Admin);
+    $lister = userWithRole(Role::Lister);
+    $a = screenListing($lister, ListingStatus::Approved, '=HYPERLINK("x") lot');
+    $b = screenListing($lister, ListingStatus::Approved, 'Second lot');
+
+    $list = Livewire::actingAs($admin)->test(Listings::class)
+        ->call('openExport', ['district', 'price', 'not-a-column'])
+        ->assertSet('exporting', true)->assertSet('exportRows', 'all')->assertSet('exportHidden', ['district', 'price'])
+        ->assertSee('All that match (2)')->assertSee('Visible columns (7)')->assertSee('Second lot');
+
+    $csv = $list->call('export')->effects['download'];
+    $body = base64_decode($csv['content']);
+    expect($csv['name'])->toStartWith('listings-')->toEndWith('.csv')
+        ->and($body)->toContain("'=HYPERLINK")->toContain('Second lot')->not->toContain('Kasese')->not->toContain('Price');
+
+    $list->call('openExport', [])->set('selected', [$b->id])->set('exportRows', 'selected')->set('exportCols', 'all')->set('exportFormat', 'xlsx');
+    $xlsx = $list->call('export')->effects['download'];
+    $file = tempnam(sys_get_temp_dir(), 'x');
+    file_put_contents($file, base64_decode($xlsx['content']));
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+    expect($xlsx['name'])->toEndWith('.xlsx')
+        ->and($sheet)->toContain('Second lot')->toContain('Kasese')->not->toContain('HYPERLINK');
+    $zip->close();
+    unlink($file);
+
+    expect(AuditLog::where('action', 'export.created')->count())->toBe(2);
+
+    // Clients cannot export; nothing is downloaded without a selection to export.
+    Livewire::actingAs(userWithRole(Role::Client))->test(Consultations::class)->call('openExport', [])->assertForbidden();
+    Livewire::actingAs($admin)->test(Listings::class)->set('exportRows', 'selected')->call('export')->assertStatus(422);
+    Livewire::actingAs($admin)->test(Listings::class)->set('exportFormat', 'pdf')->call('export')->assertHasErrors('exportFormat');
+});
+
+it('offers the export dialog on every list an admin can export', function () {
+    $admin = userWithRole(Role::Admin);
+    screenListing(userWithRole(Role::Lister), ListingStatus::Approved);
+    Consultation::create(['name' => 'Amina', 'email' => 'a@b.c', 'service' => 'geology', 'details' => 'Sampling at Kilembe', 'source' => 'test']);
+    app(Auditor::class)->record('listing.created', null, ['title' => 'Seed']);
+
+    foreach ([Listings::class, Users::class, Consultations::class, Invitations::class, App\Livewire\Dashboard\AuditLog::class] as $list) {
+        foreach (['csv', 'xlsx'] as $format) {
+            $c = Livewire::actingAs($admin)->test($list)->call('openExport', [])->assertSee('Download')
+                ->set('exportFormat', $format)->set('exportCols', 'all')->call('export');
+            expect($c->effects['download']['name'])->toEndWith('.'.$format);
+        }
+    }
 });

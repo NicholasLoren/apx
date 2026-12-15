@@ -23,6 +23,8 @@ export function dataTable(id, hidden) {
         wide: matchMedia('(min-width: 768px)').matches,
         dense: false,
         hidden,
+        widths: {},
+        sizing: null,
         saved: [],
         here: norm(location.search),
         naming: false,
@@ -32,11 +34,12 @@ export function dataTable(id, hidden) {
         init() {
             try {
                 const p = JSON.parse(localStorage.getItem(this.key)) ?? {};
-                ['showF', 'dense', 'hidden'].forEach((k) => k in p && (this[k] = p[k]));
+                ['showF', 'dense', 'hidden', 'widths'].forEach((k) => k in p && (this[k] = p[k]));
                 this.saved = JSON.parse(localStorage.getItem(`${this.key}-views`)) ?? [];
             } catch {}
             matchMedia('(min-width: 768px)').addEventListener('change', (e) => (this.wide = e.matches));
             ['showF', 'dense', 'hidden'].forEach((k) => this.$watch(k, () => this.save()));
+
             // Livewire rewrites the URL after each update; keep the active saved view in step.
             window.Livewire?.hook('commit', ({ component, succeed }) => {
                 if (component.id === this.$wire.$id) succeed(() => setTimeout(() => (this.here = norm(location.search))));
@@ -44,7 +47,7 @@ export function dataTable(id, hidden) {
         },
         save() {
             try {
-                localStorage.setItem(this.key, JSON.stringify({ showF: this.showF, dense: this.dense, hidden: this.hidden }));
+                localStorage.setItem(this.key, JSON.stringify({ showF: this.showF, dense: this.dense, hidden: this.hidden, widths: this.widths }));
             } catch {}
         },
 
@@ -64,6 +67,45 @@ export function dataTable(id, hidden) {
         hideCol(c, label) {
             if (!this.hidden.includes(c)) this.hidden = [...this.hidden, c];
             toast(`${label} hidden. Show it again from Columns.`);
+        },
+
+        // Column widths: drag the edge of a heading, double-click it to reset; the heading
+        // menu can also widen, narrow and reset. Remembered per list on this device.
+        // One rule per resized column, on screens wide enough for a table.
+        get widthCss() {
+            const at = `[data-dt="${id}"]`;
+            return Object.entries(this.widths)
+                .filter(([c, w]) => /^[\w-]+$/.test(c) && Number.isFinite(w))
+                .map(([c, w]) => `@media (min-width: 640px) { ${at} :is(th, td)[data-col="${c}"] { width: ${w}px; min-width: ${w}px; max-width: ${w}px; overflow: hidden; text-overflow: ellipsis } }`)
+                .join('\n');
+        },
+        startSize(e, c) {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            const th = e.target.closest('th');
+            const x0 = e.clientX;
+            const w0 = th.getBoundingClientRect().width;
+            this.sizing = c;
+            e.target.setPointerCapture(e.pointerId);
+            const move = (ev) => (this.widths = { ...this.widths, [c]: Math.round(Math.max(70, Math.min(640, w0 + ev.clientX - x0))) });
+            const end = () => {
+                e.target.removeEventListener('pointermove', move);
+                this.sizing = null;
+                this.save();
+            };
+            e.target.addEventListener('pointermove', move);
+            e.target.addEventListener('pointerup', end, { once: true });
+            e.target.addEventListener('pointercancel', end, { once: true });
+        },
+        nudgeCol(c, by, el) {
+            const now = this.widths[c] ?? el.closest('th').getBoundingClientRect().width;
+            this.widths = { ...this.widths, [c]: Math.round(Math.max(70, Math.min(640, now + by))) };
+            this.save();
+        },
+        resetCol(c) {
+            const { [c]: _, ...rest } = this.widths;
+            this.widths = rest;
+            this.save();
         },
 
         // Saved views: the search and filters of this list, kept on this device as a tab.

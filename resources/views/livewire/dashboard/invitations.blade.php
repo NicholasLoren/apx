@@ -3,7 +3,7 @@
         <x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert>
     @enderror
     <x-ui.data-table id="invitations" :rows="$rows" :columns="['role' => 'Role', 'status' => 'Status', 'inviter' => 'Invited by', 'sent' => 'Sent']"
-                     search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$canExport"
+                     search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
                      label="Invitations" :sorts="['sent_at' => 'Sent', 'email' => 'Email']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="['pending' => 'Pending', 'all' => 'All']" :counts="$counts" label="Invitation views" />
@@ -26,7 +26,7 @@
             @if ($roleFilter) <x-ui.dt-chip label="Role" wire:click="$set('roleFilter', [])">{{ collect($roleFacet)->whereIn(0, $roleFilter)->pluck(1)->implode(', ') }}</x-ui.dt-chip> @endif
         </x-slot:chips>
         <x-slot:bulk>
-            @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
+            @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($canRevoke)
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="revokeSelected" wire:confirm="Revoke the selected invitations that are still pending? Their links stop working.">
                     <x-ui.icon name="ban" /> Revoke

@@ -8,12 +8,14 @@
 
     Rows (x-ui.dt-row) take the keyboard: ↑ ↓ move, Space selects, Enter, O, E and Del run the
     row-menu item with that key, and right-click shows the row menu (x-ui.context-menu).
+    `export` takes the list's exportDialog(): an Export button and dialog (rows, columns, CSV or Excel).
+    Column headings with data-col can be dragged wider or narrower; widths are remembered too.
     Right-click elsewhere on the list shows the page menu: the `menu` slot plus refresh, export,
     filters, row height and copy link. On phones the same menu sits behind a "…" button, rows
     turn into a list, and the selection bar sticks to the bottom.
 
     <x-ui.data-table id="listings" label="Listings" :rows="$rows" :columns="['type' => 'Type']" :hidden="['district']"
-                     search="Search listings" :filters="3" :active="$active" :selected="$selected" export
+                     search="Search listings" :filters="3" :active="$active" :selected="$selected" :export="$this->exportDialog()"
                      :sorts="['title' => 'Title', 'updated_at' => 'Updated']" :sorted="[$sort, $dir]">
         <x-slot:views>…tabs…</x-slot:views>
         <x-slot:actions>…New listing…</x-slot:actions>
@@ -43,6 +45,7 @@
      x-data="dataTable(@js($id), @js(array_values($hidden)))" :data-dense="dense"
      @keydown="rowKey($event)" @dblclick="rowOpen($event)" @click.capture="rowCheck($event)">
     <style x-text="hidden.map(c => `[data-dt={{ $id }}] [data-col='${c}']{display:none}`).join('')"></style>
+    <style x-text="widthCss"></style>
 
     @isset($views)
         <div class="flex items-center rounded-t border-b border-border bg-card-head px-2.5">
@@ -109,7 +112,7 @@
                     </button>
                 @endforeach
                 <hr class="my-1.5 border-border-soft">
-                <button type="button" role="menuitem" @click="hidden = @js(array_values($hidden))" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">Reset to default</button>
+                <button type="button" role="menuitem" @click="hidden = @js(array_values($hidden)); widths = {}; save()" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">Reset to default</button>
             </x-ui.menu>
         @endif
         <button type="button" @click="dense = ! dense" :aria-pressed="dense.toString()" title="Row height"
@@ -117,7 +120,7 @@
             <x-ui.icon name="rows-3" class="size-4" /> <span x-text="dense ? 'Compact' : 'Comfortable'">Comfortable</span>
         </button>
         @if ($export)
-            <button type="button" wire:click="export" class="{{ $tool }} max-sm:hidden"><x-ui.icon name="download" class="size-4" /> Export</button>
+            <button type="button" x-on:click="$wire.openExport(hidden)" class="{{ $tool }} max-sm:hidden"><x-ui.icon name="download" class="size-4" /> Export</button>
         @endif
         <button type="button" wire:click="$refresh" title="Refresh" aria-label="Refresh"
                 class="grid size-[38px] cursor-pointer place-items-center rounded border border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground max-sm:hidden">
@@ -130,7 +133,7 @@
             <x-slot:trigger><span class="grid size-[38px] place-items-center rounded border border-border bg-card hover:bg-card-head"><x-ui.icon name="ellipsis" class="size-5" /></span></x-slot:trigger>
             {{ $menu ?? '' }}
             <x-ui.menu-item icon="refresh-cw" wire:click="$refresh">Refresh</x-ui.menu-item>
-            @if ($export) <x-ui.menu-item icon="download" wire:click="export">{{ $nSel ? 'Export selected' : 'Export' }}</x-ui.menu-item> @endif
+            @if ($export) <x-ui.menu-item icon="download" x-on:click="$wire.openExport(hidden)">Export…</x-ui.menu-item> @endif
             @if ($filters) <x-ui.menu-item icon="list-filter" x-on:click="toggleFilters()"><span x-text="filtersOpen ? 'Hide filters' : 'Show filters'">Show filters</span></x-ui.menu-item> @endif
             <x-ui.menu-item icon="rows-3" x-on:click="dense = ! dense" class="max-sm:hidden"><span x-text="dense ? 'Comfortable rows' : 'Compact rows'">Compact rows</span></x-ui.menu-item>
             @if ($nSel) <x-ui.menu-item icon="x" wire:click="clearSelection">Clear selection</x-ui.menu-item> @endif
@@ -190,4 +193,48 @@
     </div>
 
     <x-ui.pager :rows="$rows" hints />
+
+    @if (is_array($export))
+        {{-- Export dialog (WithDataTable::openExport): rows, columns, format, a preview. --}}
+        <x-ui.modal model="exporting" :title="'Export '.mb_strtolower($label)" width="720px">
+            @if ($export['open'] ?? false)
+                <div class="grid gap-x-6 gap-y-2 sm:grid-cols-3">
+                    <fieldset>
+                        <legend class="mb-1 text-sm font-bold">Rows</legend>
+                        @if ($export['selected']) <x-ui.radio id="{{ $id }}-er-sel" name="{{ $id }}-er" value="selected" wire:model.live="exportRows" :label="'Selected ('.number_format($export['selected']).')'" /> @endif
+                        <x-ui.radio id="{{ $id }}-er-all" name="{{ $id }}-er" value="all" wire:model.live="exportRows" :label="'All that match ('.number_format($export['all']).')'" />
+                        <x-ui.radio id="{{ $id }}-er-page" name="{{ $id }}-er" value="page" wire:model.live="exportRows" :label="'This page ('.$export['page'].')'" />
+                    </fieldset>
+                    <fieldset>
+                        <legend class="mb-1 text-sm font-bold">Columns</legend>
+                        <x-ui.radio id="{{ $id }}-ec-vis" name="{{ $id }}-ec" value="visible" wire:model.live="exportCols" :label="'Visible columns ('.$export['visible'].')'" />
+                        <x-ui.radio id="{{ $id }}-ec-all" name="{{ $id }}-ec" value="all" wire:model.live="exportCols" :label="'All columns ('.$export['columns'].')'" />
+                    </fieldset>
+                    <fieldset>
+                        <legend class="mb-1 text-sm font-bold">Format</legend>
+                        <x-ui.radio id="{{ $id }}-ef-csv" name="{{ $id }}-ef" value="csv" wire:model.live="exportFormat" label="CSV" />
+                        <x-ui.radio id="{{ $id }}-ef-xlsx" name="{{ $id }}-ef" value="xlsx" wire:model.live="exportFormat" label="Excel (.xlsx)" />
+                    </fieldset>
+                </div>
+                <h3 class="mt-4 mb-1.5 text-sm font-bold">Preview <span class="font-normal text-muted-foreground">· first {{ count($export['preview']) }} rows</span></h3>
+                <div class="overflow-x-auto rounded border border-border" wire:loading.class="opacity-50" wire:target="exportRows, exportCols">
+                    <table class="w-full font-mono text-xs">
+                        <thead class="bg-card-head text-left"><tr>@foreach ($export['headings'] as $h) <th scope="col" class="px-2.5 py-1.5 font-semibold whitespace-nowrap">{{ $h }}</th> @endforeach</tr></thead>
+                        <tbody>
+                            @forelse ($export['preview'] as $row)
+                                <tr class="border-t border-border-soft">@foreach ($row as $v) <td class="max-w-56 truncate px-2.5 py-1.5 whitespace-nowrap">{{ $v }}</td> @endforeach</tr>
+                            @empty
+                                <tr><td colspan="{{ max(1, count($export['headings'])) }}" class="px-2.5 py-3 text-muted-foreground">No rows to export.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-3 text-sm text-muted-foreground">Exports hold up to {{ number_format($export['max']) }} rows; filter the list for the rest. Times are as labelled in the headings. Every export is written to the audit log.</p>
+            @endif
+            <x-slot:footer>
+                <x-ui.button variant="default" x-on:click="open = null">Cancel</x-ui.button>
+                <x-ui.button wire:click="export" wire:loading.attr="disabled" wire:target="export"><x-ui.icon name="download" /> Download</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
 </div>

@@ -16,19 +16,24 @@ class Xlsx
     /**
      * @param  list<string>  $headings
      * @param  iterable<list<string|int|float|null>>  $rows
+     * @param  list<array{0: string, 1: string}>  $preamble  lines above the table: [text, title|plain|note]
      * @return string path of the finished workbook (the caller deletes it)
      */
-    public static function write(array $headings, iterable $rows, string $sheet = 'Export'): string
+    public static function write(array $headings, iterable $rows, string $sheet = 'Export', array $preamble = []): string
     {
+        $top = $preamble ? count($preamble) + 1 : 0; // the heading lines and a blank row
         $xml = tempnam(sys_get_temp_dir(), 'apx-sheet');
         $out = fopen($xml, 'w');
         fwrite($out, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'."\n"
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            .'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            .'<sheetViews><sheetView workbookViewId="0"><pane ySplit="'.($top + 1).'" topLeftCell="A'.($top + 2).'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
             .'<cols>'.implode('', array_map(fn ($i) => '<col min="'.($i + 1).'" max="'.($i + 1).'" width="22" customWidth="1"/>', array_keys($headings))).'</cols>'
             .'<sheetData>');
-        fwrite($out, self::row(1, $headings, bold: true));
-        $n = 1;
+        foreach (array_values($preamble) as $i => [$text, $kind]) {
+            fwrite($out, self::row($i + 1, [$text], style: ['title' => 2, 'note' => 3][$kind] ?? 0));
+        }
+        fwrite($out, self::row($top + 1, $headings, style: 1));
+        $n = $top + 1;
         foreach ($rows as $row) {
             fwrite($out, self::row(++$n, $row));
         }
@@ -62,11 +67,13 @@ class Xlsx
             .'</Relationships>');
         $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            .'<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+            .'<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>'
+            .'<font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font></fonts>'
             .'<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
             .'<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+            .'<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+            .'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
             .'</styleSheet>');
         $zip->addFile($xml, 'xl/worksheets/sheet1.xml');
         $zip->close();
@@ -75,11 +82,12 @@ class Xlsx
         return $path;
     }
 
-    private static function row(int $r, array $cells, bool $bold = false): string
+    /** @param int $style 0 plain, 1 bold (headings), 2 title, 3 note */
+    private static function row(int $r, array $cells, int $style = 0): string
     {
         $xml = '<row r="'.$r.'">';
         foreach (array_values($cells) as $i => $v) {
-            $xml .= '<c r="'.self::col($i).$r.'" t="inlineStr"'.($bold ? ' s="1"' : '').'><is><t xml:space="preserve">'.self::esc((string) $v).'</t></is></c>';
+            $xml .= '<c r="'.self::col($i).$r.'" t="inlineStr"'.($style ? ' s="'.$style.'"' : '').'><is><t xml:space="preserve">'.self::esc((string) $v).'</t></is></c>';
         }
 
         return $xml.'</row>';

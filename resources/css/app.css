@@ -1,7 +1,4 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/600.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -61,9 +58,11 @@
 @custom-variant short (@media (max-height: 860px));
 
 @theme inline {
-    --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
-    --font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    /* Typefaces come from Settings → Branding; the layout sets these variables
+       and loads only the chosen fonts (resources/css/fonts). */
+    --font-sans: var(--apx-font-body, 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif);
+    --font-display: var(--apx-font-heading, 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif);
+    --font-mono: var(--apx-font-mono, 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace);
 
     --color-background: var(--apx-bg);
     --color-foreground: var(--apx-ink);
@@ -398,4 +397,13 @@
 }
 .cropper-container :is(.cropper-line, .cropper-point) {
     background-color: var(--apx-cta);
+}
+
+/* Uploaded logos (x-apx.brand): the dark-mode logo follows the theme, chosen or from the system. */
+.apx-logo-dark { display: none; }
+:root[data-theme='dark'] .apx-logo-light { display: none; }
+:root[data-theme='dark'] .apx-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .apx-logo-light { display: none; }
+    :root:not([data-theme='light']) .apx-logo-dark { display: block; }
 }

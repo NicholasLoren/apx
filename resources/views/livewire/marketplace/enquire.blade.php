@@ -15,7 +15,7 @@
                 </x-ui.field>
             @endguest
             <x-ui.field label="Phone (optional)" for="q-phone" :error="$errors->first('phone')">
-                <x-ui.input id="q-phone" type="tel" wire:model.live.blur="phone" autocomplete="tel" :invalid="$errors->has('phone')" />
+                <x-ui.phone-input id="q-phone" wire:model.live.blur="phone" :invalid="$errors->has('phone')" />
             </x-ui.field>
             <div class="sr-only" aria-hidden="true"><label for="q-website">Website</label><input id="q-website" wire:model="website" tabindex="-1" autocomplete="off"></div>
             <x-ui.button type="submit" wire:loading.attr="disabled"><x-ui.icon name="send" /> Send to the seller</x-ui.button>

@@ -22,9 +22,9 @@ class ConfirmInquiry extends Notification
     {
         $url = URL::temporarySignedRoute('inquiries.confirm', now()->addDays(2), ['inquiry' => $this->inquiry->id]);
 
-        return (new MailMessage)
+        return Mail::make()
             ->subject('Confirm your enquiry: '.$this->inquiry->subject->title)
-            ->greeting("Hello {$this->inquiry->name},")
+            ->greeting('Hello '.Mail::text($this->inquiry->name).',')
             ->line('Confirm your email address and we will send your enquiry to the seller.')
             ->action('Send my enquiry', $url)
             ->line('The link works for 48 hours. If you did not write this enquiry, ignore this email and nothing is sent.');

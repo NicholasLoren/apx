@@ -85,7 +85,11 @@
                         </x-ui.field>
                         @foreach ($fields as $key => [$label, $input, $hint])
                             <x-ui.field :label="$label" for="l-spec-{{ $key }}" :hint="$hint" :error="$errors->first('specs.'.$key)">
-                                <x-ui.input id="l-spec-{{ $key }}" :type="$input" wire:model.blur="specs.{{ $key }}" :step="$input === 'number' ? 'any' : null" :invalid="$errors->has('specs.'.$key)" />
+                                @if ($input === 'number')
+                                    <x-ui.number-input id="l-spec-{{ $key }}" wire:model.live.blur="specs.{{ $key }}" :decimals="$key === 'year' ? 0 : 2" :grouping="$key !== 'year'" :invalid="$errors->has('specs.'.$key)" />
+                                @else
+                                    <x-ui.input id="l-spec-{{ $key }}" wire:model.live.blur="specs.{{ $key }}" :invalid="$errors->has('specs.'.$key)" />
+                                @endif
                             </x-ui.field>
                         @endforeach
                     </div>
@@ -103,10 +107,11 @@
                 @if ($priceMode === 'fixed')
                     <div class="mt-4 grid gap-4 sm:grid-cols-[120px_1fr_180px]">
                         <x-ui.field label="Currency" for="l-currency">
-                            <x-ui.select id="l-currency" wire:model="currency" :options="array_combine(array_keys(Listing::CURRENCIES), array_keys(Listing::CURRENCIES))" />
+                            @php $offered = array_values(array_unique([...setting('formats.currencies'), ...($listing?->currency ? [$listing->currency] : [])])); @endphp
+                            <x-ui.select id="l-currency" wire:model.live="currency" :options="array_combine($offered, $offered)" />
                         </x-ui.field>
                         <x-ui.field label="Amount" for="l-amount" :error="$errors->first('amount')">
-                            <x-ui.input id="l-amount" type="number" step="any" min="0" inputmode="decimal" wire:model.blur="amount" :invalid="$errors->has('amount')" />
+                            <x-ui.money-input id="l-amount" wire:model.live.blur="amount" :currency="$currency" :invalid="$errors->has('amount')" />
                         </x-ui.field>
                         <x-ui.field label="Unit" for="l-unit">
                             <x-ui.select id="l-unit" wire:model="unit" :options="Listing::UNITS" />
@@ -118,7 +123,7 @@
             </x-ui.card>
 
             <x-ui.card title="Photos, video and 3D">
-                <p class="text-sm text-muted-foreground">Up to {{ Listing::MAX_IMAGES }} photos (JPEG, PNG or WebP, at least 640 × 480, 10 MB each), saved as optimised WebP. You can crop and adjust each one as you add it. The first is the cover. One MP4 video up to 50 MB, and one 3D model (.glb).</p>
+                <p class="text-sm text-muted-foreground">Up to {{ setting('uploads.photos_max') }} photos (JPEG, PNG or WebP, at least {{ setting('uploads.photo_min_width') }} × {{ setting('uploads.photo_min_height') }}, {{ setting('uploads.photo_mb') }} MB each), saved as optimised WebP. You can crop and adjust each one as you add it. The first is the cover. One MP4 video up to {{ setting('uploads.video_mb') }} MB, and one 3D model (.glb).</p>
                 @php $images = $listing?->getMedia('images') ?? collect(); @endphp
                 @if ($images->isNotEmpty() || $photos)
                     <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
@@ -146,7 +151,7 @@
                     </ul>
                 @endif
                 @if ($editable)
-                    <x-ui.image-upload model="incoming" :min="[640, 480]" class="mt-4" />
+                    <x-ui.image-upload model="incoming" :min="[(int) setting('uploads.photo_min_width'), (int) setting('uploads.photo_min_height')]" :max="(int) setting('uploads.photo_max_side')" class="mt-4" />
                     @error('photos') <p class="mt-2 text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
                     @foreach ($errors->get('photos.*') as $messages) <p class="mt-2 text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
                 @endif
@@ -169,7 +174,7 @@
                         <x-ui.model-viewer wire:key="model-{{ $m->id }}" :src="$m->getUrl()" :label="$listing->title" :size="$m->human_readable_size" class="max-w-[480px]" />
                     @elseif ($editable)
                         <x-ui.field label="3D model (optional)" for="l-model" :error="$errors->first('model3d')"
-                                    hint="One .glb file (binary glTF 2.0) up to 25 MB, with textures included. Scans from a phone app or exports from Blender work; compressed (Draco) files do not yet.">
+                                    :hint="'One .glb file (binary glTF 2.0) up to '.setting('uploads.model_mb').' MB, with textures included. Scans from a phone app or exports from Blender work; compressed (Draco) files do not yet.'">
                             <input id="l-model" type="file" wire:model="model3d" accept=".glb,model/gltf-binary" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
                         </x-ui.field>
                         <p wire:loading wire:target="model3d" class="mt-1.5 text-sm text-muted-foreground" role="status">Uploading and checking the model…</p>
@@ -179,7 +184,7 @@
             </x-ui.card>
 
             <x-ui.card title="Reports">
-                <p class="text-sm text-muted-foreground">Assay results, survey reports, licences: PDF, up to 20 MB each. Reports marked sensitive are shown only to signed-in visitors who accept your terms.</p>
+                <p class="text-sm text-muted-foreground">Assay results, survey reports, licences: PDF, up to {{ setting('uploads.document_mb') }} MB each. Reports marked sensitive are shown only to signed-in visitors who accept your terms.</p>
                 @php $docs = $listing?->getMedia('documents') ?? collect(); @endphp
                 @if ($docs->isNotEmpty())
                     <ul class="mt-4 divide-y divide-border-soft rounded border border-border">
@@ -236,7 +241,7 @@
                     <div class="border-b border-border-soft px-[15px] py-3 last:border-0">
                         <p class="flex items-baseline gap-2 text-[15px]"><span class="font-semibold">{{ $q->name }}</span> <span class="ml-auto text-xs text-muted-foreground">{{ $q->created_at->diffForHumans(short: true) }}</span></p>
                         <p class="mt-1 text-sm whitespace-pre-line">{{ $q->body }}</p>
-                        <p class="mt-1 text-sm"><a href="mailto:{{ $q->email }}">{{ $q->email }}</a>@if ($q->phone) · <a href="tel:{{ $q->phone }}">{{ $q->phone }}</a>@endif</p>
+                        <p class="mt-1 text-sm"><a href="mailto:{{ $q->email }}">{{ $q->email }}</a>@if ($q->phone) · <a href="tel:{{ $q->phone }}">{{ App\Support\Format::phone($q->phone) }}</a>@endif</p>
                     </div>
                 @empty
                     <p class="px-[15px] py-4 text-sm text-muted-foreground">Buyers' questions appear here and in your email once the listing is live.</p>

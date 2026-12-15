@@ -15,7 +15,7 @@
                     <span class="flex items-center gap-2">
                         <span class="font-semibold">{{ $req->role->label() }}</span>
                         <x-ui.badge :variant="$variant[$req->status]">{{ ucfirst($req->status) }}</x-ui.badge>
-                        <span class="ml-auto text-sm text-muted-foreground">{{ $req->created_at->format('j M Y') }}</span>
+                        <span class="ml-auto text-sm text-muted-foreground">{{ $req->created_at->apxDate() }}</span>
                     </span>
                     @if ($req->status === 'rejected' && $req->reason)
                         <span class="mt-1 block text-sm text-muted-foreground">Reason: {{ $req->reason }}</span>

@@ -119,7 +119,7 @@
                         ['District', e($current->district?->name ?? 'Not given')],
                         ['Seller', $canUsers && $current->owner ? '<a href="'.e(route('dashboard.users.show', $current->owner_id)).'">'.e($current->owner->name).'</a>' : e($current->owner?->name ?? 'Removed')],
                         ['Email', $verified ? '<span class="rounded-sm bg-up px-1.5 py-0.5 text-xs font-bold text-up-foreground">Verified</span>' : '<span class="rounded-sm bg-destructive px-1.5 py-0.5 text-xs font-bold text-fill-foreground">Not verified</span>'],
-                        ['Submitted', e($current->submitted_at?->timezone('Africa/Kampala')->format('j M Y, H:i') ?? 'Not yet')],
+                        ['Submitted', e($current->submitted_at?->apxDateTime() ?? 'Not yet')],
                     ]) as [$dt, $dd])
                         <div class="border-b border-border-soft px-[15px] py-[11px]">
                             <dt class="text-[13px] text-muted-foreground">{{ $dt }}</dt>

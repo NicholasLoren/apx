@@ -50,7 +50,7 @@
                         </td>
                         <td class="px-3 py-2" data-col="who">{{ $e->actor?->name ?? 'System' }}</td>
                         <td class="px-3 py-2 text-muted-foreground" data-col="record">{{ $e->subject_type ? class_basename($e->subject_type).' #'.$e->subject_id : '—' }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground"><time datetime="{{ $e->created_at->toIso8601String() }}">{{ $e->created_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</time></td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground"><time datetime="{{ $e->created_at->toIso8601String() }}">{{ $e->created_at->apxDateTime() }}</time></td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for entry {{ $e->id }}">
                                 <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $e->id }})">Quick view</x-ui.menu-item>
@@ -67,7 +67,7 @@
     <x-ui.drawer model="viewing" :title="$viewed ? ucfirst($viewed->describe()[0]) : 'Entry'" :sub="$viewed?->action" :ids="$rows->pluck('id')">
         @if ($viewed)
             <dl class="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
-                <dt class="text-muted-foreground">When</dt><dd>{{ $viewed->created_at->timezone('Africa/Kampala')->format('j F Y, H:i:s') }} EAT</dd>
+                <dt class="text-muted-foreground">When</dt><dd>{{ $viewed->created_at->apxDateTime() }} {{ App\Support\Format::zone($viewed->created_at) }}</dd>
                 <dt class="text-muted-foreground">Who</dt><dd>{{ $viewed->actor ? $viewed->actor->name.' ('.$viewed->actor->email.')' : 'System' }}</dd>
                 <dt class="text-muted-foreground">Record</dt><dd>{{ $viewed->subject_type ? class_basename($viewed->subject_type).' #'.$viewed->subject_id : '—' }}</dd>
                 <dt class="text-muted-foreground">IP</dt><dd class="font-mono text-sm">{{ $viewed->ip ?? 'Cleared after 90 days' }}</dd>

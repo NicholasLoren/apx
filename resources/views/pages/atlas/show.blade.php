@@ -70,7 +70,7 @@
                 @else
                     <div class="rounded border border-dashed border-border bg-card p-6 text-center">
                         <p class="font-semibold">No {{ strtolower($mineral['name']) }} listings yet.</p>
-                        <p class="mt-1 text-sm text-muted-foreground">Selling {{ strtolower($mineral['name']) }} ore, tailings or a claim? <a href="{{ route('register') }}">List it for free</a>.</p>
+                        <p class="mt-1 text-sm text-muted-foreground">Selling {{ strtolower($mineral['name']) }} ore, tailings or a claim? <a href="{{ sign_up_url() }}">List it for free</a>.</p>
                     </div>
                 @endif
             </section>

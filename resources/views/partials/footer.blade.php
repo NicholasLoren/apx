@@ -12,8 +12,16 @@
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-10 pb-6">
         <div class="grid grid-cols-2 gap-6 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]">
             <div class="col-span-2 lg:col-span-1">
-                <p class="text-xl font-extrabold text-white [font-stretch:125%]">APXTRACT</p>
-                <p class="mt-2.5 max-w-[34ch]">Uganda's minerals, markets and experts in one place. Kampala, Uganda.</p>
+                <p class="flex items-center gap-2.5 text-xl font-extrabold text-white [font-stretch:125%]"><x-apx.brand mark="size-[26px]" on-dark /></p>
+                @if (setting('general.tagline') || setting('general.address'))
+                    <p class="mt-2.5 max-w-[34ch]">{{ setting('general.tagline') ? rtrim(setting('general.tagline'), '.').'.' : '' }} {{ setting('general.address') }}</p>
+                @endif
+                @if (setting('general.contact_email') || setting('general.contact_phone'))
+                    <p class="mt-2 space-x-3">
+                        @if ($e = setting('general.contact_email')) <a href="mailto:{{ $e }}" class="text-white">{{ $e }}</a> @endif
+                        @if ($p = setting('general.contact_phone')) <a href="tel:{{ $p }}" class="text-white">{{ App\Support\Format::phone($p) }}</a> @endif
+                    </p>
+                @endif
             </div>
             @foreach ($cols as $heading => $links)
                 <div>
@@ -37,7 +45,7 @@
         </details>
 
         <div class="mt-8 flex flex-wrap justify-between gap-4 border-t border-zinc-800 pt-4 text-[13px]">
-            <span>&copy; {{ now()->year }} APXTRACT. Prices are indicative and are not an offer to buy or sell.</span>
+            <span>&copy; {{ now()->year }} {{ config('app.name') }}. Prices are indicative and are not an offer to buy or sell.</span>
             <button type="button" class="cursor-pointer text-zinc-300 underline-offset-4 hover:underline" @click="$dispatch('apx-cookie-settings')" x-data>Cookie settings</button>
         </div>
     </div>

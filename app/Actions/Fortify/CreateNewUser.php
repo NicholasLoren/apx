@@ -23,6 +23,7 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        abort_unless(setting('general.registration_open'), 404); // Settings → General
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'email' => [

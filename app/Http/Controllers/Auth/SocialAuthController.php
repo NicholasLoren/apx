@@ -92,11 +92,16 @@ class SocialAuthController extends Controller
             if ($existing && ! $verified) {
                 return $this->fail("An account with this email already exists. Log in with your password, then connect {$provider->label()} from your account page.");
             }
+            // An account whose email was never confirmed may have been opened by someone else
+            // with this address; linking would sign the real owner into it (pre-hijacking).
+            if ($existing && ! $existing->hasVerifiedEmail()) {
+                return $this->fail('An account with this email was opened but its email was never confirmed. Use "Forgot password" to take it over with a link sent to this address, then connect '.$provider->label().' from your account page.');
+            }
             $user = $existing;
         }
 
         if (! $user && $email && User::onlyTrashed()->where('email', $email)->exists()) {
-            return $this->fail('This account was closed by our team. Write to support@apxtract.com to ask about it.');
+            return $this->fail('This account was closed by our team. Write to '.setting('general.support_email').' to ask about it.');
         }
 
         if (! $user && ! $email) {
@@ -104,11 +109,15 @@ class SocialAuthController extends Controller
         }
 
         if ($user?->isSuspended()) {
-            return $this->fail('This account is suspended. Write to support@apxtract.com if you think this is a mistake.');
+            return $this->fail('This account is suspended. Write to '.setting('general.support_email').' if you think this is a mistake.');
         }
 
         if ($user?->isTeamMember()) {
             return $this->fail('Staff accounts sign in with email and password.');
+        }
+
+        if (! $user && ! setting('general.registration_open')) {
+            return $this->fail('New accounts are closed for now. If you already have an account, sign in with the email it uses.');
         }
 
         $user = DB::transaction(function () use ($user, $provider, $remote, $email, $verified) {

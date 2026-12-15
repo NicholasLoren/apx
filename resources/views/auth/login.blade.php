@@ -6,7 +6,7 @@
 
 <x-apx.auth-shell title="Log in" specimen="tin"
     lead="Use your email and password, or the Google or X account you joined with."
-    :switch="['New to APXTRACT?', 'Create an account', route('register')]">
+    :switch="setting('general.registration_open') ? ['New to '.config('app.name').'?', 'Create an account', route('register')] : null">
     <x-apx.social-sign-in verb="log in" />
 
     @if ($failed)

@@ -58,6 +58,9 @@ Do not introduce a second backend (Nest, Django), a JavaScript SPA framework (Re
 | Spatie laravel-permission | Roles from FRD §2 |
 | Spatie laravel-medialibrary | Images, video, PDFs on listings and KYC, bound to S3 |
 | Spatie laravel-sitemap | XML sitemaps for atlas, districts, listings, profiles, Help |
+| propaganistas/laravel-phone (libphonenumber) | Server-side phone validation and E.164 storage; country list with dialling codes |
+| libphonenumber-js, flag-icons (npm, lazy) | Phone field: as-you-type formatting and checks; SVG flags fetched one by one when shown |
+| @fontsource typefaces (npm) | Self-hosted Archivo, Inter, IBM Plex Sans/Mono, Source Sans 3, Lora, JetBrains Mono; each its own Vite entry, loaded only when chosen in Settings |
 | Laravel Horizon | Queue observability for price jobs, mail, webhooks |
 | Laravel Reverb (optional, P5+) | Real-time enquiry threads if `wire:poll` is not enough |
 | Pest + PHPUnit | Feature tests for policies, payments, moderation, and Livewire component tests |

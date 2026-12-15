@@ -7,11 +7,12 @@
 
     <x-ui.image-upload model="incoming" :min="[640, 480]" hint="Select several at once" />
 
+    `aspect` ("1:1", "4:3" …) fixes the crop shape, for avatars and icons.
     `model` is a Livewire property (an array when `multiple`); each batch replaces it, so the
     component should add it to its list in updated…(). Without `model` the edited photos are only
     shown (styleguide).
 --}}
-@props(['model' => null, 'multiple' => true, 'max' => 2400, 'min' => [0, 0], 'label' => null, 'hint' => null, 'id' => null])
+@props(['model' => null, 'multiple' => true, 'max' => 2400, 'min' => [0, 0], 'label' => null, 'hint' => null, 'id' => null, 'aspect' => null])
 
 @php
     $id ??= 'img-'.($model ?? 'demo');
@@ -20,7 +21,7 @@
     $seg = 'h-8 cursor-pointer rounded px-2.5 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-card-head aria-pressed:hover:bg-primary-hover';
 @endphp
 
-<div {{ $attributes }} x-data="imageUpload({ model: @js($model), multiple: @js((bool) $multiple), max: {{ (int) $max }}, min: @js(array_values($min)) })">
+<div {{ $attributes }} x-data="imageUpload({ model: @js($model), multiple: @js((bool) $multiple), max: {{ (int) $max }}, min: @js(array_values($min)), aspect: @js($aspect) })">
     <label for="{{ $id }}" class="flex cursor-pointer flex-col items-center gap-1.5 rounded border-2 border-dashed px-4 py-6 text-center hover:border-link"
            :class="dragOver ? 'border-link bg-link/5' : 'border-border'"
            @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="drop($event)">
@@ -68,7 +69,7 @@
                     </div>
 
                     <div class="grid content-start gap-4 border-t border-border p-4 md:overflow-y-auto md:border-t-0 md:border-l">
-                        <fieldset>
+                        <fieldset x-show="! fixed">
                             <legend class="mb-1.5 text-sm font-bold">Crop</legend>
                             <div class="flex flex-wrap gap-1">
                                 @foreach (['free' => 'Free', '4:3' => '4:3', '3:2' => '3:2', '16:9' => '16:9', '1:1' => 'Square'] as $k => $text)

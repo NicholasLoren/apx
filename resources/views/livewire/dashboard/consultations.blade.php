@@ -54,7 +54,7 @@
             @if ($can['assign']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="$set('assigning', true)"><x-ui.icon name="user-round-check" /> Assign to…</x-ui.button> @endif
             @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($can['delete'])
-                <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected" wire:confirm="Move the selected consultations to the trash? They can be restored for 30 days.">
+                <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected" wire:confirm="Move the selected consultations to the trash? They can be restored for {{ setting('retention.trash_days') }} days.">
                     <x-ui.icon name="trash-2" /> Move to trash
                 </x-ui.button>
             @endif
@@ -93,10 +93,10 @@
                         <td class="px-3 py-2 whitespace-nowrap" data-col="service">{{ $c->serviceLabel() }}</td>
                         <td class="px-3 py-2" data-col="status"><x-ui.badge :variant="$c->status->badge()">{{ $c->status->label() }}</x-ui.badge></td>
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="owner">
-                            {{ $team ? ($c->assignee?->name ?? 'Unassigned') : ($c->booked_for?->timezone('Africa/Kampala')->format('j M Y, H:i') ?? '—') }}
+                            {{ $team ? ($c->assignee?->name ?? 'Unassigned') : ($c->booked_for?->apxDateTime() ?? '—') }}
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
-                            <span class="block">{{ $c->created_at->timezone('Africa/Kampala')->format('j M, H:i') }}</span>
+                            <span class="block">{{ $c->created_at->timezone(setting('formats.timezone'))->format('j M, '.setting('formats.time')) }}</span>
                             @if ($late && $team) <span class="text-xs font-semibold text-destructive">Past 1 working day</span> @endif
                         </td>
                         <td class="py-2 pr-3 pl-1 text-right">
@@ -129,10 +129,10 @@
             <dl class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
                 <dt class="text-muted-foreground">From</dt><dd>{{ $viewed->name }}<br><a href="mailto:{{ $viewed->email }}">{{ $viewed->email }}</a></dd>
                 <dt class="text-muted-foreground">Service</dt><dd>{{ $viewed->serviceLabel() }}</dd>
-                <dt class="text-muted-foreground">Received</dt><dd>{{ $viewed->created_at->timezone('Africa/Kampala')->format('j F Y, H:i') }} EAT</dd>
+                <dt class="text-muted-foreground">Received</dt><dd>{{ $viewed->created_at->apxDateTime() }} {{ App\Support\Format::zone($viewed->created_at) }}</dd>
                 <dt class="text-muted-foreground">Status</dt><dd><x-ui.badge :variant="$viewed->status->badge()">{{ $viewed->status->label() }}</x-ui.badge></dd>
                 @if ($viewed->booked_for)
-                    <dt class="text-muted-foreground">Booked for</dt><dd class="font-semibold">{{ $viewed->booked_for->timezone('Africa/Kampala')->format('l j F Y, H:i') }} EAT</dd>
+                    <dt class="text-muted-foreground">Booked for</dt><dd class="font-semibold">{{ $viewed->booked_for->timezone(setting('formats.timezone'))->format('l j F Y, '.setting('formats.time')) }} {{ App\Support\Format::zone() }}</dd>
                 @endif
             </dl>
             <h3 class="mt-6 text-sm font-semibold text-muted-foreground">Details</h3>

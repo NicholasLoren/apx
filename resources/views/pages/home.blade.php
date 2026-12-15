@@ -131,7 +131,7 @@
                 <h2 class="text-[clamp(22px,2.4vw,30px)] font-extrabold">Have ore, tailings, a claim or equipment to sell?</h2>
                 <p class="mt-1.5 text-muted-foreground">List it free. Our moderators check it, and verified buyers contact you here.</p>
             </div>
-            <x-ui.button href="{{ route('register') }}" ping>List for free</x-ui.button>
+            <x-ui.button href="{{ sign_up_url() }}" ping>List for free</x-ui.button>
         </div>
     </section>
 </x-layouts::app>

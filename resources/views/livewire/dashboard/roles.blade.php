@@ -103,18 +103,20 @@
                 </table>
             </div>
 
-            <h3 class="px-[15px] pt-6 pb-2 text-base font-bold [font-stretch:100%] tracking-normal">Special permissions</h3>
+            @foreach (['Special permissions' => fn ($p) => ! str_starts_with($p->value, 'settings.'), 'Settings' => fn ($p) => str_starts_with($p->value, 'settings.')] as $heading => $in)
+            <h3 class="px-[15px] pt-6 pb-2 text-base font-bold [font-stretch:100%] tracking-normal">{{ $heading }}</h3>
             <ul class="pb-2">
-                @foreach (Permission::cases() as $permission)
+                @foreach (array_filter(Permission::cases(), $in) as $permission)
                     @php $on = isset($grants[$permission->value]); @endphp
                     <li class="flex items-center gap-3 border-t border-border-soft px-[15px] py-2.5">
-                        <input type="checkbox" id="perm-{{ $loop->index }}" @checked($on) @disabled(! $canEdit)
+                        <input type="checkbox" id="perm-{{ $permission->value }}" @checked($on) @disabled(! $canEdit)
                                wire:click="toggle('{{ $permission->value }}')" class="size-[18px] accent-link">
-                        <label for="perm-{{ $loop->index }}" class="flex-1 text-[15px]">{{ $permission->label() }}</label>
+                        <label for="perm-{{ $permission->value }}" class="flex-1 text-[15px]">{{ $permission->label() }}</label>
                         <code class="font-mono text-sm text-muted-foreground max-sm:hidden">{{ $permission->value }}</code>
                     </li>
                 @endforeach
             </ul>
+            @endforeach
         @endif
     </x-ui.card>
 </div>

@@ -22,5 +22,5 @@
             <x-ui.button type="submit" variant="ghost">Use a different email</x-ui.button>
         </form>
     </div>
-    <p class="mt-6 text-sm text-muted-foreground">Nothing after a few minutes? Check your spam folder, or add noreply@apxtract.com to your contacts.</p>
+    <p class="mt-6 text-sm text-muted-foreground">Nothing after a few minutes? Check your spam folder, or add {{ config('mail.from.address') }} to your contacts.</p>
 </x-apx.auth-shell>

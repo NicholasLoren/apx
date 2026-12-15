@@ -9,8 +9,6 @@ namespace App\Support;
  */
 class GlbFile
 {
-    public const MAX_KB = 25600;
-
     private const MAGIC = 0x46546C67;      // "glTF"
 
     private const JSON_CHUNK = 0x4E4F534A; // "JSON"
@@ -46,6 +44,10 @@ class GlbFile
             }
             if ($length !== $size || $type !== self::JSON_CHUNK || $chunk < 2 || $chunk > $size - 20) {
                 return 'The model file is damaged or incomplete. Export it again.';
+            }
+            // The description part of a real model is small; a huge one could take gigabytes to read.
+            if ($chunk > 4 * 1024 * 1024) {
+                return 'The model\'s description is unusually large. Export it again from your 3D program.';
             }
             $gltf = json_decode((string) fread($in, $chunk), true);
         } finally {

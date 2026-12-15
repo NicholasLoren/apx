@@ -50,7 +50,7 @@ class ListingForm extends Component
 
     public string $amount = '';
 
-    public string $currency = 'USD';
+    public string $currency = '';
 
     public string $unit = 't';
 
@@ -78,6 +78,7 @@ class ListingForm extends Component
         if (! $listing?->exists) {
             abort_unless($user->can('listings.create'), 403);
             $this->type = (string) ListingType::orderBy('sort')->value('slug');
+            $this->currency = setting('formats.currency');
 
             return;
         }
@@ -94,7 +95,7 @@ class ListingForm extends Component
             'specs' => $listing->specs ?? [],
             'priceMode' => $listing->price_minor === null ? 'offers' : 'fixed',
             'amount' => $listing->price_minor === null ? '' : (string) ($listing->price_minor / (10 ** (Listing::CURRENCIES[$listing->currency] ?? 2))),
-            'currency' => $listing->currency ?? 'USD',
+            'currency' => $listing->currency ?? setting('formats.currency'),
             'unit' => $listing->price_unit ?? 't',
         ]);
     }
@@ -127,18 +128,19 @@ class ListingForm extends Component
             ...collect($fields)->mapWithKeys(fn ($f, $key) => ["specs.{$key}" => $f[1] === 'number' ? ['nullable', 'numeric', 'min:0', 'max:100000000'] : ['nullable', 'string', 'max:120']])->all(),
             'priceMode' => ['required', 'in:fixed,offers'],
             'amount' => ['nullable', 'required_if:priceMode,fixed', 'numeric', 'min:0', 'max:1000000000000'],
-            'currency' => ['required', Rule::in(array_keys(Listing::CURRENCIES))],
+            // A listing keeps a currency that was offered when it was priced.
+            'currency' => ['required', Rule::in(array_unique([...setting('formats.currencies'), ...($this->listing()?->currency ? [$this->listing()->currency] : [])]))],
             'unit' => ['required', Rule::in(array_keys(Listing::UNITS))],
-            'photos' => ['array', 'max:'.Listing::MAX_IMAGES],
-            'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:10240', 'dimensions:min_width=640,min_height=480'],
-            'video' => ['nullable', 'file', 'mimetypes:video/mp4', 'max:51200'],
-            'model3d' => ['nullable', 'file', 'extensions:glb', 'max:'.GlbFile::MAX_KB, function (string $attribute, $value, \Closure $fail) {
+            'photos' => ['array', 'max:'.setting('uploads.photos_max')],
+            'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:'.setting('uploads.photo_mb') * 1024, 'dimensions:min_width='.setting('uploads.photo_min_width').',min_height='.setting('uploads.photo_min_height').',max_width=10000,max_height=10000'], // a tiny file can decode to gigabytes
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4', 'max:'.setting('uploads.video_mb') * 1024],
+            'model3d' => ['nullable', 'file', 'extensions:glb', 'max:'.setting('uploads.model_mb') * 1024, function (string $attribute, $value, \Closure $fail) {
                 if ($value && ($problem = GlbFile::problem($value->getRealPath()))) {
                     $fail($problem);
                 }
             }],
             'documents' => ['array', 'max:5'],
-            'documents.*' => ['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:20480'],
+            'documents.*' => ['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.setting('uploads.document_mb') * 1024],
         ];
     }
 
@@ -147,12 +149,12 @@ class ListingForm extends Component
         return [
             'title.min' => 'Use at least 10 characters, for example "Cassiterite tailings, 120 t".',
             'amount.required_if' => 'Enter the price, or choose "Offers".',
-            'photos.*.dimensions' => 'Each photo needs to be at least 640 × 480 pixels.',
-            'photos.*.max' => 'Each photo can be up to 10 MB.',
-            'video.max' => 'The video can be up to 50 MB.',
+            'photos.*.dimensions' => 'Each photo needs to be between '.setting('uploads.photo_min_width').' × '.setting('uploads.photo_min_height').' and 10,000 × 10,000 pixels.',
+            'photos.*.max' => 'Each photo can be up to '.setting('uploads.photo_mb').' MB.',
+            'video.max' => 'The video can be up to '.setting('uploads.video_mb').' MB.',
             'model3d.extensions' => 'Upload the 3D model as a .glb file (binary glTF).',
-            'model3d.max' => 'The 3D model can be up to 25 MB.',
-            'documents.*.max' => 'Each report can be up to 20 MB.',
+            'model3d.max' => 'The 3D model can be up to '.setting('uploads.model_mb').' MB.',
+            'documents.*.max' => 'Each report can be up to '.setting('uploads.document_mb').' MB.',
         ];
     }
 
@@ -189,6 +191,14 @@ class ListingForm extends Component
         $this->incoming = [];
         $this->validateOnly('photos');
         $this->validateOnly('photos.*');
+    }
+
+    /** A new currency may have fewer decimals (USD 12.5 → UGX 13): keep the amount shown and saved the same. */
+    public function updatedCurrency(): void
+    {
+        if (is_numeric($this->amount) && isset(Listing::CURRENCIES[$this->currency])) {
+            $this->amount = (string) round((float) $this->amount, Listing::CURRENCIES[$this->currency]);
+        }
     }
 
     /** Check a 3D model as soon as it arrives, so problems show before saving. */
@@ -234,14 +244,15 @@ class ListingForm extends Component
     {
         $user = auth()->user();
         $listing = $this->listing();
+        abort_unless($listing || $user->can('listings.create'), 403); // checked again: rights can change while the form is open
         if ($listing && ! $listing->status->editable()) {
             abort(403, 'Withdraw the listing before editing it.');
         }
         $data = $this->validate();
 
         $existingImages = $listing?->getMedia('images')->count() ?? 0;
-        if ($existingImages + count($this->photos) > Listing::MAX_IMAGES) {
-            throw ValidationException::withMessages(['photos' => 'A listing can have up to '.Listing::MAX_IMAGES.' photos. Remove some first.']);
+        if ($existingImages + count($this->photos) > setting('uploads.photos_max')) {
+            throw ValidationException::withMessages(['photos' => 'A listing can have up to '.setting('uploads.photos_max').' photos. Remove some first.']);
         }
 
         $decimals = Listing::CURRENCIES[$data['currency']];

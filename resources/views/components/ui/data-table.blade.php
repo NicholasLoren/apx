@@ -184,11 +184,11 @@
         @if ($pageAll && $total > count($pageIds) && $nSel < $cap)
             <div class="border-b border-border bg-card-head px-3 py-2 text-center text-sm max-sm:hidden">
                 All {{ count($pageIds) }} on this page are selected.
-                <button type="button" wire:click="selectMatching" class="cursor-pointer font-semibold text-link hover:underline">Select all {{ number_format($cap) }} that match</button>
+                <button type="button" wire:click="selectMatching" class="cursor-pointer font-semibold text-link hover:underline">Select all {{ \App\Support\Format::number($cap) }} that match</button>
             </div>
         @elseif ($nSel >= $cap && $nSel > count($pageIds))
             <div class="border-b border-border bg-card-head px-3 py-2 text-center text-sm max-sm:hidden">
-                {{ $total > 1000 ? 'The first 1,000 of '.number_format($total).' that match are selected.' : 'All '.$nSel.' that match are selected.' }}
+                {{ $total > 1000 ? 'The first '.\App\Support\Format::number(1000).' of '.\App\Support\Format::number($total).' that match are selected.' : 'All '.$nSel.' that match are selected.' }}
                 <button type="button" wire:click="clearSelection" class="cursor-pointer font-semibold text-link hover:underline">Clear selection</button>
             </div>
         @endif
@@ -213,8 +213,8 @@
                 <div class="grid gap-x-6 gap-y-2 sm:grid-cols-3">
                     <fieldset>
                         <legend class="mb-1 text-sm font-bold">Rows</legend>
-                        @if ($export['selected']) <x-ui.radio id="{{ $id }}-er-sel" name="{{ $id }}-er" value="selected" wire:model.live="exportRows" :label="'Selected ('.number_format($export['selected']).')'" /> @endif
-                        <x-ui.radio id="{{ $id }}-er-all" name="{{ $id }}-er" value="all" wire:model.live="exportRows" :label="'All that match ('.number_format($export['all']).')'" />
+                        @if ($export['selected']) <x-ui.radio id="{{ $id }}-er-sel" name="{{ $id }}-er" value="selected" wire:model.live="exportRows" :label="'Selected ('.\App\Support\Format::number($export['selected']).')'" /> @endif
+                        <x-ui.radio id="{{ $id }}-er-all" name="{{ $id }}-er" value="all" wire:model.live="exportRows" :label="'All that match ('.\App\Support\Format::number($export['all']).')'" />
                         <x-ui.radio id="{{ $id }}-er-page" name="{{ $id }}-er" value="page" wire:model.live="exportRows" :label="'This page ('.$export['page'].')'" />
                     </fieldset>
                     <fieldset>
@@ -243,11 +243,11 @@
                 </div>
                 <p class="mt-3 text-sm text-muted-foreground">
                     @if ($export['background'])
-                        <x-ui.icon name="clock" class="inline size-4 align-[-3px]" /> This is a big export, so it is prepared in the background: carry on working, and find it under My exports (we email you too). Files stay for 7 days.
+                        <x-ui.icon name="clock" class="inline size-4 align-[-3px]" /> This is a big export, so it is prepared in the background: carry on working, and find it under My exports (we email you too). Files stay for {{ setting('exports.keep_days') }} days.
                     @else
                         It downloads straight away.
                     @endif
-                    Up to {{ number_format($export['max']) }} rows; filter the list for the rest. Every export is written to the audit log.
+                    Up to {{ \App\Support\Format::number($export['max']) }} rows; filter the list for the rest. Every export is written to the audit log.
                 </p>
             @endif
             <x-slot:footer>

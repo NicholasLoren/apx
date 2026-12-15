@@ -30,6 +30,7 @@ class PersonalData
             // attributesToArray() leaves out the model's hidden fields
             // (password, remember_token, two-factor secret and recovery codes).
             'profile' => $user->attributesToArray(),
+            'profile_photo' => $user->getFirstMedia('avatar')?->getFullUrl(),
             'roles' => $user->getRoleNames()->values()->all(),
             'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
             'consultations' => Consultation::withTrashed()->where('user_id', $user->id)->orderBy('id')->get()->toArray(),

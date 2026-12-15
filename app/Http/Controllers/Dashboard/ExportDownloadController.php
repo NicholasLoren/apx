@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Export;
 use App\Support\Auditor;
+use App\Support\Format;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,7 +23,7 @@ class ExportDownloadController extends Controller
         abort_unless($export->isReady() && Storage::disk('local')->exists($export->path), 410);
 
         $export->forceFill(['downloaded_at' => now()])->save();
-        $auditor->record('export.downloaded', $export, ['title' => ucfirst(str_replace('-', ' ', $export->name)).', '.number_format($export->rows).' rows, '.strtoupper($export->format)]);
+        $auditor->record('export.downloaded', $export, ['title' => ucfirst(str_replace('-', ' ', $export->name)).', '.Format::number($export->rows).' rows, '.strtoupper($export->format)]);
 
         return Storage::disk('local')->download($export->path, $export->fileName(), [
             'Content-Type' => $export->format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8',

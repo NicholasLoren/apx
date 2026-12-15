@@ -10,7 +10,7 @@
                  :position="$near ? [$near[0], $near[1]] : null"
                  :prev="$near && $near[2] ? route('dashboard.users.show', $near[2]) : null" :next="$near && $near[3] ? route('dashboard.users.show', $near[3]) : null">
         <x-slot:avatar>
-            <span class="grid size-14 flex-none place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground" aria-hidden="true">{{ $user->initials() }}</span>
+            <x-ui.avatar :user="$user" class="size-14 text-lg" />
         </x-slot:avatar>
         <x-slot:labels>
             <x-ui.badge :variant="$statusVariant[$status]">{{ ucfirst($status) }}</x-ui.badge>
@@ -33,17 +33,17 @@
             <x-ui.menu-item icon="link" :copy="route('dashboard.users.show', $user)">Copy link</x-ui.menu-item>
             @if ($manage && $can['delete'])
                 <hr class="my-1.5 border-border-soft">
-                <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash" wire:confirm="Move {{ $user->name }} to the trash? They are signed out, and the account can be restored for 30 days.">Move to trash</x-ui.menu-item>
+                <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash" wire:confirm="Move {{ $user->name }} to the trash? They are signed out, and the account can be restored for {{ setting('retention.trash_days') }} days.">Move to trash</x-ui.menu-item>
             @endif
         </x-slot:more>
 
         @if ($tab === 'overview')
             <dl class="{{ $dl }}">
                 <dt>Email</dt><dd><a href="mailto:{{ $user->email }}">{{ $user->email }}</a></dd>
-                <dt>Status</dt><dd><x-ui.badge :variant="$statusVariant[$status]">{{ ucfirst($status) }}</x-ui.badge>@if ($user->suspended_at) <span class="text-sm text-muted-foreground">since {{ $user->suspended_at->format('j M Y') }}</span>@endif</dd>
-                <dt>Email verified</dt><dd>{{ $user->email_verified_at?->format('j F Y') ?? 'Not yet' }}</dd>
+                <dt>Status</dt><dd><x-ui.badge :variant="$statusVariant[$status]">{{ ucfirst($status) }}</x-ui.badge>@if ($user->suspended_at) <span class="text-sm text-muted-foreground">since {{ $user->suspended_at->apxDate() }}</span>@endif</dd>
+                <dt>Email verified</dt><dd>{{ $user->email_verified_at?->apxDate() ?? 'Not yet' }}</dd>
                 <dt>Sign-in</dt><dd>{{ collect([$user->hasPassword() ? 'Password' : null])->merge($user->socialAccounts->map(fn ($a) => $a->provider->label()))->filter()->implode(', ') ?: 'None' }}@if ($user->two_factor_confirmed_at) · two-factor on @endif</dd>
-                <dt>Joined</dt><dd>{{ $user->created_at?->format('j F Y') }}</dd>
+                <dt>Joined</dt><dd>{{ $user->created_at?->apxDate() }}</dd>
                 <dt>Last seen</dt><dd>{{ $user->last_seen_at?->diffForHumans() ?? 'Never' }}</dd>
                 <dt>User ID</dt><dd class="font-mono text-sm">{{ $user->id }}</dd>
             </dl>
@@ -85,9 +85,9 @@
             </x-ui.card>
             <x-ui.card title="Record">
                 <dl class="grid grid-cols-[90px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">
-                    <dt>Created</dt><dd>{{ $user->created_at?->format('j M Y') }}</dd>
+                    <dt>Created</dt><dd>{{ $user->created_at?->apxDate() }}</dd>
                     <dt>Updated</dt><dd>{{ $user->updated_at?->diffForHumans() }}</dd>
-                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for 30 days.</dd>
+                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for {{ setting('retention.trash_days') }} days.</dd>
                 </dl>
             </x-ui.card>
         </x-slot:side>

@@ -6,7 +6,7 @@
     <x-ui.card flush>
         @if ($exports->isEmpty())
             <x-ui.empty icon="download" title="No exports yet">
-                Exports of more than {{ number_format(config('exports.now')) }} rows are prepared here while you keep working. Start one from Export on any list.
+                Exports of more than {{ \App\Support\Format::number(config('exports.now')) }} rows are prepared here while you keep working. Start one from Export on any list.
             </x-ui.empty>
         @else
             <x-ui.table caption="My exports" min="640px">
@@ -26,9 +26,9 @@
                             <x-ui.badge :variant="$variant">@if ($e->status === 'running') <x-ui.icon name="loader-circle" class="size-3 animate-spin" /> @endif {{ $label }}</x-ui.badge>
                             @if ($e->status === 'failed') <span class="ml-1 text-sm text-muted-foreground">Try again from the list.</span> @endif
                         </td>
-                        <td class="px-3 py-2.5 text-right font-mono text-sm">{{ $e->rows !== null ? number_format($e->rows) : '—' }}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap text-muted-foreground" title="{{ $e->created_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}">{{ $e->created_at->diffForHumans(short: true) }}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap text-muted-foreground">{{ $e->expires_at?->timezone('Africa/Kampala')->format('j M Y') ?? '—' }}</td>
+                        <td class="px-3 py-2.5 text-right font-mono text-sm">{{ $e->rows !== null ? \App\Support\Format::number($e->rows) : '—' }}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-muted-foreground" title="{{ $e->created_at->apxDateTime() }}">{{ $e->created_at->diffForHumans(short: true) }}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-muted-foreground">{{ $e->expires_at?->apxDate() ?? '—' }}</td>
                         <td class="px-3 py-2.5 pr-[15px] text-right whitespace-nowrap">
                             @if ($e->isReady())
                                 <x-ui.button size="sm" href="{{ route('dashboard.exports.download', $e) }}" download><x-ui.icon name="download" /> Download</x-ui.button>

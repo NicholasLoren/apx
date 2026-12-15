@@ -19,7 +19,7 @@ use Throwable;
  * Builds a big list export in the background (T-15). The list is rebuilt from
  * the saved state as the person who asked, so it holds only what they may see,
  * and their export permission is checked again first. The file goes to the
- * private disk for Export::KEEP_DAYS; they get an email with a link.
+ * private disk for the days set in Settings → Exports; they get an email with a link.
  */
 class RunExport implements ShouldQueue
 {
@@ -52,7 +52,7 @@ class RunExport implements ShouldQueue
 
             $export->update([
                 'status' => 'ready', 'rows' => $rows, 'path' => $path,
-                'finished_at' => now(), 'expires_at' => now()->addDays(Export::KEEP_DAYS),
+                'finished_at' => now(), 'expires_at' => now()->addDays((int) setting('exports.keep_days')),
             ]);
             $user->notify(new ExportReady($export));
         } finally {

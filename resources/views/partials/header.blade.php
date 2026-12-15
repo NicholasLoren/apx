@@ -24,9 +24,8 @@
         @keydown.escape.window="mobile = false">
     <span x-ref="sentinel" class="pointer-events-none absolute top-[120px] h-px w-px" aria-hidden="true"></span>
     <div class="mx-auto flex min-h-16 max-w-[1240px] items-center gap-5 px-[max(16px,3vw)]">
-        <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2.5 text-xl font-extrabold tracking-[0.02em] text-foreground [font-stretch:125%] hover:no-underline" aria-label="APXTRACT home">
-            <x-apx.logo class="size-[26px]" />
-            APXTRACT
+        <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2.5 text-xl font-extrabold tracking-[0.02em] text-foreground [font-stretch:125%] hover:no-underline" aria-label="{{ config('app.name') }} home">
+            <x-apx.brand mark="size-[26px]" />
         </a>
 
         <nav aria-label="Main" class="contents">

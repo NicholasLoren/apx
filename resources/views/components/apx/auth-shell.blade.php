@@ -26,7 +26,7 @@
     <div class="grid h-dvh overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <aside class="hidden min-h-0 flex-col bg-bar text-bar-foreground lg:flex" aria-label="Specimen from the atlas">
             <a href="{{ route('home') }}" class="{{ $pad }} mt-8 flex w-fit items-center gap-2.5 text-xl font-extrabold tracking-[0.02em] text-white [font-stretch:125%] hover:no-underline short:mt-6">
-                <x-apx.logo class="size-[26px]" /> APXTRACT
+                <x-apx.brand mark="size-[26px]" on-dark />
             </a>
 
             <figure class="{{ $pad }} mx-auto flex min-h-0 w-full max-w-[520px] flex-1 flex-col justify-center py-8 short:py-5">
@@ -63,7 +63,7 @@
         <div class="flex min-h-0 flex-col overflow-y-auto bg-card">
             <div class="flex min-h-16 flex-none items-center gap-4 px-[max(20px,5vw)] pt-2">
                 <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-[0.02em] text-foreground [font-stretch:125%] hover:no-underline lg:hidden">
-                    <x-apx.logo class="size-6" /> APXTRACT
+                    <x-apx.brand mark="size-6" />
                 </a>
                 <span class="flex-1"></span>
                 @if ($switch)

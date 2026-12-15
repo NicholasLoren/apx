@@ -6,7 +6,7 @@
             @if (auth()->user()?->can('listings.create'))
                 <x-ui.button :href="route('dashboard.listings.create')">New listing</x-ui.button>
             @else
-                <x-ui.button :href="auth()->check() ? route('dashboard') : route('register')" ping>List for free</x-ui.button>
+                <x-ui.button :href="auth()->check() ? route('dashboard') : sign_up_url()" ping>List for free</x-ui.button>
             @endif
         </x-slot:actions>
     </x-apx.page-header>

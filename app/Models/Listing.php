@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ListingIntent;
 use App\Enums\ListingStatus;
+use App\Support\Format;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -29,9 +30,7 @@ class Listing extends Model implements HasMedia
 {
     use InteractsWithMedia, SoftDeletes;
 
-    public const MAX_IMAGES = 12;
-
-    public const CURRENCIES = ['USD' => 2, 'UGX' => 0]; // decimals
+    public const CURRENCIES = ['USD' => 2, 'UGX' => 0, 'KES' => 2, 'TZS' => 2, 'RWF' => 0, 'EUR' => 2, 'GBP' => 2, 'CNY' => 2, 'ZAR' => 2]; // ISO 4217 decimals; Settings picks which are offered
 
     public const UNITS = ['t' => 'per tonne', 'kg' => 'per kg', 'mtu' => 'per mtu', 'oz' => 'per oz', 'ha' => 'per hectare', 'lot' => 'for the lot', 'month' => 'per month'];
 
@@ -136,9 +135,7 @@ class Listing extends Model implements HasMedia
         if ($this->price_minor === null || ! $this->currency) {
             return 'Offers';
         }
-        $decimals = self::CURRENCIES[$this->currency] ?? 2;
-        $amount = number_format($this->price_minor / (10 ** $decimals), $decimals > 0 && $this->price_minor % 100 ? $decimals : 0);
-        $money = $this->currency === 'USD' ? '$'.$amount : "{$this->currency} {$amount}";
+        $money = Format::money($this->price_minor, $this->currency);
 
         return $money.($this->price_unit && $this->price_unit !== 'lot' ? " /{$this->price_unit}" : '');
     }
@@ -186,7 +183,7 @@ class Listing extends Model implements HasMedia
         // Uploads are converted to WebP first (App\Support\WebpImage).
         $this->addMediaCollection('images')
             ->acceptsMimeTypes(['image/webp'])
-            ->onlyKeepLatest(self::MAX_IMAGES);
+            ->onlyKeepLatest((int) setting('uploads.photos_max'));
 
         $this->addMediaCollection('video')->singleFile()->acceptsMimeTypes(['video/mp4']);
 

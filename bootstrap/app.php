@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StyleguideAccess;
+use App\Http\Middleware\ThrottleAccountEmails;
 use App\Http\Middleware\TrackAccountState;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,7 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // The browser writes the cookie-consent choice (D-17), so it is stored in plain text.
         $middleware->encryptCookies(except: ['apx_consent']);
 
-        $middleware->web(append: [TrackAccountState::class]);
+        $middleware->web(append: [TrackAccountState::class, SecurityHeaders::class, ThrottleAccountEmails::class]);
+
+        // Links in emails (password resets) are built from the request host: accept only
+        // the host in APP_URL. Laravel skips this check in the local environment.
+        $middleware->trustHosts(at: fn () => [preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST))]);
 
         $middleware->alias([
             'styleguide' => StyleguideAccess::class,

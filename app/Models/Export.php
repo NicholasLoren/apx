@@ -17,9 +17,6 @@ class Export extends Model
 {
     use Prunable;
 
-    /** Days a finished file stays available. */
-    public const KEEP_DAYS = 7;
-
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -44,7 +41,7 @@ class Export extends Model
 
     public function fileName(): string
     {
-        return $this->name.'-'.$this->created_at->format('Y-m-d').'.'.$this->format;
+        return $this->name.(setting('exports.date_in_name') ? '-'.$this->created_at->timezone(setting('formats.timezone'))->format('Y-m-d') : '').'.'.$this->format;
     }
 
     /** Expired files, and anything stuck for a day, go. */

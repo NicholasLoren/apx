@@ -68,7 +68,7 @@
                             @endif
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="inviter">{{ $inv->inviter?->name ?? 'Removed user' }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="sent"><time datetime="{{ $inv->sent_at->toIso8601String() }}" title="{{ $inv->sent_at->format('j M Y, H:i') }}">{{ $inv->sent_at->diffInMinutes() < 1 ? 'Just now' : $inv->sent_at->diffForHumans(short: true) }}</time></td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="sent"><time datetime="{{ $inv->sent_at->toIso8601String() }}" title="{{ $inv->sent_at->apxDateTime() }}">{{ $inv->sent_at->diffInMinutes() < 1 ? 'Just now' : $inv->sent_at->diffForHumans(short: true) }}</time></td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             @php $mayResend = in_array($state, ['pending', 'expired'], true) && in_array($inv->role, $roles, true); @endphp
                             <x-ui.menu label="Actions for {{ $inv->email }}">
@@ -94,8 +94,8 @@
                 <dt class="text-muted-foreground">Role</dt><dd><x-ui.badge :variant="$viewed->role->isAdminLevel() ? 'claim' : 'outline'">{{ $viewed->role->label() }}</x-ui.badge></dd>
                 <dt class="text-muted-foreground">Status</dt><dd><x-ui.badge :variant="['pending' => 'primary', 'accepted' => 'success', 'expired' => 'outline', 'revoked' => 'danger'][$vs]">{{ ucfirst($vs) }}</x-ui.badge></dd>
                 <dt class="text-muted-foreground">Invited by</dt><dd>{{ $viewed->inviter?->name ?? 'Removed user' }}</dd>
-                <dt class="text-muted-foreground">Sent</dt><dd>{{ $viewed->sent_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd>
-                @if ($vs === 'pending') <dt class="text-muted-foreground">Expires</dt><dd>{{ $viewed->expires_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd> @endif
+                <dt class="text-muted-foreground">Sent</dt><dd>{{ $viewed->sent_at->apxDateTime() }}</dd>
+                @if ($vs === 'pending') <dt class="text-muted-foreground">Expires</dt><dd>{{ $viewed->expires_at->apxDateTime() }}</dd> @endif
             </dl>
             <p class="mt-5 text-sm text-muted-foreground">The link in the email works once and expires after 7 days. The person sets their own password.</p>
         @endif

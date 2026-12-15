@@ -198,7 +198,7 @@ class Users extends Component
 
     private function query(): Builder
     {
-        return $this->withStatus($this->base(), $this->status)->with('roles');
+        return $this->withStatus($this->base(), $this->status)->with(['roles', 'media']);
     }
 
     public function render()

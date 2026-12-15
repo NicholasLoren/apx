@@ -7,6 +7,7 @@ use App\Support\Marketplace\Inquiries;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Propaganistas\LaravelPhone\PhoneNumber;
 
 /** "Contact the seller" on a public listing (FR-44). Spam-throttled per IP and per listing. */
 class Enquire extends Component
@@ -41,7 +42,7 @@ class Enquire extends Component
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 +()\-]{7,30}$/'],
+            'phone' => ['nullable', 'string', 'max:30', 'phone:INTERNATIONAL,'.setting('formats.phone_country', 'UG')],
             'body' => ['required', 'string', 'min:20', 'max:2000'],
         ];
     }
@@ -52,7 +53,7 @@ class Enquire extends Component
             'name.required' => 'Enter your name.',
             'email.required' => 'Enter an email address like name@company.com.',
             'email.email' => 'Enter an email address like name@company.com.',
-            'phone.regex' => 'Enter a phone number like +256 772 123456.',
+            'phone.phone' => 'Check the phone number: choose the country, then type the number, like 772 123456.',
             'body.required' => 'Write your question for the seller.',
             'body.min' => 'Tell the seller a little more (at least 20 characters): quantity, delivery, inspection.',
         ];
@@ -86,7 +87,7 @@ class Enquire extends Component
         RateLimiter::hit($keys[1], 3600);
 
         if ($this->website === '') {
-            $inquiries->create($listing, ['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?: null, 'body' => $data['body']], auth()->user());
+            $inquiries->create($listing, ['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ? (new PhoneNumber($data['phone'], setting('formats.phone_country', 'UG')))->formatE164() : null, 'body' => $data['body']], auth()->user());
         }
 
         $direct = auth()->user()?->hasVerifiedEmail() && strcasecmp(auth()->user()->email, $data['email']) === 0;

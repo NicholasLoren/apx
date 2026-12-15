@@ -61,7 +61,7 @@ class RoleRequests extends Component
         $base = RoleRequest::query();
 
         return view('livewire.dashboard.role-requests', [
-            'rows' => (clone $base)->with('user', 'decider')->when($this->status !== 'all', fn ($q) => $q->where('status', $this->status))
+            'rows' => (clone $base)->with('user.media', 'decider')->when($this->status !== 'all', fn ($q) => $q->where('status', $this->status))
                 ->orderBy($this->status === 'pending' ? 'created_at' : 'updated_at', $this->status === 'pending' ? 'asc' : 'desc')->paginate(20),
             'counts' => ['pending' => (clone $base)->pending()->count(), 'all' => (clone $base)->count()],
         ]);

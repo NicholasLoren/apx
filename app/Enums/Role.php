@@ -44,7 +44,7 @@ enum Role: string
     {
         return match ($this) {
             self::SuperAdmin => 'Owns the platform. Passes every check and is the only role that manages admins and roles.',
-            self::Admin => 'Runs the platform day to day. Cannot change roles or invite admins.',
+            self::Admin => 'Runs the platform day to day. Cannot change roles, invite admins or change how long data is kept.',
             self::Staff => 'Works the queues: consultations, listing moderation and KYC checks.',
             self::Analyst => 'Keeps prices and atlas content up to date.',
             self::Professional => 'Geologist, lawyer or specialist with a public expert profile. Needs KYC.',
@@ -76,7 +76,9 @@ enum Role: string
                 + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings)
                 + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Audit)
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::KycDecide, Permission::PricesOverride,
-                    Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide),
+                    Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
+                    Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
+                    Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U])
                 + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::KycDecide, Permission::RoleRequestsDecide),

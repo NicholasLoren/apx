@@ -14,19 +14,19 @@ class InquiryReceived extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return setting('notifications.inquiry_received') ? ['mail'] : []; // Settings → Notifications
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         $i = $this->inquiry;
 
-        return (new MailMessage)
+        return Mail::make()
             ->subject("New enquiry: {$i->subject->title}")
             ->greeting("Hello {$notifiable->name},")
-            ->line("{$i->name} asked about \"{$i->subject->title}\":")
-            ->line($i->body)
-            ->line("Reply to {$i->email}".($i->phone ? " or call {$i->phone}" : '').'.')
+            ->line(Mail::text($i->name).' asked about "'.Mail::text($i->subject->title).'":')
+            ->line(Mail::text($i->body))
+            ->line('Reply to '.Mail::text($i->email).($i->phone ? ' or call '.Mail::text($i->phone) : '').'.')
             ->action('See all enquiries', route('dashboard.listings.show', ['listing' => $i->subject, 'tab' => 'enquiries']));
     }
 }

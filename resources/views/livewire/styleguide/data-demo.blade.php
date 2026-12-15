@@ -40,7 +40,7 @@
                             <small class="block text-[13px] text-muted-foreground">L-{{ 2100 + $r['id'] }} · {{ $r['live'] ? 'Live' : 'Draft' }}</small>
                         </td>
                         <td class="px-3 py-2" data-col="district">{{ $r['district'] }}</td>
-                        <td class="px-3 py-2 text-right font-mono text-sm" data-col="tonnes">{{ number_format($r['tonnes']) }}</td>
+                        <td class="px-3 py-2 text-right font-mono text-sm" data-col="tonnes">{{ \App\Support\Format::number($r['tonnes']) }}</td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for {{ $r['name'] }}">
                                 <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $r['id'] }})">Quick view</x-ui.menu-item>
@@ -61,14 +61,14 @@
         @if ($viewed)
             <dl class="grid grid-cols-[110px_1fr] gap-y-2 text-[15px]">
                 <dt class="text-muted-foreground">District</dt><dd>{{ $viewed['district'] }}</dd>
-                <dt class="text-muted-foreground">Tonnes</dt><dd>{{ number_format($viewed['tonnes']) }}</dd>
+                <dt class="text-muted-foreground">Tonnes</dt><dd>{{ \App\Support\Format::number($viewed['tonnes']) }}</dd>
             </dl>
         @endif
         <x-slot:footer><x-ui.button size="sm" wire:click="$set('viewing', null)">Done</x-ui.button></x-slot:footer>
     </x-ui.drawer>
 
     <x-ui.modal model="confirming" title="Move to the trash?">
-        <p class="text-[15px]">It can be restored from Trash for 30 days.</p>
+        <p class="text-[15px]">It can be restored from Trash for {{ setting('retention.trash_days') }} days.</p>
         <x-slot:footer>
             <x-ui.button variant="default" wire:click="$set('confirming', null)">Cancel</x-ui.button>
             <x-ui.button variant="destructive" wire:click="trashOne({{ (int) $confirming }})">Move to trash</x-ui.button>

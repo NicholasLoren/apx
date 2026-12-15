@@ -37,7 +37,7 @@ function adjust(canvas, { b, c, s }) {
 
 const toBlob = (canvas, type, q) => new Promise((done) => canvas.toBlob(done, type, q));
 
-export function imageUpload({ model = null, multiple = true, max = 2400, min = [0, 0], quality = 0.9 } = {}) {
+export function imageUpload({ model = null, multiple = true, max = 2400, min = [0, 0], quality = 0.9, aspect: fixed = null } = {}) {
     // Kept outside Alpine's reactive state: Cropper and File objects must not be proxied.
     let cropper = null;
     let queue = [];
@@ -51,7 +51,8 @@ export function imageUpload({ model = null, multiple = true, max = 2400, min = [
         idx: 0,
         total: 0,
         name: '',
-        aspect: 'free',
+        aspect: fixed ?? 'free',
+        fixed,
         b: 100,
         c: 100,
         s: 100,
@@ -108,7 +109,7 @@ export function imageUpload({ model = null, multiple = true, max = 2400, min = [
             const file = queue[this.idx];
             this.name = file.name;
             this.loading = true;
-            Object.assign(this, { aspect: 'free', b: 100, c: 100, s: 100, size: this.sizes[0] });
+            Object.assign(this, { aspect: fixed ?? 'free', b: 100, c: 100, s: 100, size: this.sizes[0] });
             const Cropper = await loadCropper();
             cropper?.destroy();
             if (url) URL.revokeObjectURL(url);
@@ -119,7 +120,7 @@ export function imageUpload({ model = null, multiple = true, max = 2400, min = [
             cropper = new Cropper(img, {
                 viewMode: 1,
                 autoCropArea: 1,
-                aspectRatio: NaN,
+                aspectRatio: fixed ? ASPECTS[fixed] : NaN,
                 background: false,
                 guides: true,
                 toggleDragModeOnDblclick: true,

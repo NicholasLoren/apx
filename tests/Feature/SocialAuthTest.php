@@ -67,6 +67,16 @@ it('refuses to link an existing account by an unverified email', function () {
     expect($user->socialAccounts()->count())->toBe(0);
 });
 
+it('will not sign the owner of an email into an account someone else opened with it and never confirmed', function () {
+    $squatter = userWithRole(Role::Client, verified: false); // registered with the victim's address
+    fakeProvider('google', remote(['email_verified' => true], email: $squatter->email));
+
+    $this->get('/auth/google/callback?code=x')->assertRedirect('/login')->assertSessionHasErrors('social');
+
+    $this->assertGuest();
+    expect($squatter->socialAccounts()->count())->toBe(0);
+});
+
 it('asks for another option when X shares no email', function () {
     fakeProvider('x', remote([], 'x-1', null));
 

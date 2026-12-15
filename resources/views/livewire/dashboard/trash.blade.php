@@ -55,7 +55,7 @@
                         <td class="px-3 py-2 whitespace-nowrap" data-col="by">{{ $by[$row->id] ?? '—' }}</td>
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="deleted">{{ $row->deleted_at->diffForHumans() }}</td>
                         <td class="px-3 py-2 whitespace-nowrap" data-col="erased">
-                            <span @class(['font-semibold text-destructive' => $left <= 5, 'text-muted-foreground' => $left > 5]) title="{{ $purge->format('j M Y') }}">
+                            <span @class(['font-semibold text-destructive' => $left <= 5, 'text-muted-foreground' => $left > 5]) title="{{ $purge->apxDate() }}">
                                 {{ $left === 0 ? 'Today' : trans_choice('in :count day|in :count days', $left) }}
                             </span>
                         </td>
@@ -84,10 +84,10 @@
                 @if ($viewed->email) <dt class="text-muted-foreground">Email</dt><dd>{{ $viewed->email }}</dd> @endif
                 @if ($type === 'listings') <dt class="text-muted-foreground">Listing</dt><dd class="font-mono">L-{{ $viewed->id }}</dd> @endif
                 <dt class="text-muted-foreground">Deleted by</dt><dd>{{ $by[$viewed->id] ?? '—' }}</dd>
-                <dt class="text-muted-foreground">Deleted</dt><dd>{{ $viewed->deleted_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd>
-                <dt class="text-muted-foreground">Gone for good</dt><dd>{{ $purge->timezone('Africa/Kampala')->format('j M Y') }}</dd>
+                <dt class="text-muted-foreground">Deleted</dt><dd>{{ $viewed->deleted_at->apxDateTime() }}</dd>
+                <dt class="text-muted-foreground">Gone for good</dt><dd>{{ $purge->apxDate() }}</dd>
             </dl>
-            <p class="mt-5 text-sm text-muted-foreground">Restoring puts it back exactly as it was{{ $type === 'listings' ? ', in the same state' : '' }}. After {{ $purge->format('j M') }} it is erased and cannot come back.</p>
+            <p class="mt-5 text-sm text-muted-foreground">Restoring puts it back exactly as it was{{ $type === 'listings' ? ', in the same state' : '' }}. After {{ $purge->apxDate() }} it is erased and cannot come back.</p>
         @endif
         @if ($viewed)
             <x-slot:footer>

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Export;
+use App\Support\Format;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -14,17 +15,17 @@ class ExportReady extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return setting('notifications.export_ready') ? ['mail'] : []; // Settings → Notifications
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         $e = $this->export;
 
-        return (new MailMessage)->subject('Your export is ready: '.ucfirst(str_replace('-', ' ', $e->name)))
+        return Mail::make()->subject('Your export is ready: '.ucfirst(str_replace('-', ' ', $e->name)))
             ->greeting("Hello {$notifiable->name},")
-            ->line('Your export of '.str_replace('-', ' ', $e->name).' ('.number_format($e->rows).' rows, '.strtoupper($e->format).') is ready.')
+            ->line('Your export of '.str_replace('-', ' ', $e->name).' ('.Format::number($e->rows).' rows, '.strtoupper($e->format).') is ready.')
             ->action('Download it', route('dashboard.exports'))
-            ->line('Sign in to download. The file is deleted on '.$e->expires_at->timezone('Africa/Kampala')->format('j F Y').'.');
+            ->line('Sign in to download. The file is deleted on '.$e->expires_at->apxDate().'.');
     }
 }

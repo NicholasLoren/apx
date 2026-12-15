@@ -22,8 +22,6 @@ class Overview
 {
     public const DAYS = 14;
 
-    private const TZ = 'Africa/Kampala';
-
     /**
      * @return list<array{key: string, label: string, icon: string, count: int, oldest: ?Carbon, target: string, late: bool, url: string, queue: bool}>
      */
@@ -76,7 +74,7 @@ class Overview
      */
     public static function flow(User $user): array
     {
-        $start = CarbonImmutable::now(self::TZ)->startOfDay()->subDays(self::DAYS - 1);
+        $start = CarbonImmutable::now(setting('formats.timezone'))->startOfDay()->subDays(self::DAYS - 1);
         $from = $start->utc();
         $in = collect();
         $out = collect();
@@ -95,7 +93,7 @@ class Overview
             $out->push(...RoleRequest::where('decided_at', '>=', $from)->pluck('decided_at'));
         }
 
-        $byDay = fn (Collection $times) => $times->countBy(fn ($t) => Carbon::parse($t)->timezone(self::TZ)->toDateString());
+        $byDay = fn (Collection $times) => $times->countBy(fn ($t) => Carbon::parse($t)->timezone(setting('formats.timezone'))->toDateString());
         [$in, $out] = [$byDay($in), $byDay($out)];
 
         return array_map(function ($i) use ($start, $in, $out) {

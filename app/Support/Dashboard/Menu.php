@@ -4,6 +4,7 @@ namespace App\Support\Dashboard;
 
 use App\Enums\Permission;
 use App\Enums\Scope;
+use App\Livewire\Dashboard\Settings;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,7 @@ class Menu
             ]],
             ['Platform', [
                 ['audit', 'Audit log', 'history', 'dashboard.audit', $user->can('audit.browse')],
+                ['settings', 'Settings', 'settings', 'dashboard.settings', Settings::visibleGroups($user) !== []],
                 ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
             ]],
             ['Design', [

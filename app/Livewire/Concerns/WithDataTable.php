@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Jobs\RunExport;
 use App\Models\Export;
 use App\Support\Auditor;
+use App\Support\Format;
 use App\Support\Xlsx;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
@@ -37,8 +38,16 @@ trait WithDataTable
     /** Sort by at most this many columns. */
     public const SORT_MAX = 3;
 
-    #[Url(as: 'per', except: 25)]
+    #[Url(as: 'per')] // always in the URL: the default comes from Settings and can change
     public int $perPage = 25;
+
+    /** Rows per page start at the number set in Settings → General; ?per= in the URL wins. */
+    public function mountWithDataTable(): void
+    {
+        if (! request()->has('per')) {
+            $this->perPage = (int) setting('general.per_page', 25);
+        }
+    }
 
     /** Ids of the selected rows; kept across pages, cleared when the filters change. @var list<int|string> */
     public array $selected = [];
@@ -155,8 +164,8 @@ trait WithDataTable
     protected function toast(string $message, array $trashed = []): void
     {
         $this->undoable = array_values(array_map('intval', $trashed));
-        $this->undoUntil = $trashed ? now()->addMinutes(2)->timestamp : 0;
-        $this->dispatch('toast', message: $message, undo: $trashed ? $this->getId() : null);
+        $this->undoUntil = $trashed ? now()->addMinutes((int) setting('general.undo_minutes', 2))->timestamp : 0;
+        $this->dispatch('toast', message: $message, undo: $trashed ? $this->getId() : null, until: $trashed ? $this->undoUntil : null);
     }
 
     /** The toast's Undo: restore what the last action moved to the trash. */
@@ -242,7 +251,7 @@ trait WithDataTable
 
     public function updatedPerPage(): void
     {
-        $this->perPage = in_array($this->perPage, [10, 25, 50, 100], true) ? $this->perPage : 25;
+        $this->perPage = in_array($this->perPage, [10, 25, 50, 100], true) ? $this->perPage : (int) setting('general.per_page', 25);
         $this->resetPage();
     }
 
@@ -279,6 +288,9 @@ trait WithDataTable
     public string $exportCols = 'visible';
 
     public string $exportFormat = 'csv';
+
+    /** Whether the format has been set from Settings yet; after that the person's choice stays. */
+    public bool $exportFormatChosen = false;
 
     /** Columns hidden on this device when the dialog opened. @var list<string> */
     public array $exportHidden = [];
@@ -325,6 +337,10 @@ trait WithDataTable
         abort_unless($this->mayExport(), 403);
         $this->exportHidden = array_values(array_intersect(array_map('strval', $hidden), array_keys($this->exportColumns())));
         $this->exportRows = $this->selectedIds() ? 'selected' : 'all';
+        if (! $this->exportFormatChosen) {
+            $this->exportFormat = setting('exports.format', 'csv'); // first time on this page
+            $this->exportFormatChosen = true;
+        }
         $this->exporting = true;
     }
 
@@ -351,7 +367,7 @@ trait WithDataTable
         }
 
         $this->auditExport($auditor, $meta);
-        $file = $this->exportName().'-'.now()->format('Y-m-d').'.'.$this->exportFormat;
+        $file = $this->exportName().(setting('exports.date_in_name') ? '-'.now(setting('formats.timezone'))->format('Y-m-d') : '').'.'.$this->exportFormat;
         $path = tempnam(sys_get_temp_dir(), 'apx-export');
         $this->writeExport($path);
 
@@ -380,7 +396,7 @@ trait WithDataTable
         $headings = array_column($columns, 0);
 
         if ($this->exportFormat === 'xlsx') {
-            rename(Xlsx::write($headings, $rows, ucfirst($this->exportName())), $path);
+            rename(Xlsx::write($headings, $rows, ucfirst($this->exportName()), $this->exportHeading()), $path);
 
             return $count;
         }
@@ -412,7 +428,7 @@ trait WithDataTable
         $rows = min($this->exportCounts()[0], config('exports.max'));
         $this->auditExport($auditor, $meta + ['background' => $export->id]);
         RunExport::dispatch($export);
-        $this->dispatch('toast', message: 'Preparing your export of '.number_format($rows)
+        $this->dispatch('toast', message: 'Preparing your export of '.Format::number($rows)
             .' rows. It will be under My exports, and we will email you when it is ready.');
     }
 
@@ -486,6 +502,26 @@ trait WithDataTable
             'page' => $query->whereIn($key, (clone $query)->forPage($this->getPage(), $this->perPage)->pluck($key)->all()),
             default => $query,
         };
+    }
+
+    /**
+     * Lines above the table in a spreadsheet (Settings → Exports): organisation, list,
+     * who exported it and when, and a note. CSV files stay plain.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function exportHeading(): array
+    {
+        if (! setting('exports.heading')) {
+            return [];
+        }
+
+        return array_values(array_filter([
+            [setting('exports.organisation') ?: config('app.name'), 'title'],
+            [ucfirst(str_replace('-', ' ', $this->exportName())).': '.$this->exportRowLabel(), 'plain'],
+            ['Exported by '.auth()->user()?->name.' on '.now()->apxDateTime().' '.Format::zone(), 'note'],
+            setting('exports.note') ? [setting('exports.note'), 'note'] : null,
+        ]));
     }
 
     private function exportRowLabel(): string

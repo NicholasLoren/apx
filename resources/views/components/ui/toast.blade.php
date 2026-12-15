@@ -1,5 +1,6 @@
 {{--
-    APX UI · Toasts: short confirmations at the bottom of the screen, gone after 6 seconds.
+    APX UI · Toasts: short confirmations at the bottom of the screen, gone after 6 seconds; one with
+    Undo stays until `until` (a Unix time: the undo window from Settings → General).
     Put it once in the layout. From Livewire: $this->dispatch('toast', message: 'Saved');
     with undo: …, undo: $this->getId() calls undo() on that component when Undo is pressed.
     From Alpine: $dispatch('toast', { message: 'Link copied' }).
@@ -7,7 +8,7 @@
 --}}
 <div x-data="{
         items: [], n: 0,
-        push(d) { const id = ++this.n; this.items = [...this.items.slice(-2), { id, message: d.message ?? '', undo: d.undo ?? null }]; setTimeout(() => this.drop(id), 6000) },
+        push(d) { const id = ++this.n; this.items = [...this.items.slice(-2), { id, message: d.message ?? '', undo: d.undo ?? null }]; setTimeout(() => this.drop(id), d.undo && d.until ? Math.max(6000, d.until * 1000 - Date.now()) : 6000) },
         drop(id) { this.items = this.items.filter(t => t.id !== id) },
         undo(t) { this.drop(t.id); window.Livewire?.find(t.undo)?.call('undo') },
      }" @toast.window="push($event.detail)" @if (session('toast')) x-init="push({ message: @js(session('toast')) })" @endif

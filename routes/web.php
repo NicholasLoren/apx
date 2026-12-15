@@ -73,6 +73,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/roles', 'dashboard.roles')->middleware('can:roles.browse')->name('dashboard.roles');
     Route::view('/dashboard/invitations', 'dashboard.invitations')->middleware('can:invitations.browse')->name('dashboard.invitations');
     Route::view('/dashboard/exports', 'dashboard.exports')->name('dashboard.exports'); // each person sees only their own
+    Route::view('/dashboard/settings', 'dashboard.settings')->name('dashboard.settings'); // settings.view or a group's permission: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });
 

@@ -11,7 +11,7 @@
         <div id="request-rows" role="tabpanel">
             @forelse ($rows as $req)
                 <article wire:key="rr-{{ $req->id }}" class="flex flex-wrap items-start gap-4 border-b border-border-soft px-[15px] py-4 last:border-0">
-                    <span class="grid size-10 flex-none place-items-center rounded-full bg-card-head font-bold text-muted-foreground">{{ $req->user->initials() }}</span>
+                    <x-ui.avatar :user="$req->user" class="size-10" />
                     <div class="min-w-0 flex-1 basis-80">
                         <h2 class="text-base font-bold [font-stretch:100%] tracking-normal">{{ $req->user->name }} <span class="font-normal text-muted-foreground">wants to be</span> {{ $req->role->label() }}</h2>
                         <p class="text-sm text-muted-foreground">{{ $req->user->email }} · asked {{ $req->created_at->diffForHumans() }}</p>
@@ -19,7 +19,7 @@
                             <blockquote class="mt-2 border-l-2 border-border pl-3 text-[15px] whitespace-pre-line">{{ $req->note }}</blockquote>
                         @endif
                         @if ($req->status !== 'pending')
-                            <p class="mt-2 text-sm text-muted-foreground">{{ ucfirst($req->status) }} by {{ $req->decider?->name ?? 'a removed user' }} on {{ $req->decided_at?->format('j M Y') }}@if ($req->reason): {{ $req->reason }}@endif</p>
+                            <p class="mt-2 text-sm text-muted-foreground">{{ ucfirst($req->status) }} by {{ $req->decider?->name ?? 'a removed user' }} on {{ $req->decided_at?->apxDate() }}@if ($req->reason): {{ $req->reason }}@endif</p>
                         @endif
                     </div>
                     @if ($req->status === 'pending')

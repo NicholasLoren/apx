@@ -92,6 +92,38 @@
         </div>
     </x-apx.section>
 
+    <x-apx.section title="Numbers, money and phone numbers" intro="Use these for every number a person types. x-ui.number-input and x-ui.money-input add the thousands and decimal separators from Settings while you type, and send Livewire the plain number; arrow keys step by 1 (Shift: 10). x-ui.phone-input has a searchable country list with flags (the countries from Settings first), formats the number as you type, checks it when you leave the field and sends one international number such as +256772123456; validate it on the server with the phone rule. libphonenumber-js and the flags download only when a phone field appears.">
+        <div class="grid gap-6 md:grid-cols-2">
+            <x-ui.field label="Quantity" for="sg-number" hint="Any decimals, in tonnes.">
+                <x-ui.number-input id="sg-number" suffix="t" placeholder="1,250" />
+            </x-ui.field>
+            <x-ui.field label="Year" for="sg-year" hint="Whole numbers only.">
+                <x-ui.number-input id="sg-year" :decimals="0" />
+            </x-ui.field>
+            <x-ui.field label="Price in US dollars" for="sg-usd">
+                <x-ui.money-input id="sg-usd" currency="USD" />
+            </x-ui.field>
+            <x-ui.field label="Price in Uganda shillings" for="sg-ugx" hint="UGX has no minor unit, so no decimals.">
+                <x-ui.money-input id="sg-ugx" currency="UGX" />
+            </x-ui.field>
+            <x-ui.field label="Phone" for="sg-phone" hint="Type 0772 123456, or paste +44 20 7946 0958 to switch country.">
+                <x-ui.phone-input id="sg-phone" />
+            </x-ui.field>
+            <x-ui.field label="Invalid amount" for="sg-bad-number" error="Enter the price, or choose Offers.">
+                <x-ui.money-input id="sg-bad-number" currency="USD" invalid />
+            </x-ui.field>
+        </div>
+    </x-apx.section>
+
+    <x-apx.section title="Avatar" intro="x-ui.avatar shows a person's profile photo (uploaded on Your account, cropped square, stored as WebP) or their initials on the action colour. Decorative by default; pass label when no name is written next to it.">
+        <div class="flex flex-wrap items-center gap-4">
+            <x-ui.avatar name="Sarah Namuli" class="size-14 text-lg" label="Sarah Namuli" />
+            <x-ui.avatar name="Joseph Okello" class="size-10 text-sm" />
+            <x-ui.avatar name="Achieng" class="size-7 text-[11px]" />
+            @auth <x-ui.avatar :user="auth()->user()" class="size-14 text-lg" :label="auth()->user()->name" /> @endauth
+        </div>
+    </x-apx.section>
+
     <x-apx.section title="Livewire form" intro="APX UI controls bound with wire:model, validated on the server when you leave each field.">
         <livewire:styleguide.form-demo />
     </x-apx.section>

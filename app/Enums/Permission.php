@@ -19,6 +19,14 @@ enum Permission: string
     case UsersSuspend = 'users.suspend';
     case RoleRequestsDecide = 'roleRequests.decide';
     case SystemQueues = 'system.queues';
+    case SettingsView = 'settings.view';
+    case SettingsGeneral = 'settings.general';
+    case SettingsBranding = 'settings.branding';
+    case SettingsFormats = 'settings.formats';
+    case SettingsNotifications = 'settings.notifications';
+    case SettingsUploads = 'settings.uploads';
+    case SettingsExports = 'settings.exports';
+    case SettingsRetention = 'settings.retention';
 
     public function label(): string
     {
@@ -33,6 +41,14 @@ enum Permission: string
             self::UsersSuspend => 'Suspend and reactivate accounts',
             self::RoleRequestsDecide => 'Approve or reject role requests',
             self::SystemQueues => 'Open the queue monitor (Horizon)',
+            self::SettingsView => 'See the platform settings',
+            self::SettingsGeneral => 'Change general settings: name, contact details, sign-up, site notice',
+            self::SettingsBranding => 'Change branding: logo, site icon, colours, typefaces',
+            self::SettingsFormats => 'Change number, money, date and phone formats',
+            self::SettingsNotifications => 'Change which emails are sent and who they come from',
+            self::SettingsUploads => 'Change upload limits and photo optimisation',
+            self::SettingsExports => 'Change export limits and spreadsheet headings',
+            self::SettingsRetention => 'Change how long the trash and personal data are kept',
         };
     }
 }

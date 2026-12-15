@@ -9,6 +9,7 @@ use App\Livewire\Concerns\WorksOnConsultations;
 use App\Models\Consultation;
 use App\Models\User;
 use App\Support\Auditor;
+use App\Support\Format;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -166,13 +167,13 @@ class Consultations extends Component
 
         return array_filter([
             'ref' => ['ID', fn ($c) => $c->id],
-            'received' => ['Received (EAT)', fn ($c) => $c->created_at->timezone('Africa/Kampala')->toDateTimeString()],
+            'received' => ['Received ('.Format::zone().')', fn ($c) => $c->created_at->timezone(setting('formats.timezone'))->toDateTimeString()],
             'name' => ['Name', fn ($c) => $c->name],
             'email' => ['Email', fn ($c) => $c->email],
             'service' => ['Service', fn ($c) => $c->serviceLabel()],
             'status' => ['Status', fn ($c) => $c->status->label()],
-            'owner' => $team ? ['Owner', fn ($c) => $c->assignee?->name] : ['Booked for (EAT)', fn ($c) => $c->booked_for?->timezone('Africa/Kampala')->toDateTimeString()],
-            'booked' => $team ? ['Booked for (EAT)', fn ($c) => $c->booked_for?->timezone('Africa/Kampala')->toDateTimeString(), false] : null,
+            'owner' => $team ? ['Owner', fn ($c) => $c->assignee?->name] : ['Booked for ('.Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString()],
+            'booked' => $team ? ['Booked for ('.Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString(), false] : null,
             'details' => ['Details', fn ($c) => $c->details, false],
         ]);
     }

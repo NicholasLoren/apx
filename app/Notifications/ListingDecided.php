@@ -15,17 +15,17 @@ class ListingDecided extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return setting('notifications.listing_decided') ? ['mail'] : []; // Settings → Notifications
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         $l = $this->listing;
-        $mail = (new MailMessage)->greeting("Hello {$notifiable->name},");
+        $mail = Mail::make()->greeting("Hello {$notifiable->name},");
 
         return match ($l->status) {
             ListingStatus::Approved => $mail->subject("Your listing is live: {$l->title}")
-                ->line("\"{$l->title}\" passed moderation and is now public on the APXTRACT marketplace.")
+                ->line("\"{$l->title}\" passed moderation and is now public on the ".config('app.name').' marketplace.')
                 ->action('View the listing', route('marketplace.show', $l->slug)),
             ListingStatus::Rejected => $mail->subject("Changes needed: {$l->title}")
                 ->line("Our moderators could not publish \"{$l->title}\" yet. Their reason:")

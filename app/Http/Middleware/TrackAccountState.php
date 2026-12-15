@@ -22,7 +22,7 @@ class TrackAccountState
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'This account is suspended. Write to support@apxtract.com if you think this is a mistake.']);
+            return redirect()->route('login')->withErrors(['email' => 'This account is suspended. Write to '.setting('general.support_email').' if you think this is a mistake.']);
         }
 
         if ($user && ($user->last_seen_at === null || $user->last_seen_at->lt(now()->subMinutes(5)))) {

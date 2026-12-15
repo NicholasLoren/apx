@@ -78,7 +78,7 @@
                 <div class="border-b border-border-soft py-3 last:border-0">
                     <p class="flex items-baseline gap-2 text-[15px]"><b class="font-semibold">{{ $q->name }}</b> <span class="ml-auto text-sm text-muted-foreground">{{ $q->created_at->diffForHumans(short: true) }}</span></p>
                     <p class="mt-1 max-w-[75ch] text-[15px] whitespace-pre-line">{{ $q->body }}</p>
-                    <p class="mt-1 text-sm"><a href="mailto:{{ $q->email }}">{{ $q->email }}</a>@if ($q->phone) · <a href="tel:{{ $q->phone }}">{{ $q->phone }}</a>@endif</p>
+                    <p class="mt-1 text-sm"><a href="mailto:{{ $q->email }}">{{ $q->email }}</a>@if ($q->phone) · <a href="tel:{{ $q->phone }}">{{ App\Support\Format::phone($q->phone) }}</a>@endif</p>
                 </div>
             @empty
                 <x-ui.empty icon="mail" title="No enquiries yet">Buyers' questions appear here and in the seller's email once the listing is live.</x-ui.empty>
@@ -100,13 +100,13 @@
             </x-ui.card>
             <x-ui.card title="Record">
                 <dl class="grid grid-cols-[100px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">
-                    <dt>Created</dt><dd>{{ $listing->created_at->format('j M Y') }}</dd>
+                    <dt>Created</dt><dd>{{ $listing->created_at->apxDate() }}</dd>
                     <dt>Updated</dt><dd>{{ $listing->updated_at->diffForHumans() }}</dd>
-                    @if ($listing->submitted_at) <dt>Submitted</dt><dd>{{ $listing->submitted_at->format('j M Y') }}</dd> @endif
-                    @if ($listing->published_at) <dt>Live since</dt><dd>{{ $listing->published_at->format('j M Y') }}</dd> @endif
+                    @if ($listing->submitted_at) <dt>Submitted</dt><dd>{{ $listing->submitted_at->apxDate() }}</dd> @endif
+                    @if ($listing->published_at) <dt>Live since</dt><dd>{{ $listing->published_at->apxDate() }}</dd> @endif
                     @if ($listing->moderator) <dt>Moderated by</dt><dd>{{ $listing->moderator->name }}</dd> @endif
                     @if ($can['update']) <dt>Enquiries</dt><dd class="font-mono">{{ $enquiries->count() }}</dd> @endif
-                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for 30 days.</dd>
+                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for {{ setting('retention.trash_days') }} days.</dd>
                 </dl>
             </x-ui.card>
         </x-slot:side>

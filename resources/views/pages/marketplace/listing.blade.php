@@ -89,7 +89,7 @@
                 <dd>@if ($listing->district) <a href="{{ route('districts.show', $listing->district->slug) }}">{{ $place }}</a> @else Not given @endif</dd>
                 @foreach ($listing->details() as $d) <dt class="text-muted-foreground">{{ $d['label'] }}</dt><dd>{{ $d['value'] }}</dd> @endforeach
                 <dt class="text-muted-foreground">Listed</dt>
-                <dd>{{ ($listing->published_at ?? $listing->created_at)->format('j F Y') }}</dd>
+                <dd>{{ ($listing->published_at ?? $listing->created_at)->apxDate() }}</dd>
             </dl>
 
             <x-ui.card title="Contact the seller">

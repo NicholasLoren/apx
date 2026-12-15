@@ -13,6 +13,8 @@ import { dataTable, contextMenu } from './data-table';
 import { shakeInvalid, registerShake } from './shake';
 import { lazyImages } from './lazy';
 import { imageUpload } from './image-editor';
+import { numberInput } from './number-input';
+import { phoneInput } from './phone-input';
 
 Alpine.plugin(focus);
 Alpine.plugin(anchor);
@@ -27,6 +29,8 @@ Alpine.data('dashboardShell', dashboardShell);
 Alpine.data('dataTable', dataTable);
 Alpine.data('contextMenu', contextMenu);
 Alpine.data('imageUpload', imageUpload);
+Alpine.data('numberInput', numberInput);
+Alpine.data('phoneInput', phoneInput);
 
 // <x-ui.model-viewer>: an uploaded .glb, fetched with three.js only when asked for.
 Alpine.data('modelViewer', (src, label) => ({

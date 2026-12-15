@@ -39,7 +39,7 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
             if ($user->isSuspended()) {
-                throw ValidationException::withMessages([Fortify::username() => 'This account is suspended. Write to support@apxtract.com if you think this is a mistake.']);
+                throw ValidationException::withMessages([Fortify::username() => 'This account is suspended. Write to '.setting('general.support_email').' if you think this is a mistake.']);
             }
 
             return $user;
@@ -53,7 +53,8 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Auth screens are server-rendered Blade pages built from APX UI.
         Fortify::loginView(fn () => view('auth.login'));
-        Fortify::registerView(fn () => view('auth.register'));
+        // Settings → General can close sign-up; invitations still create accounts.
+        Fortify::registerView(fn () => setting('general.registration_open') ? view('auth.register') : abort(404));
         Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
         Fortify::verifyEmailView(fn () => view('auth.verify-email'));
@@ -66,5 +67,12 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
+
+        // Sign-up and reset emails go to any address typed in: limit them per IP and per address
+        // (applied by App\Http\Middleware\ThrottleAccountEmails).
+        RateLimiter::for('account-email', fn (Request $request) => [
+            Limit::perHour(10)->by('ip:'.$request->ip()),
+            Limit::perHour(3)->by('email:'.strtolower((string) $request->input('email'))),
+        ]);
     }
 }

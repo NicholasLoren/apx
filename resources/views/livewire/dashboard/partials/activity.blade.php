@@ -9,7 +9,7 @@
                 <x-ui.icon name="history" class="mt-1 size-4 flex-none text-muted-foreground" />
                 <span class="min-w-0 flex-1"><b class="font-semibold">{{ $e->actor?->name ?? 'System' }}</b> {{ $verb }}
                     @if ($detail) <span class="block truncate text-sm text-muted-foreground">{{ $detail }}</span> @endif</span>
-                <time class="flex-none text-sm text-muted-foreground" datetime="{{ $e->created_at->toIso8601String() }}" title="{{ $e->created_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}">{{ $e->created_at->diffForHumans(short: true) }}</time>
+                <time class="flex-none text-sm text-muted-foreground" datetime="{{ $e->created_at->toIso8601String() }}" title="{{ $e->created_at->apxDateTime() }}">{{ $e->created_at->diffForHumans(short: true) }}</time>
             </li>
         @endforeach
     </ol>

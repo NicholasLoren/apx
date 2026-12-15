@@ -2,7 +2,7 @@
     <div class="mx-auto flex min-h-9 max-w-[1240px] flex-wrap items-center gap-4 px-[max(16px,3vw)]">
         <span class="inline-flex items-center gap-2">
             <span class="apx-live-dot" aria-hidden="true"></span>
-            {{ now('Africa/Kampala')->format('H:i') }} EAT, Kampala
+            {{ now(setting('formats.timezone'))->format('H:i') }} {{ App\Support\Format::zone() }}, {{ App\Support\Format::city() }}
         </span>
         <span class="hidden sm:inline">33 commodities in the national inventory</span>
         <span class="flex-1"></span>
@@ -21,7 +21,7 @@
             </form>
         @else
             <a href="{{ route('login') }}" class="text-white">Log in</a>
-            <a href="{{ route('register') }}" class="text-white max-sm:hidden">Create account</a>
+            @if (setting('general.registration_open')) <a href="{{ route('register') }}" class="text-white max-sm:hidden">Create account</a> @endif
         @endauth
     </div>
 </section>

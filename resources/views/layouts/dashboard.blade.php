@@ -29,7 +29,7 @@
                :class="drawer && 'translate-x-0'" @keydown.escape="drawer = false">
             <div class="flex h-14 flex-none items-center gap-2 border-b border-white/10 px-5" :class="rail && 'lg:justify-center lg:px-0'">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 text-lg font-extrabold tracking-[0.02em] text-white [font-stretch:125%] hover:no-underline">
-                    <x-apx.logo class="size-6 flex-none" /> <span :class="rail && 'lg:sr-only'">APXTRACT</span>
+                    <x-apx.brand mark="size-6 flex-none" on-dark x-bind:class="rail && 'lg:sr-only'" />
                 </a>
                 <span class="flex-1"></span>
                 <button type="button" class="grid size-9 cursor-pointer place-items-center rounded text-zinc-300 hover:bg-white/10 lg:hidden" @click="drawer = false" aria-label="Close menu">
@@ -149,7 +149,7 @@
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false; $refs.who.focus()">
                     <button type="button" x-ref="who" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu"
                             class="flex cursor-pointer items-center gap-2.5 rounded py-1 pr-1.5 pl-1 hover:bg-card-head">
-                        <span class="grid size-9 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">{{ $initials }}</span>
+                        <x-ui.avatar :user="$user" class="size-9 text-sm" />
                         <span class="hidden text-left leading-tight sm:block">
                             <span class="block text-sm font-semibold">{{ $user->name }}</span>
                             <span class="block text-xs text-muted-foreground">{{ $mainRole }}</span>

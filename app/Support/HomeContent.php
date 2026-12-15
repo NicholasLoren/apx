@@ -207,7 +207,7 @@ class HomeContent
             $decimals = 2;
         }
 
-        return '$'.number_format($price, $decimals).' '.$unit;
+        return '$'.Format::number($price, $decimals).' '.$unit;
     }
 
     /** Deterministic 30-point sample trend for a sparkline (0–30 scale). */

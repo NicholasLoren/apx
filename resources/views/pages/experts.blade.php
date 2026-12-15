@@ -6,7 +6,7 @@
         lead="Geologists, lawyers, ESG specialists and metallurgists our team has checked: qualifications, registration and references.">
         <x-slot:actions>
             <x-ui.button :href="route('book', ['service' => 'expert-sourcing'])" ping>Find me an expert</x-ui.button>
-            <x-ui.button :href="route('register')" variant="default">Join as a professional</x-ui.button>
+            <x-ui.button :href="sign_up_url()" variant="default">Join as a professional</x-ui.button>
         </x-slot:actions>
     </x-apx.page-header>
 

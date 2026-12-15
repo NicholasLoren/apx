@@ -6,7 +6,7 @@
 @endphp
 
 <div>
-    <x-ui.record :title="'#'.$c->id.' '.($team ? $c->name : $c->serviceLabel())" :sub="$team ? $c->serviceLabel() : 'Received '.$c->created_at->timezone('Africa/Kampala')->format('j M Y')"
+    <x-ui.record :title="'#'.$c->id.' '.($team ? $c->name : $c->serviceLabel())" :sub="$team ? $c->serviceLabel() : 'Received '.$c->created_at->apxDate()"
                  one="consultation" :tabs="$tabs" :tab="$tab" :position="$near ? [$near[0], $near[1]] : null"
                  :prev="$near && $near[2] ? route('dashboard.consultations.show', $near[2]) : null" :next="$near && $near[3] ? route('dashboard.consultations.show', $near[3]) : null">
         <x-slot:labels>
@@ -39,9 +39,9 @@
             <dl class="{{ $dl }}">
                 @if ($team) <dt>From</dt><dd>{{ $c->name }} · <a href="mailto:{{ $c->email }}">{{ $c->email }}</a></dd> @endif
                 <dt>Service</dt><dd>{{ $c->serviceLabel() }}</dd>
-                <dt>Received</dt><dd>{{ $c->created_at->timezone('Africa/Kampala')->format('j F Y, H:i') }} EAT</dd>
+                <dt>Received</dt><dd>{{ $c->created_at->apxDateTime() }} {{ App\Support\Format::zone($c->created_at) }}</dd>
                 @if ($team) <dt>Owner</dt><dd>{{ $c->assignee?->name ?? 'Unassigned' }}</dd> @endif
-                <dt>Booked for</dt><dd @class(['font-semibold' => $c->booked_for])>{{ $c->booked_for ? $c->booked_for->timezone('Africa/Kampala')->format('l j F Y, H:i').' EAT' : 'Not booked yet' }}</dd>
+                <dt>Booked for</dt><dd @class(['font-semibold' => $c->booked_for])>{{ $c->booked_for ? $c->booked_for->timezone(setting('formats.timezone'))->format('l j F Y, '.setting('formats.time')).' '.App\Support\Format::zone() : 'Not booked yet' }}</dd>
             </dl>
             <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">Request</h2>
             <p class="mt-1.5 max-w-[75ch] text-[15px] whitespace-pre-line">{{ $c->details }}</p>
@@ -80,7 +80,7 @@
             @if ($team)
                 <x-ui.card title="Client">
                     <div class="flex items-center gap-3">
-                        <span class="grid size-10 flex-none place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">{{ collect(explode(' ', $c->name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') }}</span>
+                        <x-ui.avatar :user="$c->user" :name="$c->name" class="size-10 text-sm" />
                         <span class="min-w-0">
                             @if ($can['client']) <a href="{{ route('dashboard.users.show', $c->user) }}" wire:navigate class="block truncate font-semibold">{{ $c->name }}</a>
                             @else <b class="block truncate font-semibold">{{ $c->name }}</b> @endif
@@ -91,9 +91,9 @@
             @endif
             <x-ui.card title="Record">
                 <dl class="grid grid-cols-[90px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">
-                    <dt>Created</dt><dd>{{ $c->created_at->timezone('Africa/Kampala')->format('j M Y') }}</dd>
+                    <dt>Created</dt><dd>{{ $c->created_at->apxDate() }}</dd>
                     <dt>Updated</dt><dd>{{ $c->updated_at->diffForHumans() }}</dd>
-                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for 30 days.</dd>
+                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for {{ setting('retention.trash_days') }} days.</dd>
                 </dl>
             </x-ui.card>
         </x-slot:side>

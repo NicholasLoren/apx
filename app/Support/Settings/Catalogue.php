@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Support\Settings;
+
+use App\Enums\Permission;
+use App\Models\Listing;
+
+/**
+ * Every setting an admin can change (Settings in the dashboard). Each group
+ * has its own permission, so changing branding does not also allow changing
+ * how long personal data is kept. Values live in the `settings` table; the
+ * defaults here apply until someone saves a change.
+ */
+class Catalogue
+{
+    /** group => [label, description, permission, icon] */
+    public const GROUPS = [
+        'general' => ['General', 'Name, contact details, sign-up and the notice shown across the site.', Permission::SettingsGeneral, 'settings'],
+        'branding' => ['Branding', 'Logo, site icon, colours and typefaces.', Permission::SettingsBranding, 'palette'],
+        'formats' => ['Numbers, money and dates', 'How numbers, prices, dates and phone numbers are written and typed.', Permission::SettingsFormats, 'hash'],
+        'notifications' => ['Notifications', 'Which emails are sent, and who they come from.', Permission::SettingsNotifications, 'bell'],
+        'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
+        'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
+        'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
+    ];
+
+    /** @var array<string, Field>|null */
+    private static ?array $fields = null;
+
+    /** @return array<string, Field> key => field */
+    public static function fields(): array
+    {
+        return self::$fields ??= self::build();
+    }
+
+    public static function field(string $key): ?Field
+    {
+        return self::fields()[$key] ?? null;
+    }
+
+    /** @return array<string, Field> */
+    public static function group(string $group): array
+    {
+        return array_filter(self::fields(), fn (Field $f) => $f->group === $group);
+    }
+
+    /** @return array<string, mixed> key => default */
+    public static function defaults(): array
+    {
+        return array_map(fn (Field $f) => $f->default, self::fields());
+    }
+
+    /** @return array<string, array<string, Field>> */
+    private static function definitions(): array
+    {
+        $currencies = array_combine(array_keys(Listing::CURRENCIES), array_keys(Listing::CURRENCIES));
+
+        return [
+            'general' => [
+                'site_name' => Field::text('Platform name', 'APXTRACT', 60)->required()->config('app.name')
+                    ->hint('Shown in the header, page titles, emails and exports.'),
+                'tagline' => Field::text('Tagline', 'Uganda\'s minerals, markets and experts', 120)
+                    ->hint('Follows the name in the title of the home page.'),
+                'description' => Field::textarea('Description for search engines', 'Uganda\'s minerals, markets and experts in one place: a mineral atlas with prices, a moderated marketplace for ore, tailings, claims and equipment, and checked geology and governance professionals.', 300)
+                    ->hint('Used when a page has no description of its own. Up to 300 characters; search engines show about 155.'),
+                'contact_email' => Field::email('Contact email', 'hello@apxtract.com')->hint('Shown in the footer and in emails.'),
+                'support_email' => Field::email('Support email', 'support@apxtract.com')->required()
+                    ->hint('Given to people whose account is suspended or closed.'),
+                'contact_phone' => Field::phone('Contact phone'),
+                'address' => Field::textarea('Postal address', 'Kampala, Uganda', 300),
+                'registration_open' => Field::bool('Let people create accounts', true)
+                    ->hint('When off, the sign-up page is closed. Invitations and Google or X sign-in for existing accounts still work.'),
+                'announcement' => Field::text('Notice across the top of the site', '', 200)
+                    ->hint('For planned maintenance or news. Leave empty to show nothing.'),
+                'per_page' => Field::select('Rows per page in dashboard lists', '25', ['10' => '10', '25' => '25', '50' => '50', '100' => '100'])
+                    ->hint('People can still change it on each list.'),
+                'undo_minutes' => Field::number('Time to undo a delete', 2, 1, 30, 'minutes')
+                    ->hint('How long the "Undo" button stays after deleting from a list.'),
+            ],
+
+            'branding' => [
+                'logo' => Field::image('Logo', null, [64, 16])
+                    ->hint('Shown in place of the crystal mark and name. PNG, JPEG or WebP with a transparent or plain background, at least 64 × 16 pixels. Saved as WebP.'),
+                'logo_dark' => Field::image('Logo for dark mode', null, [64, 16])->hint('Optional. Light lettering for the dark theme; the main logo is used if empty.'),
+                'show_name' => Field::bool('Show the platform name beside the logo', true),
+                'favicon' => Field::image('Site icon (favicon)', [1, 1], [64, 64])
+                    ->hint('The small picture on browser tabs and phone home screens. Square, at least 64 × 64 pixels; 512 × 512 looks best.'),
+                'accent' => Field::color('Action colour, light mode', '#337ab7')
+                    ->hint('Buttons and highlights. Text on it is set to white or black, whichever reads better.'),
+                'accent_dark' => Field::color('Action colour, dark mode', '#2563eb'),
+                'font_body' => Field::font('Text typeface', 'archivo')->hint('All typefaces are kept on this server. Visitors download only the ones in use.'),
+                'font_heading' => Field::font('Heading typeface', 'archivo'),
+                'font_mono' => Field::font('Figures and code typeface', 'plex-mono', 'mono')->hint('Used for prices, IDs and tables of numbers.'),
+            ],
+
+            'formats' => [
+                'thousands' => Field::select('Thousands separator', ',', [',' => 'Comma: 1,250,000', '.' => 'Full stop: 1.250.000', ' ' => 'Space: 1 250 000', "'" => 'Apostrophe: 1\'250\'000', '' => 'None: 1250000']),
+                'decimal' => Field::select('Decimal separator', '.', ['.' => 'Full stop: 12.5', ',' => 'Comma: 12,5'])
+                    ->hint('Must differ from the thousands separator.'),
+                'currency' => Field::select('Default currency', 'USD', $currencies)->hint('Selected first when someone sets a price.'),
+                'currencies' => Field::multiselect('Currencies sellers can use', ['USD', 'UGX'], $currencies, 1),
+                'currency_display' => Field::select('Show prices with', 'symbol', ['symbol' => 'A symbol where there is one: $1,250', 'code' => 'The currency code: USD 1,250']),
+                'date' => Field::select('Date format', 'j M Y', ['j M Y' => '15 Dec 2026', 'j F Y' => '15 December 2026', 'd/m/Y' => '15/12/2026', 'm/d/Y' => '12/15/2026', 'Y-m-d' => '2026-12-15']),
+                'time' => Field::select('Time format', 'H:i', ['H:i' => '24-hour: 14:30', 'g:i a' => '12-hour: 2:30 pm']),
+                'timezone' => Field::select('Show times in', 'Africa/Kampala', array_combine(\DateTimeZone::listIdentifiers(), array_map(fn ($z) => str_replace(['_', '/'], [' ', ' / '], $z), \DateTimeZone::listIdentifiers())))
+                    ->hint('Times are stored in UTC and shown in this timezone across the site, emails and exports.'),
+                'phone_country' => Field::select('Default country for phone numbers', 'UG', Countries::options())
+                    ->hint('Picked first in phone fields. People can choose any country.'),
+                'phone_countries' => Field::multiselect('Countries at the top of the phone list', ['UG', 'KE', 'TZ', 'RW', 'CD', 'SS', 'BI'], Countries::options()),
+            ],
+
+            'notifications' => [
+                'from_name' => Field::text('Emails come from (name)', 'APXTRACT', 80)->required()->config('mail.from.name'),
+                'reply_to' => Field::email('Replies go to')->hint('Optional. Without it, replies go to the sending address.'),
+                'signature' => Field::text('Sign-off at the end of emails', 'The APXTRACT team', 120),
+                'inquiry_received' => Field::bool('Tell sellers about a new enquiry', true),
+                'listing_decided' => Field::bool('Tell sellers when a listing is approved or sent back', true),
+                'export_ready' => Field::bool('Email people when a big export is ready', true)
+                    ->hint('Exports are always listed under My exports as well. Emails that confirm an address, reset a password or invite someone are always sent.'),
+            ],
+
+            'uploads' => [
+                'photos_max' => Field::number('Photos per listing', 12, 1, 40),
+                'photo_mb' => Field::number('Largest photo', 10, 1, 25, 'MB'),
+                'photo_min_width' => Field::number('Smallest photo width', 640, 200, 4000, 'pixels'),
+                'photo_min_height' => Field::number('Smallest photo height', 480, 200, 4000, 'pixels'),
+                'photo_max_side' => Field::number('Photos are scaled down to', 2400, 800, 6000, 'pixels on the longest side'),
+                'photo_quality' => Field::number('WebP quality', 82, 40, 100, '%')->hint('82 keeps photos sharp at about a tenth of the size of a camera JPEG.'),
+                'video_mb' => Field::number('Largest video', 50, 1, 500, 'MB'),
+                'document_mb' => Field::number('Largest report (PDF)', 20, 1, 100, 'MB'),
+                'model_mb' => Field::number('Largest 3D model (.glb)', 25, 1, 200, 'MB'),
+                'avatar_mb' => Field::number('Largest profile photo', 5, 1, 20, 'MB'),
+            ],
+
+            'exports' => [
+                'now_rows' => Field::number('Rows downloaded straight away', 5000, 100, 50000, 'rows')->config('exports.now')
+                    ->hint('Bigger exports are prepared in the background and emailed.'),
+                'max_rows' => Field::number('Most rows in one export', 100000, 1000, 1000000, 'rows')->config('exports.max'),
+                'keep_days' => Field::number('Keep background exports for', 7, 1, 90, 'days'),
+                'format' => Field::select('Format chosen first', 'csv', ['csv' => 'CSV', 'xlsx' => 'Excel (.xlsx)']),
+                'heading' => Field::bool('Start spreadsheets with a heading', true)
+                    ->hint('Excel files get the organisation, list name, who exported it and when, above the table. CSV files stay plain so other programs can read them.'),
+                'organisation' => Field::text('Organisation in the heading', 'APXTRACT', 120),
+                'note' => Field::text('Note under the heading', 'Confidential: for the named recipient only.', 200),
+                'date_in_name' => Field::bool('Put the date in file names', true)->hint('listings-2026-12-15.csv instead of listings.csv'),
+            ],
+
+            'retention' => [
+                'trash_days' => Field::number('Empty the trash after', 30, 1, 365, 'days')->config('privacy.trash_days')
+                    ->hint('Deleted listings, users and enquiries can be restored until then.'),
+                'consultations_months' => Field::number('Keep closed consultations for', 24, 1, 120, 'months')->config('privacy.consultations_months'),
+                'audit_network_days' => Field::number('Keep IP addresses in the audit log for', 90, 7, 730, 'days')->config('privacy.audit_network_days'),
+                'unverified_account_days' => Field::number('Remove accounts never verified after', 30, 1, 365, 'days')->config('privacy.unverified_account_days'),
+                'invitation_days' => Field::number('Remove old invitations after', 90, 7, 730, 'days')->config('privacy.invitation_days'),
+            ],
+        ];
+    }
+
+    private static function build(): array
+    {
+        $fields = [];
+        foreach (self::definitions() as $group => $list) {
+            foreach ($list as $name => $field) {
+                $field->key = "$group.$name";
+                $field->group = $group;
+                $fields[$field->key] = $field;
+            }
+        }
+
+        return $fields;
+    }
+}

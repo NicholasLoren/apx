@@ -1,13 +1,14 @@
 @props([
     'title' => null,
-    'description' => 'Uganda\'s minerals, markets and experts in one place: a mineral atlas with prices, a moderated marketplace for ore, tailings, claims and equipment, and checked geology and governance professionals.',
+    'description' => null,
     'canonical' => null,
     'noindex' => false,
     'bare' => false, // focused screens (sign-in): no site header or footer
 ])
 
 @php
-    $fullTitle = $title ? $title.' · '.config('app.name') : config('app.name').' · Uganda\'s minerals, markets and experts';
+    $fullTitle = $title ? $title.' · '.config('app.name') : config('app.name').(setting('general.tagline') ? ' · '.setting('general.tagline') : '');
+    $description ??= setting('general.description');
 @endphp
 
 <!DOCTYPE html>
@@ -34,10 +35,16 @@
         <meta property="og:type" content="website">
         {{ $head ?? '' }}
 
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @include('partials.brand-head')
+        @vite(['resources/css/app.css', 'resources/js/app.js', ...App\Support\Brand::fontEntries()])
     </head>
     <body class="flex min-h-dvh flex-col">
         <a href="#main" class="absolute -top-16 left-3 z-[99] rounded bg-card px-3.5 py-2.5 focus:top-3">Skip to content</a>
+        @if ($notice = setting('general.announcement'))
+            <p class="m-0 flex items-center justify-center gap-2 bg-bar px-4 py-2 text-center text-sm text-bar-foreground" role="note">
+                <x-ui.icon name="info" class="size-4 flex-none" /> {{ $notice }}
+            </p>
+        @endif
 
         @unless ($bare)
             @include('partials.utility-bar')

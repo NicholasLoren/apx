@@ -5,6 +5,6 @@
     <span {{ $attributes->class(['font-mono text-[13px]', 'text-up' => $value > 0, 'text-down' => $value < 0, 'text-muted-foreground' => $value == 0]) }}>
         <span aria-hidden="true">{{ $value > 0 ? '▲' : ($value < 0 ? '▼' : '■') }}</span>
         <span class="sr-only">{{ $value > 0 ? 'up' : ($value < 0 ? 'down' : 'unchanged') }}</span>
-        {{ number_format(abs($value), 1) }}%
+        {{ \App\Support\Format::number(abs($value), 1) }}%
     </span>
 @endif

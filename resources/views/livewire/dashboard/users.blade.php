@@ -50,7 +50,7 @@
             @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($can['delete'])
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected"
-                             wire:confirm="Move the selected people to the trash? They are signed out, and accounts can be restored for 30 days.">
+                             wire:confirm="Move the selected people to the trash? They are signed out, and accounts can be restored for {{ setting('retention.trash_days') }} days.">
                     <x-ui.icon name="trash-2" /> Move to trash
                 </x-ui.button>
             @endif
@@ -78,7 +78,7 @@
                         <x-ui.dt-select :id="$u->id" :label="'Select '.$u->name" />
                         <td class="py-2 pr-3 pl-1">
                             <button type="button" wire:click="$set('viewing', {{ $u->id }})" class="flex cursor-pointer items-center gap-2.5 text-left" tabindex="-1">
-                                <span class="grid size-7 flex-none place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground" aria-hidden="true">{{ $u->initials() }}</span>
+                                <x-ui.avatar :user="$u" class="size-7 text-[11px]" />
                                 <span class="min-w-0">
                                     <span class="block max-w-[30ch] truncate font-semibold hover:text-link">{{ $u->name }} @if ($u->is($me)) <span class="font-normal text-muted-foreground">(you)</span> @endif</span>
                                     <small class="block max-w-[30ch] truncate text-[13px] text-muted-foreground">{{ $u->email }}</small>
@@ -94,7 +94,7 @@
                             </span>
                         </td>
                         <td class="px-3 py-2" data-col="status"><x-ui.badge :variant="$statusVariant[$state]">{{ ucfirst($state) }}</x-ui.badge></td>
-                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="joined" data-label="Joined">{{ $u->created_at?->format('j M Y') }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="joined" data-label="Joined">{{ $u->created_at?->apxDate() }}</td>
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="seen" data-label="Seen">{{ $u->last_seen_at?->diffForHumans(short: true) ?? 'Never' }}</td>
                         <td class="px-3 py-2 text-right font-mono text-sm text-muted-foreground" data-col="id">{{ $u->id }}</td>
                         <td class="py-2 pr-3 pl-1 text-right">
@@ -114,7 +114,7 @@
                                 <x-ui.menu-item icon="link" :copy="route('dashboard.users.show', $u)">Copy link</x-ui.menu-item>
                                 @if ($manage && $can['delete'])
                                     <hr class="my-1.5 border-border-soft">
-                                    <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash({{ $u->id }})" wire:confirm="Move {{ $u->name }} to the trash? They are signed out, and the account can be restored for 30 days.">Move to trash</x-ui.menu-item>
+                                    <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash({{ $u->id }})" wire:confirm="Move {{ $u->name }} to the trash? They are signed out, and the account can be restored for {{ setting('retention.trash_days') }} days.">Move to trash</x-ui.menu-item>
                                 @endif
                             </x-ui.menu>
                         </td>
@@ -127,7 +127,7 @@
     <x-ui.drawer model="viewing" :title="$viewed?->name ?? 'User'" :sub="$viewed?->email" :ids="$rows->pluck('id')">
         @if ($viewed)
             <div class="flex items-center gap-4">
-                <span class="grid size-14 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground">{{ $viewed->initials() }}</span>
+                <x-ui.avatar :user="$viewed" class="size-14 text-lg" />
                 <div class="min-w-0">
                     <p class="truncate text-lg font-semibold">{{ $viewed->name }}</p>
                     <p class="truncate text-muted-foreground">{{ $viewed->email }}</p>
@@ -139,17 +139,17 @@
                 <dt class="text-muted-foreground">Roles</dt>
                 <dd>{{ $viewed->roles->map(fn ($r) => Role::tryFrom($r->name)?->label() ?? $r->name)->implode(', ') }}</dd>
                 <dt class="text-muted-foreground">Joined</dt>
-                <dd>{{ $viewed->created_at?->format('j F Y') }}</dd>
+                <dd>{{ $viewed->created_at?->apxDate() }}</dd>
                 <dt class="text-muted-foreground">Last seen</dt>
-                <dd>{{ $viewed->last_seen_at?->format('j F Y, H:i') ?? 'Never' }}</dd>
+                <dd>{{ $viewed->last_seen_at?->apxDateTime() ?? 'Never' }}</dd>
                 <dt class="text-muted-foreground">Email verified</dt>
-                <dd>{{ $viewed->email_verified_at?->format('j F Y') ?? 'Not yet' }}</dd>
+                <dd>{{ $viewed->email_verified_at?->apxDate() ?? 'Not yet' }}</dd>
                 <dt class="text-muted-foreground">Sign-in</dt>
                 <dd>{{ collect([$viewed->hasPassword() ? 'Password' : null])->merge($viewed->socialAccounts->map(fn ($a) => $a->provider->label()))->filter()->implode(', ') ?: 'None' }}
                     @if ($viewed->two_factor_confirmed_at) · two-factor on @endif</dd>
             </dl>
             @if ($suspended = $viewed->suspended_at)
-                <x-ui.alert variant="danger" class="mt-6">Suspended since {{ $suspended->format('j F Y, H:i') }}.</x-ui.alert>
+                <x-ui.alert variant="danger" class="mt-6">Suspended since {{ $suspended->apxDateTime() }}.</x-ui.alert>
             @endif
         @endif
         <x-slot:footer>

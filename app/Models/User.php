@@ -16,14 +16,37 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Image\Enums\Fit;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, InteractsWithMedia, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
+
+    /** A profile photo, stored as WebP (App\Support\WebpImage) and shown round. Removed with the account. */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('avatar')->singleFile()->useDisk('public')->acceptsMimeTypes(['image/webp']);
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('thumb')->fit(Fit::Crop, 160, 160)->format('webp')->nonQueued();
+    }
+
+    /** The profile photo at 160 × 160, or null (initials are shown instead). */
+    public function avatarUrl(): ?string
+    {
+        $media = $this->relationLoaded('media') ? $this->media->firstWhere('collection_name', 'avatar') : $this->getFirstMedia('avatar');
+
+        return $media?->getUrl('thumb');
+    }
 
     protected function casts(): array
     {

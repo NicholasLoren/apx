@@ -3,7 +3,8 @@
 
     <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-2">
         <x-ui.card title="Profile">
-            <form method="POST" action="{{ route('user-profile-information.update') }}" class="space-y-5">
+            <livewire:account.avatar />
+            <form method="POST" action="{{ route('user-profile-information.update') }}" class="mt-6 space-y-5 border-t border-border-soft pt-6">
                 @csrf
                 @method('PUT')
                 <x-ui.field label="Full name" for="name" :error="$errors->updateProfileInformation->first('name')">

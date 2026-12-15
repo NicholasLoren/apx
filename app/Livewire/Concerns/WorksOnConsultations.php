@@ -33,7 +33,7 @@ trait WorksOnConsultations
         $this->form = [
             'status' => $c?->status->value ?? 'new',
             'assigned_to' => (string) ($c?->assigned_to ?? ''),
-            'booked_for' => $c?->booked_for?->timezone('Africa/Kampala')->format('Y-m-d\\TH:i') ?? '',
+            'booked_for' => $c?->booked_for?->timezone(setting('formats.timezone'))->format('Y-m-d\\TH:i') ?? '',
             'notes' => (string) ($c?->notes ?? ''),
         ];
         $this->resetValidation();
@@ -53,7 +53,7 @@ trait WorksOnConsultations
         $c->forceFill([
             'status' => $data['status'],
             'assigned_to' => $data['assigned_to'] ?: null,
-            'booked_for' => $data['booked_for'] ? Carbon::parse($data['booked_for'], 'Africa/Kampala')->utc() : null,
+            'booked_for' => $data['booked_for'] ? Carbon::parse($data['booked_for'], setting('formats.timezone'))->utc() : null,
             'notes' => $data['notes'] ?: null,
         ])->save();
         $after = ['status' => $c->status->value, 'assigned_to' => $c->assigned_to, 'booked_for' => $c->booked_for?->toIso8601String()];

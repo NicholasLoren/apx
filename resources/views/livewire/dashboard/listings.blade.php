@@ -54,7 +54,7 @@
             @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" x-on:click="$wire.openExport(hidden)"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($canDelete)
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8 border-destructive" wire:click="trashSelected"
-                             wire:confirm="Move the selected listings to the trash? They stop being public and can be restored for 30 days.">
+                             wire:confirm="Move the selected listings to the trash? They stop being public and can be restored for {{ setting('retention.trash_days') }} days.">
                     <x-ui.icon name="trash-2" /> Move to trash
                 </x-ui.button>
             @endif
@@ -144,7 +144,7 @@
                 <dt class="text-muted-foreground">Minerals</dt><dd>{{ $viewed->minerals->pluck('name')->implode(', ') ?: '—' }}</dd>
                 @unless ($own) <dt class="text-muted-foreground">Seller</dt><dd>{{ $viewed->owner?->name }} <span class="text-muted-foreground">· {{ $viewed->owner?->email }}</span></dd> @endunless
                 <dt class="text-muted-foreground">Enquiries</dt><dd class="font-mono">{{ $viewed->inquiries_count }}</dd>
-                <dt class="text-muted-foreground">Updated</dt><dd>{{ $viewed->updated_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd>
+                <dt class="text-muted-foreground">Updated</dt><dd>{{ $viewed->updated_at->apxDateTime() }}</dd>
             </dl>
             @if ($viewed->rejection_reason && in_array($viewed->status, [App\Enums\ListingStatus::Rejected, App\Enums\ListingStatus::TakenDown], true))
                 <x-ui.alert variant="danger" class="mt-4"><b>Reason given:</b> {{ $viewed->rejection_reason }}</x-ui.alert>

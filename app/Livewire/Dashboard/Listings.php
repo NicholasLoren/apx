@@ -128,9 +128,9 @@ class Listings extends Component
         return $this->query();
     }
 
-    protected function mayExport(): bool
+    protected function exportPermission(): string
     {
-        return (bool) auth()->user()->grant('listings.export');
+        return 'listings.export';
     }
 
     protected function exportName(): string

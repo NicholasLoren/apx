@@ -107,7 +107,7 @@ class DataDemo extends Component
             default => $rows,
         };
 
-        return $rows->take($limit ?? self::EXPORT_MAX)->values();
+        return $rows->take($limit ?? config('exports.max'))->values();
     }
 
     protected function exportCounts(): array

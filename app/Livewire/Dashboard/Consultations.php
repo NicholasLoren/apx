@@ -145,9 +145,9 @@ class Consultations extends Component
         $this->toast("Consultation #{$c->id} moved to the trash.", [$c->id]);
     }
 
-    protected function mayExport(): bool
+    protected function exportPermission(): string
     {
-        return (bool) auth()->user()->grant('consultations.export');
+        return 'consultations.export';
     }
 
     protected function exportName(): string

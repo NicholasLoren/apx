@@ -2,13 +2,14 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Jobs\RunExport;
+use App\Models\Export;
 use App\Support\Auditor;
 use App\Support\Xlsx;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Shared list behaviour for dashboard tables (T-15): search, sort and page
@@ -282,12 +283,17 @@ trait WithDataTable
     /** Columns hidden on this device when the dialog opened. @var list<string> */
     public array $exportHidden = [];
 
-    /** Exports stop here; filter the list to get the rest. */
-    public const EXPORT_MAX = 50000;
+    /** The permission an export of this list needs (an `own` grant is enough). Empty: no export. */
+    protected function exportPermission(): string
+    {
+        return '';
+    }
 
     protected function mayExport(): bool
     {
-        return false;
+        $key = $this->exportPermission();
+
+        return $key !== '' && auth()->user()?->grant($key) !== null;
     }
 
     protected function exportName(): string
@@ -332,24 +338,82 @@ trait WithDataTable
         ]);
         abort_if($this->exportRows === 'selected' && ! $this->selectedIds(), 422);
 
-        $columns = $this->chosenExportColumns();
-        $rows = collect()->lazy()->concat($this->exportRecords())
-            ->map(fn ($row) => array_map(fn ($c) => (string) ($c[1])($row), array_values($columns)));
-        $headings = array_column($columns, 0);
-        $file = $this->exportName().'-'.now()->format('Y-m-d');
-        $this->auditExport($auditor, [
+        $meta = [
             'title' => ucfirst($this->exportName()).', '.$this->exportRowLabel().', '.strtoupper($this->exportFormat),
-            'list' => $this->exportName(), 'rows' => $this->exportRows, 'columns' => array_keys($columns), 'format' => $this->exportFormat,
-        ]);
+            'list' => $this->exportName(), 'rows' => $this->exportRows, 'columns' => array_keys($this->chosenExportColumns()), 'format' => $this->exportFormat,
+        ];
         $this->exporting = null;
 
-        if ($this->exportFormat === 'xlsx') {
-            return response()->download(Xlsx::write($headings, $rows, ucfirst($this->exportName())), $file.'.xlsx', [
-                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ])->deleteFileAfterSend();
+        if ($this->exportRows === 'all' && $this->exportCounts()[0] > config('exports.now')) {
+            $this->queueExport($auditor, $meta);
+
+            return null;
         }
 
-        return $this->csv($headings, $rows, $file.'.csv');
+        $this->auditExport($auditor, $meta);
+        $file = $this->exportName().'-'.now()->format('Y-m-d').'.'.$this->exportFormat;
+        $path = tempnam(sys_get_temp_dir(), 'apx-export');
+        $this->writeExport($path);
+
+        return response()->download($path, $file, ['Content-Type' => $this->exportFormat === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8'])->deleteFileAfterSend();
+    }
+
+    /**
+     * Write the chosen rows and columns to a file, as CSV (with a byte-order mark
+     * so Excel reads UTF-8, and cells starting = + - @ prefixed so they are not run
+     * as formulas) or Excel (text cells only). Protected, so the browser cannot
+     * call it; RunExport calls it for background exports.
+     *
+     * @return int rows written
+     */
+    protected function writeExport(string $path): int
+    {
+        $columns = array_values($this->chosenExportColumns());
+        $count = 0;
+        $rows = collect()->lazy()->concat($this->exportRecords())
+            ->map(function ($row) use ($columns, &$count) {
+                $count++;
+
+                return array_map(fn ($c) => (string) ($c[1])($row), $columns);
+            });
+        $headings = array_column($columns, 0);
+
+        if ($this->exportFormat === 'xlsx') {
+            rename(Xlsx::write($headings, $rows, ucfirst($this->exportName())), $path);
+
+            return $count;
+        }
+
+        $out = fopen($path, 'w');
+        fwrite($out, "\u{FEFF}");
+        fputcsv($out, $headings);
+        foreach ($rows as $row) {
+            fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $row));
+        }
+        fclose($out);
+
+        return $count;
+    }
+
+    /** A big export: keep what the list looks like now, and let a queued job build the file. */
+    private function queueExport(Auditor $auditor, array $meta): void
+    {
+        $export = Export::create([
+            'user_id' => auth()->id(),
+            'component' => static::class,
+            'name' => $this->exportName(),
+            'permission' => $this->exportPermission(),
+            'format' => $this->exportFormat,
+            'state' => collect($this->all())
+                ->except(['selected', 'undoable', 'undoUntil', 'exporting', 'paginators'])
+                ->filter(fn ($v) => $v === null || is_scalar($v) || is_array($v))->all(),
+        ]);
+        $rows = min($this->exportCounts()[0], config('exports.max'));
+        $this->auditExport($auditor, $meta + ['background' => $export->id]);
+        RunExport::dispatch($export);
+        $this->dispatch('toast', message: 'Preparing your export of '.number_format($rows)
+            .' rows. It will be under My exports, and we will email you when it is ready.');
     }
 
     /**
@@ -373,13 +437,14 @@ trait WithDataTable
         return [
             'open' => true,
             'selected' => count($this->selectedIds()),
-            'all' => min($matching, self::EXPORT_MAX),
+            'all' => min($matching, config('exports.max')),
             'page' => $page,
             'visible' => count($this->chosenExportColumns('visible')),
             'columns' => count($all),
             'headings' => array_column($columns, 0),
             'preview' => $preview,
-            'max' => self::EXPORT_MAX,
+            'max' => config('exports.max'),
+            'background' => $this->exportRows === 'all' && $matching > config('exports.now'),
         ];
     }
 
@@ -397,7 +462,7 @@ trait WithDataTable
     {
         $query = $this->exportRowsQuery();
 
-        return $limit ? $query->limit($limit)->get() : $query->lazy(500)->take(self::EXPORT_MAX);
+        return $limit ? $query->limit($limit)->get() : $query->lazy(500)->take(config('exports.max'));
     }
 
     /** @return array{0: int, 1: int} rows that match, rows on this page */
@@ -430,26 +495,5 @@ trait WithDataTable
             'page' => 'page '.$this->getPage(),
             default => 'all that match',
         };
-    }
-
-    /**
-     * Stream rows as CSV, with a byte-order mark so Excel reads UTF-8. Cells
-     * that start with = + - @ are prefixed so a spreadsheet does not run them
-     * as formulas.
-     *
-     * @param  list<string>  $headings
-     * @param  iterable<list<string>>  $rows
-     */
-    protected function csv(array $headings, iterable $rows, string $file): StreamedResponse
-    {
-        return response()->streamDownload(function () use ($headings, $rows) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\u{FEFF}");
-            fputcsv($out, $headings);
-            foreach ($rows as $row) {
-                fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $row));
-            }
-            fclose($out);
-        }, $file, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

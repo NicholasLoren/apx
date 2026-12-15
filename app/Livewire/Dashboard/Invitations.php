@@ -84,9 +84,9 @@ class Invitations extends Component
         return $this->filtered();
     }
 
-    protected function mayExport(): bool
+    protected function exportPermission(): string
     {
-        return auth()->user()->can('invitations.export');
+        return 'invitations.export';
     }
 
     protected function exportName(): string

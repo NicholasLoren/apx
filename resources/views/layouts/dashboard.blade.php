@@ -37,7 +37,7 @@
                 </button>
             </div>
 
-            <nav class="min-h-0 flex-1 overflow-y-auto py-3 [scrollbar-width:thin]">
+            <nav class="apx-hover-scrollbar min-h-0 flex-1 overflow-y-auto py-3">
                 @foreach ($menu as $section)
                     <div @if ($section['group']) x-data="{ open: ! closed.includes(@js($section['group'])) }" @endif class="mb-1">
                         @if ($section['group'])
@@ -105,28 +105,39 @@
                     <span class="sr-only sm:hidden">Search or jump to</span>
                 </button>
                 <span class="flex-1"></span>
-                @php $bell = collect($menu)->flatMap(fn ($s) => $s['items'])->filter(fn ($i) => $i['hot'] && $i['count']); @endphp
+                @php
+                    $bell = collect($menu)->flatMap(fn ($s) => $s['items'])->filter(fn ($i) => $i['hot'] && $i['count']);
+                    // Background exports that are ready and not downloaded yet.
+                    $ready = auth()->user()->exports()->where('status', 'ready')->whereNull('downloaded_at')->where('expires_at', '>', now())->latest('id')->limit(3)->get();
+                    $waiting = $bell->sum('count') + $ready->count();
+                @endphp
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false; $refs.bell.focus()">
                     <button type="button" x-ref="bell" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu"
-                            aria-label="Notifications{{ $bell->sum('count') ? ': '.$bell->sum('count').' waiting' : '' }}"
+                            aria-label="Notifications{{ $waiting ? ': '.$waiting.' waiting' : '' }}"
                             class="relative grid size-10 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card-head hover:text-foreground">
                         <x-ui.icon name="bell" class="size-[18px]" />
-                        @if ($bell->sum('count'))
+                        @if ($waiting)
                             <span class="absolute top-1 right-1 isolate min-w-[17px] rounded-full bg-destructive px-1 font-mono text-[11px] leading-[17px] font-semibold text-fill-foreground" aria-hidden="true">
-                                <span class="absolute inset-0 -z-10 animate-ping-soft rounded-full bg-destructive"></span>{{ $bell->sum('count') }}
+                                <span class="absolute inset-0 -z-10 animate-ping-soft rounded-full bg-destructive"></span>{{ $waiting }}
                             </span>
                         @endif
                     </button>
                     <div x-show="open" x-cloak x-transition.origin.top.right role="menu"
                          class="absolute right-0 mt-1.5 w-72 rounded border border-border bg-card py-1.5 shadow-lg">
                         <p class="border-b border-border-soft px-4 pt-1 pb-2 text-xs font-semibold text-muted-foreground">Notifications</p>
+                        @foreach ($ready as $e)
+                            <a role="menuitem" href="{{ route('dashboard.exports') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
+                                <x-ui.icon name="download" class="size-4 text-muted-foreground" />
+                                <span>Export of {{ str_replace('-', ' ', $e->name) }} is ready</span>
+                            </a>
+                        @endforeach
                         @forelse ($bell as $item)
                             <a role="menuitem" href="{{ $item['url'] }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
                                 <x-ui.icon :name="$item['icon']" class="size-4 text-muted-foreground" />
                                 <span><b class="font-mono font-semibold">{{ $item['count'] }}</b> {{ ['consultations' => 'new consultations', 'moderation' => 'listings to review', 'role-requests' => 'role requests waiting'][$item['key']] ?? mb_strtolower($item['label']) }}</span>
                             </a>
                         @empty
-                            <p class="px-4 py-3 text-sm text-muted-foreground">Nothing needs you right now.</p>
+                            @if ($ready->isEmpty()) <p class="px-4 py-3 text-sm text-muted-foreground">Nothing needs you right now.</p> @endif
                         @endforelse
                     </div>
                 </div>
@@ -153,6 +164,9 @@
                         </div>
                         <a role="menuitem" href="{{ route('account') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
                             <x-ui.icon name="user-round-cog" class="size-4 text-muted-foreground" /> Account settings
+                        </a>
+                        <a role="menuitem" href="{{ route('dashboard.exports') }}" wire:navigate class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
+                            <x-ui.icon name="download" class="size-4 text-muted-foreground" /> My exports
                         </a>
                         <a role="menuitem" href="{{ route('home') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
                             <x-ui.icon name="globe" class="size-4 text-muted-foreground" /> Public site

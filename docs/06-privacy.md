@@ -37,6 +37,7 @@ Lawful basis wording: GDPR article first, then the nearest DPPA ground. The DPPA
 | **Enquiries** (built, FR-44) | Buyers, guests | Name, email, optional phone, message, listing, link to account | Pass an enquiry to the lister | GDPR 6(1)(b) steps before a contract. DPPA s.7(2) contract | Unconfirmed guest enquiries: 30 days. Confirmed: TBD (proposal: 24 months, as consultations). At once when the sender deletes their account | Hosting; email provider; the lister who receives it | TBD |
 | **Payments** (planned, P5) | Paying users | Billing name, amounts, order history, payment provider reference (no card numbers) | Take payment, keep accounts | GDPR 6(1)(b) contract; 6(1)(c) tax records. DPPA s.7(2) contract / legal obligation | As tax law requires (to confirm, usually several years) | Payment provider (TBD); hosting | TBD |
 | **Audit log** (built, NFR-06) | Users and staff who act | Actor id, action, subject, meta, IP address, user agent | Security, accountability for publishing, KYC, prices, payments and roles | GDPR 6(1)(f) legitimate interests (security, accountability) † | Rows kept. IP and user agent cleared after 90 days | Hosting | TBD |
+| **List exports** (built, T-15) | Staff and admins who export; the people in the exported list | Whatever columns the list holds (for example names, emails, roles, consultation details) | Let staff work on a list in a spreadsheet | GDPR 6(1)(f) legitimate interests (running the platform) † | Small exports download at once and are not kept. Big ones (over `exports.now` rows) are stored on the private disk for 7 days, then deleted with their row; only the person who asked can download, while they hold the export permission. Every export and download is in the audit log | Hosting | TBD |
 | **Server logs and sessions** (built) | All visitors | IP, user agent, URL, time; session id and CSRF token cookies | Run and secure the site | GDPR 6(1)(f) legitimate interests (security) † | Sessions: until expiry (`SESSION_LIFETIME`). Logs: TBD with hosting (proposal 14 days) | Hosting; Redis (self-hosted) | TBD |
 
 Self-hosted components (Meilisearch, Redis, MySQL) run on our own servers and are not separate processors; the hosting company is. Fonts and images are self-hosted; the site makes no third-party requests from the browser.
@@ -63,6 +64,7 @@ Applied daily at 03:15 by `php artisan apx:prune-personal-data` (scheduled in `r
 | Audit log network details | Clear `ip` and `user_agent` on rows older than 90 days. The rows stay (NFR-06); this is the only change ever made to audit rows | `audit_network_days` = 90 |
 | Unverified accounts | Delete accounts whose email was never verified, 30 days after sign-up, anonymising their consultations first | `unverified_account_days` = 30 |
 | Deleted accounts | Removed at once on request (hard delete) | n/a |
+| Background export files | Deleted with their row 7 days after they are ready (unfinished or failed ones after a day), by `model:prune` for `App\Models\Export` at 03:30 | `Export::KEEP_DAYS` = 7 |
 
 The command is idempotent and prints what it changed.
 

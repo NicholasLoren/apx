@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Export;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -10,3 +11,6 @@ Artisan::command('inspire', function () {
 
 // Retention schedule (config/privacy.php, docs/06-privacy.md).
 Schedule::command('apx:prune-personal-data')->dailyAt('03:15')->withoutOverlapping()->onOneServer();
+
+// Background exports (T-15): delete files and rows once they expire.
+Schedule::command('model:prune', ['--model' => [Export::class]])->dailyAt('03:30')->withoutOverlapping()->onOneServer();

@@ -349,6 +349,17 @@
     .apx-scroller > * {
         scroll-snap-align: start;
     }
+    /* A thin scrollbar that shows only while the pointer or focus is inside (dark sidebar).
+       The gutter is kept so the menu does not shift when it appears. */
+    .apx-hover-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        scrollbar-gutter: stable;
+        transition: scrollbar-color 0.15s;
+    }
+    .apx-hover-scrollbar:is(:hover, :focus-within) {
+        scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+    }
     .apx-no-scrollbar {
         scrollbar-width: none;
     }

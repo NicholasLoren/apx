@@ -35,6 +35,12 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /** Background list exports (T-15). */
+    public function exports(): HasMany
+    {
+        return $this->hasMany(Export::class);
+    }
+
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);

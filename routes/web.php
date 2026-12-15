@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\Dashboard\ExportDownloadController;
 use App\Http\Controllers\Dashboard\OverviewController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
@@ -71,6 +72,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/trash', 'dashboard.trash')->name('dashboard.trash'); // per-type restore grants: checked inside
     Route::view('/dashboard/roles', 'dashboard.roles')->middleware('can:roles.browse')->name('dashboard.roles');
     Route::view('/dashboard/invitations', 'dashboard.invitations')->middleware('can:invitations.browse')->name('dashboard.invitations');
+    Route::view('/dashboard/exports', 'dashboard.exports')->name('dashboard.exports'); // each person sees only their own
+    Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });
 
 // Invitations (D-08): open to guests; accepting adds the role or creates the account.

@@ -50,9 +50,9 @@ class AuditLog extends Component
         $this->filtersChanged();
     }
 
-    protected function mayExport(): bool
+    protected function exportPermission(): string
     {
-        return auth()->user()->can('audit.export');
+        return 'audit.export';
     }
 
     protected function exportName(): string

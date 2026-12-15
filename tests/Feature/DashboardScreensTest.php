@@ -2,6 +2,7 @@
 
 use App\Enums\ListingStatus;
 use App\Enums\Role;
+use App\Jobs\RunExport;
 use App\Livewire\Dashboard\ConsultationRecord;
 use App\Livewire\Dashboard\Consultations;
 use App\Livewire\Dashboard\Invitations;
@@ -15,10 +16,12 @@ use App\Livewire\Dashboard\Users;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\District;
+use App\Models\Export;
 use App\Models\Listing;
 use App\Models\ListingType;
 use App\Models\Mineral;
 use App\Models\User;
+use App\Notifications\ExportReady;
 use App\Support\Auditor;
 use App\Support\Dashboard\Menu;
 use App\Support\Dashboard\Overview;
@@ -375,4 +378,56 @@ it('sorts by several columns: shift-click adds, flips, then removes a column', f
         ->set('then', 'title:desc,password:asc,updated_at:asc,price_minor:asc,status:asc');
     expect($list->instance()->sortList())->toBe([['updated_at', 'asc'], ['title', 'desc'], ['price_minor', 'asc']]);
     $list->call('unsortBy', 'title')->assertSet('then', 'price_minor:asc')->call('clearSort')->assertSet('sort', '')->assertSet('then', '');
+});
+
+it('prepares big exports in the background, for the person who asked, and lets only them download it', function () {
+    Notification::fake();
+    Storage::fake('local');
+    config(['exports.now' => 1]);
+    $admin = userWithRole(Role::Admin);
+    $lister = userWithRole(Role::Lister);
+    screenListing($lister, ListingStatus::Approved, 'First lot');
+    screenListing($lister, ListingStatus::Draft, 'Hidden draft');
+    screenListing($lister, ListingStatus::Approved, 'Second lot');
+
+    // The live tab only; the job (sync in tests) rebuilds exactly that list.
+    $list = Livewire::actingAs($admin)->test(Listings::class)->set('status', 'approved')
+        ->call('openExport', [])->assertSee('Prepare export')
+        ->call('export')->assertNoRedirect()
+        ->assertDispatched('toast', fn ($e, $p) => str_contains($p['message'], 'Preparing your export of 2 rows'));
+    expect($list->effects['download'] ?? null)->toBeNull();
+
+    $export = Export::sole();
+    expect($export->status)->toBe('ready')->and($export->rows)->toBe(2)->and($export->user_id)->toBe($admin->id);
+    $file = Storage::disk('local')->get($export->path);
+    expect($file)->toContain('First lot')->toContain('Second lot')->not->toContain('Hidden draft');
+    Notification::assertSentTo($admin, ExportReady::class);
+
+    // The bell and My exports show it; someone else cannot download it.
+    $this->actingAs($admin)->get('/dashboard/exports')->assertOk()->assertSee('Download');
+    $this->actingAs($admin)->get('/dashboard')->assertSee('Export of listings is ready');
+    $this->actingAs(userWithRole(Role::Admin))->get(route('dashboard.exports.download', $export))->assertForbidden();
+    $this->actingAs($admin)->get(route('dashboard.exports.download', $export))->assertOk()->assertDownload($export->fileName());
+    expect($export->fresh()->downloaded_at)->not->toBeNull()
+        ->and(AuditLog::where('action', 'export.downloaded')->count())->toBe(1);
+
+    // Losing the permission, or the file expiring, closes the download; the prune deletes the file.
+    $admin->syncRoles([Role::Client->value]);
+    $this->actingAs($admin->fresh())->get(route('dashboard.exports.download', $export))->assertForbidden();
+    $export->forceFill(['expires_at' => now()->subMinute()])->save();
+    $this->artisan('model:prune', ['--model' => [Export::class]]);
+    expect(Export::count())->toBe(0)->and(Storage::disk('local')->exists($export->path))->toBeFalse();
+});
+
+it('fails a background export if the person may no longer export the list', function () {
+    Storage::fake('local');
+    $client = userWithRole(Role::Client);
+    $export = Export::create(['user_id' => $client->id, 'component' => Listings::class, 'name' => 'listings',
+        'permission' => 'listings.export', 'format' => 'csv', 'state' => ['status' => 'all']]);
+
+    expect(fn () => (new RunExport($export))->handle())->toThrow(RuntimeException::class);
+    expect(auth()->user())->toBeNull();
+
+    $export->update(['component' => User::class]);
+    expect(fn () => (new RunExport($export))->handle())->toThrow(RuntimeException::class, 'Not a list');
 });

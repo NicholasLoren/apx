@@ -143,9 +143,9 @@ class Users extends Component
         $this->toast("{$user->name} moved to the trash and signed out.", [$user->id]);
     }
 
-    protected function mayExport(): bool
+    protected function exportPermission(): string
     {
-        return auth()->user()->can('users.export');
+        return 'users.export';
     }
 
     protected function exportName(): string

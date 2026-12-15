@@ -241,11 +241,18 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="mt-3 text-sm text-muted-foreground">Exports hold up to {{ number_format($export['max']) }} rows; filter the list for the rest. Times are as labelled in the headings. Every export is written to the audit log.</p>
+                <p class="mt-3 text-sm text-muted-foreground">
+                    @if ($export['background'])
+                        <x-ui.icon name="clock" class="inline size-4 align-[-3px]" /> This is a big export, so it is prepared in the background: carry on working, and find it under My exports (we email you too). Files stay for 7 days.
+                    @else
+                        It downloads straight away.
+                    @endif
+                    Up to {{ number_format($export['max']) }} rows; filter the list for the rest. Every export is written to the audit log.
+                </p>
             @endif
             <x-slot:footer>
                 <x-ui.button variant="default" x-on:click="open = null">Cancel</x-ui.button>
-                <x-ui.button wire:click="export" wire:loading.attr="disabled" wire:target="export"><x-ui.icon name="download" /> Download</x-ui.button>
+                <x-ui.button wire:click="export" wire:loading.attr="disabled" wire:target="export"><x-ui.icon name="download" /> {{ ($export['background'] ?? false) ? 'Prepare export' : 'Download' }}</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
     @endif

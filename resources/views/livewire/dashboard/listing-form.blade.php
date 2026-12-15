@@ -10,6 +10,13 @@
             <x-ui.alert variant="success" role="status" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
         @endif
         @error('listing') <x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert> @enderror
+        @if ($errors->any() && ! $errors->has('listing'))
+            <x-ui.alert variant="danger" role="alert" :title="'Fix '.($errors->count() === 1 ? 'one thing' : $errors->count().' things').' before saving'" wire:key="errsum-{{ $errors->count() }}">
+                <ul class="mt-1 list-disc pl-5">
+                    @foreach (array_unique($errors->all()) as $message) <li>{{ $message }}</li> @endforeach
+                </ul>
+            </x-ui.alert>
+        @endif
         @if ($status === App\Enums\ListingStatus::Rejected && $listing->rejection_reason)
             <x-ui.alert variant="danger" title="Our moderators asked for changes">{{ $listing->rejection_reason }}</x-ui.alert>
         @endif
@@ -195,6 +202,7 @@
                     @if ($status === App\Enums\ListingStatus::Approved) <a href="{{ route('marketplace.show', $listing->slug) }}" class="text-sm">View public page</a> @endif</p>
             @endif
             @if ($editable)
+                <p wire:dirty class="mt-3 flex items-center gap-2 text-sm font-semibold text-claim"><span class="size-2 rounded-full bg-claim"></span> Unsaved changes</p>
                 @if ($missing)
                     <p class="mt-3 text-sm font-semibold">Before you submit, add:</p>
                     <ul class="mt-1.5 space-y-1 text-sm text-muted-foreground">

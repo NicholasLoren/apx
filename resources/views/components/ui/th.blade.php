@@ -2,19 +2,44 @@
     APX UI · Table heading cell. Pass `column` to make it sortable with WithDataTable:
     it calls sortBy() and announces the order with aria-sort.
     <x-ui.th column="name" :sort="$sort" :dir="$dir">Name</x-ui.th>
+    Inside x-ui.data-table, a sortable or hideable heading (data-col="…") gets a menu:
+    sort ascending or descending, clear the sort, filter by it (`filter`), hide it.
 --}}
-@props(['column' => null, 'sort' => '', 'dir' => 'asc', 'align' => 'left'])
+@props(['column' => null, 'sort' => '', 'dir' => 'asc', 'align' => 'left', 'filter' => false])
 
-@php $active = $column && $sort === $column; @endphp
+@php
+    $active = $column && $sort === $column;
+    $col = $attributes->get('data-col');
+    $name = trim(strip_tags((string) $slot));
+    $menu = ($column || $col) && $name !== '';
+@endphp
 
 <th scope="col" @if ($column) aria-sort="{{ $active ? ($dir === 'asc' ? 'ascending' : 'descending') : 'none' }}" @endif
-    {{ $attributes->class(['px-3 py-2.5 font-semibold whitespace-nowrap first:pl-[15px] last:pr-[15px]', 'text-right' => $align === 'right']) }}>
-    @if ($column)
-        <button type="button" wire:click="sortBy('{{ $column }}')" class="-mx-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 hover:text-foreground {{ $active ? 'text-foreground' : '' }}">
+    {{ $attributes->class(['group/th px-3 py-2.5 font-semibold whitespace-nowrap first:pl-[15px] last:pr-[15px]', 'text-right' => $align === 'right']) }}>
+    <span @class(['inline-flex items-center gap-0.5', 'flex-row-reverse' => $align === 'right'])>
+        @if ($column)
+            <button type="button" wire:click="sortBy('{{ $column }}')" title="Sort by {{ mb_strtolower($name) }}"
+                    class="-mx-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 hover:text-foreground {{ $active ? 'text-foreground' : '' }}">
+                {{ $slot }}
+                <x-ui.icon :name="$active ? ($dir === 'asc' ? 'arrow-up' : 'arrow-down') : 'arrow-up-down'" class="size-3.5 {{ $active ? '' : 'opacity-40' }}" />
+            </button>
+        @else
             {{ $slot }}
-            <x-ui.icon :name="$active ? ($dir === 'asc' ? 'arrow-up' : 'arrow-down') : 'arrow-up-down'" class="size-3.5 {{ $active ? '' : 'opacity-40' }}" />
-        </button>
-    @else
-        {{ $slot }}
-    @endif
+        @endif
+        @if ($menu)
+            <x-ui.menu :label="$name.' column options'" :align="$align === 'right' ? 'right' : 'left'"
+                       class="opacity-0 group-hover/th:opacity-100 group-focus-within/th:opacity-100 has-[[aria-expanded=true]]:opacity-100 max-sm:hidden">
+                <x-slot:trigger><span class="grid size-6 place-items-center rounded-sm hover:bg-card"><x-ui.icon name="chevron-down" class="size-3.5" /></span></x-slot:trigger>
+                <p class="px-3.5 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">{{ $name }}</p>
+                @if ($column)
+                    <x-ui.menu-item icon="arrow-up" wire:click="sortTo('{{ $column }}', 'asc')">Sort ascending</x-ui.menu-item>
+                    <x-ui.menu-item icon="arrow-down" wire:click="sortTo('{{ $column }}', 'desc')">Sort descending</x-ui.menu-item>
+                    @if ($active) <x-ui.menu-item icon="x" wire:click="clearSort">Clear sort</x-ui.menu-item> @endif
+                @endif
+                @if ($filter || $col) <hr class="my-1.5 border-border-soft"> @endif
+                @if ($filter) <x-ui.menu-item icon="list-filter" x-on:click="openFilters()">Filter by {{ mb_strtolower($name) }}</x-ui.menu-item> @endif
+                @if ($col) <x-ui.menu-item icon="eye-off" x-on:click="hideCol({{ Js::from($col) }}, {{ Js::from($name) }})">Hide column</x-ui.menu-item> @endif
+            </x-ui.menu>
+        @endif
+    </span>
 </th>

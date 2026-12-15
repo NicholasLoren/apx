@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -32,6 +33,13 @@ trait WithDataTable
     /** Ids of the selected rows; kept across pages, cleared when the filters change. @var list<int|string> */
     public array $selected = [];
 
+    /** Ids the last action moved to the trash, so the toast's Undo can bring them back. @var list<int> */
+    #[Locked]
+    public array $undoable = [];
+
+    #[Locked]
+    public int $undoUntil = 0;
+
     /** @return list<string> columns that may be sorted */
     abstract protected function sortable(): array;
 
@@ -45,6 +53,72 @@ trait WithDataTable
             [$this->sort, $this->dir] = [$column, 'asc'];
         }
         $this->resetPage();
+    }
+
+    /** Header menu: sort by a column in a set direction. */
+    public function sortTo(string $column, string $dir): void
+    {
+        abort_unless(in_array($column, $this->sortable(), true) && in_array($dir, ['asc', 'desc'], true), 422);
+        [$this->sort, $this->dir] = [$column, $dir];
+        $this->resetPage();
+    }
+
+    public function clearSort(): void
+    {
+        [$this->sort, $this->dir] = ['', 'asc'];
+        $this->resetPage();
+    }
+
+    /** "Select all that match": every row the filters match, up to 1,000. */
+    public function selectMatching(): void
+    {
+        $this->selected = array_slice(array_map('intval', $this->matchingIds()), 0, 1000);
+    }
+
+    /**
+     * Ids of every row the filters match. Lists implement matching(); lists that
+     * are not a query override this.
+     *
+     * @return list<int>
+     */
+    protected function matchingIds(): array
+    {
+        $query = $this->matching();
+
+        return $query->reorder()->limit(1000)->pluck($query->getModel()->getQualifiedKeyName())->all();
+    }
+
+    protected function matching(): Builder
+    {
+        abort(404);
+    }
+
+    /** Confirm an action with a toast; pass the ids moved to the trash to offer Undo for two minutes. */
+    protected function toast(string $message, array $trashed = []): void
+    {
+        $this->undoable = array_values(array_map('intval', $trashed));
+        $this->undoUntil = $trashed ? now()->addMinutes(2)->timestamp : 0;
+        $this->dispatch('toast', message: $message, undo: $trashed ? $this->getId() : null);
+    }
+
+    /** The toast's Undo: restore what the last action moved to the trash. */
+    public function undo(): void
+    {
+        abort_if($this->undoable === [] || now()->timestamp > $this->undoUntil, 410);
+        $restored = $this->restoreTrashed($this->undoable);
+        $this->undoable = [];
+        $this->undoUntil = 0;
+        $this->dispatch('toast', message: $restored === 1 ? 'Restored.' : "{$restored} restored.");
+    }
+
+    /**
+     * Restore records this list just trashed. Each list checks its own permissions.
+     *
+     * @param  list<int>  $ids
+     */
+    protected function restoreTrashed(array $ids): int
+    {
+        return 0;
     }
 
     public function updatedSearch(): void

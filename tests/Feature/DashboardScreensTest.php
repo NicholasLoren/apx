@@ -2,9 +2,13 @@
 
 use App\Enums\ListingStatus;
 use App\Enums\Role;
+use App\Livewire\Dashboard\Consultations;
 use App\Livewire\Dashboard\Listings;
 use App\Livewire\Dashboard\Moderation;
 use App\Livewire\Dashboard\Palette;
+use App\Livewire\Dashboard\Trash;
+use App\Livewire\Dashboard\Users;
+use App\Models\Consultation;
 use App\Models\District;
 use App\Models\Listing;
 use App\Models\ListingType;
@@ -17,6 +21,7 @@ use Database\Seeders\MineralsSeeder;
 use Database\Seeders\TaxonomySeeder;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -104,7 +109,7 @@ it('filters listings by type with counts and trashes only the selected rows the 
         ->set('types', ['tailings'])->assertSee('Cassiterite tailings')->assertDontSee('Copper sulphide ore')
         ->call('clearFilters')
         ->set('selected', [$mine->id, $theirs->id])->call('trashSelected')
-        ->assertSee('1 listing moved to the trash');
+        ->assertDispatched('toast', fn ($e, $p) => str_starts_with($p['message'], '1 listing moved to the trash') && $p['undo'] !== null);
 
     expect($mine->fresh()->trashed())->toBeTrue()
         ->and($theirs->fresh()->trashed())->toBeFalse()
@@ -128,4 +133,109 @@ it('opens the next listing after a decision and flags contact details', function
         ->assertHasNoErrors()->assertSee('The queue is empty');
 
     expect($second->fresh()->status)->toBe(ListingStatus::Rejected);
+});
+
+it('undoes a move to the trash from the toast, for two minutes only', function () {
+    $lister = userWithRole(Role::Lister);
+    $listing = screenListing($lister, ListingStatus::Draft);
+
+    $page = Livewire::actingAs($lister)->test(Listings::class)->call('trash', $listing->id);
+    expect($listing->fresh()->trashed())->toBeTrue();
+    $page->call('undo')->assertDispatched('toast', message: 'Restored.');
+    expect($listing->fresh()->trashed())->toBeFalse();
+
+    $page->call('trash', $listing->id);
+    $this->travel(3)->minutes();
+    $page->call('undo')->assertStatus(410);
+    expect($listing->fresh()->trashed())->toBeTrue();
+});
+
+it('cannot undo by setting the undo list from the browser', function () {
+    $lister = userWithRole(Role::Lister);
+    $theirs = screenListing(userWithRole(Role::Lister), ListingStatus::Draft);
+    $theirs->delete();
+
+    Livewire::actingAs($lister)->test(Listings::class)->set('undoable', [$theirs->id]);
+})->throws(CannotUpdateLockedPropertyException::class);
+
+it('selects every row that matches across pages, and sorts from the heading menu', function () {
+    $lister = userWithRole(Role::Lister);
+    foreach (range(1, 12) as $i) {
+        screenListing($lister, ListingStatus::Draft, "Ore lot {$i}");
+    }
+    screenListing($lister, ListingStatus::Draft, 'Tailings heap', 'tailings');
+
+    Livewire::actingAs($lister)->withQueryParams(['per' => 10, 'type' => ['ore']])->test(Listings::class)
+        ->call('togglePage', Listing::where('title', 'like', 'Ore lot%')->orderByDesc('id')->limit(10)->pluck('id')->all())
+        ->assertSee('Select all 12 that match')
+        ->call('selectMatching')->assertCount('selected', 12)->assertSee('All 12 that match are selected')
+        ->call('sortTo', 'title', 'desc')->assertSet('sort', 'title')->assertSet('dir', 'desc')
+        ->call('sortTo', 'password', 'asc')->assertStatus(422);
+});
+
+it('lets the team take, step and hand out consultations', function () {
+    $staff = userWithRole(Role::Staff);
+    $admin = userWithRole(Role::Admin);
+    $c = Consultation::create(['name' => 'Amina', 'email' => 'a@b.c', 'service' => 'geology', 'details' => 'Sampling at Kilembe', 'source' => 'test']);
+    $d = Consultation::create(['name' => 'Okello', 'email' => 'o@b.c', 'service' => 'geology', 'details' => 'Licence renewal', 'source' => 'test']);
+
+    Livewire::actingAs($staff)->test(Consultations::class)
+        ->set('status', 'unassigned')->assertSee('Amina')->assertSee('Okello')
+        ->call('assignToMe', $c->id)->assertDispatched('toast')
+        ->call('advance', $c->id)
+        ->assertSee('Okello')->assertDontSee('Sampling at Kilembe')
+        ->call('advance', $c->id)->assertStatus(422);
+
+    expect($c->fresh())->assigned_to->toBe($staff->id)->status->value->toBe('qualified');
+
+    Livewire::actingAs($admin)->test(Consultations::class)
+        ->set('selected', [$c->id, $d->id])->set('assignTo', (string) userWithRole(Role::Client)->id)->call('assignSelected')->assertHasErrors('assignTo')
+        ->set('assignTo', (string) $admin->id)->call('assignSelected')->assertHasNoErrors();
+
+    expect($d->fresh()->assigned_to)->toBe($admin->id);
+});
+
+it('approves in bulk only listings in review that are not the moderator\'s own', function () {
+    $staff = userWithRole(Role::Staff);
+    $theirs = screenListing(userWithRole(Role::Lister), ListingStatus::Pending);
+    $mine = screenListing($staff, ListingStatus::Pending, 'My own ore');
+    $draft = screenListing(userWithRole(Role::Lister), ListingStatus::Draft, 'Not submitted');
+
+    Livewire::actingAs($staff)->test(Listings::class)->set('selected', [$theirs->id, $mine->id, $draft->id])->call('approveSelected')
+        ->assertDispatched('toast', message: '1 listing approved and live.');
+
+    expect($theirs->fresh()->status)->toBe(ListingStatus::Approved)
+        ->and($mine->fresh()->status)->toBe(ListingStatus::Pending)
+        ->and($draft->fresh()->status)->toBe(ListingStatus::Draft);
+
+    Livewire::actingAs(userWithRole(Role::Lister))->test(Listings::class)->call('approveSelected')->assertForbidden();
+});
+
+it('adds and removes a role for the selected people, skipping those the admin may not manage', function () {
+    $admin = userWithRole(Role::Admin);
+    $grace = userWithRole(Role::Client);
+    $other = userWithRole(Role::Admin);
+
+    Livewire::actingAs($admin)->test(Users::class)
+        ->set('selected', [$grace->id, $other->id])->set('bulkRole', 'lister')->call('saveBulkRoles')
+        ->assertDispatched('toast', message: 'Lister added to 1 person.');
+    expect($grace->fresh()->hasRole('lister'))->toBeTrue()->and($other->fresh()->hasRole('lister'))->toBeFalse();
+
+    Livewire::actingAs($admin)->test(Users::class)
+        ->set('selected', [$grace->id])->set('bulkMode', 'remove')->set('bulkRole', 'lister')->call('saveBulkRoles');
+    expect($grace->fresh()->hasRole('lister'))->toBeFalse();
+
+    Livewire::actingAs($admin)->test(Users::class)->set('status', 'staff')->assertSee($other->name)->assertDontSee($grace->name);
+});
+
+it('shows who deleted an item and filters what is erased within 7 days', function () {
+    $admin = userWithRole(Role::Admin);
+    $old = screenListing(userWithRole(Role::Lister), ListingStatus::Draft, 'Old heap');
+    $new = screenListing(userWithRole(Role::Lister), ListingStatus::Draft, 'New heap');
+    Livewire::actingAs($admin)->test(Listings::class)->call('trash', $old->id)->call('trash', $new->id);
+    $old->forceFill(['deleted_at' => now()->subDays(25)])->saveQuietly();
+
+    Livewire::actingAs($admin)->withQueryParams(['type' => 'listings'])->test(Trash::class)
+        ->assertSee('Old heap')->assertSee('New heap')->assertSee($admin->name)
+        ->set('soon', true)->assertSee('Old heap')->assertDontSee('New heap');
 });

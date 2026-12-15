@@ -1,54 +1,98 @@
 <div>
-    @if ($notice)
-        <x-ui.alert variant="success" role="status" class="mb-4" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
-    @endif
-
-    <x-ui.data-table id="trash" :rows="$rows" :columns="['deleted' => 'Deleted', 'erased' => 'Erased on']" search="Search the trash" :selected="count($selected)">
+    @php $one = ['users' => 'person', 'consultations' => 'consultation', 'listings' => 'listing'][$type]; @endphp
+    <x-ui.data-table id="trash" label="Trash" :rows="$rows" :columns="['by' => 'Deleted by', 'deleted' => 'Deleted', 'erased' => 'Gone for good']"
+                     search="Search the trash" :filters="1" :active="$soon ? 1 : 0" :selected="$selected" :sorts="['deleted_at' => 'Deleted']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="type" :current="$type" :items="$types" :counts="$counts" label="Kind of record" />
         </x-slot:views>
+        <x-slot:panel>
+            <x-ui.dt-facet label="Gone for good" :active="$soon ? 1 : 0">
+                <label class="flex min-h-8 cursor-pointer items-center gap-2.5 text-sm">
+                    <input type="checkbox" wire:model.live="soon" class="size-[17px] flex-none accent-primary"> Within 7 days
+                </label>
+            </x-ui.dt-facet>
+        </x-slot:panel>
+        <x-slot:chips>
+            @if ($search !== '') <x-ui.dt-chip label="Search" wire:click="$set('search', '')">{{ $search }}</x-ui.dt-chip> @endif
+            @if ($soon) <x-ui.dt-chip label="Gone for good" wire:click="$set('soon', false)">within 7 days</x-ui.dt-chip> @endif
+        </x-slot:chips>
         <x-slot:bulk>
             <x-ui.button size="sm" variant="default" class="h-8" wire:click="restoreSelected"><x-ui.icon name="undo-2" /> Restore</x-ui.button>
             @if ($canForce)
-                <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="forceDeleteSelected" wire:confirm="Delete the selected items for good? This cannot be undone.">
+                <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="forceDeleteSelected"
+                             wire:confirm.prompt="Delete the selected items for good? This cannot be undone.{{ $type === 'users' ? ' Their personal data is erased.' : '' }}\n\nType delete to confirm.|delete">
                     <x-ui.icon name="trash-2" /> Delete forever
                 </x-ui.button>
             @endif
         </x-slot:bulk>
 
         @if ($rows->isEmpty())
-            <x-ui.empty icon="trash-2" :title="$search !== '' ? 'Nothing matches' : 'Nothing in the trash'">Deleted {{ strtolower($types[$type]) }} wait here for {{ $days }} days, so a mistake can be undone.</x-ui.empty>
+            <x-ui.empty icon="trash-2" :title="$search !== '' || $soon ? 'Nothing matches' : 'Nothing in the trash'">Deleted {{ strtolower($types[$type]) }} wait here for {{ $days }} days, so a mistake can be undone.</x-ui.empty>
         @else
-            <x-ui.table :caption="'Deleted '.strtolower($types[$type])" min="640px" class="apx-dt-table">
+            <x-ui.table :caption="'Deleted '.strtolower($types[$type])" min="760px" class="apx-dt-table">
                 <x-slot:head>
                     <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
-                    <x-ui.th>Record</x-ui.th>
+                    <x-ui.th>Item</x-ui.th>
+                    <x-ui.th data-col="by">Deleted by</x-ui.th>
                     <x-ui.th data-col="deleted" column="deleted_at" :sort="$sort" :dir="$dir">Deleted</x-ui.th>
-                    <x-ui.th data-col="erased">Erased on</x-ui.th>
+                    <x-ui.th data-col="erased" filter>Gone for good</x-ui.th>
                     <x-ui.th><span class="sr-only">Actions</span></x-ui.th>
                 </x-slot:head>
                 @foreach ($rows as $row)
-                    @php $purge = $row->deleted_at->copy()->addDays($days); @endphp
-                    <tr wire:key="t-{{ $type }}-{{ $row->id }}" aria-selected="{{ in_array($row->id, $selected) ? 'true' : 'false' }}">
-                        <x-ui.dt-select :id="$row->id" :label="'Select '.$this->title($row)" />
+                    @php
+                        $purge = $row->deleted_at->copy()->addDays($days);
+                        $left = max(0, (int) ceil(now()->diffInDays($purge, false)));
+                        $title = $this->title($row);
+                    @endphp
+                    <x-ui.dt-row wire:key="t-{{ $type }}-{{ $row->id }}" :id="$row->id" :title="$title" :selected="$selected">
+                        <x-ui.dt-select :id="$row->id" :label="'Select '.$title" />
                         <td class="py-2 pr-3 pl-1">
-                            <span class="block font-semibold">{{ $this->title($row) }}</span>
-                            <small class="block text-[13px] text-muted-foreground">{{ $row->email }}</small>
+                            <button type="button" wire:click="$set('viewing', {{ $row->id }})" class="block max-w-full cursor-pointer text-left" tabindex="-1">
+                                <span class="block max-w-[44ch] truncate font-semibold hover:text-link">{{ $title }}</span>
+                                <small class="block text-[13px] text-muted-foreground">{{ ucfirst($one) }}@if ($row->email) · {{ $row->email }}@endif</small>
+                            </button>
                         </td>
+                        <td class="px-3 py-2 whitespace-nowrap" data-col="by">{{ $by[$row->id] ?? '—' }}</td>
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="deleted">{{ $row->deleted_at->diffForHumans() }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap {{ $purge->diffInDays() < 5 ? 'font-semibold text-destructive' : 'text-muted-foreground' }}" data-col="erased">{{ $purge->format('j M Y') }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap" data-col="erased">
+                            <span @class(['font-semibold text-destructive' => $left <= 5, 'text-muted-foreground' => $left > 5]) title="{{ $purge->format('j M Y') }}">
+                                {{ $left === 0 ? 'Today' : trans_choice('in :count day|in :count days', $left) }}
+                            </span>
+                        </td>
                         <td class="py-2 pr-3 pl-1 text-right">
-                            <x-ui.menu label="Actions for {{ $this->title($row) }}">
+                            <x-ui.menu label="Actions for {{ $title }}">
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $row->id }})">Quick view</x-ui.menu-item>
                                 <x-ui.menu-item icon="undo-2" wire:click="restore('{{ $type }}', {{ $row->id }})">Restore</x-ui.menu-item>
+                                <x-ui.menu-item icon="copy" :copy="$row->title ?? $row->name">Copy name</x-ui.menu-item>
                                 @if ($canForce)
-                                    <x-ui.menu-item icon="trash-2" danger wire:click="forceDelete('{{ $type }}', {{ $row->id }})"
-                                                    wire:confirm="Delete {{ $this->title($row) }} for good? {{ $type === 'users' ? 'Their personal data is erased.' : '' }} This cannot be undone.">Delete forever</x-ui.menu-item>
+                                    <hr class="my-1.5 border-border-soft">
+                                    <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="forceDelete('{{ $type }}', {{ $row->id }})"
+                                                    wire:confirm.prompt="Delete {{ $title }} for good? {{ $type === 'users' ? 'Their personal data is erased. ' : '' }}This cannot be undone.\n\nType delete to confirm.|delete">Delete forever</x-ui.menu-item>
                                 @endif
                             </x-ui.menu>
                         </td>
-                    </tr>
+                    </x-ui.dt-row>
                 @endforeach
             </x-ui.table>
         @endif
     </x-ui.data-table>
+
+    <x-ui.drawer model="viewing" :title="$viewed ? $this->title($viewed) : 'Item'" :sub="$viewed ? ucfirst($one).' in the trash' : null" :ids="$rows->pluck('id')">
+        @if ($viewed)
+            @php $purge = $viewed->deleted_at->copy()->addDays($days); @endphp
+            <dl class="grid grid-cols-[130px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
+                @if ($viewed->email) <dt class="text-muted-foreground">Email</dt><dd>{{ $viewed->email }}</dd> @endif
+                @if ($type === 'listings') <dt class="text-muted-foreground">Listing</dt><dd class="font-mono">L-{{ $viewed->id }}</dd> @endif
+                <dt class="text-muted-foreground">Deleted by</dt><dd>{{ $by[$viewed->id] ?? '—' }}</dd>
+                <dt class="text-muted-foreground">Deleted</dt><dd>{{ $viewed->deleted_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd>
+                <dt class="text-muted-foreground">Gone for good</dt><dd>{{ $purge->timezone('Africa/Kampala')->format('j M Y') }}</dd>
+            </dl>
+            <p class="mt-5 text-sm text-muted-foreground">Restoring puts it back exactly as it was{{ $type === 'listings' ? ', in the same state' : '' }}. After {{ $purge->format('j M') }} it is erased and cannot come back.</p>
+        @endif
+        @if ($viewed)
+            <x-slot:footer>
+                <x-ui.button size="sm" wire:click="restore('{{ $type }}', {{ $viewed->id }})"><x-ui.icon name="undo-2" /> Restore</x-ui.button>
+            </x-slot:footer>
+        @endif
+    </x-ui.drawer>
 </div>

@@ -17,6 +17,6 @@
     </th>
 @else
     <td class="w-11 px-0 text-center">
-        <input type="checkbox" value="{{ $id }}" wire:model.live="selected" class="size-[17px] cursor-pointer align-middle accent-primary" aria-label="{{ $label }}">
+        <input type="checkbox" value="{{ $id }}" data-ck tabindex="-1" wire:model.live="selected" class="size-[17px] cursor-pointer align-middle accent-primary" aria-label="{{ $label }}">
     </td>
 @endif

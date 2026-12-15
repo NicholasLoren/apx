@@ -1,9 +1,9 @@
 {{--
     APX UI · Pager for Livewire paginators: page size, "1–25 of 140" and numbered pages.
     <x-ui.pager :rows="$rows" />   (the component uses WithDataTable for perPage)
-    Pass :sizes="false" when the list has a fixed page size.
+    Pass :sizes="false" when the list has a fixed page size, and `hints` to list the row keys.
 --}}
-@props(['rows', 'sizes' => true])
+@props(['rows', 'sizes' => true, 'hints' => false])
 
 @php
     $last = $rows->lastPage();
@@ -30,6 +30,14 @@
     <span aria-live="polite">
         @if ($rows->total()) <b class="font-semibold text-foreground">{{ $rows->firstItem() }}–{{ $rows->lastItem() }}</b> of {{ $rows->total() }} @else 0 results @endif
     </span>
+    @if ($hints && $rows->total())
+        <span class="hidden items-center gap-3 text-xs xl:flex" aria-hidden="true">
+            @foreach (['↑ ↓' => 'move', 'Space' => 'select', 'Enter' => 'quick view', 'O' => 'open', 'E' => 'edit', 'Del' => 'delete'] as $k => $what)
+                <span><kbd class="rounded-sm border border-border bg-card px-1 font-mono">{{ $k }}</kbd> {{ $what }}</span>
+            @endforeach
+            <span>right-click for more</span>
+        </span>
+    @endif
     <nav class="ml-auto flex items-center gap-0.5" aria-label="Pages">
         <button type="button" class="{{ $btn }}" wire:click="previousPage" @disabled($rows->onFirstPage()) aria-label="Previous page"><x-ui.icon name="chevron-left" class="size-4" /></button>
         @foreach ($pages as $p)

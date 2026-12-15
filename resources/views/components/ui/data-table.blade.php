@@ -1,46 +1,65 @@
 {{--
     APX UI · Data table frame for dashboard lists (T-15), used with the WithDataTable trait.
-    View tabs on top; a toolbar with Filters, search, Columns, row height, Export and refresh;
-    active-filter chips; a bar for the selected rows; an optional filter panel on the left;
-    the table; and the pager. Hidden columns, row height and whether the filter panel is open
-    are remembered on this device per list (`id`). Filters, search and sort live in the URL.
+    View tabs on top (plus views people save on this device); a toolbar with Filters, search,
+    Columns, row height, Export and refresh; active-filter chips with "Save as view"; a bar for
+    the selected rows, with "Select all that match"; an optional filter panel; the table; the pager.
+    Hidden columns, row height and whether the filter panel is open are remembered per list (`id`).
+    Filters, search and sort live in the URL.
 
-    <x-ui.data-table id="listings" :rows="$rows" :columns="['type' => 'Type', 'seller' => 'Seller']" :hidden="['district']"
-                     search="Search listings" :filters="3" :active="$active" :selected="count($selected)" export>
+    Rows (x-ui.dt-row) take the keyboard: ↑ ↓ move, Space selects, Enter, O, E and Del run the
+    row-menu item with that key, and right-click shows the row menu (x-ui.context-menu).
+    Right-click elsewhere on the list shows the page menu: the `menu` slot plus refresh, export,
+    filters, row height and copy link. On phones the same menu sits behind a "…" button, rows
+    turn into a list, and the selection bar sticks to the bottom.
+
+    <x-ui.data-table id="listings" label="Listings" :rows="$rows" :columns="['type' => 'Type']" :hidden="['district']"
+                     search="Search listings" :filters="3" :active="$active" :selected="$selected" export
+                     :sorts="['title' => 'Title', 'updated_at' => 'Updated']" :sorted="[$sort, $dir]">
         <x-slot:views>…tabs…</x-slot:views>
         <x-slot:actions>…New listing…</x-slot:actions>
+        <x-slot:menu>…page menu items (x-ui.menu-item)…</x-slot:menu>
         <x-slot:panel>…<x-ui.dt-facet>…</x-slot:panel>
         <x-slot:chips>…<x-ui.dt-chip>…</x-slot:chips>
         <x-slot:bulk>…buttons for the selection…</x-slot:bulk>
         <x-ui.table …> cells carry data-col="type" so the Columns menu can hide them </x-ui.table>
     </x-ui.data-table>
-
-    Props: id, rows (paginator), columns (key => label: the ones people may hide), hidden (hidden
-    by default), search (label; false for none), filters (number of facets; 0 hides the button),
-    active (number of active filters), selected (number of selected rows), export (shows Export).
 --}}
-@props(['id', 'rows', 'columns' => [], 'hidden' => [], 'search' => 'Search', 'filters' => 0, 'active' => 0, 'selected' => 0, 'export' => false])
+@props(['id', 'rows', 'label' => null, 'columns' => [], 'hidden' => [], 'search' => 'Search', 'filters' => 0, 'active' => 0,
+        'selected' => [], 'export' => false, 'sorts' => [], 'sorted' => ['', 'asc']])
+
+@php
+    $label ??= ucfirst($id);
+    $chosen = is_array($selected) ? array_map('intval', $selected) : [];
+    $nSel = is_array($selected) ? count($selected) : (int) $selected;
+    $pageIds = collect($rows->items())->map(fn ($r) => (int) data_get($r, 'id'))->all();
+    $total = $rows->total();
+    $pageAll = $pageIds && ! array_diff($pageIds, $chosen);
+    $cap = min($total, 1000);
+    $tool = 'inline-flex h-[38px] cursor-pointer items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:bg-card-head';
+@endphp
 
 <div {{ $attributes->class('rounded border border-border bg-card text-card-foreground shadow-panel') }}
-     data-dt="{{ $id }}"
-     x-data="{
-        key: 'apx-dt-{{ $id }}',
-        showF: true, sheet: false, wide: matchMedia('(min-width: 768px)').matches, dense: false, hidden: @js(array_values($hidden)),
-        init() {
-            try { Object.assign(this, JSON.parse(localStorage.getItem(this.key)) ?? {}) } catch {}
-            matchMedia('(min-width: 768px)').addEventListener('change', e => this.wide = e.matches);
-            this.$watch('showF', () => this.save()); this.$watch('dense', () => this.save()); this.$watch('hidden', () => this.save());
-        },
-        save() { try { localStorage.setItem(this.key, JSON.stringify({ showF: this.showF, dense: this.dense, hidden: this.hidden })) } catch {} },
-        get filtersOpen() { return this.wide ? this.showF : this.sheet },
-        toggleFilters() { this.wide ? this.showF = ! this.showF : this.sheet = ! this.sheet },
-        toggleCol(c) { this.hidden = this.hidden.includes(c) ? this.hidden.filter(x => x !== c) : [...this.hidden, c] },
-     }"
-     :data-dense="dense">
+     data-dt="{{ $id }}" data-ctx="{{ $label }}" data-ctx-for="{{ $id }}-page-menu"
+     x-data="dataTable(@js($id), @js(array_values($hidden)))" :data-dense="dense"
+     @keydown="rowKey($event)" @dblclick="rowOpen($event)" @click.capture="rowCheck($event)">
     <style x-text="hidden.map(c => `[data-dt={{ $id }}] [data-col='${c}']{display:none}`).join('')"></style>
 
     @isset($views)
-        <div class="rounded-t border-b border-border bg-card-head px-2.5">{{ $views }}</div>
+        <div class="flex items-center rounded-t border-b border-border bg-card-head px-2.5">
+            <div class="min-w-0">{{ $views }}</div>
+            <div class="apx-no-scrollbar flex flex-none overflow-x-auto" x-show="saved.length" x-cloak role="tablist" aria-label="Saved views">
+                <template x-for="v in saved" :key="v.l">
+                    <span class="relative -mb-px inline-flex h-11 flex-none items-center border-b-2 border-transparent" :class="isView(v) && 'border-primary'">
+                        <button type="button" role="tab" :aria-selected="isView(v).toString()" @click="openView(v)"
+                                class="inline-flex h-full cursor-pointer items-center gap-1.5 pr-1 pl-2.5 font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:text-foreground">
+                            <x-ui.icon name="bookmark" class="size-3.5" /> <span x-text="v.l"></span>
+                        </button>
+                        <button type="button" @click="deleteView(v)" :aria-label="`Delete view ${v.l}`" title="Delete this view"
+                                class="mr-1 grid size-6 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground"><x-ui.icon name="x" class="size-3" /></button>
+                    </span>
+                </template>
+            </div>
+        </div>
     @endisset
 
     {{-- Toolbar --}}
@@ -53,8 +72,19 @@
                 @if ($active) <span class="rounded-full px-1.5 font-mono text-xs" :class="filtersOpen ? 'bg-card text-link' : 'bg-primary text-primary-foreground'">{{ $active }}</span> @endif
             </button>
         @endif
+        @if ($sorts)
+            <x-ui.menu label="Sort" align="left" class="sm:hidden">
+                <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="arrow-up-down" class="size-4" /> Sort</span></x-slot:trigger>
+                <p class="px-3.5 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Sort by</p>
+                @foreach ($sorts as $col => $name)
+                    @foreach (['asc' => 'arrow-up', 'desc' => 'arrow-down'] as $d => $icon)
+                        <x-ui.menu-item :icon="$sorted[0] === $col && $sorted[1] === $d ? 'check' : $icon" wire:click="sortTo('{{ $col }}', '{{ $d }}')">{{ $name }}, {{ $d === 'asc' ? 'ascending' : 'descending' }}</x-ui.menu-item>
+                    @endforeach
+                @endforeach
+            </x-ui.menu>
+        @endif
         @if ($search !== false)
-            <div class="relative w-full sm:w-[min(320px,100%)]">
+            <div class="relative w-full max-sm:order-first sm:w-[min(320px,100%)]">
                 <label for="{{ $id }}-q" class="sr-only">{{ $search }}</label>
                 <x-ui.icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input id="{{ $id }}-q" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ $search }}" autocomplete="off"
@@ -63,21 +93,23 @@
             </div>
         @endif
         <span class="flex-1"></span>
-        <span wire:loading.delay class="text-sm text-muted-foreground">Updating…</span>
+        <span wire:loading.delay class="text-sm text-muted-foreground max-sm:hidden">Updating…</span>
 
         @if ($columns)
             <x-ui.menu label="Choose columns" class="max-sm:hidden">
-                <x-slot:trigger><span class="inline-flex h-[38px] items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:bg-card-head"><x-ui.icon name="columns-3" class="size-4" /> Columns</span></x-slot:trigger>
+                <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="columns-3" class="size-4" /> Columns</span></x-slot:trigger>
                 <p class="px-4 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Show columns</p>
-                @foreach ($columns as $key => $label)
+                @foreach ($columns as $key => $name)
                     <button type="button" role="menuitemcheckbox" :aria-checked="(! hidden.includes(@js($key))).toString()" @click.stop="toggleCol(@js($key))"
-                            class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] hover:bg-card-head">
+                            class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] hover:bg-card-head focus:bg-card-head focus:outline-none">
                         <span class="grid size-4 place-items-center rounded-sm border border-input" :class="! hidden.includes(@js($key)) && 'border-primary bg-primary text-primary-foreground'">
                             <x-ui.icon name="check" class="size-3" x-show="! hidden.includes({{ Js::from($key) }})" />
                         </span>
-                        {{ $label }}
+                        {{ $name }}
                     </button>
                 @endforeach
+                <hr class="my-1.5 border-border-soft">
+                <button type="button" role="menuitem" @click="hidden = @js(array_values($hidden))" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">Reset to default</button>
             </x-ui.menu>
         @endif
         <button type="button" @click="dense = ! dense" :aria-pressed="dense.toString()" title="Row height"
@@ -85,15 +117,26 @@
             <x-ui.icon name="rows-3" class="size-4" /> <span x-text="dense ? 'Compact' : 'Comfortable'">Comfortable</span>
         </button>
         @if ($export)
-            <button type="button" wire:click="export" class="inline-flex h-[38px] cursor-pointer items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold hover:bg-card-head">
-                <x-ui.icon name="download" class="size-4" /> Export
-            </button>
+            <button type="button" wire:click="export" class="{{ $tool }} max-sm:hidden"><x-ui.icon name="download" class="size-4" /> Export</button>
         @endif
         <button type="button" wire:click="$refresh" title="Refresh" aria-label="Refresh"
-                class="grid size-[38px] cursor-pointer place-items-center rounded border border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground">
+                class="grid size-[38px] cursor-pointer place-items-center rounded border border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground max-sm:hidden">
             <x-ui.icon name="refresh-cw" class="size-4" wire:loading.class="animate-spin" wire:target="$refresh" />
         </button>
         {{ $actions ?? '' }}
+
+        {{-- Page menu: right-click on the list, or "…" on phones. --}}
+        <x-ui.menu id="{{ $id }}-page-menu" :label="'More actions for '.mb_strtolower($label)" class="sm:hidden">
+            <x-slot:trigger><span class="grid size-[38px] place-items-center rounded border border-border bg-card hover:bg-card-head"><x-ui.icon name="ellipsis" class="size-5" /></span></x-slot:trigger>
+            {{ $menu ?? '' }}
+            <x-ui.menu-item icon="refresh-cw" wire:click="$refresh">Refresh</x-ui.menu-item>
+            @if ($export) <x-ui.menu-item icon="download" wire:click="export">{{ $nSel ? 'Export selected' : 'Export' }}</x-ui.menu-item> @endif
+            @if ($filters) <x-ui.menu-item icon="list-filter" x-on:click="toggleFilters()"><span x-text="filtersOpen ? 'Hide filters' : 'Show filters'">Show filters</span></x-ui.menu-item> @endif
+            <x-ui.menu-item icon="rows-3" x-on:click="dense = ! dense" class="max-sm:hidden"><span x-text="dense ? 'Comfortable rows' : 'Compact rows'">Compact rows</span></x-ui.menu-item>
+            @if ($nSel) <x-ui.menu-item icon="x" wire:click="clearSelection">Clear selection</x-ui.menu-item> @endif
+            <hr class="my-1.5 border-border-soft">
+            <x-ui.menu-item icon="link" x-on:click="navigator.clipboard.writeText(location.href).then(() => $dispatch('toast', { message: 'Link copied' }), () => $dispatch('toast', { message: 'Copying is blocked here. Copy the address from the address bar.' }))">Copy link to this view</x-ui.menu-item>
+        </x-ui.menu>
     </div>
 
     @isset($chips)
@@ -101,17 +144,39 @@
             <div class="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted px-3 py-2">
                 {{ $chips }}
                 <button type="button" wire:click="clearFilters" class="h-7 cursor-pointer rounded px-2.5 text-[13px] font-semibold text-link hover:bg-card-head">Clear all</button>
+                <button type="button" x-show="! naming" @click="naming = true; $nextTick(() => $refs.viewName.focus())"
+                        class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded px-2.5 text-[13px] font-semibold text-link hover:bg-card-head">
+                    <x-ui.icon name="bookmark-plus" class="size-3.5" /> Save as view
+                </button>
+                <form x-show="naming" x-cloak @submit.prevent="saveView()" @keydown.escape.stop="naming = false" class="flex items-center gap-1.5">
+                    <label for="{{ $id }}-view-name" class="sr-only">Name of the view</label>
+                    <input id="{{ $id }}-view-name" x-ref="viewName" x-model="viewName" maxlength="40" placeholder="e.g. Ore in Kasese" autocomplete="off"
+                           class="h-7 w-44 rounded border border-input bg-card px-2 text-[13px] focus-visible:border-ring focus-visible:outline-none">
+                    <button type="submit" class="h-7 cursor-pointer rounded bg-primary px-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover">Save view</button>
+                    <button type="button" @click="naming = false" class="h-7 cursor-pointer rounded px-2 text-[13px] font-semibold hover:bg-card-head">Cancel</button>
+                </form>
             </div>
         @endif
     @endisset
 
-    @if ($selected)
-        <div class="flex flex-wrap items-center gap-2 border-b border-border bg-primary/10 px-3 py-2 text-sm" role="status">
-            <b class="font-bold">{{ $selected }} selected</b>
+    @if ($nSel)
+        <div class="flex flex-wrap items-center gap-2 border-b border-border bg-primary/10 px-3 py-2 text-sm max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:border-t max-sm:bg-card max-sm:pb-[calc(8px+env(safe-area-inset-bottom))] max-sm:shadow-[0_-4px_14px_rgb(0_0_0/.12)]" role="status" data-bulk>
+            <b class="font-bold whitespace-nowrap">{{ $nSel }} selected</b>
             <button type="button" wire:click="clearSelection" class="h-8 cursor-pointer rounded px-2.5 font-semibold hover:bg-card">Clear</button>
-            <span class="h-[22px] w-px bg-border"></span>
+            <span class="h-[22px] w-px flex-none bg-border"></span>
             {{ $bulk ?? '' }}
         </div>
+        @if ($pageAll && $total > count($pageIds) && $nSel < $cap)
+            <div class="border-b border-border bg-card-head px-3 py-2 text-center text-sm max-sm:hidden">
+                All {{ count($pageIds) }} on this page are selected.
+                <button type="button" wire:click="selectMatching" class="cursor-pointer font-semibold text-link hover:underline">Select all {{ number_format($cap) }} that match</button>
+            </div>
+        @elseif ($nSel >= $cap && $nSel > count($pageIds))
+            <div class="border-b border-border bg-card-head px-3 py-2 text-center text-sm max-sm:hidden">
+                {{ $total > 1000 ? 'The first 1,000 of '.number_format($total).' that match are selected.' : 'All '.$nSel.' that match are selected.' }}
+                <button type="button" wire:click="clearSelection" class="cursor-pointer font-semibold text-link hover:underline">Clear selection</button>
+            </div>
+        @endif
     @endif
 
     <div @if ($filters) class="grid" :class="filtersOpen && 'md:grid-cols-[230px_minmax(0,1fr)]'" @endif>
@@ -124,5 +189,5 @@
         <div class="min-w-0">{{ $slot }}</div>
     </div>
 
-    <x-ui.pager :rows="$rows" />
+    <x-ui.pager :rows="$rows" hints />
 </div>

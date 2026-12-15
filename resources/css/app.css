@@ -253,12 +253,89 @@
         z-index: 3;
         background: var(--apx-head);
     }
+    /* Row backgrounds can be see-through (hover utilities), so the pinned cell paints its own. */
+    .apx-dt-table tbody td:last-child {
+        background: var(--apx-panel);
+    }
+    .apx-dt-table tbody tr:nth-child(even) > td:last-child {
+        background: var(--apx-well);
+    }
+    .apx-dt-table tbody tr:hover > td:last-child {
+        background: color-mix(in srgb, var(--apx-link) 6%, var(--apx-panel));
+    }
+    .apx-dt-table tbody tr[aria-selected='true'] > td:last-child {
+        background: color-mix(in srgb, var(--apx-cta) 12%, var(--apx-panel));
+    }
     .apx-dt-table td {
         height: 52px;
     }
     [data-dense='true'] .apx-dt-table td {
         height: 38px;
         padding-block: 2px;
+    }
+    .apx-dt-table tbody tr:focus-visible {
+        outline: 2px solid var(--apx-link);
+        outline-offset: -2px;
+    }
+
+    /* Phones: each row becomes a list item. Checkbox and menu on the sides, the first
+       cell as the title, the other visible cells wrapped underneath. */
+    @media (max-width: 639px) {
+        .apx-dt-table {
+            max-height: none;
+            overflow: visible;
+        }
+        .apx-dt-table table {
+            display: block;
+            min-width: 0 !important;
+        }
+        .apx-dt-table thead {
+            display: none;
+        }
+        .apx-dt-table tbody {
+            display: block;
+        }
+        .apx-dt-table tbody tr {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 10px;
+            padding: 10px 48px 10px 44px;
+        }
+        .apx-dt-table tbody td {
+            height: auto !important;
+            padding: 0 !important;
+            max-width: 100%;
+            font-size: 14px;
+            text-align: left;
+        }
+        .apx-dt-table tbody td:first-child {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            width: 44px;
+        }
+        .apx-dt-table tbody td:nth-child(2) {
+            flex: 1 0 100%;
+            margin-bottom: 4px;
+        }
+        .apx-dt-table tbody td:last-child {
+            position: absolute;
+            top: 6px;
+            right: 4px;
+            box-shadow: none;
+            background: transparent;
+        }
+        .apx-dt-table tbody td[data-label]::before {
+            content: attr(data-label) ' ';
+            color: var(--apx-mute);
+            font-family: var(--font-sans);
+        }
+        /* Room for the selection bar that sticks to the bottom. */
+        [data-dt]:has([data-bulk]) {
+            margin-bottom: 64px;
+        }
     }
 
     /* Native horizontal scroller with snap (galleries, ticker). */

@@ -6,12 +6,9 @@
 @endphp
 
 <div>
-    @if ($notice)
-        <x-ui.alert variant="success" role="status" class="mb-4" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
-    @endif
-
-    <x-ui.data-table id="listings" :rows="$rows" :columns="$columns" :hidden="['district']" search="Search listings or L-number"
-                     :filters="3" :active="$active" :selected="count($selected)" :export="$canExport">
+    <x-ui.data-table id="listings" label="Listings" :rows="$rows" :columns="$columns" :hidden="['district']" search="Search listings or L-number"
+                     :filters="3" :active="$active" :selected="$selected" :export="$canExport"
+                     :sorts="['title' => 'Title', 'price_minor' => 'Price', 'updated_at' => 'Updated']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Listing views">
                 @if ($trashed)
@@ -24,8 +21,13 @@
             </x-ui.dt-views>
         </x-slot:views>
 
+        <x-slot:menu>
+            @if ($canCreate) <x-ui.menu-item icon="plus" :href="route('dashboard.listings.create')">New listing</x-ui.menu-item> @endif
+            @if ($trashed) <x-ui.menu-item icon="trash-2" :href="route('dashboard.trash', ['type' => 'listings'])">Open trash</x-ui.menu-item> @endif
+        </x-slot:menu>
+
         <x-slot:actions>
-            @if ($canCreate) <x-ui.button size="sm" class="h-[38px]" href="{{ route('dashboard.listings.create') }}"><x-ui.icon name="plus" /> New listing</x-ui.button> @endif
+            @if ($canCreate) <x-ui.button size="sm" class="h-[38px]" href="{{ route('dashboard.listings.create') }}" aria-label="New listing"><x-ui.icon name="plus" /> <span class="max-sm:hidden">New listing</span></x-ui.button> @endif
         </x-slot:actions>
 
         <x-slot:panel>
@@ -48,6 +50,7 @@
         </x-slot:chips>
 
         <x-slot:bulk>
+            @if ($canModerate) <x-ui.button size="sm" variant="default" class="h-8" wire:click="approveSelected" wire:confirm="Approve the selected listings that are waiting for review? They go live straight away."><x-ui.icon name="check" /> Approve</x-ui.button> @endif
             @if ($canExport) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($canDelete)
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8 border-destructive" wire:click="trashSelected"
@@ -71,11 +74,11 @@
                 <x-slot:head>
                     <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
                     <x-ui.th column="title" :sort="$sort" :dir="$dir">Listing</x-ui.th>
-                    <x-ui.th data-col="type">Type</x-ui.th>
+                    <x-ui.th data-col="type" filter>Type</x-ui.th>
                     <x-ui.th data-col="status" column="status" :sort="$sort" :dir="$dir">Status</x-ui.th>
                     @unless ($own) <x-ui.th data-col="seller">Seller</x-ui.th> @endunless
                     <x-ui.th data-col="price" column="price_minor" :sort="$sort" :dir="$dir" align="right">Price</x-ui.th>
-                    <x-ui.th data-col="district">District</x-ui.th>
+                    <x-ui.th data-col="district" filter>District</x-ui.th>
                     <x-ui.th data-col="enquiries" align="right">Enquiries</x-ui.th>
                     <x-ui.th data-col="updated" column="updated_at" :sort="$sort" :dir="$dir">Updated</x-ui.th>
                     <x-ui.th><span class="sr-only">Actions</span></x-ui.th>
@@ -86,7 +89,7 @@
                         $href = $me->mayOn('listings.update', $l, 'owner_id') ? route('dashboard.listings.edit', $l)
                             : ($l->isPublic() ? route('marketplace.show', $l->slug) : route('dashboard.moderation', ['l' => $l->id]));
                     @endphp
-                    <tr wire:key="l-{{ $l->id }}" aria-selected="{{ in_array($l->id, $selected) ? 'true' : 'false' }}">
+                    <x-ui.dt-row wire:key="l-{{ $l->id }}" :id="$l->id" :title="$l->title" :selected="$selected">
                         <x-ui.dt-select :id="$l->id" :label="'Select '.$l->title" />
                         <td class="py-2 pr-3 pl-1">
                             <span class="flex items-center gap-2.5">
@@ -94,7 +97,7 @@
                                     @if ($cover) <img src="{{ $cover->getUrl('card') }}" alt="" class="size-full object-cover" loading="lazy"> @endif
                                 </span>
                                 <span class="min-w-0">
-                                    <a href="{{ $href }}" class="block max-w-[34ch] truncate font-semibold text-foreground hover:text-link">{{ $l->title }}</a>
+                                    <a href="{{ $href }}" class="block max-w-[34ch] truncate font-semibold text-foreground hover:text-link" tabindex="-1">{{ $l->title }}</a>
                                     <small class="block text-[13px] text-muted-foreground">L-{{ $l->id }} · {{ $l->district?->name ?? 'No district' }}</small>
                                 </span>
                             </span>
@@ -104,25 +107,76 @@
                         @unless ($own) <td class="max-w-48 truncate px-3 py-2" data-col="seller">{{ $l->owner?->name }}</td> @endunless
                         <td class="px-3 py-2 text-right font-mono text-sm whitespace-nowrap" data-col="price">{{ $l->priceLabel() }}</td>
                         <td class="px-3 py-2 whitespace-nowrap" data-col="district">{{ $l->district?->name }}</td>
-                        <td class="px-3 py-2 text-right font-mono text-sm" data-col="enquiries">{{ $l->inquiries_count }}</td>
-                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="updated">{{ $l->updated_at->diffForHumans(short: true) }}</td>
+                        <td class="px-3 py-2 text-right font-mono text-sm" data-col="enquiries" data-label="Enquiries">{{ $l->inquiries_count }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="updated" data-label="Updated">{{ $l->updated_at->diffForHumans(short: true) }}</td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for {{ $l->title }}">
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $l->id }})">Quick view</x-ui.menu-item>
                                 @if ($me->mayOn('listings.update', $l, 'owner_id'))
-                                    <x-ui.menu-item icon="pencil" :href="route('dashboard.listings.edit', $l)">{{ $l->status->editable() ? 'Edit' : 'Open' }}</x-ui.menu-item>
+                                    @if ($l->status->editable())
+                                        <x-ui.menu-item icon="pencil" key="E" :href="route('dashboard.listings.edit', $l)">Edit</x-ui.menu-item>
+                                    @else
+                                        <x-ui.menu-item icon="arrow-right" key="O" :href="route('dashboard.listings.edit', $l)">Open page</x-ui.menu-item>
+                                    @endif
                                 @endif
-                                @if ($me->can('listings.moderate') && $l->owner_id !== $me->id)
-                                    <x-ui.menu-item icon="shield-check" :href="route('dashboard.moderation', ['l' => $l->id, 'status' => $l->status->value])">Open in moderation</x-ui.menu-item>
+                                @if ($canModerate && $l->owner_id !== $me->id)
+                                    <x-ui.menu-item icon="shield-check" :href="route('dashboard.moderation', ['l' => $l->id, 'status' => $l->status->value])">{{ $l->status === App\Enums\ListingStatus::Pending ? 'Review in moderation' : 'Open in moderation' }}</x-ui.menu-item>
                                 @endif
                                 @if ($l->isPublic()) <x-ui.menu-item icon="external-link" :href="route('marketplace.show', $l->slug)">View public page</x-ui.menu-item> @endif
+                                <x-ui.menu-item icon="link" :copy="$l->isPublic() ? route('marketplace.show', $l->slug) : route('dashboard.listings', ['l' => $l->id])">Copy link</x-ui.menu-item>
                                 @if ($me->mayOn('listings.delete', $l, 'owner_id'))
-                                    <x-ui.menu-item icon="trash-2" danger wire:click="trash({{ $l->id }})" wire:confirm="Move &quot;{{ $l->title }}&quot; to the trash? It stops being public.">Move to trash</x-ui.menu-item>
+                                    <hr class="my-1.5 border-border-soft">
+                                    <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash({{ $l->id }})" wire:confirm="Move &quot;{{ $l->title }}&quot; to the trash? It stops being public.">Move to trash</x-ui.menu-item>
                                 @endif
                             </x-ui.menu>
                         </td>
-                    </tr>
+                    </x-ui.dt-row>
                 @endforeach
             </x-ui.table>
         @endif
     </x-ui.data-table>
+
+    <x-ui.drawer model="viewing" :title="$viewed?->title ?? 'Listing'" :sub="$viewed ? 'L-'.$viewed->id.' · '.$viewed->type?->name : null" :ids="$rows->pluck('id')" width="560px">
+        @if ($viewed)
+            @php $cover = $viewed->getFirstMedia('images'); @endphp
+            @if ($cover) <img src="{{ $cover->getUrl('card') }}" alt="" class="mb-4 aspect-[16/9] w-full rounded object-cover"> @endif
+            <dl class="grid grid-cols-[130px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
+                <dt class="text-muted-foreground">Status</dt><dd><x-ui.badge :variant="$viewed->status->badge()">{{ $viewed->status->label() }}</x-ui.badge></dd>
+                <dt class="text-muted-foreground">Price</dt><dd class="font-mono">{{ $viewed->priceLabel() }}</dd>
+                @foreach ($viewed->details() as $d) <dt class="text-muted-foreground">{{ $d['label'] }}</dt><dd>{{ $d['value'] }}</dd> @endforeach
+                <dt class="text-muted-foreground">District</dt><dd>{{ $viewed->district?->name ?? '—' }}</dd>
+                <dt class="text-muted-foreground">Minerals</dt><dd>{{ $viewed->minerals->pluck('name')->implode(', ') ?: '—' }}</dd>
+                @unless ($own) <dt class="text-muted-foreground">Seller</dt><dd>{{ $viewed->owner?->name }} <span class="text-muted-foreground">· {{ $viewed->owner?->email }}</span></dd> @endunless
+                <dt class="text-muted-foreground">Enquiries</dt><dd class="font-mono">{{ $viewed->inquiries_count }}</dd>
+                <dt class="text-muted-foreground">Updated</dt><dd>{{ $viewed->updated_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd>
+            </dl>
+            @if ($viewed->rejection_reason && in_array($viewed->status, [App\Enums\ListingStatus::Rejected, App\Enums\ListingStatus::TakenDown], true))
+                <x-ui.alert variant="danger" class="mt-4"><b>Reason given:</b> {{ $viewed->rejection_reason }}</x-ui.alert>
+            @endif
+            @if ($canModerate)
+                @foreach (App\Livewire\Dashboard\Moderation::flags($viewed) as $flag)
+                    <p class="mt-3 flex items-center gap-2 text-[15px] text-claim"><x-ui.icon name="triangle-alert" class="size-4 flex-none" /> {{ $flag }}</p>
+                @endforeach
+            @endif
+            <h3 class="mt-5 text-sm font-semibold text-muted-foreground">Description</h3>
+            <p class="mt-1 text-[15px] whitespace-pre-line">{{ $viewed->body }}</p>
+        @endif
+        @if ($viewed)
+            <x-slot:more>
+                <x-ui.menu-item icon="link" :copy="$viewed->isPublic() ? route('marketplace.show', $viewed->slug) : route('dashboard.listings', ['l' => $viewed->id])">Copy link</x-ui.menu-item>
+                @if ($viewed->isPublic()) <x-ui.menu-item icon="external-link" :href="route('marketplace.show', $viewed->slug)">View public page</x-ui.menu-item> @endif
+                @if ($me->mayOn('listings.delete', $viewed, 'owner_id'))
+                    <x-ui.menu-item icon="trash-2" danger wire:click="trash({{ $viewed->id }})" wire:confirm="Move &quot;{{ $viewed->title }}&quot; to the trash? It stops being public.">Move to trash</x-ui.menu-item>
+                @endif
+            </x-slot:more>
+            <x-slot:footer>
+                @if ($me->mayOn('listings.update', $viewed, 'owner_id'))
+                    <x-ui.button size="sm" href="{{ route('dashboard.listings.edit', $viewed) }}">@if ($viewed->status->editable()) <x-ui.icon name="pencil" /> Edit @else Open page <x-ui.icon name="arrow-right" /> @endif</x-ui.button>
+                @endif
+                @if ($canModerate && $viewed->owner_id !== $me->id)
+                    <x-ui.button size="sm" variant="default" href="{{ route('dashboard.moderation', ['l' => $viewed->id, 'status' => $viewed->status->value]) }}"><x-ui.icon name="shield-check" /> {{ $viewed->status === App\Enums\ListingStatus::Pending ? 'Review' : 'Moderation' }}</x-ui.button>
+                @endif
+            </x-slot:footer>
+        @endif
+    </x-ui.drawer>
 </div>

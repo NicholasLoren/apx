@@ -1,7 +1,11 @@
 <div>
     @php $active = count($areas) + ($from !== '' ? 1 : 0); @endphp
     <x-ui.data-table id="audit" :rows="$rows" :columns="['who' => 'Who', 'record' => 'Record']" search="Search action or person"
-                     :filters="2" :active="$active" :selected="count($selected)" :export="$canExport">
+                     :filters="2" :active="$active" :selected="$selected" :export="$canExport" label="Audit log"
+                     :sorts="['created_at' => 'When', 'action' => 'Action']" :sorted="[$sort, $dir]">
+        <x-slot:views>
+            <x-ui.dt-views model="who" :current="$who" :items="['' => 'Everything', 'mine' => 'My actions']" :counts="$counts" label="Audit views" />
+        </x-slot:views>
         <x-slot:panel>
             <x-ui.dt-facet label="Area" :active="count($areas)">
                 @foreach ($areaFacet as [$value, $name, $n])
@@ -28,7 +32,7 @@
             <x-ui.table caption="Audit log" min="760px" class="apx-dt-table">
                 <x-slot:head>
                     <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
-                    <x-ui.th column="action" :sort="$sort" :dir="$dir">What</x-ui.th>
+                    <x-ui.th column="action" :sort="$sort" :dir="$dir" filter>What</x-ui.th>
                     <x-ui.th data-col="who">Who</x-ui.th>
                     <x-ui.th data-col="record">Record</x-ui.th>
                     <x-ui.th column="created_at" :sort="$sort" :dir="$dir">When</x-ui.th>
@@ -36,10 +40,10 @@
                 </x-slot:head>
                 @foreach ($rows as $e)
                     @php [$verb, $detail] = $e->describe(); @endphp
-                    <tr wire:key="a-{{ $e->id }}" aria-selected="{{ in_array($e->id, $selected) ? 'true' : 'false' }}">
+                    <x-ui.dt-row wire:key="a-{{ $e->id }}" :id="$e->id" :title="ucfirst($verb)" :selected="$selected">
                         <x-ui.dt-select :id="$e->id" :label="'Select entry '.$e->id" />
                         <td class="max-w-[360px] py-2 pr-3 pl-1">
-                            <button type="button" wire:click="$set('viewing', {{ $e->id }})" class="block max-w-full cursor-pointer text-left">
+                            <button type="button" wire:click="$set('viewing', {{ $e->id }})" class="block max-w-full cursor-pointer text-left" tabindex="-1">
                                 <span class="block truncate font-semibold hover:text-link">{{ ucfirst($verb) }}</span>
                                 <small class="block truncate font-mono text-xs text-muted-foreground">{{ $e->action }}@if ($detail) · {{ $detail }}@endif</small>
                             </button>
@@ -49,16 +53,18 @@
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground"><time datetime="{{ $e->created_at->toIso8601String() }}">{{ $e->created_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</time></td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for entry {{ $e->id }}">
-                                <x-ui.menu-item icon="eye" wire:click="$set('viewing', {{ $e->id }})">Details</x-ui.menu-item>
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $e->id }})">Quick view</x-ui.menu-item>
+                                @if ($e->actor) <x-ui.menu-item icon="user" wire:click="$set('search', {{ Js::from($e->actor->email) }})">Everything by {{ $e->actor->name }}</x-ui.menu-item> @endif
+                                <x-ui.menu-item icon="link" :copy="route('dashboard.audit', ['entry' => $e->id])">Copy link</x-ui.menu-item>
                             </x-ui.menu>
                         </td>
-                    </tr>
+                    </x-ui.dt-row>
                 @endforeach
             </x-ui.table>
         @endif
     </x-ui.data-table>
 
-    <x-ui.drawer model="viewing" :title="$viewed?->action ?? 'Entry'">
+    <x-ui.drawer model="viewing" :title="$viewed ? ucfirst($viewed->describe()[0]) : 'Entry'" :sub="$viewed?->action" :ids="$rows->pluck('id')">
         @if ($viewed)
             <dl class="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
                 <dt class="text-muted-foreground">When</dt><dd>{{ $viewed->created_at->timezone('Africa/Kampala')->format('j F Y, H:i:s') }} EAT</dd>

@@ -65,7 +65,7 @@ it('suspends: signs out, blocks sign-in, and reactivates', function () {
     $admin = userWithRole(Role::Admin);
     $grace = userWithRole(Role::Client);
 
-    Livewire::actingAs($admin)->test(Users::class)->call('suspend', $grace->id, true)->assertSee('is suspended');
+    Livewire::actingAs($admin)->test(Users::class)->call('suspend', $grace->id, true)->assertDispatched('toast', fn ($e, $p) => str_contains($p['message'], 'is suspended'));
     expect($grace->fresh()->isSuspended())->toBeTrue();
 
     auth()->logout();

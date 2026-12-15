@@ -20,6 +20,10 @@ class AuditLog extends Component
     #[Url(except: '')]
     public string $from = '';
 
+    /** View tab: everything, or only what this person did. */
+    #[Url(except: '')]
+    public string $who = '';
+
     #[Url(as: 'entry', except: null)]
     public ?int $viewing = null;
 
@@ -35,7 +39,7 @@ class AuditLog extends Component
 
     public function updated(string $property): void
     {
-        if (in_array(strtok($property, '.'), ['areas', 'from'], true)) {
+        if (in_array(strtok($property, '.'), ['areas', 'from', 'who'], true)) {
             $this->filtersChanged();
         }
     }
@@ -61,12 +65,18 @@ class AuditLog extends Component
         ]);
     }
 
+    protected function matching(): Builder
+    {
+        return $this->query();
+    }
+
     private function query(?string $except = null): Builder
     {
         $term = $this->term();
         $areas = array_values(array_filter($this->areas, fn ($a) => preg_match('/^[a-z_]+$/', (string) $a)));
 
         return Entry::query()->with('actor:id,name,email')
+            ->when($this->who === 'mine', fn ($q) => $q->where('actor_id', auth()->id()))
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('action', 'like', "%{$term}%")
                 ->orWhereHas('actor', fn ($a) => $a->withTrashed()->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%"))))
             ->when($except !== 'areas' && $areas, fn ($q) => $q->where(fn ($w) => collect($areas)->each(fn ($a) => $w->orWhere('action', 'like', $a.'.%'))))
@@ -84,6 +94,7 @@ class AuditLog extends Component
             'areaFacet' => $all->map(fn ($a) => [$a, ucfirst(str_replace('_', ' ', $a)), (int) ($counts[$a] ?? 0)])->all(),
             'viewed' => $this->viewing ? Entry::with('actor')->find($this->viewing) : null,
             'canExport' => auth()->user()->can('audit.export'),
+            'counts' => ['' => Entry::count(), 'mine' => Entry::where('actor_id', auth()->id())->count()],
         ]);
     }
 }

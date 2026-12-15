@@ -10,6 +10,7 @@ use App\Models\Listing;
 use App\Models\ListingType;
 use App\Models\Mineral;
 use App\Support\Auditor;
+use App\Support\Marketplace\Listings as MarketplaceListings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -35,7 +36,9 @@ class Listings extends Component
     #[Url(as: 'district', except: [])]
     public array $districts = [];
 
-    public ?string $notice = null;
+    /** Listing open in the quick view. */
+    #[Url(as: 'l', except: null)]
+    public ?int $viewing = null;
 
     public function mount(): void
     {
@@ -67,7 +70,8 @@ class Listings extends Component
         $listing->delete();
         $auditor->record('listing.trashed', $listing, ['title' => $listing->title]);
         $this->selected = array_values(array_diff($this->selectedIds(), [$id]));
-        $this->notice = "\"{$listing->title}\" moved to the trash. Restore it from Trash within 30 days.";
+        $this->viewing = null;
+        $this->toast("\"{$listing->title}\" moved to the trash.", [$listing->id]);
     }
 
     /** Move the selected listings the user may delete to the trash. */
@@ -76,18 +80,52 @@ class Listings extends Component
         $user = auth()->user();
         abort_unless($user->grant('listings.delete'), 403);
 
-        $moved = 0;
+        $moved = [];
         foreach (Listing::whereKey($this->selectedIds())->get() as $listing) {
             if ($user->mayOn('listings.delete', $listing, 'owner_id')) {
                 $listing->delete();
                 $auditor->record('listing.trashed', $listing, ['title' => $listing->title]);
-                $moved++;
+                $moved[] = $listing->id;
             }
         }
-        $skipped = count($this->selectedIds()) - $moved;
+        $skipped = count($this->selectedIds()) - count($moved);
         $this->selected = [];
-        $this->notice = ($moved === 1 ? '1 listing' : "{$moved} listings").' moved to the trash.'
-            .($skipped ? " {$skipped} you may not delete stayed where they were." : '').' Restore from Trash within 30 days.';
+        $this->toast((count($moved) === 1 ? '1 listing' : count($moved).' listings').' moved to the trash.'
+            .($skipped ? " {$skipped} you may not delete stayed where they were." : ''), $moved);
+    }
+
+    /** Approve the selected listings that wait for review (moderators; never their own). */
+    public function approveSelected(MarketplaceListings $listings): void
+    {
+        $user = auth()->user();
+        abort_unless($user->can('listings.moderate'), 403);
+
+        $done = 0;
+        foreach (Listing::whereKey($this->selectedIds())->where('status', ListingStatus::Pending)->where('owner_id', '!=', $user->id)->get() as $listing) {
+            $listings->approve($user, $listing);
+            $done++;
+        }
+        $this->selected = [];
+        $this->toast($done ? ($done === 1 ? '1 listing approved and live.' : "{$done} listings approved and live.") : 'None of the selected listings are waiting for review by you.');
+    }
+
+    protected function restoreTrashed(array $ids): int
+    {
+        $n = 0;
+        foreach (Listing::onlyTrashed()->whereKey($ids)->get() as $listing) {
+            if (auth()->user()->mayOn('listings.delete', $listing, 'owner_id')) {
+                $listing->restore();
+                app(Auditor::class)->record('listing.restored', $listing, ['title' => $listing->title]);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    protected function matching(): Builder
+    {
+        return $this->query();
     }
 
     /** CSV of the selected rows, or of every row that matches when nothing is selected. */
@@ -156,8 +194,12 @@ class Listings extends Component
 
         $statusCounts = $this->facet($this->filtered('status'), 'status');
 
+        $viewed = $this->viewing ? Listing::with('type', 'district', 'owner', 'media', 'minerals')->withCount(['inquiries' => fn ($q) => $q->whereNotNull('verified_at')])->find($this->viewing) : null;
+
         return view('livewire.dashboard.listings', [
             'own' => $this->own(),
+            // The id comes from the URL: only show a listing the user may browse.
+            'viewed' => $viewed && ($user->grant('listings.browse') === Scope::All || $viewed->owner_id === $user->id) ? $viewed : null,
             'rows' => $this->applySort($this->query()->with('type', 'district', 'owner', 'media')->withCount(['inquiries' => fn ($q) => $q->whereNotNull('verified_at')]), 'updated_at')
                 ->paginate($this->perPage),
             'tabs' => ['all' => 'All'] + collect(ListingStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all(),
@@ -173,6 +215,7 @@ class Listings extends Component
             'canCreate' => $user->can('listings.create'),
             'canExport' => (bool) $user->grant('listings.export'),
             'canDelete' => (bool) $user->grant('listings.delete'),
+            'canModerate' => $user->can('listings.moderate'),
         ]);
     }
 }

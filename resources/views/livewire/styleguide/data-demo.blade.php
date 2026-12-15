@@ -1,6 +1,6 @@
 <div>
-    <x-ui.data-table id="styleguide" :rows="$rows" :columns="['district' => 'District', 'tonnes' => 'Tonnes']" search="Search material or district"
-                     :filters="1" :active="count($districts)" :selected="count($selected)">
+    <x-ui.data-table id="styleguide" label="Sample listings" :rows="$rows" :columns="['district' => 'District', 'tonnes' => 'Tonnes']" search="Search material or district"
+                     :filters="1" :active="count($districts)" :selected="$selected" :sorts="['name' => 'Material', 'tonnes' => 'Tonnes']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="view" :current="$view" :items="['all' => 'All', 'live' => 'Live', 'draft' => 'Draft']" :counts="$counts" label="Sample views" />
         </x-slot:views>
@@ -28,34 +28,36 @@
                 <x-slot:head>
                     <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
                     <x-ui.th column="name" :sort="$sort" :dir="$dir">Material</x-ui.th>
-                    <x-ui.th data-col="district" column="district" :sort="$sort" :dir="$dir">District</x-ui.th>
+                    <x-ui.th data-col="district" column="district" :sort="$sort" :dir="$dir" filter>District</x-ui.th>
                     <x-ui.th data-col="tonnes" column="tonnes" :sort="$sort" :dir="$dir" align="right">Tonnes</x-ui.th>
                     <x-ui.th><span class="sr-only">Actions</span></x-ui.th>
                 </x-slot:head>
                 @foreach ($rows as $r)
-                    <tr wire:key="sg-{{ $r['id'] }}" aria-selected="{{ in_array($r['id'], $selected) ? 'true' : 'false' }}">
+                    <x-ui.dt-row wire:key="sg-{{ $r['id'] }}" :id="$r['id']" :title="$r['name']" :selected="$selected">
                         <x-ui.dt-select :id="$r['id']" :label="'Select '.$r['name']" />
                         <td class="py-2 pr-3 pl-1">
-                            <button type="button" wire:click="$set('viewing', {{ $r['id'] }})" class="cursor-pointer text-left font-semibold hover:text-link">{{ $r['name'] }}</button>
+                            <button type="button" wire:click="$set('viewing', {{ $r['id'] }})" class="cursor-pointer text-left font-semibold hover:text-link" tabindex="-1">{{ $r['name'] }}</button>
                             <small class="block text-[13px] text-muted-foreground">L-{{ 2100 + $r['id'] }} · {{ $r['live'] ? 'Live' : 'Draft' }}</small>
                         </td>
                         <td class="px-3 py-2" data-col="district">{{ $r['district'] }}</td>
                         <td class="px-3 py-2 text-right font-mono text-sm" data-col="tonnes">{{ number_format($r['tonnes']) }}</td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for {{ $r['name'] }}">
-                                <x-ui.menu-item icon="eye" wire:click="$set('viewing', {{ $r['id'] }})">Quick view</x-ui.menu-item>
-                                <x-ui.menu-item icon="pencil">Edit</x-ui.menu-item>
-                                <x-ui.menu-item icon="trash-2" danger wire:click="$set('confirming', {{ $r['id'] }})">Move to trash</x-ui.menu-item>
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $r['id'] }})">Quick view</x-ui.menu-item>
+                                <x-ui.menu-item icon="pencil" key="E">Edit</x-ui.menu-item>
+                                <x-ui.menu-item icon="link" copy="L-{{ 2100 + $r['id'] }}">Copy reference</x-ui.menu-item>
+                                <hr class="my-1.5 border-border-soft">
+                                <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="$set('confirming', {{ $r['id'] }})">Move to trash</x-ui.menu-item>
                             </x-ui.menu>
                         </td>
-                    </tr>
+                    </x-ui.dt-row>
                 @endforeach
             </x-ui.table>
         @endif
     </x-ui.data-table>
-    <p class="mt-2 text-sm text-muted-foreground"><code class="font-mono">x-ui.data-table</code> with <code class="font-mono">x-ui.dt-views</code>, <code class="font-mono">dt-facet</code>, <code class="font-mono">dt-option</code>, <code class="font-mono">dt-chip</code>, <code class="font-mono">dt-select</code> and <code class="font-mono">x-ui.pager</code>. Hidden columns, row height and the open filter panel are remembered on this device.</p>
+    <p class="mt-2 text-sm text-muted-foreground"><code class="font-mono">x-ui.data-table</code> with <code class="font-mono">x-ui.dt-views</code>, <code class="font-mono">dt-facet</code>, <code class="font-mono">dt-option</code>, <code class="font-mono">dt-chip</code>, <code class="font-mono">dt-select</code> and <code class="font-mono">dt-row</code> and <code class="font-mono">x-ui.pager</code>. Hidden columns, row height, the filter panel and saved views are remembered on this device. Focus a row and use ↑ ↓, Space, Enter, E and Del; right-click a row for its menu (<code class="font-mono">x-ui.context-menu</code>); actions confirm with <code class="font-mono">x-ui.toast</code>.</p>
 
-    <x-ui.drawer model="viewing" :title="$viewed['name'] ?? 'Listing'">
+    <x-ui.drawer model="viewing" :title="$viewed['name'] ?? 'Listing'" :sub="$viewed['district'] ?? null" :ids="$rows->pluck('id')">
         @if ($viewed)
             <dl class="grid grid-cols-[110px_1fr] gap-y-2 text-[15px]">
                 <dt class="text-muted-foreground">District</dt><dd>{{ $viewed['district'] }}</dd>
@@ -69,7 +71,7 @@
         <p class="text-[15px]">It can be restored from Trash for 30 days.</p>
         <x-slot:footer>
             <x-ui.button variant="default" wire:click="$set('confirming', null)">Cancel</x-ui.button>
-            <x-ui.button variant="destructive" wire:click="$set('confirming', null)">Move to trash</x-ui.button>
+            <x-ui.button variant="destructive" wire:click="trashOne({{ (int) $confirming }})">Move to trash</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

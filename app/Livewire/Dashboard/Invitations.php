@@ -33,8 +33,9 @@ class Invitations extends Component
 
     public string $role = '';
 
-    /** Confirmation of the last action, shown above the list. */
-    public ?string $notice = null;
+    /** Invitation open in the quick view. */
+    #[Url(as: 'inv', except: null)]
+    public ?int $viewing = null;
 
     public function mount(): void
     {
@@ -75,7 +76,12 @@ class Invitations extends Component
             $done++;
         }
         $this->selected = [];
-        $this->notice = ($done === 1 ? '1 invitation' : "{$done} invitations").' revoked. Their links no longer work.';
+        $this->toast(($done === 1 ? '1 invitation' : "{$done} invitations").' revoked. Their links no longer work.');
+    }
+
+    protected function matching(): Builder
+    {
+        return $this->filtered();
     }
 
     public function export()
@@ -119,21 +125,21 @@ class Invitations extends Component
         $this->reset('email', 'name', 'role');
         $this->inviting = false;
         $this->status = 'pending';
-        $this->notice = "Invitation sent to {$data['email']}. The link expires in 7 days.";
+        $this->toast("Invitation sent to {$data['email']}. The link expires in 7 days.");
     }
 
     public function resend(int $id, InvitationService $invitations): void
     {
         $invitation = Invitation::findOrFail($id);
         $invitations->resend(auth()->user(), $invitation);
-        $this->notice = "Invitation sent again to {$invitation->email}. The new link expires in 7 days; the old one no longer works.";
+        $this->toast("Invitation sent again to {$invitation->email}. The old link no longer works.");
     }
 
     public function revoke(int $id, InvitationService $invitations): void
     {
         $invitation = Invitation::findOrFail($id);
         $invitations->revoke(auth()->user(), $invitation);
-        $this->notice = "Invitation to {$invitation->email} revoked. Its link no longer works.";
+        $this->toast("Invitation to {$invitation->email} revoked. Its link no longer works.");
     }
 
     public function render()
@@ -142,6 +148,7 @@ class Invitations extends Component
         $byRole = $this->facet($this->filtered('roles'), 'role');
 
         return view('livewire.dashboard.invitations', [
+            'viewed' => $this->viewing ? Invitation::with('inviter:id,name')->find($this->viewing) : null,
             'rows' => $this->applySort($this->filtered()->with('inviter:id,name'), 'sent_at')->paginate($this->perPage),
             'counts' => [
                 'pending' => $this->filtered('status')->pending()->count(),

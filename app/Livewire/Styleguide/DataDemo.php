@@ -57,6 +57,26 @@ class DataDemo extends Component
         $this->filtersChanged();
     }
 
+    /** Rows the filters match (the demo is not a database query). */
+    protected function matchingIds(): array
+    {
+        return $this->rowsMatching()->pluck('id')->all();
+    }
+
+    private function rowsMatching()
+    {
+        return collect(self::ROWS)->map(fn ($r, $id) => $r + ['id' => $id])
+            ->filter(fn ($r) => $this->search === '' || str_contains(mb_strtolower($r['name'].' '.$r['district']), mb_strtolower($this->search)))
+            ->filter(fn ($r) => $this->view === 'all' || $r['live'] === ($this->view === 'live'))
+            ->filter(fn ($r) => ! $this->districts || in_array($r['district'], $this->districts, true));
+    }
+
+    public function trashOne(int $id): void
+    {
+        $this->confirming = null;
+        $this->toast((self::ROWS[$id]['name'] ?? 'Row').' moved to the trash (demo).');
+    }
+
     public function render()
     {
         $base = collect(self::ROWS)->map(fn ($r, $id) => $r + ['id' => $id])

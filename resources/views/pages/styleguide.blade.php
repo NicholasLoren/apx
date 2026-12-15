@@ -96,8 +96,10 @@
         <livewire:styleguide.form-demo />
     </x-apx.section>
 
-    <x-apx.section title="Data" intro="Dashboard lists: sortable headings (x-ui.th), search, empty state, row menu (x-ui.menu), quick-view drawer and modal. Select a material or open a row's … menu.">
-        <livewire:styleguide.data-demo />
+    <x-apx.section title="Data" intro="Dashboard lists (x-ui.data-table): view tabs, filters with counts, chips and saved views, column and heading menus, row height, selection with bulk actions, row keys, the right-click menu (x-ui.context-menu), toasts with Undo (x-ui.toast), a quick-view drawer that steps through rows, and the pager.">
+        <div data-dash-content><livewire:styleguide.data-demo /></div>
+        <x-ui.context-menu />
+        <x-ui.toast />
     </x-apx.section>
 
     <x-apx.section title="Badge">

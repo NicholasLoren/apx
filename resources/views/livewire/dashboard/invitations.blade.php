@@ -1,16 +1,15 @@
 <div class="grid gap-4">
-    @if ($notice)
-        <x-ui.alert variant="success" role="status" wire:key="notice-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
-    @endif
     @error('invitation')
         <x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert>
     @enderror
     <x-ui.data-table id="invitations" :rows="$rows" :columns="['role' => 'Role', 'status' => 'Status', 'inviter' => 'Invited by', 'sent' => 'Sent']"
-                     search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="count($selected)" :export="$canExport">
+                     search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$canExport"
+                     label="Invitations" :sorts="['sent_at' => 'Sent', 'email' => 'Email']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="['pending' => 'Pending', 'all' => 'All']" :counts="$counts" label="Invitation views" />
         </x-slot:views>
         @if ($roles)
+            <x-slot:menu><x-ui.menu-item icon="user-plus" wire:click="$set('inviting', true)">Invite user</x-ui.menu-item></x-slot:menu>
             <x-slot:actions>
                 <x-ui.button size="sm" class="h-[38px]" wire:click="$set('inviting', true)"><x-ui.icon name="plus" /> Invite user</x-ui.button>
             </x-slot:actions>
@@ -44,7 +43,7 @@
                 <x-slot:head>
                     <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
                     <x-ui.th column="email" :sort="$sort" :dir="$dir">Email</x-ui.th>
-                    <x-ui.th data-col="role">Role</x-ui.th>
+                    <x-ui.th data-col="role" filter>Role</x-ui.th>
                     <x-ui.th data-col="status">Status</x-ui.th>
                     <x-ui.th data-col="inviter">Invited by</x-ui.th>
                     <x-ui.th data-col="sent" column="sent_at" :sort="$sort" :dir="$dir">Sent</x-ui.th>
@@ -55,7 +54,7 @@
                         $state = $inv->status();
                         $variant = ['pending' => 'primary', 'accepted' => 'success', 'expired' => 'outline', 'revoked' => 'danger'][$state];
                     @endphp
-                    <tr wire:key="inv-{{ $inv->id }}" aria-selected="{{ in_array($inv->id, $selected) ? 'true' : 'false' }}">
+                    <x-ui.dt-row wire:key="inv-{{ $inv->id }}" :id="$inv->id" :title="$inv->email" :selected="$selected">
                         <x-ui.dt-select :id="$inv->id" :label="'Select '.$inv->email" />
                         <td class="max-w-[300px] py-2 pr-3 pl-1">
                             <span class="block truncate font-semibold">{{ $inv->email }}</span>
@@ -72,20 +71,41 @@
                         <td class="px-3 py-2 whitespace-nowrap text-muted-foreground" data-col="sent"><time datetime="{{ $inv->sent_at->toIso8601String() }}" title="{{ $inv->sent_at->format('j M Y, H:i') }}">{{ $inv->sent_at->diffInMinutes() < 1 ? 'Just now' : $inv->sent_at->diffForHumans(short: true) }}</time></td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             @php $mayResend = in_array($state, ['pending', 'expired'], true) && in_array($inv->role, $roles, true); @endphp
-                            @if ($mayResend || ($state === 'pending' && $canRevoke))
-                                <x-ui.menu label="Actions for {{ $inv->email }}">
-                                    @if ($mayResend) <x-ui.menu-item icon="send" wire:click="resend({{ $inv->id }})">Resend</x-ui.menu-item> @endif
-                                    @if ($state === 'pending' && $canRevoke)
-                                        <x-ui.menu-item icon="ban" danger wire:click="revoke({{ $inv->id }})" wire:confirm="Revoke the invitation to {{ $inv->email }}? Its link stops working.">Revoke</x-ui.menu-item>
-                                    @endif
-                                </x-ui.menu>
-                            @endif
+                            <x-ui.menu label="Actions for {{ $inv->email }}">
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $inv->id }})">Quick view</x-ui.menu-item>
+                                @if ($mayResend) <x-ui.menu-item icon="send" wire:click="resend({{ $inv->id }})">Resend</x-ui.menu-item> @endif
+                                <x-ui.menu-item icon="mail" :copy="$inv->email">Copy email</x-ui.menu-item>
+                                @if ($state === 'pending' && $canRevoke)
+                                    <hr class="my-1.5 border-border-soft">
+                                    <x-ui.menu-item icon="ban" key="Del" danger wire:click="revoke({{ $inv->id }})" wire:confirm="Revoke the invitation to {{ $inv->email }}? Its link stops working.">Revoke</x-ui.menu-item>
+                                @endif
+                            </x-ui.menu>
                         </td>
-                    </tr>
+                    </x-ui.dt-row>
                 @endforeach
             </x-ui.table>
         @endif
     </x-ui.data-table>
+
+    <x-ui.drawer model="viewing" :title="$viewed?->email ?? 'Invitation'" :sub="$viewed?->name" :ids="$rows->pluck('id')">
+        @if ($viewed)
+            @php $vs = $viewed->status(); @endphp
+            <dl class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
+                <dt class="text-muted-foreground">Role</dt><dd><x-ui.badge :variant="$viewed->role->isAdminLevel() ? 'claim' : 'outline'">{{ $viewed->role->label() }}</x-ui.badge></dd>
+                <dt class="text-muted-foreground">Status</dt><dd><x-ui.badge :variant="['pending' => 'primary', 'accepted' => 'success', 'expired' => 'outline', 'revoked' => 'danger'][$vs]">{{ ucfirst($vs) }}</x-ui.badge></dd>
+                <dt class="text-muted-foreground">Invited by</dt><dd>{{ $viewed->inviter?->name ?? 'Removed user' }}</dd>
+                <dt class="text-muted-foreground">Sent</dt><dd>{{ $viewed->sent_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd>
+                @if ($vs === 'pending') <dt class="text-muted-foreground">Expires</dt><dd>{{ $viewed->expires_at->timezone('Africa/Kampala')->format('j M Y, H:i') }}</dd> @endif
+            </dl>
+            <p class="mt-5 text-sm text-muted-foreground">The link in the email works once and expires after 7 days. The person sets their own password.</p>
+        @endif
+        @if ($viewed)
+            <x-slot:footer>
+                @if (in_array($vs, ['pending', 'expired'], true) && in_array($viewed->role, $roles, true)) <x-ui.button size="sm" wire:click="resend({{ $viewed->id }})"><x-ui.icon name="send" /> Resend</x-ui.button> @endif
+                @if ($vs === 'pending' && $canRevoke) <x-ui.button size="sm" variant="ghost-danger" wire:click="revoke({{ $viewed->id }})" wire:confirm="Revoke the invitation to {{ $viewed->email }}? Its link stops working.">Revoke</x-ui.button> @endif
+            </x-slot:footer>
+        @endif
+    </x-ui.drawer>
 
     @if ($roles)
         <x-ui.modal model="inviting" title="Invite someone">

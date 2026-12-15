@@ -40,7 +40,10 @@ class Consultations extends Component
 
     public array $form = ['status' => 'new', 'assigned_to' => '', 'booked_for' => '', 'notes' => ''];
 
-    public ?string $notice = null;
+    /** The "Assign to…" dialog for the selected rows is open. */
+    public ?bool $assigning = false;
+
+    public string $assignTo = '';
 
     public function mount(): void
     {
@@ -74,16 +77,85 @@ class Consultations extends Component
         $user = auth()->user();
         abort_unless($user->grant('consultations.delete'), 403);
 
-        $moved = 0;
+        $moved = [];
         foreach (Consultation::whereKey($this->selectedIds())->get() as $c) {
             if ($user->mayOn('consultations.delete', $c)) {
                 $c->delete();
                 $auditor->record('consultation.trashed', $c);
-                $moved++;
+                $moved[] = $c->id;
             }
         }
         $this->selected = [];
-        $this->notice = ($moved === 1 ? '1 consultation' : "{$moved} consultations").' moved to the trash. Restore within 30 days from Trash.';
+        $this->toast((count($moved) === 1 ? '1 consultation' : count($moved).' consultations').' moved to the trash.', $moved);
+    }
+
+    protected function restoreTrashed(array $ids): int
+    {
+        $n = 0;
+        foreach (Consultation::onlyTrashed()->whereKey($ids)->get() as $c) {
+            if (auth()->user()->mayOn('consultations.delete', $c)) {
+                $c->restore();
+                app(Auditor::class)->record('consultation.restored', $c);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    protected function matching(): Builder
+    {
+        return $this->filtered();
+    }
+
+    /** Take a consultation: the team member becomes its owner. */
+    public function assignToMe(int $id, Auditor $auditor): void
+    {
+        $c = $this->record($id, 'consultations.update');
+        abort_unless(auth()->user()->isTeamMember(), 403);
+        $this->change($c, ['assigned_to' => auth()->id()], $auditor);
+        $this->toast("#{$c->id} is now yours.");
+    }
+
+    /** Quick status step from the row menu: New → Qualified, Booked → Completed. */
+    public function advance(int $id, Auditor $auditor): void
+    {
+        $c = $this->record($id, 'consultations.update');
+        abort_unless(auth()->user()->isTeamMember(), 403);
+        $next = self::NEXT[$c->status->value] ?? null;
+        abort_if($next === null, 422);
+        $this->change($c, ['status' => $next], $auditor);
+        $this->toast("#{$c->id} marked as ".ConsultationStatus::from($next)->label().'.');
+    }
+
+    /** Statuses the row menu can move to in one step; booking needs a time, so it opens the form. */
+    public const NEXT = ['new' => 'qualified', 'booked' => 'completed'];
+
+    public function assignSelected(Auditor $auditor): void
+    {
+        $user = auth()->user();
+        abort_unless($user->grant('consultations.update') === Scope::All && $user->isTeamMember(), 403);
+        $this->validate(['assignTo' => ['required', Rule::in($this->teamIds()->map(fn ($id) => (string) $id)->all())]], ['assignTo.required' => 'Choose who takes them.']);
+
+        $n = 0;
+        foreach (Consultation::whereKey($this->selectedIds())->get() as $c) {
+            $this->change($c, ['assigned_to' => (int) $this->assignTo], $auditor);
+            $n++;
+        }
+        $name = User::find((int) $this->assignTo)?->name;
+        [$this->assigning, $this->assignTo, $this->selected] = [false, '', []];
+        $this->toast(($n === 1 ? '1 consultation' : "{$n} consultations")." assigned to {$name}.");
+    }
+
+    /** Save a change and audit what moved, the same way the form does. */
+    private function change(Consultation $c, array $values, Auditor $auditor): void
+    {
+        $before = array_intersect_key(['status' => $c->status->value, 'assigned_to' => $c->assigned_to], $values);
+        $c->forceFill($values)->save();
+        $after = array_intersect_key(['status' => $c->status->value, 'assigned_to' => $c->assigned_to], $values);
+        if ($before != $after) {
+            $auditor->record('consultation.updated', $c, ['from' => $before, 'to' => $after]);
+        }
     }
 
     public function updatedViewing(): void
@@ -128,7 +200,7 @@ class Consultations extends Component
         $after = ['status' => $c->status->value, 'assigned_to' => $c->assigned_to, 'booked_for' => $c->booked_for?->toIso8601String()];
 
         $auditor->record('consultation.updated', $c, array_filter(['from' => array_diff_assoc($before, $after), 'to' => array_diff_assoc($after, $before)]));
-        $this->notice = "Consultation #{$c->id} saved.";
+        $this->toast("Consultation #{$c->id} saved.");
         $this->viewing = null;
     }
 
@@ -144,7 +216,8 @@ class Consultations extends Component
         $c->delete();
         $auditor->record('consultation.trashed', $c);
         $this->viewing = null;
-        $this->notice = "Consultation #{$c->id} moved to the trash.";
+        $this->selected = array_values(array_diff($this->selectedIds(), [$id]));
+        $this->toast("Consultation #{$c->id} moved to the trash.", [$c->id]);
     }
 
     public function export()
@@ -176,6 +249,7 @@ class Consultations extends Component
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%")->orWhere('details', 'like', "%{$term}%")))
             ->when($this->status === 'open', fn ($q) => $q->whereIn('status', ['new', 'qualified', 'booked']))
             ->when($this->status === 'mine', fn ($q) => $q->where('assigned_to', $user->id))
+            ->when($this->status === 'unassigned', fn ($q) => $q->whereIn('status', ['new', 'qualified', 'booked'])->whereNull('assigned_to'))
             ->when(ConsultationStatus::tryFrom($this->status), fn ($q, $s) => $q->where('status', $s->value))
             ->when($except !== 'services' && $this->services, fn ($q) => $q->whereIn('service', $this->services))
             ->when($except !== 'owners' && $owners, fn ($q) => $q->where(fn ($w) => $w
@@ -194,12 +268,15 @@ class Consultations extends Component
         $team = $user->grant('consultations.browse') === Scope::All;
         $base = Consultation::query()->when(! $team, fn ($q) => $q->where('user_id', $user->id));
 
-        $tabs = ['open' => 'Open'] + ($team ? ['mine' => 'Assigned to me'] : [])
+        $tabs = ['open' => 'Open'] + ($team ? ['mine' => 'Assigned to me', 'unassigned' => 'Unassigned'] : [])
             + collect(ConsultationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all() + ['all' => 'All'];
         $counts = [
             'open' => (clone $base)->whereIn('status', ['new', 'qualified', 'booked'])->count(),
             'new' => (clone $base)->where('status', 'new')->count(),
-        ] + ($team ? ['mine' => (clone $base)->where('assigned_to', $user->id)->whereIn('status', ['new', 'qualified', 'booked'])->count()] : []);
+        ] + ($team ? [
+            'mine' => (clone $base)->where('assigned_to', $user->id)->whereIn('status', ['new', 'qualified', 'booked'])->count(),
+            'unassigned' => (clone $base)->whereNull('assigned_to')->whereIn('status', ['new', 'qualified', 'booked'])->count(),
+        ] : []);
 
         $serviceCounts = $this->facet($this->filtered('services'), 'service');
         $ownerCounts = $team ? $this->facet($this->filtered('owners'), 'assigned_to') : [];
@@ -225,6 +302,7 @@ class Consultations extends Component
                 'update' => (bool) $user->grant('consultations.update'),
                 'delete' => (bool) $user->grant('consultations.delete'),
                 'export' => (bool) $user->grant('consultations.export'),
+                'assign' => $user->grant('consultations.update') === Scope::All && $user->isTeamMember(),
             ],
         ]);
     }

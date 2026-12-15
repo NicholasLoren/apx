@@ -3,12 +3,14 @@
 namespace App\Livewire\Dashboard;
 
 use App\Livewire\Concerns\WithDataTable;
+use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\Listing;
 use App\Models\User;
 use App\Support\Auditor;
 use App\Support\PersonalData;
 use App\Support\UserAdmin;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -36,7 +38,13 @@ class Trash extends Component
     #[Url(except: '')]
     public string $type = '';
 
-    public ?string $notice = null;
+    /** Only items erased within 7 days. */
+    #[Url(except: false)]
+    public bool $soon = false;
+
+    /** Item open in the quick view (of the current type). */
+    #[Url(as: 'item', except: null)]
+    public ?int $viewing = null;
 
     public function mount(): void
     {
@@ -49,7 +57,36 @@ class Trash extends Component
     public function updatedType(): void
     {
         abort_unless(isset($this->types()[$this->type]), 403);
+        $this->viewing = null;
         $this->filtersChanged();
+    }
+
+    public function updatedSoon(): void
+    {
+        $this->filtersChanged();
+    }
+
+    public function clearFilters(): void
+    {
+        [$this->search, $this->soon] = ['', false];
+        $this->filtersChanged();
+    }
+
+    protected function matching(): Builder
+    {
+        return $this->scoped($this->type);
+    }
+
+    /** Trashed records of a type the user may restore, with the search and filter applied. */
+    private function scoped(string $type): Builder
+    {
+        $user = auth()->user();
+        $term = $this->term();
+
+        return self::TYPES[$type][0]::onlyTrashed()
+            ->when($user->grant("{$type}.restore")?->value === 'own', fn ($q) => $q->where(self::OWNER[$type], $user->id))
+            ->when($term !== '', fn ($q) => $q->where($type === 'listings' ? 'title' : 'name', 'like', "%{$term}%"))
+            ->when($this->soon, fn ($q) => $q->where('deleted_at', '<=', now()->subDays(config('privacy.trash_days') - 7)));
     }
 
     protected function sortable(): array
@@ -64,7 +101,7 @@ class Trash extends Component
             $this->restore($this->type, $id, $auditor);
         }
         $this->selected = [];
-        $this->notice = (count($ids) === 1 ? '1 item' : count($ids).' items').' restored.';
+        $this->toast((count($ids) === 1 ? '1 item' : count($ids).' items').' restored.');
     }
 
     public function forceDeleteSelected(PersonalData $data, Auditor $auditor): void
@@ -75,7 +112,7 @@ class Trash extends Component
             $this->forceDelete($this->type, $id, $data, $auditor);
         }
         $this->selected = [];
-        $this->notice = (count($ids) === 1 ? '1 item' : count($ids).' items').' deleted for good.';
+        $this->toast((count($ids) === 1 ? '1 item' : count($ids).' items').' deleted for good.');
     }
 
     /** Types the user may restore. */
@@ -101,7 +138,8 @@ class Trash extends Component
         $record = $this->find($type, $id);
         $record->restore();
         $auditor->record("{$this->singular($type)}.restored", $record);
-        $this->notice = $this->title($record).' restored.';
+        $this->viewing = null;
+        $this->toast($this->title($record).' restored.');
     }
 
     public function forceDelete(string $type, int $id, PersonalData $data, Auditor $auditor): void
@@ -116,7 +154,8 @@ class Trash extends Component
             $auditor->record("{$this->singular($type)}.deleted_forever", meta: ['id' => $record->getKey()]);
             $record->forceDelete();
         }
-        $this->notice = "{$title} deleted for good.";
+        $this->viewing = null;
+        $this->toast("{$title} deleted for good.");
     }
 
     private function singular(string $type): string
@@ -136,18 +175,25 @@ class Trash extends Component
     public function render()
     {
         $types = $this->types();
-        $user = auth()->user();
-        $term = $this->term();
-        $scoped = fn (string $type) => self::TYPES[$type][0]::onlyTrashed()
-            ->when($user->grant("{$type}.restore")?->value === 'own', fn ($q) => $q->where(self::OWNER[$type], $user->id))
-            ->when($term !== '', fn ($q) => $q->where($type === 'listings' ? 'title' : 'name', 'like', "%{$term}%"));
+        $rows = $this->applySort($this->scoped($this->type), 'deleted_at')->paginate($this->perPage);
+
+        // Who moved each item to the trash, from the audit log.
+        $model = self::TYPES[$this->type][0];
+        $by = AuditLog::with('actor:id,name')->where('subject_type', (new $model)->getMorphClass())
+            ->whereIn('subject_id', $rows->pluck('id'))->where('action', $this->singular($this->type).'.trashed')
+            ->latest('id')->get()->unique('subject_id')->mapWithKeys(fn ($e) => [$e->subject_id => $e->actor?->name ?? 'System']);
+
+        $viewed = $this->viewing ? $model::onlyTrashed()->find($this->viewing) : null;
 
         return view('livewire.dashboard.trash', [
             'types' => array_map(fn ($t) => $t[1], $types),
-            'counts' => array_map(fn ($type) => $scoped($type)->count(), array_combine(array_keys($types), array_keys($types))),
-            'rows' => $this->applySort($scoped($this->type), 'deleted_at')->paginate($this->perPage),
+            'counts' => array_map(fn ($type) => $this->scoped($type)->count(), array_combine(array_keys($types), array_keys($types))),
+            'rows' => $rows,
+            'by' => $by,
+            // The id comes from the URL: only show an item the user may restore.
+            'viewed' => $viewed && auth()->user()->mayOn("{$this->type}.restore", $viewed, self::OWNER[$this->type]) ? $viewed : null,
             'days' => config('privacy.trash_days'),
-            'canForce' => $user->can("{$this->type}.forceDelete"),
+            'canForce' => auth()->user()->can("{$this->type}.forceDelete"),
         ]);
     }
 }

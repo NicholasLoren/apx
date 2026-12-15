@@ -18,7 +18,7 @@
     <div x-ref="list" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu" aria-label="{{ $label }}"
          x-anchor.{{ $align === 'right' ? 'bottom-end' : 'bottom-start' }}.offset.4="$refs.btn"
          @keydown.arrow-down.prevent="focus(1)" @keydown.arrow-up.prevent="focus(-1)" @click="open = false"
-         class="z-50 min-w-48 rounded border border-border bg-card py-1.5 shadow-lg">
+         data-ctx-menu class="z-50 min-w-48 rounded border border-border bg-card py-1.5 shadow-lg">
         {{ $slot }}
     </div>
 </div>

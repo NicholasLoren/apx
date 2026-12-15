@@ -35,7 +35,7 @@ function sentToken(string $email): string
 }
 
 it('sends an invitation with a hashed, expiring token', function () {
-    invite(userWithRole(Role::Admin))->assertHasNoErrors()->assertSee('Invitation sent to winnie@example.com');
+    invite(userWithRole(Role::Admin))->assertHasNoErrors()->assertDispatched('toast', fn ($e, $p) => str_contains($p['message'], 'Invitation sent to winnie@example.com'));
 
     $invitation = Invitation::sole();
     $token = sentToken('winnie@example.com');
@@ -97,7 +97,7 @@ it('stops expired, revoked and resent links', function () {
     $first = sentToken('winnie@example.com');
     $invitation = Invitation::sole();
 
-    Livewire::actingAs($admin)->test(Invitations::class)->call('resend', $invitation->id)->assertSee('Invitation sent again');
+    Livewire::actingAs($admin)->test(Invitations::class)->call('resend', $invitation->id)->assertDispatched('toast', fn ($e, $p) => str_contains($p['message'], 'Invitation sent again'));
     $this->get("/invitations/{$first}")->assertSee('This link does not work');
 
     Livewire::actingAs($admin)->test(Invitations::class)->call('revoke', $invitation->id);

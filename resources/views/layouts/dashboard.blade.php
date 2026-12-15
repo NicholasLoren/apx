@@ -166,7 +166,7 @@
                 </div>
             </header>
 
-            <div class="w-full flex-1 px-[max(16px,2vw)] pt-[18px] pb-16">
+            <div class="w-full flex-1 px-[max(16px,2vw)] pt-[18px] pb-16" data-dash-content>
                 @php
                     $groups = collect($menu)->filter(fn ($s) => $s['group'])->mapWithKeys(fn ($s) => [$s['group'] => array_values(array_filter($s['items'], fn ($i) => $i['url']))]);
                     $back = collect($crumbs)->slice(0, -1)->filter()->keys()->last();
@@ -233,4 +233,6 @@
         </div>
     </div>
     <livewire:dashboard.palette />
+    <x-ui.context-menu />
+    <x-ui.toast />
 </x-layouts::app>

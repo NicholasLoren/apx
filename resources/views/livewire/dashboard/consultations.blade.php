@@ -1,16 +1,13 @@
 @php use App\Enums\ConsultationStatus; @endphp
 
 <div>
-    @if ($notice)
-        <x-ui.alert variant="success" role="status" class="mb-4" wire:key="n-{{ md5($notice) }}">{{ $notice }}</x-ui.alert>
-    @endif
-
     @php
         $active = count($services) + count($ownerFilter);
         $pick = fn ($facet, $chosen) => collect($facet)->whereIn(0, $chosen)->pluck(1)->implode(', ');
     @endphp
     <x-ui.data-table id="consultations" :rows="$rows" :columns="array_filter(['service' => 'Service', 'status' => 'Status', 'owner' => $team ? 'Owner' : 'Booked for'])"
-                     search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="count($selected)" :export="$can['export']">
+                     search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="$selected" :export="$can['export']"
+                     label="Consultations" :sorts="['created_at' => 'Received', 'name' => $team ? 'Name' : 'Request', 'status' => 'Status']" :sorted="[$sort, $dir]">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Consultation views">
                 @if ($trashed)
@@ -22,6 +19,11 @@
                 @endif
             </x-ui.dt-views>
         </x-slot:views>
+
+        <x-slot:menu>
+            @unless ($team) <x-ui.menu-item icon="plus" :href="route('book')">Book a geologist</x-ui.menu-item> @endunless
+            @if ($trashed) <x-ui.menu-item icon="trash-2" :href="route('dashboard.trash', ['type' => 'consultations'])">Open trash</x-ui.menu-item> @endif
+        </x-slot:menu>
 
         @unless ($team)
             <x-slot:actions><x-ui.button size="sm" class="h-[38px]" href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a geologist</x-ui.button></x-slot:actions>
@@ -49,6 +51,7 @@
         </x-slot:chips>
 
         <x-slot:bulk>
+            @if ($can['assign']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="$set('assigning', true)"><x-ui.icon name="user-round-check" /> Assign to…</x-ui.button> @endif
             @if ($can['export']) <x-ui.button size="sm" variant="default" class="h-8" wire:click="export"><x-ui.icon name="download" /> Export</x-ui.button> @endif
             @if ($can['delete'])
                 <x-ui.button size="sm" variant="ghost-danger" class="h-8" wire:click="trashSelected" wire:confirm="Move the selected consultations to the trash? They can be restored for 30 days.">
@@ -71,18 +74,18 @@
                 <x-slot:head>
                     <x-ui.dt-select :ids="$rows->pluck('id')" :selected="$selected" />
                     <x-ui.th column="name" :sort="$sort" :dir="$dir">{{ $team ? 'From' : 'Request' }}</x-ui.th>
-                    <x-ui.th data-col="service">Service</x-ui.th>
+                    <x-ui.th data-col="service" filter>Service</x-ui.th>
                     <x-ui.th data-col="status" column="status" :sort="$sort" :dir="$dir">Status</x-ui.th>
-                    <x-ui.th data-col="owner">{{ $team ? 'Owner' : 'Booked for' }}</x-ui.th>
+                    <x-ui.th data-col="owner" :filter="$team">{{ $team ? 'Owner' : 'Booked for' }}</x-ui.th>
                     <x-ui.th column="created_at" :sort="$sort" :dir="$dir">Received</x-ui.th>
                     <x-ui.th><span class="sr-only">Actions</span></x-ui.th>
                 </x-slot:head>
                 @foreach ($rows as $c)
                     @php $late = $c->status === ConsultationStatus::New && $c->created_at->lt(now()->subWeekday()); @endphp
-                    <tr wire:key="c-{{ $c->id }}" aria-selected="{{ in_array($c->id, $selected) ? 'true' : 'false' }}">
+                    <x-ui.dt-row wire:key="c-{{ $c->id }}" :id="$c->id" :title="'#'.$c->id.' '.($team ? $c->name : $c->serviceLabel())" :selected="$selected">
                         <x-ui.dt-select :id="$c->id" :label="'Select consultation '.$c->id" />
                         <td class="max-w-[340px] py-2 pr-3 pl-1">
-                            <button type="button" wire:click="$set('viewing', {{ $c->id }})" class="block max-w-full cursor-pointer text-left">
+                            <button type="button" wire:click="$set('viewing', {{ $c->id }})" class="block max-w-full cursor-pointer text-left" tabindex="-1">
                                 <span class="block truncate font-semibold hover:text-link">{{ $team ? $c->name : 'Request #'.$c->id }}</span>
                                 <small class="block truncate text-[13px] text-muted-foreground">#{{ $c->id }} · {{ $c->details }}</small>
                             </button>
@@ -98,19 +101,29 @@
                         </td>
                         <td class="py-2 pr-3 pl-1 text-right">
                             <x-ui.menu label="Actions for consultation {{ $c->id }}">
-                                <x-ui.menu-item icon="eye" wire:click="$set('viewing', {{ $c->id }})">Open</x-ui.menu-item>
+                                <x-ui.menu-item icon="eye" key="Enter" wire:click="$set('viewing', {{ $c->id }})">{{ $can['update'] && $team ? 'Open' : 'Quick view' }}</x-ui.menu-item>
+                                @if ($team && $can['update'] && auth()->user()->mayOn('consultations.update', $c))
+                                    @if ($c->assigned_to !== auth()->id()) <x-ui.menu-item icon="user-round-check" wire:click="assignToMe({{ $c->id }})">Assign to me</x-ui.menu-item> @endif
+                                    @if ($next = App\Livewire\Dashboard\Consultations::NEXT[$c->status->value] ?? null)
+                                        <x-ui.menu-item icon="arrow-right" wire:click="advance({{ $c->id }})">Mark as {{ mb_strtolower(ConsultationStatus::from($next)->label()) }}</x-ui.menu-item>
+                                    @elseif ($c->status === ConsultationStatus::Qualified)
+                                        <x-ui.menu-item icon="calendar" wire:click="$set('viewing', {{ $c->id }})">Book a time…</x-ui.menu-item>
+                                    @endif
+                                @endif
+                                <x-ui.menu-item icon="link" :copy="route('dashboard.consultations', ['c' => $c->id, 'status' => 'all'])">Copy link</x-ui.menu-item>
                                 @if (auth()->user()->mayOn('consultations.delete', $c))
-                                    <x-ui.menu-item icon="trash-2" danger wire:click="trash({{ $c->id }})" wire:confirm="Move consultation #{{ $c->id }} to the trash?">Move to trash</x-ui.menu-item>
+                                    <hr class="my-1.5 border-border-soft">
+                                    <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash({{ $c->id }})" wire:confirm="Move consultation #{{ $c->id }} to the trash?">Move to trash</x-ui.menu-item>
                                 @endif
                             </x-ui.menu>
                         </td>
-                    </tr>
+                    </x-ui.dt-row>
                 @endforeach
             </x-ui.table>
         @endif
     </x-ui.data-table>
 
-    <x-ui.drawer model="viewing" :title="$viewed ? 'Consultation #'.$viewed->id : 'Consultation'" width="560px">
+    <x-ui.drawer model="viewing" :title="$viewed ? 'Consultation #'.$viewed->id : 'Consultation'" :sub="$viewed ? ($team ? $viewed->name.' · ' : '').$viewed->serviceLabel() : null" :ids="$rows->pluck('id')" width="560px">
         @if ($viewed)
             <dl class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
                 <dt class="text-muted-foreground">From</dt><dd>{{ $viewed->name }}<br><a href="mailto:{{ $viewed->email }}">{{ $viewed->email }}</a></dd>
@@ -153,4 +166,18 @@
             @endif
         </x-slot:footer>
     </x-ui.drawer>
+
+    @if ($can['assign'])
+        <x-ui.modal model="assigning" :title="'Assign '.(count($selected) === 1 ? '1 consultation' : count($selected).' consultations')">
+            <form wire:submit="assignSelected" id="assign-form">
+                <x-ui.field label="Team member" for="assign-to" :error="$errors->first('assignTo')">
+                    <x-ui.select id="assign-to" wire:model="assignTo" placeholder="Choose a person" :options="$owners->all()" :invalid="$errors->has('assignTo')" />
+                </x-ui.field>
+            </form>
+            <x-slot:footer>
+                <x-ui.button variant="default" wire:click="$set('assigning', false)">Cancel</x-ui.button>
+                <x-ui.button type="submit" form="assign-form">Assign</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
 </div>

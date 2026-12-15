@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\ConfirmInquiry;
 use App\Notifications\InquiryReceived;
 use App\Notifications\ListingDecided;
+use App\Support\GlbFile;
 use App\Support\PersonalData;
 use Database\Seeders\MineralsSeeder;
 use Database\Seeders\TaxonomySeeder;
@@ -22,6 +23,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -275,4 +277,43 @@ it('stores every uploaded photo as an optimised WebP with relative URLs, and add
         ->and(file_exists($media[0]->getPath('card')))->toBeTrue()
         ->and($media[0]->getUrl('card'))->toStartWith('/storage/')
         ->and($media[0]->getFullUrl('card'))->toStartWith('http');
+});
+
+it('accepts only self-contained glTF 2.0 models the viewer can open', function (string $bytes, ?string $problem) {
+    $path = tempnam(sys_get_temp_dir(), 'glb');
+    file_put_contents($path, $bytes);
+    $found = GlbFile::problem($path);
+    unlink($path);
+
+    $problem === null ? expect($found)->toBeNull() : expect($found)->toContain($problem);
+})->with([
+    'a sample crystal' => fn () => [GlbFile::sample(), null],
+    'a text file' => fn () => ['solid cube facet normal 0 0 1 endsolid', 'not a 3D model'],
+    'glTF 1' => fn () => [substr_replace(GlbFile::sample(), pack('V', 1), 4, 4), 'glTF 1'],
+    'cut short' => fn () => [substr(GlbFile::sample(), 0, -40), 'damaged or incomplete'],
+    'outside files' => fn () => [GlbFile::sample(['buffers' => [['uri' => 'https://example.com/data.bin']]]), 'separate files'],
+    'Draco' => fn () => [GlbFile::sample(['extensionsRequired' => ['KHR_draco_mesh_compression']]), 'Draco'],
+    'unknown extension' => fn () => [GlbFile::sample(['extensionsRequired' => ['VENDOR_magic']]), 'VENDOR_magic'],
+    'no shapes' => fn () => [GlbFile::sample(['meshes' => []]), 'no 3D shapes'],
+]);
+
+it('saves a 3D model with the listing and shows it on the listing pages', function () {
+    $lister = userWithRole(Role::Lister);
+    $form = Livewire::actingAs($lister)->test(ListingForm::class)
+        ->set('title', 'Amethyst geode, 40 kg')->set('priceMode', 'offers')
+        ->set('model3d', UploadedFile::fake()->createWithContent('geode.glb', 'not really a model'))->assertHasErrors('model3d')
+        ->set('model3d', UploadedFile::fake()->createWithContent('geode.obj', GlbFile::sample()))->assertHasErrors(['model3d' => 'extensions'])
+        ->set('model3d', UploadedFile::fake()->createWithContent('geode.glb', GlbFile::sample()))->assertHasNoErrors()
+        ->call('save')->assertHasNoErrors();
+
+    $listing = Listing::sole();
+    $model = $listing->getFirstMedia('model');
+    expect($model)->not->toBeNull()->and($model->file_name)->toEndWith('.glb')->and($model->name)->toBe('geode');
+
+    $this->actingAs($lister)->get(route('dashboard.listings.show', $listing))->assertOk()->assertSee('3D model')->assertSee('View in 3D')->assertSee(Js::from($model->getUrl()), false);
+    $this->get('/marketplace/'.$listing->slug)->assertOk()->assertSee('View in 3D');
+
+    // Removing it, while the listing is a draft.
+    $form->call('removeMedia', $model->id);
+    expect($listing->fresh()->getFirstMedia('model'))->toBeNull();
 });

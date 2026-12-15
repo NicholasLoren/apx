@@ -3,6 +3,7 @@
     $images = $listing->getMedia('images');
     $cover = $images->first();
     $video = $listing->getFirstMedia('video');
+    $model = $listing->getFirstMedia('model');
     $docs = $listing->getMedia('documents');
     $place = $listing->district?->name;
 @endphp
@@ -40,6 +41,12 @@
             <x-ui.card title="About this listing">
                 <p class="max-w-[72ch] text-[15px] leading-relaxed whitespace-pre-line">{{ $listing->body }}</p>
             </x-ui.card>
+
+            @if ($model)
+                <x-ui.card title="3D model">
+                    <x-ui.model-viewer :src="$model->getUrl()" :label="$listing->title" :size="$model->human_readable_size" :poster="$cover?->getUrl('large')" />
+                </x-ui.card>
+            @endif
 
             @if ($video)
                 <x-ui.card title="Video">

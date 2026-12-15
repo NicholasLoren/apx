@@ -117,8 +117,8 @@
                 @endif
             </x-ui.card>
 
-            <x-ui.card title="Photos and video">
-                <p class="text-sm text-muted-foreground">Up to {{ Listing::MAX_IMAGES }} photos (JPEG, PNG or WebP, at least 640 × 480, 10 MB each), saved as optimised WebP. You can crop and adjust each one as you add it. The first is the cover. One MP4 video up to 50 MB.</p>
+            <x-ui.card title="Photos, video and 3D">
+                <p class="text-sm text-muted-foreground">Up to {{ Listing::MAX_IMAGES }} photos (JPEG, PNG or WebP, at least 640 × 480, 10 MB each), saved as optimised WebP. You can crop and adjust each one as you add it. The first is the cover. One MP4 video up to 50 MB, and one 3D model (.glb).</p>
                 @php $images = $listing?->getMedia('images') ?? collect(); @endphp
                 @if ($images->isNotEmpty() || $photos)
                     <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
@@ -159,6 +159,21 @@
                         <x-ui.field label="Video (optional)" for="l-video" :error="$errors->first('video')">
                             <input id="l-video" type="file" wire:model="video" accept="video/mp4" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
                         </x-ui.field>
+                    @endif
+                </div>
+
+                <div class="mt-5 border-t border-border-soft pt-4">
+                    @if ($m = $listing?->getFirstMedia('model'))
+                        <p class="mb-2 flex items-center gap-2 text-[15px]"><x-ui.icon name="box" /> 3D model: {{ $m->name }}.glb <span class="text-muted-foreground">({{ $m->human_readable_size }})</span>
+                            @if ($editable) <x-ui.button size="sm" variant="ghost-danger" class="ml-auto" wire:click="removeMedia({{ $m->id }})">Remove</x-ui.button> @endif</p>
+                        <x-ui.model-viewer wire:key="model-{{ $m->id }}" :src="$m->getUrl()" :label="$listing->title" :size="$m->human_readable_size" class="max-w-[480px]" />
+                    @elseif ($editable)
+                        <x-ui.field label="3D model (optional)" for="l-model" :error="$errors->first('model3d')"
+                                    hint="One .glb file (binary glTF 2.0) up to 25 MB, with textures included. Scans from a phone app or exports from Blender work; compressed (Draco) files do not yet.">
+                            <input id="l-model" type="file" wire:model="model3d" accept=".glb,model/gltf-binary" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
+                        </x-ui.field>
+                        <p wire:loading wire:target="model3d" class="mt-1.5 text-sm text-muted-foreground" role="status">Uploading and checking the model…</p>
+                        @if ($model3d && ! $errors->has('model3d')) <p class="mt-1.5 flex items-center gap-1.5 text-sm text-up"><x-ui.icon name="check" class="size-4" /> {{ $model3d->getClientOriginalName() }} is ready. It is saved with the listing.</p> @endif
                     @endif
                 </div>
             </x-ui.card>
@@ -206,10 +221,10 @@
                     <p class="mt-3 flex items-center gap-2 text-sm text-up"><x-ui.icon name="circle-check" /> Ready to submit</p>
                 @endif
                 <div class="mt-4 grid gap-2">
-                    <x-ui.button wire:click="submit" wire:loading.attr="disabled" wire:target="submit,save,incoming,video,documents">
+                    <x-ui.button wire:click="submit" wire:loading.attr="disabled" wire:target="submit,save,incoming,video,model3d,documents">
                         <x-ui.icon name="loader-circle" class="animate-spin" wire:loading wire:target="submit" /> Submit for review
                     </x-ui.button>
-                    <x-ui.button variant="default" wire:click="save" wire:loading.attr="disabled" wire:target="submit,save,incoming,video,documents">Save draft</x-ui.button>
+                    <x-ui.button variant="default" wire:click="save" wire:loading.attr="disabled" wire:target="submit,save,incoming,video,model3d,documents">Save draft</x-ui.button>
                 </div>
                 <p class="mt-3 text-xs text-muted-foreground">Moderators check every listing before it goes public, usually within one working day.</p>
             @endif

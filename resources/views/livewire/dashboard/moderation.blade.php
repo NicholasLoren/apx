@@ -74,6 +74,7 @@
                 $images = $current->getMedia('images');
                 $docs = $current->getMedia('documents');
                 $video = $current->getFirstMedia('video');
+                $model = $current->getFirstMedia('model');
                 $specs = collect($current->details())->pluck('value', 'label');
                 $verified = $current->owner?->hasVerifiedEmail();
             @endphp
@@ -205,6 +206,9 @@
                             @foreach ($current->intents() as $i) <x-ui.badge variant="outline">{{ $i->label() }}</x-ui.badge> @endforeach
                             @foreach ($current->minerals as $m) <x-ui.badge variant="outline">{{ $m->name }}</x-ui.badge> @endforeach
                         </p>
+                        @if ($model)
+                            <x-ui.model-viewer :src="$model->getUrl()" :label="$current->title" :size="$model->human_readable_size" :poster="$current->getFirstMedia('images')?->getUrl('card')" class="mt-3" />
+                        @endif
                         @if ($docs->isNotEmpty() || $video)
                             <ul class="mt-3 space-y-1.5 text-[15px]">
                                 @if ($video) <li><a href="{{ $video->getUrl() }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2"><x-ui.icon name="film" /> Video ({{ $video->human_readable_size }})</a></li> @endif

@@ -28,6 +28,30 @@ Alpine.data('dataTable', dataTable);
 Alpine.data('contextMenu', contextMenu);
 Alpine.data('imageUpload', imageUpload);
 
+// <x-ui.model-viewer>: an uploaded .glb, fetched with three.js only when asked for.
+Alpine.data('modelViewer', (src, label) => ({
+    state: 'idle', // idle | loading | ready | failed
+    viewer: null,
+    async load() {
+        if (this.state === 'loading' || this.state === 'ready') return;
+        this.state = 'loading';
+        try {
+            const { createSpecimenViewer } = await import('./specimen-3d');
+            this.viewer = createSpecimenViewer(this.$refs.stage, { src, label });
+            this.viewer.start();
+            await this.viewer.loaded;
+            this.state = 'ready';
+        } catch {
+            this.viewer?.dispose();
+            this.viewer = null;
+            this.state = 'failed';
+        }
+    },
+    destroy() {
+        this.viewer?.dispose();
+    },
+}));
+
 // <x-apx.specimen-viewer>: three.js is a separate chunk, fetched only on "3D".
 Alpine.data('specimenViewer', () => ({
     mode: 'photo',

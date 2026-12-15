@@ -8,6 +8,7 @@ use App\Models\Listing;
 use App\Models\ListingType;
 use App\Models\Mineral;
 use App\Support\Auditor;
+use App\Support\GlbFile;
 use App\Support\Marketplace\Listings;
 use App\Support\WebpImage;
 use Illuminate\Support\Str;
@@ -60,6 +61,9 @@ class ListingForm extends Component
     public array $incoming = [];
 
     public $video = null;
+
+    /** A 3D model (.glb), checked by App\Support\GlbFile. */
+    public $model3d = null;
 
     public array $documents = [];
 
@@ -128,6 +132,11 @@ class ListingForm extends Component
             'photos' => ['array', 'max:'.Listing::MAX_IMAGES],
             'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:10240', 'dimensions:min_width=640,min_height=480'],
             'video' => ['nullable', 'file', 'mimetypes:video/mp4', 'max:51200'],
+            'model3d' => ['nullable', 'file', 'extensions:glb', 'max:'.GlbFile::MAX_KB, function (string $attribute, $value, \Closure $fail) {
+                if ($value && ($problem = GlbFile::problem($value->getRealPath()))) {
+                    $fail($problem);
+                }
+            }],
             'documents' => ['array', 'max:5'],
             'documents.*' => ['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:20480'],
         ];
@@ -141,6 +150,8 @@ class ListingForm extends Component
             'photos.*.dimensions' => 'Each photo needs to be at least 640 × 480 pixels.',
             'photos.*.max' => 'Each photo can be up to 10 MB.',
             'video.max' => 'The video can be up to 50 MB.',
+            'model3d.extensions' => 'Upload the 3D model as a .glb file (binary glTF).',
+            'model3d.max' => 'The 3D model can be up to 25 MB.',
             'documents.*.max' => 'Each report can be up to 20 MB.',
         ];
     }
@@ -178,6 +189,12 @@ class ListingForm extends Component
         $this->incoming = [];
         $this->validateOnly('photos');
         $this->validateOnly('photos.*');
+    }
+
+    /** Check a 3D model as soon as it arrives, so problems show before saving. */
+    public function updatedModel3d(): void
+    {
+        $this->validateOnly('model3d');
     }
 
     /** Drop a photo that was added but not saved yet. */
@@ -257,12 +274,16 @@ class ListingForm extends Component
         if ($this->video) {
             $listing->addMedia($this->video->getRealPath())->usingFileName($this->video->hashName())->toMediaCollection('video');
         }
+        if ($this->model3d) {
+            $listing->addMedia($this->model3d->getRealPath())->usingFileName(Str::random(40).'.glb')
+                ->usingName(pathinfo($this->model3d->getClientOriginalName(), PATHINFO_FILENAME))->toMediaCollection('model');
+        }
         foreach ($this->documents as $doc) {
             $listing->addMedia($doc->getRealPath())->usingFileName($doc->hashName())
                 ->usingName(pathinfo($doc->getClientOriginalName(), PATHINFO_FILENAME))
                 ->withCustomProperties(['sensitive' => $this->documentsSensitive])->toMediaCollection('documents');
         }
-        $this->reset('photos', 'video', 'documents');
+        $this->reset('photos', 'video', 'model3d', 'documents');
 
         return $listing->refresh();
     }

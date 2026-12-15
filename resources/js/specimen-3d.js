@@ -1,9 +1,10 @@
-// Native copper specimen drawn in code. Loaded only when a visitor picks "3D"
-// (dynamic import in app.js), so three.js never costs anything on first load.
+// 3D viewer: an uploaded .glb model (`src`), or the native copper specimen drawn in
+// code. Loaded only when a visitor asks for 3D (dynamic import), so three.js never
+// costs anything on first load.
 import {
     WebGLRenderer, Scene, PerspectiveCamera, PMREMGenerator, Mesh, MeshBasicMaterial,
     MeshStandardMaterial, PlaneGeometry, SphereGeometry, Color, DirectionalLight, AmbientLight,
-    Vector3, Float32BufferAttribute, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace,
+    Vector3, Float32BufferAttribute, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace, Box3, Group,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -60,14 +61,31 @@ function studioEnvironment(renderer) {
     return texture;
 }
 
-export function createSpecimenViewer(stage) {
+// Centre a loaded model and scale it to the same size as the drawn specimen.
+function fit(object) {
+    const box = new Box3().setFromObject(object);
+    const size = box.getSize(new Vector3()).length() || 1;
+    const centre = box.getCenter(new Vector3());
+    object.position.sub(centre);
+    const holder = new Group();
+    holder.add(object);
+    holder.scale.setScalar(3 / size);
+    return holder;
+}
+
+/**
+ * @param {HTMLElement} stage
+ * @param {{ src?: string, label?: string }} options  src: a .glb to show instead of the copper
+ * @returns viewer with start(), stop(), dispose() and `loaded` (a promise, rejects if the model fails)
+ */
+export function createSpecimenViewer(stage, { src = null, label = null } = {}) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const renderer = new WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.domElement.className = 'absolute inset-0 size-full touch-none';
-    renderer.domElement.setAttribute('aria-label', 'Native copper in 3D. Drag to turn, scroll to zoom.');
+    renderer.domElement.setAttribute('aria-label', `${label ?? 'Native copper'} in 3D. Drag to turn, scroll to zoom.`);
     renderer.domElement.setAttribute('role', 'img');
     stage.appendChild(renderer.domElement);
 
@@ -88,7 +106,14 @@ export function createSpecimenViewer(stage) {
     const key = new DirectionalLight(0xffffff, 2.2);
     key.position.set(3, 4, 5);
     scene.add(key, new AmbientLight(0xffffff, 0.25));
-    scene.add(copperNugget());
+    let loaded = Promise.resolve();
+    if (src) {
+        loaded = import('three/examples/jsm/loaders/GLTFLoader.js')
+            .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(src))
+            .then((gltf) => scene.add(fit(gltf.scene)));
+    } else {
+        scene.add(copperNugget());
+    }
 
     const resize = () => {
         const w = stage.clientWidth;
@@ -120,6 +145,7 @@ export function createSpecimenViewer(stage) {
     document.addEventListener('visibilitychange', onVisibility);
 
     return {
+        loaded,
         start() {
             renderer.domElement.hidden = false;
             if (!running) { running = true; loop(); }

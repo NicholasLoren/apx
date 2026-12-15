@@ -2,6 +2,7 @@
     use App\Enums\ListingStatus;
     $images = $listing->getMedia('images');
     $docs = $listing->getMedia('documents');
+    $model = $listing->getFirstMedia('model');
     $dl = 'grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[15px] max-sm:grid-cols-1 max-sm:gap-y-0.5 [&>dt]:text-muted-foreground max-sm:[&>dd]:mb-2.5';
     $editLabel = $listing->status->editable() ? 'Edit' : 'Change';
 @endphp
@@ -56,6 +57,10 @@
                         <li><a href="{{ $img->getUrl() }}" target="_blank" rel="noopener"><img src="{{ $img->getUrl('card') }}" alt="Photo {{ $loop->iteration }} of {{ $listing->title }}" class="aspect-[4/3] w-full rounded object-cover" loading="lazy"></a></li>
                     @endforeach
                 </ul>
+            @endif
+            @if ($model)
+                <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">3D model</h2>
+                <x-ui.model-viewer :src="$model->getUrl()" :label="$listing->title" :size="$model->human_readable_size" :poster="$images->first()?->getUrl('card')" class="mt-2 max-w-[640px]" />
             @endif
             @if ($docs->isNotEmpty() && $can['update'])
                 <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">Reports</h2>

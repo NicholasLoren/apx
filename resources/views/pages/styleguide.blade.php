@@ -106,6 +106,10 @@
         <x-ui.image-upload :min="[640, 480]" hint="Or drop them here. Nothing is uploaded on this page." />
     </x-apx.section>
 
+    <x-apx.section title="3D model viewer" intro="x-ui.model-viewer shows an uploaded .glb (binary glTF 2.0). Nothing downloads until someone presses View in 3D; then three.js and the model load, centred and scaled to fit. Uploads are checked by App\Support\GlbFile: a single self-contained file, up to 25 MB, without Draco or meshopt compression.">
+        <x-ui.model-viewer :src="asset('models/amethyst.glb')" label="Sample amethyst crystal" size="2 KB" class="max-w-[520px]" />
+    </x-apx.section>
+
     <x-apx.section title="Record page" intro="One user, listing or consultation on its own page (x-ui.record): heading with labels and actions, a More menu that right-click also opens, previous and next in the list, tabs bound to a Livewire property, and a side column of related panels. Tabs here are static.">
         <div data-dash-content>
             <x-ui.record title="Kigezi tin concession" sub="L-14 · Kabale" :position="[3, 12]" prev="#" next="#" :tabs="['overview' => 'Overview', 'enquiries' => 'Enquiries', 'activity' => 'Activity']" tab="overview" one="listing">

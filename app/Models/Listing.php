@@ -190,6 +190,10 @@ class Listing extends Model implements HasMedia
 
         $this->addMediaCollection('video')->singleFile()->acceptsMimeTypes(['video/mp4']);
 
+        // One 3D model, checked first by App\Support\GlbFile (file type detection
+        // often reports .glb as octet-stream).
+        $this->addMediaCollection('model')->singleFile()->acceptsMimeTypes(['model/gltf-binary', 'application/octet-stream']);
+
         $this->addMediaCollection('documents')->useDisk('local')->acceptsMimeTypes(['application/pdf']);
     }
 

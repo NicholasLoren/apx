@@ -12,6 +12,7 @@ import dashboardShell from './dashboard';
 import { dataTable, contextMenu } from './data-table';
 import { shakeInvalid, registerShake } from './shake';
 import { lazyImages } from './lazy';
+import { imageUpload } from './image-editor';
 
 Alpine.plugin(focus);
 Alpine.plugin(anchor);
@@ -25,6 +26,7 @@ Alpine.data('emailSuggest', emailSuggest);
 Alpine.data('dashboardShell', dashboardShell);
 Alpine.data('dataTable', dataTable);
 Alpine.data('contextMenu', contextMenu);
+Alpine.data('imageUpload', imageUpload);
 
 // <x-apx.specimen-viewer>: three.js is a separate chunk, fetched only on "3D".
 Alpine.data('specimenViewer', () => ({

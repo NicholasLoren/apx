@@ -183,8 +183,9 @@ class Listing extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
+        // Uploads are converted to WebP first (App\Support\WebpImage).
         $this->addMediaCollection('images')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->acceptsMimeTypes(['image/webp'])
             ->onlyKeepLatest(self::MAX_IMAGES);
 
         $this->addMediaCollection('video')->singleFile()->acceptsMimeTypes(['video/mp4']);

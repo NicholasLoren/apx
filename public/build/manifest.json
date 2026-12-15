@@ -107,8 +107,21 @@
     "file": "assets/ibm-plex-mono-vietnamese-600-normal-AaaNJ8VK.woff2",
     "src": "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-vietnamese-600-normal.woff2"
   },
+  "node_modules/cropperjs/dist/cropper.css": {
+    "file": "assets/cropper-cx_wrqbx.css",
+    "src": "node_modules/cropperjs/dist/cropper.css"
+  },
+  "node_modules/cropperjs/dist/cropper.js": {
+    "file": "assets/cropper-RDZvC8AU.js",
+    "name": "cropper",
+    "src": "node_modules/cropperjs/dist/cropper.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-2ZJJqJlT.css",
+    "file": "assets/app-CT6Rn-9M.css",
     "name": "app",
     "names": [
       "app.css"
@@ -146,11 +159,12 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-DhNwrv53.js",
+    "file": "assets/app-CsQmoGhk.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
+      "node_modules/cropperjs/dist/cropper.js",
       "resources/js/specimen-3d.js",
       "resources/js/motion.js"
     ]

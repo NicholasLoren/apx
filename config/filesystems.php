@@ -41,7 +41,10 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Relative on purpose: media URLs then work on whatever host and port serves the
+            // page (APP_URL may say :8000 while the app runs on :8001, or behind a proxy).
+            // Use Media::getFullUrl() or url() where an absolute URL is needed.
+            'url' => env('PUBLIC_DISK_URL', '/storage'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

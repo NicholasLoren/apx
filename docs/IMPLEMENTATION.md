@@ -61,7 +61,7 @@ Last updated: 14 Dec 2026
 | P0-06 | APX UI v0 components + `/styleguide` | done | `tests/Feature/Ui/ComponentsTest.php`; restyle under D-04 |
 | P0-07 | Layout with SEO slots (title, description, canonical, OG, noindex off-production) | done | `tests/Feature/PublicPagesTest.php` |
 | P0-08 | Horizon installed, Admin-only | done | `tests/Feature/AdminAccessTest.php` |
-| P0-09 | Pest suite, Pint, architecture tests | done | 187 tests |
+| P0-09 | Pest suite, Pint, architecture tests | done | 188 tests |
 | P0-10 | Git repository on GitHub (SSH remote) | done | |
 | P0-11 | Tracker file (this document) | done | |
 | P0-12 | Design direction approved from home page artifact | done | D-06 |
@@ -141,7 +141,7 @@ Last updated: 14 Dec 2026
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | FR-40 | Listing types and intent | Must | P3 | done | Types from `listing_types`; intents in `listing_intents`; type-specific fields in `Listing::FIELDS` (JSON `specs`) |
-| FR-41 | Create and edit listing | Must | P3 | done | `Livewire\Dashboard\ListingForm`: drafts, checklist, submit; owners edit drafts and rejected listings (D-21). KYC gate waits for FR-112 |
+| FR-41 | Create and edit listing | Must | P3 | done | `Livewire\Dashboard\ListingForm`: drafts, checklist, submit; owners edit drafts and rejected listings (D-21). KYC gate waits for FR-112. Photos go through `x-ui.image-upload` (crop, rotate, flip, zoom, brightness, contrast, saturation, size; Cropper.js, lazy-loaded) and are stored as optimised WebP with no camera metadata (`App\Support\WebpImage`: upright, at most 2,400 px, quality 82). Media URLs are relative to the site (`/storage/…`), so they work on any host or port; `getFullUrl()` where an absolute URL is needed |
 | FR-42 | Media and documents | Must | P3 | in progress | Images (JPEG/PNG/WebP, ≥ 640 × 480, 10 MB, 12 max, webp card + large), MP4 ≤ 50 MB, PDF ≤ 20 MB on the private disk, sensitive click-through. Virus scanning (NFR-05) and caps in Help still open |
 | FR-43 | Moderation | Must | P3 | done | `/dashboard/moderation`: queue oldest first, approve, ask for changes, take down; owner emailed; audited |
 | FR-44 | Enquire on a listing | Must | P3 | done | `Livewire\Marketplace\Enquire`: throttled, honeypot; guests confirm by email; seller emailed; enquiries on the listing's dashboard page. Phone verification not built |

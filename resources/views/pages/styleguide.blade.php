@@ -102,6 +102,10 @@
         <x-ui.toast />
     </x-apx.section>
 
+    <x-apx.section title="Image upload" intro="x-ui.image-upload: pick or drop photos, then crop (free or a fixed shape), rotate, flip, zoom, adjust brightness, contrast and saturation, and choose the size before each one uploads. Arrows move the crop, + and − zoom, R rotates. The browser sends WebP and the server stores an optimised WebP without camera metadata. Here the photos stay in your browser.">
+        <x-ui.image-upload :min="[640, 480]" hint="Or drop them here. Nothing is uploaded on this page." />
+    </x-apx.section>
+
     <x-apx.section title="Record page" intro="One user, listing or consultation on its own page (x-ui.record): heading with labels and actions, a More menu that right-click also opens, previous and next in the list, tabs bound to a Livewire property, and a side column of related panels. Tabs here are static.">
         <div data-dash-content>
             <x-ui.record title="Kigezi tin concession" sub="L-14 · Kabale" :position="[3, 12]" prev="#" next="#" :tabs="['overview' => 'Overview', 'enquiries' => 'Enquiries', 'activity' => 'Activity']" tab="overview" one="listing">

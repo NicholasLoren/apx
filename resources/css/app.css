@@ -390,3 +390,12 @@
         transition: none !important;
     }
 }
+
+/* Image editor (x-ui.image-upload): Cropper.js in the theme's accent colour. Outside any
+   layer and more specific, because cropper.css loads later, unlayered, when the editor opens. */
+.cropper-container .cropper-view-box {
+    outline-color: var(--apx-cta);
+}
+.cropper-container :is(.cropper-line, .cropper-point) {
+    background-color: var(--apx-cta);
+}

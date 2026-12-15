@@ -118,7 +118,7 @@
             </x-ui.card>
 
             <x-ui.card title="Photos and video">
-                <p class="text-sm text-muted-foreground">Up to {{ Listing::MAX_IMAGES }} photos (JPEG, PNG or WebP, at least 640 × 480, 10 MB each). The first is the cover. One MP4 video up to 50 MB.</p>
+                <p class="text-sm text-muted-foreground">Up to {{ Listing::MAX_IMAGES }} photos (JPEG, PNG or WebP, at least 640 × 480, 10 MB each), saved as optimised WebP. You can crop and adjust each one as you add it. The first is the cover. One MP4 video up to 50 MB.</p>
                 @php $images = $listing?->getMedia('images') ?? collect(); @endphp
                 @if ($images->isNotEmpty() || $photos)
                     <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
@@ -140,19 +140,13 @@
                             <li wire:key="new-{{ $i }}" class="relative overflow-hidden rounded border border-dashed border-link">
                                 @if ($photo->isPreviewable()) <img src="{{ $photo->temporaryUrl() }}" alt="" class="aspect-[4/3] w-full object-cover opacity-80"> @endif
                                 <x-ui.badge variant="outline" class="absolute top-1.5 left-1.5 bg-card">Not saved</x-ui.badge>
+                                <button type="button" wire:click="removePending({{ $i }})" class="absolute right-1.5 bottom-1.5 cursor-pointer rounded bg-black/70 p-1 text-white" aria-label="Remove this unsaved photo"><x-ui.icon name="trash-2" class="size-4" /></button>
                             </li>
                         @endforeach
                     </ul>
                 @endif
                 @if ($editable)
-                    <label class="mt-4 flex cursor-pointer flex-col items-center gap-1.5 rounded border-2 border-dashed border-border px-4 py-6 text-center hover:border-link"
-                           x-data="{ busy: false }" x-on:livewire-upload-start="busy = true" x-on:livewire-upload-finish="busy = false" x-on:livewire-upload-error="busy = false">
-                        <x-ui.icon name="image-plus" class="size-6 text-muted-foreground" />
-                        <span class="font-semibold text-link">Add photos</span>
-                        <span class="text-sm text-muted-foreground" x-show="! busy">Select several at once</span>
-                        <span class="text-sm text-muted-foreground" x-show="busy" x-cloak>Uploading…</span>
-                        <input type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
-                    </label>
+                    <x-ui.image-upload model="incoming" :min="[640, 480]" class="mt-4" />
                     @error('photos') <p class="mt-2 text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
                     @foreach ($errors->get('photos.*') as $messages) <p class="mt-2 text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
                 @endif
@@ -212,10 +206,10 @@
                     <p class="mt-3 flex items-center gap-2 text-sm text-up"><x-ui.icon name="circle-check" /> Ready to submit</p>
                 @endif
                 <div class="mt-4 grid gap-2">
-                    <x-ui.button wire:click="submit" wire:loading.attr="disabled" wire:target="submit,save,photos,video,documents">
+                    <x-ui.button wire:click="submit" wire:loading.attr="disabled" wire:target="submit,save,incoming,video,documents">
                         <x-ui.icon name="loader-circle" class="animate-spin" wire:loading wire:target="submit" /> Submit for review
                     </x-ui.button>
-                    <x-ui.button variant="default" wire:click="save" wire:loading.attr="disabled" wire:target="submit,save,photos,video,documents">Save draft</x-ui.button>
+                    <x-ui.button variant="default" wire:click="save" wire:loading.attr="disabled" wire:target="submit,save,incoming,video,documents">Save draft</x-ui.button>
                 </div>
                 <p class="mt-3 text-xs text-muted-foreground">Moderators check every listing before it goes public, usually within one working day.</p>
             @endif

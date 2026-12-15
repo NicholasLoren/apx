@@ -9,6 +9,8 @@ use App\Models\ListingType;
 use App\Models\Mineral;
 use App\Support\Auditor;
 use App\Support\Marketplace\Listings;
+use App\Support\WebpImage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -53,6 +55,9 @@ class ListingForm extends Component
 
     /** @var array<int, TemporaryUploadedFile> */
     public array $photos = [];
+
+    /** Photos from the image editor (x-ui.image-upload); each batch is added to $photos. */
+    public array $incoming = [];
 
     public $video = null;
 
@@ -166,6 +171,23 @@ class ListingForm extends Component
         $this->notice = 'The listing is back to draft and no longer public. Edit it, then submit it again.';
     }
 
+    /** The editor uploads into $incoming; keep earlier unsaved photos and check the new ones at once. */
+    public function updatedIncoming(): void
+    {
+        $this->photos = array_values([...$this->photos, ...$this->incoming]);
+        $this->incoming = [];
+        $this->validateOnly('photos');
+        $this->validateOnly('photos.*');
+    }
+
+    /** Drop a photo that was added but not saved yet. */
+    public function removePending(int $index): void
+    {
+        unset($this->photos[$index]);
+        $this->photos = array_values($this->photos);
+        $this->resetValidation('photos.*');
+    }
+
     public function removeMedia(int $mediaId, Auditor $auditor): void
     {
         $listing = $this->listing();
@@ -229,7 +251,7 @@ class ListingForm extends Component
         $listing->minerals()->sync(Mineral::whereIn('slug', $data['minerals'] ?? [])->pluck('id'));
 
         foreach ($this->photos as $photo) {
-            $listing->addMedia($photo->getRealPath())->usingFileName($photo->hashName())
+            $listing->addMedia(WebpImage::make($photo->getRealPath()))->usingFileName(Str::random(40).'.webp')
                 ->usingName(pathinfo($photo->getClientOriginalName(), PATHINFO_FILENAME))->toMediaCollection('images');
         }
         if ($this->video) {

@@ -268,6 +268,12 @@ export function dataTable(id, hidden, labels = {}) {
  * Shift + right-click keeps the browser's own menu.
  */
 export function contextMenu() {
+    // The real menu items behind the shown ones, and where focus was. Kept here, not
+    // on this.$el: in Alpine, $el is whichever element ran the handler (the clicked
+    // item in run()), so anything stored on it would be lost between open and click.
+    let source = [];
+    let returnTo = null;
+
     return {
         open: false,
         x: 0,
@@ -304,8 +310,8 @@ export function contextMenu() {
             // Drop separators at either end or next to each other.
             els = els.filter((el, i, all) => el.tagName !== 'HR' || (i > 0 && i < all.length - 1 && all[i - 1].tagName !== 'HR'));
 
-            this.$el._els = els;
-            this.$el._ret = document.activeElement;
+            source = els;
+            returnTo = document.activeElement;
             this.items = els.map((el, i) =>
                 el.tagName === 'HR'
                     ? { i, sep: true }
@@ -327,14 +333,14 @@ export function contextMenu() {
             });
         },
         run(i) {
-            const el = this.$el._els?.[i];
+            const el = source[i];
             this.close(false);
             el?.click();
         },
         close(refocus = true) {
             if (!this.open) return;
             this.open = false;
-            if (refocus) this.$el._ret?.focus?.();
+            if (refocus) returnTo?.focus?.();
         },
         move(d) {
             const bs = [...this.$refs.panel.querySelectorAll('button:not([disabled])')];

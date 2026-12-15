@@ -238,7 +238,7 @@ it('guards reports: private disk, sensitive ones behind sign-in and terms', func
 it('erases a person\'s listings and their files with the account', function () {
     $owner = userWithRole(Role::Lister);
     $listing = listingFor($owner);
-    $media = $listing->addMedia(UploadedFile::fake()->image('a.jpg', 800, 600))->toMediaCollection('images');
+    $media = $listing->addMedia(UploadedFile::fake()->image('a.webp', 800, 600))->toMediaCollection('images');
     Storage::disk('public')->assertExists($media->getPathRelativeToRoot());
 
     expect(app(PersonalData::class)->export($owner)['listings'])->toHaveCount(1);
@@ -252,4 +252,27 @@ it('counts waiting listings in the menu for moderators', function () {
     listingFor(userWithRole(Role::Lister), ListingStatus::Pending);
     $this->actingAs(userWithRole(Role::Staff))->get('/dashboard/moderation')->assertOk()
         ->assertSeeInOrder(['Listing moderation', '1']);
+});
+
+it('stores every uploaded photo as an optimised WebP with relative URLs, and adds editor batches to the unsaved photos', function () {
+    $lister = userWithRole(Role::Lister);
+    $form = Livewire::actingAs($lister)->test(ListingForm::class)
+        ->set('title', 'Wolframite concentrate, 8 t')->set('priceMode', 'offers')
+        ->set('incoming', [UploadedFile::fake()->image('first.jpg', 3600, 2400)])
+        ->set('incoming', [UploadedFile::fake()->image('second.png', 900, 700), UploadedFile::fake()->image('third.webp', 800, 600)])
+        ->assertCount('photos', 3)->assertSet('incoming', [])
+        ->call('removePending', 2)->assertCount('photos', 2)
+        ->set('incoming', [UploadedFile::fake()->image('tiny.jpg', 300, 200)])->assertHasErrors('photos.2')
+        ->call('removePending', 2)
+        ->call('save')->assertHasNoErrors();
+
+    $media = Listing::sole()->getMedia('images');
+    expect($media)->toHaveCount(2)
+        ->and($media->pluck('mime_type')->unique()->all())->toBe(['image/webp'])
+        ->and($media[0]->file_name)->toEndWith('.webp')
+        ->and($media[0]->name)->toBe('first')
+        ->and(array_slice(getimagesize($media[0]->getPath()), 0, 2))->toBe([2400, 1600])
+        ->and(file_exists($media[0]->getPath('card')))->toBeTrue()
+        ->and($media[0]->getUrl('card'))->toStartWith('/storage/')
+        ->and($media[0]->getFullUrl('card'))->toStartWith('http');
 });

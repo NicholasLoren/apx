@@ -9,7 +9,7 @@
 
 <x-layouts::app :title="$listing->title.($place ? ', '.$place : '')" :noindex="$preview"
     :description="$listing->type->name.' listing'.($place ? ' in '.$place.' district' : '').', Uganda: '.$listing->title.'. '.$listing->priceLabel().'.'">
-    @if ($cover) <x-slot:head><meta property="og:image" content="{{ $cover->getUrl('large') }}"></x-slot:head> @endif
+    @if ($cover) <x-slot:head><meta property="og:image" content="{{ $cover->getFullUrl('large') }}"></x-slot:head> @endif
 
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
         <x-apx.breadcrumbs :items="['Marketplace' => route('marketplace.index'), $listing->type->name => route('marketplace.index', ['type' => $listing->type->slug]), $listing->title => null]" />

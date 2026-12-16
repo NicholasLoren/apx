@@ -59,6 +59,12 @@ trait WorksOnConsultations
         $after = ['status' => $c->status->value, 'assigned_to' => $c->assigned_to, 'booked_for' => $c->booked_for?->toIso8601String()];
 
         $auditor->record('consultation.updated', $c, array_filter(['from' => array_diff_assoc($before, $after), 'to' => array_diff_assoc($after, $before)]));
+
+        // The client hears when it is booked, and when a booked time moves.
+        $wasBooked = $before['status'] === ConsultationStatus::Booked->value;
+        if ($c->status === ConsultationStatus::Booked && (! $wasBooked || $after['booked_for'] !== $before['booked_for'])) {
+            $c->notifyBooked(moved: $wasBooked);
+        }
     }
 
     /** Take a consultation: the team member becomes its owner. */

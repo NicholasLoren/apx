@@ -149,7 +149,7 @@
                             <x-ui.select id="c-owner" wire:model="form.assigned_to" placeholder="Unassigned" :options="$owners->all()" />
                         </x-ui.field>
                     </div>
-                    <x-ui.field label="Booked for (Kampala time)" for="c-booked" :error="$errors->first('form.booked_for')" :hint="$form['status'] === 'booked' ? 'The client sees this time.' : null">
+                    <x-ui.field label="Booked for (Kampala time)" for="c-booked" :error="$errors->first('form.booked_for')" :hint="$form['status'] === 'booked' ? 'The client sees this time and is emailed when it is set or moves.' : null">
                         <x-ui.input id="c-booked" type="datetime-local" wire:model="form.booked_for" :invalid="$errors->has('form.booked_for')" />
                     </x-ui.field>
                     <x-ui.field label="Team notes" for="c-notes" hint="Only the team sees notes." :error="$errors->first('form.notes')">

@@ -114,6 +114,9 @@ class Catalogue
                 'from_name' => Field::text('Emails come from (name)', 'APXTRACT', 80)->required()->config('mail.from.name'),
                 'reply_to' => Field::email('Replies go to')->hint('Optional. Without it, replies go to the sending address.'),
                 'signature' => Field::text('Sign-off at the end of emails', 'The APXTRACT team', 120),
+                'consultation_received' => Field::bool('Email the team about a new consultation request', true)
+                    ->hint('Goes to team members who can work on every consultation.'),
+                'consultation_booked' => Field::bool('Email clients when a consultation is booked or its time moves', true),
                 'inquiry_received' => Field::bool('Email sellers about a new enquiry', true),
                 'listing_decided' => Field::bool('Email sellers when a listing is approved or sent back', true),
                 'export_ready' => Field::bool('Email people when a big export is ready', true)

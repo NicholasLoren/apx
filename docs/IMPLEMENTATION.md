@@ -162,8 +162,8 @@ Last updated: 16 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-60 | Consultation form | Must | P1 | in progress | `Livewire\Consultations\RequestForm` + `consultations` table; validation, rate limit, guest or signed-in. Staff notification comes with FR-61. `ConsultationRequestTest.php` |
-| FR-61 | Consultation lifecycle | Must | P1 | todo | |
+| FR-60 | Consultation form | Must | P1 | in progress | `Livewire\Consultations\RequestForm` + `consultations` table; validation, rate limit, guest or signed-in. The team is told of each request (`ConsultationReceived`: bell, and email unless Settings → Notifications turns it off) to active team members who may update every consultation. Confirmation screen SLA copy still to check. `ConsultationRequestTest.php`, `ConsultationNotificationsTest.php` |
+| FR-61 | Consultation lifecycle | Must | P1 | done | New → Qualified → Booked → Completed / Lost with owner, notes and booked time on the list and the record page (`WorksOnConsultations`); every change audited. The client sees the booked time and is told when it is set or moves (`ConsultationBooked`: bell and email for accounts, email for guests). `DashboardScreensTest.php`, `ConsultationNotificationsTest.php` |
 | FR-62 | Convert to order | Must | P4 | todo | |
 
 ### MOD-08 Orders and review

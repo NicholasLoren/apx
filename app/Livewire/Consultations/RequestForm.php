@@ -3,7 +3,9 @@
 namespace App\Livewire\Consultations;
 
 use App\Models\Consultation;
+use App\Notifications\ConsultationReceived;
 use App\Support\Lists\Lists;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -81,7 +83,8 @@ class RequestForm extends Component
         $data = $this->validate();
         RateLimiter::hit($key, 600);
 
-        Consultation::create($data + ['user_id' => auth()->id(), 'source' => $this->source]);
+        $consultation = Consultation::create($data + ['user_id' => auth()->id(), 'source' => $this->source]);
+        Notification::send(Consultation::team(), new ConsultationReceived($consultation));
 
         $this->reset('service', 'details');
         $this->sent = true;

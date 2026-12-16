@@ -70,7 +70,7 @@ Hostinger has several PHP versions side by side (`/opt/alt/php83`, `php84`, …)
 PHP=/opt/alt/php84/usr/bin/php ~/apxtract/repository/deploy.sh   # the same, while deploying
 ```
 
-It refuses anything older than 8.3, and if the remembered one disappears it warns and picks another. Pick the **same version for the website** in hPanel → Advanced → PHP Configuration (with the extensions above on for it), and after changing it, replace the cron lines with the ones `deploy.sh php` prints.
+Left to choose on its own, it takes the newest PHP 8.3+ that has every extension the app needs (Hostinger's default `php` is often older, and the newest version may lack `intl`, `gd` or `zip`). `deploy.sh php` lists each version with what it is missing. It refuses anything older than 8.3; if the remembered one disappears it warns and picks another; and if the one in use lacks an extension, the deploy stops and names the versions on the server that would work. Pick the **same version for the website** in hPanel → Advanced → PHP Configuration (with the extensions above on for it), and after changing it, replace the cron lines with the ones `deploy.sh php` prints.
 
 ### A deploy key for GitHub (optional; needed if the repository becomes private)
 

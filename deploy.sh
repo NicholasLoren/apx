@@ -103,7 +103,13 @@ find_php() {
         if php_ok "$saved"; then PHP="$saved"; return; fi
         warn "The remembered PHP ($saved) no longer runs or is older than 8.3; looking for another."
     fi
-    for bin in php $(ls -d /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -rV); do
+    # Prefer the newest PHP 8.3+ that has every extension the app needs, then any PHP 8.3+
+    # (check_php then says what is missing and which versions would do).
+    local candidates=(php $(ls -d /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -rV))
+    for bin in "${candidates[@]}"; do
+        if php_ok "$bin" && [ -z "$(missing_extensions "$bin")" ]; then PHP="$(command -v "$bin" 2>/dev/null || echo "$bin")"; return; fi
+    done
+    for bin in "${candidates[@]}"; do
         if php_ok "$bin"; then PHP="$(command -v "$bin" 2>/dev/null || echo "$bin")"; return; fi
     done
     die "PHP 8.3 or newer not found. Choose PHP 8.3+ in hPanel (Advanced → PHP Configuration), or run: $SELF php /opt/alt/php84/usr/bin/php"
@@ -115,7 +121,9 @@ php_choices() {
     for bin in $(ls -d /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -rV) "$(command -v php 2>/dev/null || true)"; do
         [ -n "$bin" ] && [[ " $seen " != *" $bin "* ]] || continue
         seen="$seen $bin"
-        php_ok "$bin" && printf '%s %s\n' "$bin" "$(php_version "$bin")"
+        php_ok "$bin" || continue
+        local miss; miss=$(missing_extensions "$bin")
+        printf '%s %s%s\n' "$bin" "$(php_version "$bin")" "${miss:+  (missing: $miss)}"
     done
 }
 
@@ -123,6 +131,7 @@ php_choices() {
 php_command() {
     if [ -n "${1:-}" ]; then
         php_ok "$1" || die "$1 is not PHP 8.3 or newer ($(php_version "$1"))."
+        [ -z "$(missing_extensions "$1")" ] || warn "$1 is missing: $(missing_extensions "$1"). Deploys will stop until they are on."
         remember_php "$(command -v "$1" 2>/dev/null || echo "$1")"
         PHP="$(head -n1 "$PHP_FILE")"
         say "Deploys will use PHP $(php_version "$PHP") at $PHP."
@@ -137,14 +146,33 @@ php_command() {
     echo "  Change it with: $SELF php /opt/alt/php84/usr/bin/php"
 }
 
-check_php() {
-    local missing
-    missing=$("$PHP" -r '
+# Extensions the app needs that a PHP lacks, comma-separated; empty when it has them all.
+missing_extensions() {
+    "$1" -r '
         $need = ["pdo_mysql", "mbstring", "intl", "bcmath", "gd", "fileinfo", "openssl", "tokenizer", "xml", "ctype", "curl", "zip"];
         $miss = array_values(array_filter($need, fn ($e) => ! extension_loaded($e)));
         if (extension_loaded("gd") && ! function_exists("imagewebp")) { $miss[] = "gd with WebP"; }
-        echo implode(", ", $miss);')
-    [ -z "$missing" ] || die "PHP is missing: $missing. Turn them on in hPanel → PHP Configuration → PHP extensions."
+        echo implode(", ", $miss);' 2>/dev/null
+}
+
+check_php() {
+    local missing others bin
+    missing=$(missing_extensions "$PHP")
+    [ -z "$missing" ] && return
+    # Name the versions on this server that would work instead.
+    others=$(php_choices | while read -r bin _; do
+        [ "$bin" != "$PHP" ] && [ -z "$(missing_extensions "$bin")" ] && printf '      %s php %s\n' "$SELF" "$bin"
+    done)
+    echo
+    warn "PHP $(php_version "$PHP") at $PHP is missing: $missing."
+    if [ -n "$others" ]; then
+        warn "These PHP versions on this server have everything; switch with one of:"
+        printf '%s\n' "$others" >&2
+    else
+        warn "Turn them on in hPanel → Advanced → PHP Configuration → PHP extensions for that version,"
+        warn "or switch to another version with: $SELF php /opt/alt/php84/usr/bin/php"
+    fi
+    exit 1
 }
 
 find_composer() {

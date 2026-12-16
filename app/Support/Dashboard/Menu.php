@@ -34,6 +34,7 @@ class Menu
                 ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
                 ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
                 ['prices', 'Prices', 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
+                ['services', 'Services', 'briefcase', 'dashboard.services', $user->can('services.browse')],
             ]],
             ['People', [
                 ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],

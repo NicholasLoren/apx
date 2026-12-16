@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Mineral;
+use App\Models\Service;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -14,6 +15,8 @@ use Illuminate\Support\Str;
  *   inventory, FRD §6, and still need cited sources (FRD editorial rules).
  * - Atlas minerals and prices come from the database (Dashboard → Atlas
  *   content, Dashboard → Prices); install-time sample prices say so.
+ * - Services come from the database (Dashboard → Services), except the
+ *   project management and expert sourcing landing pages (FR-90, FR-100).
  * - Listings and experts are SAMPLES and are labelled as such on the page.
  *   They are replaced by the marketplace (P3, FR-40) and expert profiles (P4, FR-50).
  */
@@ -174,14 +177,30 @@ class HomeContent
         ];
     }
 
-    /** @return list<array{title: string, text: string, icon: string, service: string, slug: string, includes: list<string>}> */
+    /**
+     * The service areas for the home page and the booking page: the two catalogue
+     * families (Dashboard → Services, FR-10), then project management and expert
+     * sourcing, which have their own landing pages (FR-90, FR-100).
+     *
+     * @return list<array{title: string, text: string, icon: string, url: string}>
+     */
     public static function services(): array
     {
         return [
-            ['title' => 'Exploration and geology', 'text' => 'Desktop studies, mapping, sampling plans and resource reviews by registered geologists.', 'icon' => 'mountain', 'service' => 'geology', 'slug' => 'exploration-and-geology',
-                'includes' => ['Desktop study of existing reports and maps', 'Field mapping and sampling plans', 'Laboratory selection and chain of custody', 'Resource reviews against reporting codes', 'Site visits anywhere in Uganda']],
-            ['title' => 'Licensing and compliance', 'text' => 'Mining licences, environmental approvals and community agreements, handled with local counsel.', 'icon' => 'file-check', 'service' => 'compliance', 'slug' => 'licensing-and-compliance',
-                'includes' => ['Licence applications and renewals with the mining cadastre', 'Environmental and social impact assessments', 'Community and landowner agreements', 'Reporting and royalty obligations', 'Due diligence on claims before you buy']],
+            ['title' => Service::FAMILIES['core'][0], 'text' => Service::FAMILIES['core'][1], 'icon' => 'mountain', 'url' => route('services.family', 'core')],
+            ['title' => Service::FAMILIES['governance'][0], 'text' => Service::FAMILIES['governance'][1], 'icon' => 'landmark', 'url' => route('services.family', 'governance')],
+            ...array_map(fn ($s) => $s + ['url' => route('services.show', $s['slug'])], self::deliveryServices()),
+        ];
+    }
+
+    /**
+     * Project management and expert sourcing: sample landing pages until FR-90 and FR-100.
+     *
+     * @return list<array{title: string, text: string, icon: string, service: string, slug: string, includes: list<string>}>
+     */
+    public static function deliveryServices(): array
+    {
+        return [
             ['title' => 'Project management', 'text' => 'One accountable manager for your programme: budget, contractors, reporting and site visits.', 'icon' => 'calendar-check', 'service' => 'project-management', 'slug' => 'project-management',
                 'includes' => ['A single accountable project manager', 'Budget and schedule tracking', 'Contractor selection and supervision', 'Monthly reports with photos from site', 'Health, safety and environment oversight']],
             ['title' => 'Expert sourcing', 'text' => 'Tell us the brief; we shortlist checked geologists, surveyors, metallurgists and lawyers.', 'icon' => 'users', 'service' => 'expert-sourcing', 'slug' => 'expert-sourcing',
@@ -191,7 +210,7 @@ class HomeContent
 
     public static function service(string $slug): ?array
     {
-        return collect(self::services())->firstWhere('slug', $slug);
+        return collect(self::deliveryServices())->firstWhere('slug', $slug);
     }
 
     /** @return list<array{image: string, name: string, where: string}> */

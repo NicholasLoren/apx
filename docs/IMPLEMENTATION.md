@@ -9,14 +9,14 @@ The single place to see what is built, what is in progress, and what is left. Up
 - Keep IDs stable. New work that has no FR gets a `T-` task ID in §3.
 - Decisions that change the plan go in §1 first, then the planning documents.
 
-Last updated: 16 Dec 2026
+Last updated: 17 Dec 2026
 
 ## Summary
 
 | Phase | Weeks | Status | Done / total |
 |---|---|---|---|
 | P0 Foundation | 1–3 | in progress | 15 / 19 |
-| P1 Trust shop-front | 4–7 | todo | 0 / 8 |
+| P1 Trust shop-front | 4–7 | in progress | 2 / 8 |
 | P2 Atlas and prices | 8–12 | todo | 0 / 7 |
 | P3 Marketplace | 13–18 | in progress | Listings, moderation, enquiries, browse built; KYC, scanning, payments open |
 | P4 Network, orders, MVP gate | 19–24 | todo | 0 / 10 |
@@ -116,9 +116,9 @@ Last updated: 16 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-10 | Two service families | Must | P1 | todo | |
-| FR-11 | Offering detail | Must | P1 | todo | |
-| FR-12 | Packages and custom offers | Should | P1 | todo | |
+| FR-10 | Two service families | Must | P1 | done | `services` table, edited in Dashboard → Services (`services.*` permissions: Admin all, Staff browse/view/edit). `/services` shows both families; `/services/core` and `/services/governance` are the family pages. Starting catalogue (`ServicesSeeder`, run by the migration): offering names from the mock-up; summaries, activities, standards and packages are a first draft for the geologist and governance lead to check. Project management and expert sourcing keep their own landing pages (FR-90, FR-100); the old sample addresses redirect. `ServicesTest.php`, `SitePagesTest.php` |
+| FR-11 | Offering detail | Must | P1 | done | Description, ordered activities, related minerals (published ones, linked to the atlas), related standards, booking form preselecting the offering's consultation type (source `service:{slug}`). Staff add, remove and reorder activities, and reorder offerings in a family. "Start an order" waits for orders (FR-70). `ServicesTest.php` |
+| FR-12 | Packages and custom offers | Should | P1 | in progress | Packages done: name, scope bullets, indicative duration, price from or "Quote"; "Ask about this package" names it in the booking form. Custom offer is the booking form for now; becoming a Draft order with file uploads waits for FR-70 |
 
 ### MOD-03 Mineral atlas
 

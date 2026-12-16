@@ -33,7 +33,10 @@ it('serves every public page server-side with its own title and canonical URL', 
     ['/marketplace', 'Marketplace'],
     ['/marketplace/cassiterite-tailings-120-t', 'Cassiterite tailings, 120 t'],
     ['/services', 'Services'],
-    ['/services/exploration-and-geology', 'Exploration and geology'],
+    ['/services/core', 'Core services'],
+    ['/services/governance', 'Corporate and governance'],
+    ['/services/exploration-geology', 'Exploration geology'],
+    ['/services/project-management', 'Project management'],
     ['/experts', 'Experts'],
     ['/specimens', 'Specimen catalogue'],
     ['/book', 'Book a consultation'],
@@ -79,7 +82,8 @@ it('renders the marketplace filters, which live in the URL (FR-45)', function ()
 });
 
 it('preselects the service on a service page and on /book', function () {
-    $this->get('/services/licensing-and-compliance')->assertSeeLivewire(RequestForm::class);
+    $this->get('/services/regulatory-compliance-and-due-diligence')->assertSeeLivewire(RequestForm::class);
+    $this->get('/services/licensing-and-compliance')->assertRedirect('/services/governance');
 
     Livewire::test(RequestForm::class, ['source' => 'book', 'preselect' => 'compliance'])->assertSet('service', 'compliance');
     Livewire::test(RequestForm::class, ['source' => 'book', 'preselect' => 'nonsense'])->assertSet('service', '');
@@ -92,7 +96,7 @@ it('states the retention periods the prune command applies', function () {
 });
 
 it('gives every sample mineral, listing and service a unique slug', function () {
-    foreach ([HomeContent::minerals(), HomeContent::listings(), HomeContent::services()] as $rows) {
+    foreach ([HomeContent::minerals(), HomeContent::listings(), HomeContent::deliveryServices()] as $rows) {
         $slugs = array_column($rows, 'slug');
         expect($slugs)->toHaveCount(count(array_unique($slugs)));
     }

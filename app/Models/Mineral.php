@@ -51,6 +51,12 @@ class Mineral extends Model implements HasMedia
         return $this->belongsToMany(Listing::class);
     }
 
+    /** Offerings in the services catalogue that cover this mineral (FR-11, FR-21). */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class);
+    }
+
     /** Prices by day (Dashboard → Prices), oldest first. */
     public function prices(): HasMany
     {

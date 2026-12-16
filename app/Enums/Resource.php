@@ -19,6 +19,7 @@ enum Resource: string
     case Kyc = 'kyc';
     case Prices = 'prices';
     case Minerals = 'minerals';
+    case Services = 'services';
     case Audit = 'audit';
 
     public function label(): string
@@ -26,6 +27,7 @@ enum Resource: string
         return match ($this) {
             self::Kyc => 'KYC checks',
             self::Minerals => 'Atlas content',
+            self::Services => 'Services catalogue',
             self::Audit => 'Audit log',
             default => ucfirst($this->value),
         };
@@ -42,6 +44,7 @@ enum Resource: string
             self::Roles => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete],
             self::Kyc => [Ability::Browse, Ability::View, Ability::Export],
             self::Prices => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Export],
+            self::Services => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete],
             self::Audit => [Ability::Browse, Ability::View, Ability::Export],
             default => $all,
         };

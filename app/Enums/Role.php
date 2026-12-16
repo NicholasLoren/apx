@@ -74,14 +74,14 @@ enum Role: string
             self::SuperAdmin => [],
             self::Admin => $grant(Resource::Users, [$B, $V, $U, $D, $R, $E]) + $every(Resource::Invitations)
                 + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings)
-                + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Audit)
+                + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Services) + $every(Resource::Audit)
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::KycDecide, Permission::PricesOverride,
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
                     Permission::SettingsPrices),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U])
-                + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V])
+                + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::KycDecide, Permission::RoleRequestsDecide),
             self::Analyst => $every(Resource::Prices) + $grant(Resource::Minerals, [$B, $V, $C, $U, $E])
                 + $grant(Resource::Listings, [$B, $V]) + $self

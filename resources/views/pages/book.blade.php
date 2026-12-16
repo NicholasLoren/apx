@@ -19,7 +19,7 @@
             <x-ui.card title="Services">
                 <ul class="grid gap-1.5">
                     @foreach (\App\Support\HomeContent::services() as $s)
-                        <li><a href="{{ route('services.show', $s['slug']) }}">{{ $s['title'] }}</a></li>
+                        <li><a href="{{ $s['url'] }}">{{ $s['title'] }}</a></li>
                     @endforeach
                 </ul>
             </x-ui.card>

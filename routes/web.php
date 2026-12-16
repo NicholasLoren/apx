@@ -11,6 +11,7 @@ use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
 use App\Models\Listing;
+use App\Models\Service;
 use App\Models\User;
 use App\Support\Lists\Lists;
 use App\Support\Settings\Catalogue as SettingsCatalogue;
@@ -39,6 +40,9 @@ Route::match(['get', 'post'], '/marketplace/{slug}/documents/{uuid}', [Marketpla
 Route::get('/enquiries/{inquiry}/confirm', [MarketplaceController::class, 'confirmInquiry'])
     ->middleware(['signed', 'throttle:10,1'])->name('inquiries.confirm');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+Route::get('/services/{family}', [ServiceController::class, 'family'])->whereIn('family', array_keys(Service::FAMILIES))->name('services.family');
+Route::permanentRedirect('/services/exploration-and-geology', '/services/core'); // sample pages before the catalogue (FR-10)
+Route::permanentRedirect('/services/licensing-and-compliance', '/services/governance');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
 Route::view('/experts', 'pages.experts')->name('experts');
 Route::view('/specimens', 'pages.specimens')->name('specimens');
@@ -107,6 +111,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/settings/{group}', fn (string $group) => view('dashboard.settings', ['group' => $group]))
         ->whereIn('group', array_keys(SettingsCatalogue::GROUPS))->name('dashboard.settings.group'); // settings.view or the group's permission: checked inside
     Route::view('/dashboard/prices', 'dashboard.prices')->name('dashboard.prices'); // prices.browse: checked inside
+    Route::view('/dashboard/services', 'dashboard.services')->name('dashboard.services'); // services.browse: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });
 

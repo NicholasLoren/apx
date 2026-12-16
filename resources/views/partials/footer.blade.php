@@ -2,7 +2,7 @@
     $cols = [
         'Atlas' => [['Minerals', route('atlas.index')], ['Districts', route('districts.index')], ['Prices', route('prices')], ['Specimens', route('specimens')]],
         'Marketplace' => [['Ore', route('marketplace.index', ['type' => 'ore'])], ['Tailings', route('marketplace.index', ['type' => 'tailings'])], ['Claims', route('marketplace.index', ['type' => 'claim'])], ['Equipment', route('marketplace.index', ['type' => 'equipment'])]],
-        'Services' => [['Geology', route('services.show', 'exploration-and-geology')], ['Compliance', route('services.show', 'licensing-and-compliance')], ['Project management', route('services.show', 'project-management')], ['Experts', route('experts')]],
+        'Services' => [['Core services', route('services.family', 'core')], ['Governance', route('services.family', 'governance')], ['Project management', route('services.show', 'project-management')], ['Experts', route('experts')]],
         'Company' => [['About', route('about')], ['Book a consultation', route('book')], ['Privacy', route('privacy')], ['Cookies', route('cookies')], ['Terms', route('terms')]],
     ];
     $photos = \App\Support\HomeContent::photos();

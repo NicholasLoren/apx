@@ -32,7 +32,8 @@ erDiagram
     users ||--o{ invitations : sends
 
     services ||--o{ service_activities : lists
-    services ||--o{ packages : offers
+    services ||--o{ service_packages : offers
+    services }o--o{ minerals : covers
 
     districts ||--o{ counties : contains
     counties ||--o{ sub_counties : contains
@@ -88,9 +89,10 @@ erDiagram
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `services` | id, family (`core`/`governance`), slug, title, summary, body, sort, is_published, timestamps | P1 | FR-10, FR-11 |
-| `service_activities` | id, service_id, title, sort | P1 | Mock-up bullets |
-| `packages` | id, service_id, title, description, price_minor null, currency null, sort, timestamps | P1 | Null price = "quote" (FR-12) |
+| `services` | id, family (`core`/`governance`), slug, title, summary, body null, icon, consultation_service null, standards (json) null, sort, published, updated_by null, timestamps | **built** (P1) | FR-10, FR-11. `consultation_service` is the `list_options` services slug the booking form preselects. Slugs `core`, `governance`, `project-management`, `expert-sourcing` are reserved |
+| `service_activities` | id, service_id, title, sort | **built** | Ordered activities (FR-11) |
+| `service_packages` | id, service_id, title, scope (json bullets), duration null, price_minor null, currency null, sort, timestamps | **built** | Null price = "Quote" (FR-12) |
+| `mineral_service` | mineral_id, service_id | **built** | Related minerals (FR-11) |
 
 ### Locations (D-13, D-14)
 

@@ -3,22 +3,57 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\Service;
 use App\Support\HomeContent;
 use Illuminate\View\View;
 
-/** Services catalogue (FR-10, FR-11), from sample content until P1's services tables. */
+/**
+ * Services catalogue (FR-10, FR-11, FR-12) from Dashboard → Services. Project
+ * management and expert sourcing have their own landing pages (FR-90, FR-100),
+ * still on sample content.
+ */
 class ServiceController extends Controller
 {
     public function index(): View
     {
-        return view('pages.services.index', ['services' => HomeContent::services()]);
+        return view('pages.services.index', [
+            'families' => $this->families(),
+            'delivery' => HomeContent::deliveryServices(),
+        ]);
+    }
+
+    public function family(string $family): View
+    {
+        return view('pages.services.family', [
+            'family' => $family,
+            'name' => Service::FAMILIES[$family][0],
+            'lead' => Service::FAMILIES[$family][1],
+            'services' => $this->families()[$family] ?? collect(),
+        ]);
     }
 
     public function show(string $slug): View
     {
+        if ($landing = HomeContent::service($slug)) {
+            return view('pages.services.landing', [
+                'service' => $landing,
+                'others' => array_values(array_filter(HomeContent::deliveryServices(), fn ($s) => $s['slug'] !== $slug)),
+            ]);
+        }
+
+        $service = Service::published()->where('slug', $slug)
+            ->with(['activities', 'packages', 'minerals' => fn ($q) => $q->where('published', true)])
+            ->firstOrFail();
+
         return view('pages.services.show', [
-            'service' => HomeContent::service($slug) ?? abort(404),
-            'others' => array_values(array_filter(HomeContent::services(), fn ($s) => $s['slug'] !== $slug)),
+            'service' => $service,
+            'others' => Service::published()->where('family', $service->family)->whereKeyNot($service->id)->ordered()->get(['slug', 'title', 'icon']),
         ]);
+    }
+
+    /** Published offerings by family, in order, with their activities. */
+    private function families()
+    {
+        return Service::published()->with('activities')->ordered()->get()->groupBy('family');
     }
 }

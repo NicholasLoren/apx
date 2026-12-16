@@ -113,7 +113,7 @@
                     <div>
                         <h3 class="text-[17px] font-bold [font-stretch:100%] tracking-normal">{{ $s['title'] }}</h3>
                         <p class="mt-1.5 mb-2.5 text-muted-foreground">{{ $s['text'] }}</p>
-                        <a href="{{ route('services.show', $s['slug']) }}">Details and booking</a>
+                        <a href="{{ $s['url'] }}">Details and booking</a>
                     </div>
                 </article>
             @endforeach

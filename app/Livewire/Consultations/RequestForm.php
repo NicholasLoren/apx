@@ -7,8 +7,10 @@ use App\Notifications\ConsultationReceived;
 use App\Support\Lists\Lists;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -40,6 +42,17 @@ class RequestForm extends Component
         if ($user = auth()->user()) {
             $this->name = $user->name;
             $this->email = $user->email;
+        }
+    }
+
+    /** A package picked on a service page (FR-12): named at the top of the details, once. */
+    #[On('choose-package')]
+    public function choosePackage(string $name): void
+    {
+        $line = 'I am interested in the package “'.Str::limit(trim(strip_tags($name)), 120).'”.';
+        $this->sent = false;
+        if (! str_contains($this->details, $line)) {
+            $this->details = trim($line."\n\n".$this->details);
         }
     }
 

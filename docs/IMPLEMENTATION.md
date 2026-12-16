@@ -16,7 +16,7 @@ Last updated: 17 Dec 2026
 | Phase | Weeks | Status | Done / total |
 |---|---|---|---|
 | P0 Foundation | 1–3 | in progress | 15 / 19 |
-| P1 Trust shop-front | 4–7 | in progress | 2 / 8 |
+| P1 Trust shop-front | 4–7 | in progress | 4 / 8 |
 | P2 Atlas and prices | 8–12 | todo | 0 / 7 |
 | P3 Marketplace | 13–18 | in progress | Listings, moderation, enquiries, browse built; KYC, scanning, payments open |
 | P4 Network, orders, MVP gate | 19–24 | todo | 0 / 10 |
@@ -185,14 +185,14 @@ Last updated: 17 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-90 | PM landing and benefits | Must | P1 | todo | |
+| FR-90 | PM landing and benefits | Must | P1 | done | `/services/project-management`: six benefit blocks from the mock-up, what the manager does, "Book a consultation" jumps to the booking form preselected Project management. Copy in `HomeContent::pmBenefits()` until the CMS (FR-122). `ServicesTest.php` |
 | FR-91 | PM workspace | Could | P5 | todo | |
 
 ### MOD-11 Expert sourcing
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-100 | Sourcing landing | Must | P1 | todo | |
+| FR-100 | Sourcing landing | Must | P1 | done | `/services/expert-sourcing`: describe → recommendations → hire from shortlist, three "why" points, "Schedule a call" opens the booking form preselected Find an expert. Copy in `HomeContent::sourcingSteps()` and `sourcingWhy()`; the mock-up's wording to be checked. `ServicesTest.php` |
 | FR-101 | Sourcing brief and shortlist | Should | P5 | todo | |
 
 ### MOD-12 Identity and KYC

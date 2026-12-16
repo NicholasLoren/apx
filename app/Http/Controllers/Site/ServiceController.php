@@ -9,8 +9,7 @@ use Illuminate\View\View;
 
 /**
  * Services catalogue (FR-10, FR-11, FR-12) from Dashboard → Services. Project
- * management and expert sourcing have their own landing pages (FR-90, FR-100),
- * still on sample content.
+ * management and expert sourcing have their own Solutions pages (FR-90, FR-100).
  */
 class ServiceController extends Controller
 {
@@ -34,11 +33,11 @@ class ServiceController extends Controller
 
     public function show(string $slug): View
     {
-        if ($landing = HomeContent::service($slug)) {
-            return view('pages.services.landing', [
-                'service' => $landing,
-                'others' => array_values(array_filter(HomeContent::deliveryServices(), fn ($s) => $s['slug'] !== $slug)),
-            ]);
+        if ($slug === 'project-management') {
+            return view('pages.services.project-management', ['benefits' => HomeContent::pmBenefits(), 'includes' => HomeContent::service($slug)['includes']]);
+        }
+        if ($slug === 'expert-sourcing') {
+            return view('pages.services.expert-sourcing', ['steps' => HomeContent::sourcingSteps(), 'why' => HomeContent::sourcingWhy()]);
         }
 
         $service = Service::published()->where('slug', $slug)

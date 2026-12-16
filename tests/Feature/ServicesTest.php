@@ -122,3 +122,25 @@ it('lets only permitted people open, change or remove services', function () {
     expect(Service::where('slug', 'esg')->exists())->toBeFalse()
         ->and(AuditLog::where('action', 'service.deleted')->exists())->toBeTrue();
 });
+
+it('presents the six project management benefits with a booking form tagged PM (FR-90)', function () {
+    $this->get('/services/project-management')->assertOk()
+        ->assertSee('Project management</h1>', false)
+        ->assertSeeInOrder(['Industrial expertise', 'Time saved', 'Cost savings', 'Customisation', 'Integration with your team', 'Transparency'])
+        ->assertSee('href="#book"', false)
+        ->assertSeeLivewire(RequestForm::class);
+
+    Livewire::test(RequestForm::class, ['source' => 'service:project-management', 'preselect' => 'project-management'])
+        ->assertSet('service', 'project-management');
+});
+
+it('presents the sourcing flow, the three reasons and a call tagged Sourcing (FR-100)', function () {
+    $this->get('/services/expert-sourcing')->assertOk()
+        ->assertSeeInOrder(['Describe the job', 'Get recommendations', 'Hire from the shortlist'])
+        ->assertSeeInOrder(['Checked professionals', 'Local knowledge', 'One contract, less risk'])
+        ->assertSee('Schedule a call')
+        ->assertSeeLivewire(RequestForm::class);
+
+    Livewire::test(RequestForm::class, ['source' => 'service:expert-sourcing', 'preselect' => 'expert-sourcing'])
+        ->assertSet('service', 'expert-sourcing');
+});

@@ -42,11 +42,11 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
-    | Search-engine indexing. Unset: only production is indexable, so local and
+    | Search-engine indexing. Unset or empty (as in .env.example): only production is indexable, so local and
     | staging copies never reach Google. Set APP_INDEXABLE=true on a local or
     | staging copy to audit SEO with Lighthouse as production would score.
     */
-    'indexable' => env('APP_INDEXABLE') === null ? null : (bool) env('APP_INDEXABLE'),
+    'indexable' => in_array(env('APP_INDEXABLE'), [null, ''], true) ? null : (bool) env('APP_INDEXABLE'),
 
     /*
     |--------------------------------------------------------------------------

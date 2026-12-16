@@ -22,6 +22,25 @@ it('lets search engines index production pages', function () {
     $this->get('/')->assertDontSee('noindex', false);
 });
 
+it('treats an empty APP_INDEXABLE, as in .env.example, as unset', function () {
+    $read = fn (?string $value) => (function () use ($value) {
+        $value === null ? putenv('APP_INDEXABLE') : putenv("APP_INDEXABLE=$value");
+        $_ENV['APP_INDEXABLE'] = $_SERVER['APP_INDEXABLE'] = $value;
+        if ($value === null) {
+            unset($_ENV['APP_INDEXABLE'], $_SERVER['APP_INDEXABLE']);
+        }
+
+        return (require base_path('config/app.php'))['indexable'];
+    })();
+
+    try {
+        expect($read(''))->toBeNull()->and($read(null))->toBeNull()
+            ->and($read('true'))->toBeTrue()->and($read('false'))->toBeFalse();
+    } finally {
+        $read(null);
+    }
+});
+
 it('answers the health check', function () {
     $this->get('/up')->assertOk();
 });

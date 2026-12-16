@@ -4,8 +4,10 @@ namespace App\Livewire\Dashboard;
 
 use App\Models\Mineral;
 use App\Models\Price;
+use App\Models\PriceQuote;
 use App\Support\Auditor;
 use App\Support\Format;
+use App\Support\HomeContent;
 use App\Support\Lists\Lists;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
@@ -20,6 +22,9 @@ use Livewire\WithPagination;
  * dollars per unit. The latest shows on the site; the 30-day change and the
  * trend line come from the history. prices.browse opens it, prices.create
  * records a price, prices.update corrects or removes an entry.
+ *
+ * Also here: manual quotes that replace the shown price until they expire
+ * (FR-33, prices.override), and reported global demand (FR-32, minerals.update).
  */
 class Prices extends Component
 {
@@ -35,8 +40,14 @@ class Prices extends Component
     #[Locked]
     public ?int $editing = null;
 
-    /** @var array{amount: string, unit: string, recorded_on: string, source: string} */
+    /** @var array{amount: string, unit: string, basis: string, recorded_on: string, source: string} */
     public array $form = [];
+
+    /** @var array{amount: string, unit: string, basis: string, reason: string, expires_on: string} */
+    public array $quote = [];
+
+    /** @var array{value: string, unit: string, year: string, source: string} */
+    public array $demand = [];
 
     public function mount(): void
     {
@@ -45,6 +56,8 @@ class Prices extends Component
             $this->slug = (string) Mineral::orderBy('sort')->orderBy('name')->value('slug');
         }
         $this->loadForm();
+        $this->loadQuote();
+        $this->loadDemand();
     }
 
     public function updatedSlug(): void
@@ -54,6 +67,8 @@ class Prices extends Component
         $this->resetValidation();
         $this->resetPage();
         $this->loadForm();
+        $this->loadQuote();
+        $this->loadDemand();
     }
 
     public function edit(int $id): void
@@ -65,6 +80,7 @@ class Prices extends Component
         $this->form = [
             'amount' => (string) $price->amount,
             'unit' => $price->unit,
+            'basis' => (string) $price->basis,
             'recorded_on' => $price->recorded_on->toDateString(),
             'source' => $price->sample ? '' : (string) $price->source,
         ];
@@ -86,17 +102,19 @@ class Prices extends Component
         $data = $this->validate([
             'form.amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
             'form.unit' => ['required', Rule::in(array_keys(Lists::options('units', $entry?->unit)))],
+            'form.basis' => ['nullable', 'string', 'max:120'],
             'form.recorded_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:'.today()->toDateString(),
                 Rule::unique('prices', 'recorded_on')->where('mineral_id', $mineral->id)->where('sample', false)->ignore($entry?->id)],
             'form.source' => ['nullable', 'string', 'max:255'],
         ], [
             'form.recorded_on.unique' => 'There is a price for this day already. Correct that entry instead.',
             'form.recorded_on.before_or_equal' => 'The date cannot be in the future.',
-        ], ['form.amount' => 'price', 'form.unit' => 'unit', 'form.recorded_on' => 'date', 'form.source' => 'source'])['form'];
+        ], ['form.amount' => 'price', 'form.unit' => 'unit', 'form.basis' => 'basis', 'form.recorded_on' => 'date', 'form.source' => 'source'])['form'];
 
         $values = [
             'amount' => round((float) $data['amount'], 4),
             'unit' => $data['unit'],
+            'basis' => trim((string) $data['basis']) ?: null,
             'recorded_on' => $data['recorded_on'],
             'source' => trim((string) $data['source']) ?: null,
             'sample' => false,
@@ -108,10 +126,10 @@ class Prices extends Component
         $mineral->prices()->where('sample', true)->whereDate('recorded_on', $data['recorded_on'])->whereKeyNot($entry?->id ?? 0)->get()->each->delete();
 
         if ($entry) {
-            $before = $entry->only(['amount', 'unit', 'recorded_on', 'source', 'sample']);
+            $before = $entry->only(['amount', 'unit', 'basis', 'recorded_on', 'source', 'sample']);
             $before['recorded_on'] = $entry->recorded_on->toDateString();
             $entry->update($values);
-            $changes = collect($entry->getChanges())->only(['amount', 'unit', 'recorded_on', 'source', 'sample'])
+            $changes = collect($entry->getChanges())->only(['amount', 'unit', 'basis', 'recorded_on', 'source', 'sample'])
                 ->map(fn ($to, $key) => ['from' => $before[$key] ?? null, 'to' => $key === 'recorded_on' ? $entry->recorded_on->toDateString() : $entry->{$key}])->all();
             if ($changes) {
                 $auditor->record('price.corrected', $entry, ['title' => $title, 'changes' => $changes]);
@@ -156,10 +174,96 @@ class Prices extends Component
         $this->dispatch('toast', message: $count ? 'Removed '.$count.' sample '.Str::plural('price', $count).'.' : 'No sample prices to remove.');
     }
 
+    /** Set a manual quote (FR-33). It replaces any quote in force for this mineral. */
+    public function setQuote(Auditor $auditor): void
+    {
+        $this->authorize('prices.override');
+        $mineral = $this->mineral();
+        $max = (int) setting('prices.quote_max_days');
+        $today = now(self::zone())->toDateString();
+
+        $data = $this->validate([
+            'quote.amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'quote.unit' => ['required', Rule::in(array_keys(Lists::options('units')))],
+            'quote.basis' => ['nullable', 'string', 'max:120'],
+            'quote.reason' => ['required', 'string', 'min:5', 'max:500'],
+            'quote.expires_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$today, 'before_or_equal:'.now(self::zone())->addDays($max)->toDateString()],
+        ], [
+            'quote.expires_on.after_or_equal' => 'The quote must last until today at least.',
+            'quote.expires_on.before_or_equal' => 'A quote can last '.$max.' '.Str::plural('day', $max).' at most (Settings → Prices).',
+        ], ['quote.amount' => 'price', 'quote.unit' => 'unit', 'quote.basis' => 'basis', 'quote.reason' => 'reason', 'quote.expires_on' => 'end date'])['quote'];
+
+        $mineral->quotes()->active()->get()->each(fn (PriceQuote $q) => $q->update(['ended_at' => now(), 'ended_by' => auth()->id()]));
+
+        $quote = $mineral->quotes()->create([
+            'amount' => round((float) $data['amount'], 4),
+            'unit' => $data['unit'],
+            'basis' => trim((string) $data['basis']) ?: null,
+            'reason' => trim($data['reason']),
+            'expires_at' => Carbon::parse($data['expires_on'], self::zone())->endOfDay()->utc(),
+            'created_by' => auth()->id(),
+        ]);
+        $auditor->record('price.quoted', $quote, ['title' => $mineral->name, 'amount' => $quote->amount, 'unit' => $quote->unit,
+            'reason' => $quote->reason, 'expires_at' => $quote->expires_at->toIso8601String()]);
+
+        $this->loadQuote();
+        $this->dispatch('toast', message: 'Quote set for '.$mineral->name.'.');
+    }
+
+    /** End a quote before it expires; the latest entry shows again. */
+    public function endQuote(int $id, Auditor $auditor): void
+    {
+        $this->authorize('prices.override');
+        $mineral = $this->mineral();
+        $quote = $mineral->quotes()->active()->whereKey($id)->firstOrFail();
+        $quote->update(['ended_at' => now(), 'ended_by' => auth()->id()]);
+        $auditor->record('price.quote_ended', $quote, ['title' => $mineral->name, 'amount' => $quote->amount, 'unit' => $quote->unit]);
+        $this->dispatch('toast', message: 'Quote ended. The site shows the latest entry again.');
+    }
+
+    /** Reported global demand (FR-32): every part is required, so the site never shows a figure without its year and source. */
+    public function saveDemand(Auditor $auditor): void
+    {
+        $this->authorize('minerals.update');
+        $mineral = $this->mineral();
+
+        $data = $this->validate([
+            'demand.value' => ['required', 'numeric', 'gt:0', 'max:1000000000000'],
+            'demand.unit' => ['required', 'string', 'max:20'],
+            'demand.year' => ['required', 'integer', 'min:1950', 'max:'.now()->year],
+            'demand.source' => ['required', 'string', 'max:255'],
+        ], [], ['demand.value' => 'figure', 'demand.unit' => 'unit', 'demand.year' => 'year', 'demand.source' => 'source'])['demand'];
+
+        $before = $mineral->demand();
+        $mineral->update([
+            'demand_value' => round((float) $data['value'], 3),
+            'demand_unit' => trim($data['unit']),
+            'demand_year' => (int) $data['year'],
+            'demand_source' => trim($data['source']),
+            'updated_by' => auth()->id(),
+        ]);
+        $auditor->record('mineral.demand_updated', $mineral, ['title' => $mineral->name, 'from' => $before, 'to' => $mineral->demand()]);
+        $this->loadDemand();
+        $this->dispatch('toast', message: 'Demand saved.');
+    }
+
+    public function clearDemand(Auditor $auditor): void
+    {
+        $this->authorize('minerals.update');
+        $mineral = $this->mineral();
+        if ($before = $mineral->demand()) {
+            $mineral->update(['demand_value' => null, 'demand_unit' => null, 'demand_year' => null, 'demand_source' => null, 'updated_by' => auth()->id()]);
+            $auditor->record('mineral.demand_cleared', $mineral, ['title' => $mineral->name, 'from' => $before]);
+        }
+        $this->resetValidation();
+        $this->loadDemand();
+        $this->dispatch('toast', message: 'Demand removed.');
+    }
+
     public function render()
     {
         $user = auth()->user();
-        $mineral = Mineral::with('prices')->where('slug', $this->slug)->first();
+        $mineral = Mineral::with(['prices', 'quotes.author:id,name', 'quotes.ender:id,name'])->where('slug', $this->slug)->first();
         $latest = fn (string $column) => Price::select($column)->whereColumn('mineral_id', 'minerals.id')->orderByDesc('recorded_on')->limit(1);
 
         return view('livewire.dashboard.prices', [
@@ -167,13 +271,21 @@ class Prices extends Component
                 ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->search.'%')->orWhere('formula', 'like', '%'.$this->search.'%')))
                 ->select(['id', 'slug', 'name', 'published'])
                 ->addSelect(['latest_amount' => $latest('amount'), 'latest_unit' => $latest('unit'), 'latest_on' => $latest('recorded_on')])
+                ->withExists(['quotes as quoted' => fn ($q) => $q->active()])
                 ->orderBy('sort')->orderBy('name')->get(),
             'mineral' => $mineral,
             'summary' => $mineral?->priceSummary() ?? [null, null, []],
             'entries' => $mineral ? $mineral->prices()->reorder()->orderByDesc('recorded_on')->with(['author:id,name', 'editor:id,name'])->paginate(15) : null,
             'samples' => $mineral ? $mineral->prices->where('sample', true)->count() : 0,
             'units' => collect(Lists::options('units', $this->editing ? $this->form['unit'] : null))->map(fn ($label, $short) => "$label (/$short)")->all(),
-            'can' => ['create' => $user->can('prices.create'), 'update' => $user->can('prices.update')],
+            'quoteUnits' => collect(Lists::options('units'))->map(fn ($label, $short) => "$label (/$short)")->all(),
+            'activeQuote' => $mineral?->activeQuote(),
+            'pastQuotes' => $mineral ? $mineral->quotes->reject(fn (PriceQuote $q) => $q->isActive())->take(5) : collect(),
+            'stale' => $mineral && ($last = $mineral->prices->last()) ? HomeContent::isStale($last->recorded_on->toDateString()) : false,
+            'quoteMax' => now(self::zone())->addDays((int) setting('prices.quote_max_days'))->toDateString(),
+            'today' => now(self::zone())->toDateString(),
+            'can' => ['create' => $user->can('prices.create'), 'update' => $user->can('prices.update'),
+                'override' => $user->can('prices.override'), 'demand' => $user->can('minerals.update')],
         ]);
     }
 
@@ -197,8 +309,40 @@ class Prices extends Component
         $this->form = [
             'amount' => '',
             'unit' => $last && isset($units[$last->unit]) ? $last->unit : (string) array_key_first($units),
+            'basis' => $last ? (string) $last->basis : '',
             'recorded_on' => today()->toDateString(),
             'source' => $last && ! $last->sample ? (string) $last->source : '',
         ];
+    }
+
+    /** A new quote: in the unit and on the basis of the latest price, ending in a week (or sooner if Settings say so). */
+    private function loadQuote(): void
+    {
+        $last = Price::whereHas('mineral', fn ($q) => $q->where('slug', $this->slug))->orderByDesc('recorded_on')->first();
+        $units = Lists::options('units');
+        $this->quote = [
+            'amount' => '',
+            'unit' => $last && isset($units[$last->unit]) ? $last->unit : (string) array_key_first($units),
+            'basis' => $last ? (string) $last->basis : '',
+            'reason' => '',
+            'expires_on' => now(self::zone())->addDays(min(7, (int) setting('prices.quote_max_days')))->toDateString(),
+        ];
+    }
+
+    private function loadDemand(): void
+    {
+        $demand = Mineral::where('slug', $this->slug)->first()?->demand();
+        $this->demand = [
+            'value' => $demand ? (string) $demand['value'] : '',
+            'unit' => $demand['unit'] ?? '',
+            'year' => $demand ? (string) $demand['year'] : '',
+            'source' => $demand['source'] ?? '',
+        ];
+    }
+
+    /** Dates people type are in the display timezone (Settings → Numbers, money and dates). */
+    private static function zone(): string
+    {
+        return (string) setting('formats.timezone', config('app.timezone'));
     }
 }

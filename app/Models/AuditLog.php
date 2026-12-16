@@ -59,7 +59,9 @@ class AuditLog extends Model
             'mineral.created' => 'added a mineral to the atlas', 'mineral.updated' => 'edited atlas content',
             'mineral.deleted' => 'removed a mineral from the atlas', 'mineral.photo_changed' => 'changed an atlas photo',
             'price.recorded' => 'recorded a price', 'price.corrected' => 'corrected a price', 'price.removed' => 'removed a price',
-            'price.samples_removed' => 'removed sample prices', 'list.added' => 'added a dropdown value', 'list.renamed' => 'renamed a dropdown value',
+            'price.samples_removed' => 'removed sample prices',
+            'price.quoted' => 'set a manual price quote', 'price.quote_ended' => 'ended a manual price quote',
+            'mineral.demand_updated' => 'updated reported demand', 'mineral.demand_cleared' => 'removed reported demand', 'list.added' => 'added a dropdown value', 'list.renamed' => 'renamed a dropdown value',
             'list.reordered' => 'reordered a dropdown list', 'list.hidden' => 'hid a dropdown value', 'list.shown' => 'showed a dropdown value again',
             'list.removed' => 'removed a dropdown value',
         ];

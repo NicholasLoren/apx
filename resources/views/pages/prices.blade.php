@@ -30,7 +30,7 @@
                                 <span class="ml-1.5 text-[13px] text-muted-foreground">{{ $m['formula'] }}</span>
                             </th>
                             @if ($m['price'] !== null)
-                                <td class="whitespace-nowrap px-[15px] py-2.5 text-right font-mono">{{ HomeContent::price($m['price'], $m['unit']) }}</td>
+                                <td class="whitespace-nowrap px-[15px] py-2.5 text-right font-mono"><x-apx.price-flag :m="$m" class="mr-1.5 align-[1px] font-sans" />{{ HomeContent::price($m['price'], $m['unit']) }}</td>
                                 <td class="whitespace-nowrap px-[15px] py-2.5 text-right font-mono"><x-apx.change :value="$m['change']" /></td>
                                 <td class="px-[15px] py-2.5 max-sm:hidden">
                                     @if ($path = HomeContent::trend($m['history']))
@@ -40,7 +40,7 @@
                                     @endif
                                 </td>
                                 <td class="px-[15px] py-2.5 text-sm text-muted-foreground max-md:hidden">
-                                    {{ $m['priceSample'] ? 'Sample' : ($m['priceSource'] ?: config('app.name')) }}, {{ Format::date(Carbon\Carbon::parse($m['priceDate'])) }}
+                                    {{ HomeContent::priceNote($m) }}
                                 </td>
                             @else
                                 <td colspan="4" class="px-[15px] py-2.5 text-right text-sm text-muted-foreground md:text-left">No market feed: priced by agreement</td>
@@ -52,11 +52,15 @@
         </div>
         @if ($status['sample'])
             <x-apx.sample-notice>
-                Some prices are samples, not market data. Each price shows its source and date.
+                Some prices are samples, not market data. Each price shows its source, basis and date.
                 Prices are indicative and are not an offer to buy or sell.
             </x-apx.sample-notice>
         @else
             <p class="text-sm text-muted-foreground">Prices in US dollars, entered by the {{ config('app.name') }} team from the source shown. Indicative only: not an offer to buy or sell.</p>
         @endif
+        <p class="text-sm text-muted-foreground">
+            “Out of date” marks a price not updated for more than {{ setting('prices.stale_hours') }} hours after its day; it is the last known price.
+            A “Manual quote” is set by our team for a limited time and has no 30-day change.
+        </p>
     </div>
 </x-layouts::app>

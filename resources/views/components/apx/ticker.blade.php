@@ -16,6 +16,7 @@
                 <b class="col-span-full font-semibold text-muted-foreground">{{ \Illuminate\Support\Str::before($m['name'], ' (') }}</b>
                 <span class="font-mono text-[15px] text-foreground">{{ \App\Support\HomeContent::price($m['price'], $m['unit']) }}</span>
                 <x-apx.change :value="$m['change']" />
+                <x-apx.price-flag :m="$m" class="col-span-full justify-self-start" />
             </div>
         @endforeach
     </div>

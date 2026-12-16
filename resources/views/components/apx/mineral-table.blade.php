@@ -53,7 +53,7 @@
                         <td class="border-b border-border-soft px-[15px] py-2.5"><x-ui.badge :variant="$stage['variant']">{{ $stage['label'] }}</x-ui.badge></td>
                         <td class="whitespace-nowrap border-b border-border-soft px-[15px] py-2.5 font-mono sm:text-right">
                             @if ($m['price'] !== null)
-                                {{ \App\Support\HomeContent::price($m['price'], $m['unit']) }} <x-apx.change :value="$m['change']" />
+                                <x-apx.price-flag :m="$m" class="mr-1 align-[1px] font-sans" />{{ \App\Support\HomeContent::price($m['price'], $m['unit']) }} <x-apx.change :value="$m['change']" />
                             @else
                                 <span class="text-[13px] text-muted-foreground">No market feed</span>
                             @endif

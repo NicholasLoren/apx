@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Mineral;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -18,6 +19,9 @@ use Illuminate\Support\Str;
  */
 class HomeContent
 {
+    /** Cache key for the atlas; bump the version when toAtlas() changes shape, so old entries are never read. */
+    private const ATLAS_CACHE = 'apx.atlas.v2';
+
     /** Group tabs for the atlas: "All", then each group that has a published mineral, in the groups' order. */
     public static function mineralGroups(): array
     {
@@ -28,17 +32,62 @@ class HomeContent
      * The published atlas minerals (Dashboard → Atlas content), cached until a mineral changes.
      * `price` is the latest recorded price (null = no market price); `history` feeds the trend line.
      *
-     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float, priceDate: ?string, priceSource: ?string, priceSample: bool, history: list<float>}>
+     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float, priceDate: ?string, priceSource: ?string, priceSample: bool, priceBasis: ?string, priceQuote: bool, quoteUntil: ?string, priceStale: bool, history: list<float>, demand: ?array}>
      */
     public static function minerals(): array
     {
-        return Cache::rememberForever('apx.atlas', fn () => Mineral::with(['group', 'media', 'prices'])->where('published', true)
+        $cached = Cache::rememberForever(self::ATLAS_CACHE, fn () => Mineral::with(['group', 'media', 'prices', 'quotes'])->where('published', true)
             ->orderBy('sort')->orderBy('name')->get()->map->toAtlas()->all());
+
+        return array_map(self::resolvePrice(...), $cached);
+    }
+
+    /**
+     * The price to show now (FR-31, FR-33): a manual quote in force replaces the
+     * latest entry and has no 30-day change; otherwise the entry is flagged
+     * stale once it is older than Settings → Prices allows. Done on every read,
+     * so quotes expire and prices go stale without clearing the cache.
+     */
+    private static function resolvePrice(array $m): array
+    {
+        $quote = $m['quote'] ?? null;
+        $m['priceQuote'] = false;
+        $m['quoteUntil'] = null;
+        $m['priceStale'] = false;
+
+        if ($quote && Carbon::parse($quote['expires'])->isFuture()) {
+            return ['price' => $quote['amount'], 'unit' => $quote['unit'], 'priceBasis' => $quote['basis'], 'change' => null,
+                'priceDate' => Carbon::parse($quote['since'])->toDateString(), 'priceSource' => null, 'priceSample' => false,
+                'priceQuote' => true, 'quoteUntil' => $quote['expires']] + $m;
+        }
+
+        $m['priceStale'] = $m['price'] !== null && $m['priceDate'] !== null && self::isStale($m['priceDate']);
+
+        return $m;
+    }
+
+    /** Whether a price for this day is older than Settings → Prices allows (default 24 hours after the day ends). */
+    public static function isStale(string $date): bool
+    {
+        return Carbon::parse($date)->endOfDay()->addHours((int) setting('prices.stale_hours'))->isPast();
+    }
+
+    /** Where a shown price comes from and when, for the line beside it: "LME, 15 Dec 2026", "Manual quote until 20 Dec 2026". */
+    public static function priceNote(array $m): string
+    {
+        if ($m['priceQuote'] ?? false) {
+            return 'Manual quote by the '.config('app.name').' team, until '.Format::date(Carbon::parse($m['quoteUntil']));
+        }
+
+        $basis = $m['priceBasis'] ?? null;
+
+        return ($m['priceSample'] ? 'Sample, not market data' : ($m['priceSource'] ?: config('app.name')))
+            .($basis ? ' ('.$basis.')' : '').', '.Format::date(Carbon::parse($m['priceDate']));
     }
 
     public static function forgetAtlas(): void
     {
-        Cache::forget('apx.atlas');
+        Cache::forget(self::ATLAS_CACHE);
     }
 
     public static function mineral(string $slug): ?array
@@ -69,12 +118,12 @@ class HomeContent
         };
     }
 
-    /** Whether any price shown is an install-time sample, and the newest price date. @return array{sample: bool, date: ?string} */
+    /** Whether any price shown is a sample or stale, and the newest price date. @return array{sample: bool, stale: bool, date: ?string} */
     public static function priceStatus(): array
     {
         $priced = collect(self::ticker());
 
-        return ['sample' => $priced->contains('priceSample', true), 'date' => $priced->max('priceDate')];
+        return ['sample' => $priced->contains('priceSample', true), 'stale' => $priced->contains('priceStale', true), 'date' => $priced->max('priceDate')];
     }
 
     /** Minerals that have a price, for the ticker. */

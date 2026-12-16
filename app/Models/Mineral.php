@@ -16,7 +16,8 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * Atlas content, and the tag listings carry (FR-40). Hidden minerals stay
  * usable as tags but leave the public atlas.
  */
-#[Fillable(['slug', 'name', 'formula', 'mineral_group_id', 'districts', 'resource', 'stage', 'summary', 'source', 'specimen', 'published', 'sort', 'updated_by'])]
+#[Fillable(['slug', 'name', 'formula', 'mineral_group_id', 'districts', 'resource', 'stage', 'summary', 'source', 'specimen', 'published', 'sort', 'updated_by',
+    'demand_value', 'demand_unit', 'demand_year', 'demand_source'])]
 class Mineral extends Model implements HasMedia
 {
     use InteractsWithMedia;
@@ -54,6 +55,30 @@ class Mineral extends Model implements HasMedia
     public function prices(): HasMany
     {
         return $this->hasMany(Price::class)->orderBy('recorded_on');
+    }
+
+    /** Manual quotes (FR-33), newest first. */
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(PriceQuote::class)->latest('id');
+    }
+
+    /** The quote in force now, if any. */
+    public function activeQuote(): ?PriceQuote
+    {
+        $quotes = $this->relationLoaded('quotes') ? $this->quotes : $this->quotes()->get();
+
+        return $quotes->first(fn (PriceQuote $q) => $q->isActive());
+    }
+
+    /** Reported global demand (FR-32), or null. @return array{value: float, unit: string, year: int, source: string}|null */
+    public function demand(): ?array
+    {
+        if ($this->demand_value === null || ! $this->demand_unit || ! $this->demand_year) {
+            return null;
+        }
+
+        return ['value' => (float) $this->demand_value, 'unit' => $this->demand_unit, 'year' => (int) $this->demand_year, 'source' => (string) $this->demand_source];
     }
 
     /**
@@ -120,7 +145,14 @@ class Mineral extends Model implements HasMedia
             'priceDate' => $price?->recorded_on->toDateString(),
             'priceSource' => $price?->source,
             'priceSample' => (bool) $price?->sample,
+            'priceBasis' => $price?->basis,
             'history' => $history,
+            // Resolved when read (HomeContent::minerals), so an expiry needs no cache flush.
+            'quote' => ($quote = $this->activeQuote()) ? [
+                'amount' => $quote->amount, 'unit' => '/'.$quote->unit, 'basis' => $quote->basis,
+                'since' => $quote->created_at->toIso8601String(), 'expires' => $quote->expires_at->toIso8601String(),
+            ] : null,
+            'demand' => $this->demand(),
         ];
     }
 

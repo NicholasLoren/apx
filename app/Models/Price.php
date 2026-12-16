@@ -11,10 +11,10 @@ use Illuminate\Support\Carbon;
 
 /**
  * A mineral's price on one day (FR-30, FR-31), in USD per `unit` (a short form
- * from the "units" dropdown list). Entered in Dashboard → Prices; `sample`
+ * from the "units" dropdown list) on a `basis` such as "99.99% Cu, LME cash". Entered in Dashboard → Prices; `sample`
  * rows came with the install and are labelled as samples on the site.
  */
-#[Fillable(['mineral_id', 'amount', 'unit', 'recorded_on', 'source', 'sample', 'created_by', 'updated_by'])]
+#[Fillable(['mineral_id', 'amount', 'unit', 'basis', 'recorded_on', 'source', 'sample', 'created_by', 'updated_by'])]
 class Price extends Model
 {
     protected static function booted(): void

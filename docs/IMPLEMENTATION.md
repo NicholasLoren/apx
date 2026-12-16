@@ -9,7 +9,7 @@ The single place to see what is built, what is in progress, and what is left. Up
 - Keep IDs stable. New work that has no FR gets a `T-` task ID in §3.
 - Decisions that change the plan go in §1 first, then the planning documents.
 
-Last updated: 14 Dec 2026
+Last updated: 16 Dec 2026
 
 ## Summary
 
@@ -133,10 +133,10 @@ Last updated: 14 Dec 2026
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-30 | Price snapshot store | Must | P2 | todo | |
-| FR-31 | Price display | Must | P2 | todo | Stale flag per NFR-10 |
-| FR-32 | Demand figures | Should | P2 | todo | |
-| FR-33 | Admin price override | Must | P2 | todo | Admin screen is ours (D-03) |
+| FR-30 | Price snapshot store | Must | P2 | in progress | `prices` table: one entry per mineral per day with unit, basis, source; pages read MySQL through the atlas cache; history kept (no pruning). Entered in Dashboard → Prices. **Blocked:** the scheduled feed job and per-commodity last success / last error wait for a licensed feed. `PricesListsTest.php`, `PriceQuotesTest.php` |
+| FR-31 | Price display | Must | P2 | done | Value, unit, basis, source and date everywhere a price shows (`HomeContent::priceNote`); “Out of date” flag (`x-apx.price-flag`) after Settings → Prices → `prices.stale_hours` (default 24 h after the day ends), resolved on each read. `PriceQuotesTest.php` |
+| FR-32 | Demand figures | Should | P2 | done | `minerals.demand_*`, edited on Dashboard → Prices (`minerals.update`); figure, unit, year and source all required; atlas page card “Reported global demand … Not a live figure.” `PriceQuotesTest.php` |
+| FR-33 | Admin price override | Must | P2 | done | `price_quotes`: manual quote with reason and end date (at most `prices.quote_max_days`, default 14), `prices.override`; replaces the shown price and hides the 30-day change until it expires or is ended; audited `price.quoted` / `price.quote_ended`. `PriceQuotesTest.php` |
 
 ### MOD-05 Marketplace
 
@@ -231,6 +231,6 @@ Last updated: 14 Dec 2026
 | NFR-07 | Daily encrypted backups, 14 days | todo | With staging/production setup |
 | NFR-08 | No secrets in HTML, Livewire state or bundles | in progress | Check in CI |
 | NFR-09 | Strings externalised | todo | |
-| NFR-10 | Price widgets degrade to last-known + stale flag | todo | P2 |
+| NFR-10 | Price widgets degrade to last-known + stale flag | done | Last known price stays with “Out of date” (FR-31) |
 | NFR-11 | Public pages server-rendered and indexable | in progress | Layout done; check each public page |
 | NFR-12 | Usable on slow mobile networks | todo | T-04 |

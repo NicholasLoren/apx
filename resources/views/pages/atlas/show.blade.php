@@ -105,19 +105,29 @@
             <x-ui.card title="Global price">
                 @if ($mineral['price'] !== null)
                     <p class="font-mono text-3xl font-semibold">{{ HomeContent::price($mineral['price'], $mineral['unit']) }}</p>
-                    <p class="mt-1 text-sm"><x-apx.change :value="$mineral['change']" /> <span class="text-muted-foreground">over 30 days</span></p>
+                    <p class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                        <x-apx.price-flag :m="$mineral" />
+                        @if ($mineral['change'] !== null) <span><x-apx.change :value="$mineral['change']" /> <span class="text-muted-foreground">over 30 days</span></span> @endif
+                    </p>
                     @if ($path = HomeContent::trend($mineral['history']))
                         <svg viewBox="0 0 110 30" class="mt-4 block h-16 w-full" preserveAspectRatio="none" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
                             <path d="{{ $path }}" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke" class="{{ $up ? 'stroke-up' : 'stroke-down' }}" />
                         </svg>
                     @endif
                     <x-slot:footer><span class="text-[13px] text-muted-foreground">
-                        {{ $mineral['priceSample'] ? 'Sample price, not market data' : ($mineral['priceSource'] ?: config('app.name')) }}, {{ App\Support\Format::date(Carbon\Carbon::parse($mineral['priceDate'])) }}. Indicative only.
+                        {{ HomeContent::priceNote($mineral) }}.{{ $mineral['priceStale'] ? ' Last known price.' : '' }} Indicative only.
                     </span></x-slot:footer>
                 @else
                     <p class="text-muted-foreground">No market feed for {{ strtolower($mineral['name']) }}. Prices are agreed between buyer and seller.</p>
                 @endif
             </x-ui.card>
+
+            @if ($demand = $mineral['demand'])
+                <x-ui.card title="Reported global demand">
+                    <p class="font-mono text-2xl font-semibold">{{ App\Support\Format::number($demand['value'], strlen(rtrim(Illuminate\Support\Str::after(number_format($demand['value'], 3, '.', ''), '.'), '0'))) }} {{ $demand['unit'] }}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">In {{ $demand['year'] }}, as reported by {{ $demand['source'] }}. Not a live figure.</p>
+                </x-ui.card>
+            @endif
 
             <x-ui.card title="Work on {{ strtolower($mineral['name']) }}">
                 @if ($experts)

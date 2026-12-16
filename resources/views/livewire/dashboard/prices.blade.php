@@ -3,6 +3,8 @@
     use App\Support\HomeContent;
     [$latest, $change, $history] = $summary;
     $err = fn ($k) => $errors->first('form.'.$k);
+    $qerr = fn ($k) => $errors->first('quote.'.$k);
+    $derr = fn ($k) => $errors->first('demand.'.$k);
     $editable = $editing ? $can['update'] : $can['create'];
     $usd = fn ($amount, $unit) => HomeContent::price((float) $amount, '/'.$unit);
 @endphp
@@ -17,6 +19,11 @@
                     <button type="button" wire:click="$set('slug', '{{ $m->slug }}')" @if ($m->slug === $slug) aria-current="true" @endif
                             class="flex w-full cursor-pointer items-baseline gap-2 px-3.5 py-2.5 text-left text-[15px] hover:bg-card-head aria-[current=true]:bg-card-head aria-[current=true]:font-bold aria-[current=true]:shadow-[inset_3px_0_0_var(--apx-cta)]">
                         <span class="min-w-0 flex-1 truncate">{{ $m->name }}</span>
+                        @if ($m->quoted)
+                            <x-ui.badge variant="primary" class="flex-none">Quote</x-ui.badge>
+                        @elseif ($m->latest_on && HomeContent::isStale(substr($m->latest_on, 0, 10)))
+                            <x-ui.badge variant="outline" class="flex-none"><x-ui.icon name="clock" />Out of date</x-ui.badge>
+                        @endif
                         @if ($m->latest_amount !== null)
                             <span class="flex-none font-mono text-[13px] font-normal">{{ $usd($m->latest_amount, $m->latest_unit) }}</span>
                         @else
@@ -47,7 +54,7 @@
                             <p class="font-mono text-3xl font-semibold">{{ $usd($latest->amount, $latest->unit) }}</p>
                             <p class="mt-1 text-sm">
                                 @if ($change !== null) <x-apx.change :value="$change" /> <span class="text-muted-foreground">over 30 days.</span> @endif
-                                <span class="text-muted-foreground">Latest entry {{ $latest->recorded_on->apxDate() }}{{ $latest->sample ? ', a sample price' : ($latest->source ? ', '.$latest->source : '') }}.</span>
+                                <span class="text-muted-foreground">Latest entry {{ $latest->recorded_on->apxDate() }}{{ $latest->sample ? ', a sample price' : ($latest->source ? ', '.$latest->source : '') }}{{ $latest->basis ? ' ('.$latest->basis.')' : '' }}.</span>
                             </p>
                         </div>
                         @if ($path = HomeContent::trend($history))
@@ -59,6 +66,16 @@
                     </div>
                 @else
                     <p class="text-muted-foreground">No price yet. The site says “No market feed” for {{ strtolower($mineral->name) }} until you record one.</p>
+                @endif
+
+                @if ($activeQuote)
+                    <x-ui.alert variant="info" class="mt-5">
+                        The site shows the manual quote of <b class="font-mono">{{ $usd($activeQuote->amount, $activeQuote->unit) }}</b> instead of this price until {{ $activeQuote->expires_at->apxDateTime() }}.
+                    </x-ui.alert>
+                @elseif ($latest && $stale)
+                    <x-ui.alert variant="info" class="mt-5">
+                        This price is out of date (older than {{ setting('prices.stale_hours') }} hours after its day). The site still shows it, marked “Out of date”, until a newer price is recorded.
+                    </x-ui.alert>
                 @endif
 
                 @if ($samples && $can['update'])
@@ -86,9 +103,14 @@
                                 <x-ui.input id="pr-date" type="date" wire:model="form.recorded_on" max="{{ today()->toDateString() }}" :invalid="(bool) $err('recorded_on')" aria-describedby="pr-date-hint pr-date-error" />
                             </x-ui.field>
                         </div>
-                        <x-ui.field label="Source" for="pr-source" :error="$err('source')" hint="Where the price comes from, e.g. LME cash settlement or Fastmarkets. Shown next to the price on the site.">
-                            <x-ui.input id="pr-source" wire:model="form.source" maxlength="255" :invalid="(bool) $err('source')" aria-describedby="pr-source-hint pr-source-error" />
-                        </x-ui.field>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <x-ui.field label="Source" for="pr-source" :error="$err('source')" hint="Where the price comes from, e.g. LME or Fastmarkets. Shown next to the price on the site.">
+                                <x-ui.input id="pr-source" wire:model="form.source" maxlength="255" :invalid="(bool) $err('source')" aria-describedby="pr-source-hint pr-source-error" />
+                            </x-ui.field>
+                            <x-ui.field label="Basis" for="pr-basis" :error="$err('basis')" hint="What the price is for, e.g. 99.99% Cu, cash settlement. Optional.">
+                                <x-ui.input id="pr-basis" wire:model="form.basis" maxlength="120" :invalid="(bool) $err('basis')" aria-describedby="pr-basis-hint pr-basis-error" />
+                            </x-ui.field>
+                        </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save">{{ $editing ? 'Save correction' : 'Record price' }}</x-ui.button>
                             @if ($editing) <x-ui.button variant="ghost" wire:click="cancelEdit">Cancel</x-ui.button> @endif
@@ -97,6 +119,82 @@
                 </x-ui.card>
             @elseif (! $can['create'] && ! $can['update'])
                 <x-ui.alert variant="info">You can see prices. Recording them needs the permission “Create prices”.</x-ui.alert>
+            @endif
+
+            @if ($can['override'])
+                <x-ui.card title="Manual quote" description="A quote replaces the price shown on the site until its end date, for example while a feed is wrong or a market is closed. The site labels it as a manual quote.">
+                    @if ($activeQuote)
+                        <div class="mb-5 flex flex-wrap items-start justify-between gap-3 rounded border border-border-soft bg-card-head px-4 py-3">
+                            <div class="text-sm">
+                                <p><b class="font-mono text-base">{{ $usd($activeQuote->amount, $activeQuote->unit) }}</b>{{ $activeQuote->basis ? ', '.$activeQuote->basis : '' }}, until {{ $activeQuote->expires_at->apxDateTime() }}</p>
+                                <p class="mt-1 text-muted-foreground">{{ $activeQuote->reason }} · {{ $activeQuote->author?->name ?? 'Unknown' }}, {{ $activeQuote->created_at->apxDateTime() }}</p>
+                            </div>
+                            <x-ui.button size="sm" variant="default" wire:click="endQuote({{ $activeQuote->id }})" data-confirm-label="End quote"
+                                         wire:confirm="End the quote for {{ $mineral->name }} now? The site shows the latest entry again.">End now</x-ui.button>
+                        </div>
+                    @endif
+                    <form wire:submit="setQuote" class="grid gap-5" novalidate>
+                        <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,180px)]">
+                            <x-ui.field label="Quote in US dollars" for="q-amount" :error="$qerr('amount')">
+                                <x-ui.money-input id="q-amount" currency="USD" wire:model="quote.amount" :invalid="(bool) $qerr('amount')" aria-describedby="q-amount-error" />
+                            </x-ui.field>
+                            <x-ui.field label="Unit" for="q-unit" :error="$qerr('unit')">
+                                <x-ui.select id="q-unit" wire:model="quote.unit" :options="$quoteUnits" :invalid="(bool) $qerr('unit')" />
+                            </x-ui.field>
+                            <x-ui.field label="Ends on" for="q-expires" :error="$qerr('expires_on')" hint="At the end of that day.">
+                                <x-ui.input id="q-expires" type="date" wire:model="quote.expires_on" min="{{ $today }}" max="{{ $quoteMax }}" :invalid="(bool) $qerr('expires_on')" aria-describedby="q-expires-hint q-expires-error" />
+                            </x-ui.field>
+                        </div>
+                        <x-ui.field label="Basis" for="q-basis" :error="$qerr('basis')" hint="Optional, e.g. 65% WO₃ concentrate, ex-works Kabale.">
+                            <x-ui.input id="q-basis" wire:model="quote.basis" maxlength="120" :invalid="(bool) $qerr('basis')" aria-describedby="q-basis-hint q-basis-error" />
+                        </x-ui.field>
+                        <x-ui.field label="Reason" for="q-reason" :error="$qerr('reason')" hint="For the team and the audit log; not shown on the site.">
+                            <x-ui.textarea id="q-reason" rows="2" wire:model="quote.reason" maxlength="500" :invalid="(bool) $qerr('reason')" aria-describedby="q-reason-hint q-reason-error" />
+                        </x-ui.field>
+                        <div><x-ui.button type="submit" wire:loading.attr="disabled" wire:target="setQuote">{{ $activeQuote ? 'Replace quote' : 'Set quote' }}</x-ui.button></div>
+                    </form>
+                    @if ($pastQuotes->isNotEmpty())
+                        <h3 class="mt-6 mb-2 text-sm font-semibold">Earlier quotes</h3>
+                        <ul class="grid gap-1.5 text-sm">
+                            @foreach ($pastQuotes as $q)
+                                <li wire:key="pq-{{ $q->id }}">
+                                    <span class="font-mono">{{ $usd($q->amount, $q->unit) }}</span>
+                                    <span class="text-muted-foreground">from {{ $q->created_at->apxDate() }}, {{ $q->ended_at ? 'ended '.$q->ended_at->apxDate().($q->ender ? ' by '.$q->ender->name : '') : 'expired '.$q->expires_at->apxDate() }}. {{ $q->reason }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-ui.card>
+            @elseif ($activeQuote)
+                <x-ui.alert variant="info">Manual quotes need the permission “Set manual price quotes”.</x-ui.alert>
+            @endif
+
+            @if ($can['demand'])
+                <x-ui.card title="Reported global demand" description="Shown on the mineral's atlas page as reported demand with its year and source, never as a live figure.">
+                    <form wire:submit="saveDemand" class="grid gap-5" novalidate>
+                        <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,140px)_minmax(0,120px)]">
+                            <x-ui.field label="Figure" for="d-value" :error="$derr('value')">
+                                <x-ui.number-input id="d-value" :decimals="3" wire:model="demand.value" :invalid="(bool) $derr('value')" aria-describedby="d-value-error" />
+                            </x-ui.field>
+                            <x-ui.field label="Unit" for="d-unit" :error="$derr('unit')" hint="e.g. Mt, kt, t">
+                                <x-ui.input id="d-unit" wire:model="demand.unit" maxlength="20" :invalid="(bool) $derr('unit')" aria-describedby="d-unit-hint d-unit-error" />
+                            </x-ui.field>
+                            <x-ui.field label="Year" for="d-year" :error="$derr('year')">
+                                <x-ui.input id="d-year" type="number" inputmode="numeric" min="1950" max="{{ now()->year }}" wire:model="demand.year" :invalid="(bool) $derr('year')" aria-describedby="d-year-error" />
+                            </x-ui.field>
+                        </div>
+                        <x-ui.field label="Source" for="d-source" :error="$derr('source')" hint="e.g. USGS Mineral Commodity Summaries 2025.">
+                            <x-ui.input id="d-source" wire:model="demand.source" maxlength="255" :invalid="(bool) $derr('source')" aria-describedby="d-source-hint d-source-error" />
+                        </x-ui.field>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="saveDemand">Save demand</x-ui.button>
+                            @if ($mineral->demand())
+                                <x-ui.button variant="ghost" wire:click="clearDemand" data-confirm-label="Remove"
+                                             wire:confirm="Remove the reported demand for {{ $mineral->name }}? The atlas page stops showing it.">Remove</x-ui.button>
+                            @endif
+                        </div>
+                    </form>
+                </x-ui.card>
             @endif
 
             <x-ui.card title="Entries">
@@ -117,6 +215,7 @@
                                 <td class="whitespace-nowrap px-[15px] py-2 text-right font-mono">{{ $usd($p->amount, $p->unit) }}</td>
                                 <td class="px-[15px] py-2 text-sm">
                                     @if ($p->sample) <x-ui.badge variant="outline">Sample</x-ui.badge> @else {{ $p->source ?: '—' }} @endif
+                                    @if ($p->basis) <span class="block text-muted-foreground">{{ $p->basis }}</span> @endif
                                 </td>
                                 <td class="px-[15px] py-2 text-sm text-muted-foreground">
                                     {{ $p->author?->name ?? ($p->sample ? 'Install' : '—') }}

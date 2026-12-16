@@ -115,14 +115,15 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 | `mineral_district` | mineral_id, district_id, note null; PK (mineral_id, district_id) | P2 | Occurrences by district (atlas filter) |
 | `occurrences` | id, mineral_id, district_id, county_id … village_id null, name (e.g. "Sukulu", "Kikagati"), latitude null, longitude null, source, timestamps | P2 | Named deposits and sites, linked to the finest unit known |
 | `reserve_statements` | id, mineral_id, occurrence_id null, district_id null, text, grade null, source, as_of null, sort, timestamps | P2 | `source` required |
-| `demand_statements` | id, mineral_id, text, source, year, timestamps | P2 | "Reported global demand" (FR-32) |
+| `minerals.demand_*` | demand_value decimal(18,3), demand_unit, demand_year, demand_source (all null or all set) | **built** | "Reported global demand" (FR-32); replaces the planned `demand_statements` table: one current figure per mineral |
 
 ### Prices (MOD-04)
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `price_snapshots` | id, commodity_code, price_minor, currency, unit, basis, source (`feed:<name>` or `manual`), captured_at, expires_at null, reason null, created_by null, timestamps; index (commodity_code, captured_at) | P2 | Override = `source=manual` with reason and expiry (FR-33); kept ≥ 90 days |
-| `price_feeds` | id, commodity_code (unique), provider, last_success_at, last_error_at, last_error | P2 | Feed health for the admin queue (FR-30, FR-121) |
+| `prices` | id, mineral_id, amount decimal(18,4) USD, unit (short form from the units list), basis null, recorded_on date, source null, sample, created_by, updated_by, timestamps; unique (mineral_id, recorded_on) | **built** | One entry per mineral per day (FR-30); replaces the planned `price_snapshots`. History is kept |
+| `price_quotes` | id, mineral_id, amount, unit, basis null, reason, expires_at, ended_at null, created_by, ended_by, timestamps; index (mineral_id, expires_at) | **built** | Manual quotes (FR-33): shown instead of the latest entry until they expire or are ended |
+| `price_feeds` | id, mineral_id (unique), provider, last_success_at, last_error_at, last_error | P2 | Feed health for the admin queue (FR-30, FR-121); waits for a licensed feed |
 
 ### Marketplace (MOD-05)
 

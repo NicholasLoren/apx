@@ -20,6 +20,7 @@ class Catalogue
         'formats' => ['Numbers, money and dates', 'How numbers, prices, dates and phone numbers are written and typed.', Permission::SettingsFormats, 'hash'],
         'notifications' => ['Notifications', 'Which emails are sent, and who they come from.', Permission::SettingsNotifications, 'bell'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
+        'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
         'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
     ];
@@ -130,6 +131,13 @@ class Catalogue
                 'document_mb' => Field::number('Largest report (PDF)', 20, 1, 100, 'MB'),
                 'model_mb' => Field::number('Largest 3D model (.glb)', 25, 1, 200, 'MB'),
                 'avatar_mb' => Field::number('Largest profile photo', 5, 1, 20, 'MB'),
+            ],
+
+            'prices' => [
+                'stale_hours' => Field::number('Flag a price as out of date', 24, 1, 2160, 'hours after its day ends')
+                    ->hint('The site marks older prices “Out of date” instead of hiding them.'),
+                'quote_max_days' => Field::number('Longest a manual quote can last', 14, 1, 90, 'days')
+                    ->hint('Every quote needs an end date no further away than this.'),
             ],
 
             'exports' => [

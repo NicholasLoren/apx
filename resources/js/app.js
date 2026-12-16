@@ -5,7 +5,7 @@ import focus from '@alpinejs/focus';
 import anchor from '@alpinejs/anchor';
 import collapse from '@alpinejs/collapse';
 import intersect from '@alpinejs/intersect';
-import { themeToggle } from './theme';
+import { keepThemeAcrossNavigation, themeToggle } from './theme';
 import { cookieConsent } from './consent';
 import { passwordField, emailSuggest } from './auth';
 import dashboardShell from './dashboard';
@@ -23,6 +23,7 @@ Alpine.plugin(collapse);
 Alpine.plugin(intersect);
 
 Alpine.data('themeToggle', themeToggle);
+keepThemeAcrossNavigation();
 Alpine.data('cookieConsent', cookieConsent);
 Alpine.data('passwordField', passwordField);
 Alpine.data('emailSuggest', emailSuggest);

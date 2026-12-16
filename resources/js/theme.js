@@ -33,3 +33,17 @@ export function themeToggle() {
         },
     };
 }
+
+// wire:navigate swaps in the next page's <html> attributes, which carry no
+// theme (it lives in localStorage), so the stored choice would be lost and the
+// system setting would take over. Put it back during the swap, before paint.
+export function keepThemeAcrossNavigation() {
+    const apply = () => {
+        try {
+            const t = localStorage.getItem('apx-theme');
+            if (t) document.documentElement.dataset.theme = t;
+        } catch (_) {}
+    };
+    document.addEventListener('livewire:navigating', (e) => e.detail?.onSwap?.(apply));
+    document.addEventListener('livewire:navigated', apply);
+}

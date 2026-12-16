@@ -49,6 +49,15 @@ return [
     'indexable' => in_array(env('APP_INDEXABLE'), [null, ''], true) ? null : (bool) env('APP_INDEXABLE'),
 
     /*
+    | Demo data (Database\Seeders\DemoSeeder): accounts for every role, listings,
+    | consultations and enquiries. Always seeded locally; elsewhere only with
+    | APP_DEMO=true. Outside local, demo accounts get DEMO_PASSWORD, or a random
+    | password printed once by the seeder, never "password".
+    */
+    'demo' => (bool) env('APP_DEMO', false),
+    'demo_password' => env('DEMO_PASSWORD') ?: null,
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

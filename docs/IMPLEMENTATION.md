@@ -70,7 +70,7 @@ Last updated: 16 Dec 2026
 | P0-15 | ERD v0 from FRD §5 | done | [05-data-model.md](05-data-model.md); open questions answered by D-12 to D-14 |
 | P0-16 | S3-compatible storage with a dummy upload | todo | Provider not chosen yet; pick with P0-18 hosting |
 | P0-17 | CI on GitHub Actions: Pint, Pest, `npm run build`, Playwright smoke | done | `.github/workflows/ci.yml`: Pint, Pest, build plus a check that `public/build` matches, Playwright smoke with axe (WCAG 2.2 AA) on public pages in light and dark and on the dashboard, Lighthouse CI budgets (`lighthouserc.json`). **No run has started yet:** GitHub refuses the jobs because the account is locked over billing (16 Dec 2026). The jobs were reproduced locally in a fresh clone: Pint, Pest, the build check and the smoke test pass (Lighthouse not run). The build no longer scans `storage/framework/views`, which made `public/build` differ between machines |
-| P0-18 | Staging server (VPS) and measured latency to Kampala | todo | See hosting discussion; Ubuntu 24.04, Forge or Ploi |
+| P0-18 | Staging server (VPS) and measured latency to Kampala | in progress | Hosting on Hostinger. `deploy.sh`: zero-downtime releases with shared `.env` and storage, migrate, cache, atomic switch, health check with automatic rollback, `rollback`, cron lines ([07-deployment.md](07-deployment.md)). Tested locally; first Hostinger deploy and latency measurement still to do |
 | P0-19 | Content spreadsheet template for minerals and services | todo | Content track, with the geologist |
 
 ## 3. Cross-cutting tasks

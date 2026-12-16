@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Local only: a handful of listings in every state, so the marketplace and the
+ * Part of DemoSeeder: a handful of listings in every state, so the marketplace and the
  * moderation queue have something to show. Photos are the specimen images.
  * Skips if the lister already has listings.
  */

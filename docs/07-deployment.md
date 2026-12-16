@@ -1,0 +1,166 @@
+# APXTRACT: Deploying to Hostinger
+
+`deploy.sh` in the repository root deploys with no downtime, the way Laravel Forge does. It builds each release in its own folder and switches the live site to it in one step, after it has installed, migrated and checked it. If the site does not answer afterwards, it switches back.
+
+It works on Hostinger's hPanel hosting (shared or cloud, SSH access, no root, no Redis, no Supervisor) and on any Linux server.
+
+## Layout on the server
+
+Everything lives in one folder outside `public_html`:
+
+```
+~/apxtract/                        the app folder (APP_DIR)
+  repository/                      the git clone; deploy.sh runs from here
+  releases/20261216-140000/        one folder per deploy; at most 5 are kept
+  current -> releases/…            the release the site runs
+  shared/.env                      production settings (chmod 600)
+  shared/storage/                  uploads, logs, sessions, kept across releases
+  backup/                          database dumps (last 10) and the old public_html (chmod 700)
+  deploy.log                       one line per deploy, rollback and failure
+~/domains/example.com/public_html -> ~/apxtract/current/public
+```
+
+`public_html` points at `current/public`, not `current`: only Laravel's `public` folder may be reachable from the web. Linking `current` itself would serve `.env`, the code and the uploads. The script works out the app folder from where `repository/` sits, so `~/apxtract` can be any name.
+
+## First deploy (once)
+
+**In hPanel first** (the script can't do these):
+
+1. **Advanced → PHP Configuration.** Choose PHP 8.3 or newer (CI uses 8.5; pick the newest offered). Under PHP extensions, make sure `pdo_mysql`, `mbstring`, `intl`, `bcmath`, `gd`, `fileinfo`, `zip` and `curl` are on. The script checks them, and WebP support in GD, and lists anything missing.
+2. **Databases → MySQL Databases.** Create a database and a user (they look like `u123456789_apx`). Keep the password at hand.
+3. **Emails.** Create a mailbox for outgoing mail, e.g. `no-reply@yourdomain.com`.
+4. **Advanced → SSH Access.** Turn SSH on and connect.
+
+**Then on the server, two commands:**
+
+```bash
+git clone https://github.com/NicholasLoren/apx.git ~/apxtract/repository
+~/apxtract/repository/deploy.sh
+```
+
+The repository is public, so it clones over HTTPS without a key. The script creates everything else (`releases/`, `shared/.env` with a new `APP_KEY`, `shared/storage/`, `backup/`, `current`, Composer if the server has none) and asks, step by step, for what only you know:
+
+1. **Site address:** it lists the domains on the account; pick one.
+2. **Database:** name, user, password (typed hidden), host and port. It tries the login before going on, so a typo is caught now, not halfway through a deploy.
+3. **Email:** the mailbox from step 3 and its password, or no email for now.
+4. **Demo data:** on by default. Choose a password for the demo accounts (12+ characters), or leave it empty for a random one printed once. See [Demo data](#demo-data).
+5. **Sign in with Google or X:** optional; it shows the callback URLs to register.
+
+It then deploys (migrate, seed, demo data), and after that first deploy offers to:
+
+- **link `~/domains/<your domain>/public_html` to `current/public`** (Hostinger's original folder is moved into `backup/`),
+- **create your own super admin** (your email, name and a password of 12+ characters; D-07, keep at least two),
+- and prints the two **cron lines** for hPanel → Advanced → Cron Jobs: one runs the scheduler (data retention, export clean-up), the other works through the queue (background exports, emails) every minute, since shared hosting has no Supervisor.
+
+**Finally, hPanel → Security → SSL:** install the free certificate for the domain and force HTTPS (`SESSION_SECURE_COOKIE=true` needs it).
+
+To change the answers later, run `~/apxtract/repository/deploy.sh setup`. Enter keeps each current value, and the passwords are never shown. Deploy again afterwards so the live site uses them. Anything not asked is in `~/apxtract/shared/.env`. Leave `APP_KEY` as it is: changing it signs everyone out and makes encrypted values unreadable.
+
+Run on its own (from cron, or without a terminal), the first deploy cannot ask, so it writes `shared/.env` from the template and stops for you to fill it in.
+
+### A deploy key for GitHub (optional; needed if the repository becomes private)
+
+GitHub accepts a deploy key on one repository only, so each site on the account gets its own key and an SSH alias, like your other sites (`github-edstoreug`, …). One command does it:
+
+```bash
+~/apxtract/repository/deploy.sh github-key
+```
+
+It creates `~/.ssh/github_apxtract`, adds a `github-apxtract` entry to `~/.ssh/config` (your other entries are left as they are), points the clone's `origin` at `git@github-apxtract:NicholasLoren/apx.git`, and prints the public key. Copy that whole line (`ssh-ed25519 … apxtract deploy …`) into GitHub: NicholasLoren/apx → Settings → Deploy keys → Add deploy key, with **write access off**. Check it with `ssh -T git@github-apxtract`. Running it again changes nothing.
+
+## Demo data
+
+While the site is a demo, `shared/.env` has `APP_DEMO=true` (the default in `.env.production.example`), and the first deploy runs `DemoSeeder`. It creates the same data as a local install:
+
+- **Accounts for every role:** `super@`, `admin@`, `staff@`, `analyst@`, `lister@` and `client@apxtract.test`, verified, so you can show each role's dashboard.
+- **Content:** 6 listings with photos (3 live, 2 waiting for moderation, 1 draft), 7 consultations from New to Lost (2 booked), 3 enquiries on live listings and 1 role request, alongside the atlas minerals and 30 days of sample prices.
+
+**Passwords.** The demo accounts never get `password` on a server, because that would let anyone sign in as the demo super admin. They get `DEMO_PASSWORD` from `shared/.env` if you set it before the first deploy; otherwise a random one, printed once by that deploy. Running the seeder again keeps existing accounts and their passwords. To change one later, sign in as it and use Your account, or run `php artisan tinker` in `~/apxtract/current`.
+
+**No email.** Every demo address ends in `.test`, which the app never emails, so demo activity does not bounce off Hostinger's mail server.
+
+**Not indexed.** `APP_INDEXABLE=false` keeps search engines away from the made-up listings.
+
+**Re-running.** Each part skips what is already there, so `SEED=1 ~/apxtract/repository/deploy.sh` is safe; it also seeds the demo data if you turn `APP_DEMO` on later.
+
+**Before launch:** set `APP_DEMO=false`, empty `APP_INDEXABLE` (production is then indexable), and remove the demo accounts and their content from the dashboard (Users, Listings, Consultations, then the trash).
+
+## Every deploy after that
+
+```bash
+~/apxtract/repository/deploy.sh
+```
+
+The script fetches `main` and builds the release from it. After a successful deploy it also moves `repository/` to that commit, so the next deploy runs the newest `deploy.sh`. (If you edited files in `repository/`, it leaves them alone and says so.) To deploy another branch: `BRANCH=staging ~/apxtract/repository/deploy.sh`. A short alias helps: `echo "alias deploy='~/apxtract/repository/deploy.sh'" >> ~/.bashrc`.
+
+What a deploy does, in order:
+
+1. Takes a lock, so two deploys never run at once.
+2. Fetches the branch and unpacks that commit into a new `releases/<time>` folder (`git archive`, so no `.git` folder ends up in the release).
+3. Links `shared/.env`, `shared/storage` and `public/storage` into it.
+4. `composer install --no-dev` with an optimised autoloader.
+5. Checks the release boots (`artisan about`).
+6. Backs up the database to `backup/<release>-before.sql.gz` (gzipped `mysqldump`, the password passed in a private file, never on the command line). If the backup fails, the deploy stops before migrating. The last 10 are kept (`BACKUPS=20` to keep more; `SKIP_BACKUP=1` skips it, not recommended).
+7. `migrate --force`, then the roles seeder, so permissions new in this release reach their roles (D-19). `SEED=1` runs the full seed again; it is safe to repeat.
+8. `artisan optimize`: config, routes, views and events cached.
+9. Switches `current` to the new release in one atomic rename, and tells queue workers to restart.
+10. Calls `APP_URL/up`. If it does not answer within about 15 seconds, it switches back to the previous release, deletes the failed one and exits with an error.
+11. Records the result in `deploy.log`, deletes releases beyond the last 5 (`KEEP=10` to keep more), but never the release it just replaced: PHP caches resolved paths for up to 2 minutes, so some requests can still run the old release right after the switch.
+
+If any step before the switch fails, the half-built release is removed and the live site is not touched.
+
+`public/build` is committed (CLAUDE.md), so the server needs no Node.js.
+
+## Rolling back
+
+```bash
+~/apxtract/repository/deploy.sh releases    # * marks the live release
+~/apxtract/repository/deploy.sh rollback    # back to the last release that served the site
+~/apxtract/repository/deploy.sh backup      # back up the database now, to backup/manual-<time>
+```
+
+A rollback switches the code only, to the newest older release that `deploy.log` shows went live. If the release you are leaving changed the database, it prints two ways to undo that: its own `migrate:rollback`, or restoring the backup taken just before it (which loses anything saved since):
+
+```bash
+cd ~/apxtract/releases/<the newer release> && php artisan migrate:rollback --force
+gunzip < ~/apxtract/backup/<the newer release>-before.sql.gz | mysql -u <user> -p <database>
+```
+
+## Rules this places on the code
+
+- **Migrations must work with the code before them.** For a moment during each deploy, the old release runs against the new schema. Add columns and tables in one release; drop or rename what the old code reads only in a later one.
+- **Uploads and anything else written at runtime go to `storage/`**, which is shared. Anything written inside a release folder is lost on the next deploy.
+- **`.env` changes need a deploy** (or `cd ~/apxtract/current && php artisan config:cache`), because the config is cached.
+
+## Without Redis
+
+`.env.production.example` uses the database for sessions, cache and the queue. Horizon (`/horizon`) needs Redis, so its dashboard does not work on shared hosting; the queue cron line does the work instead. On a VPS with Redis, set `SESSION_DRIVER`, `CACHE_STORE` and `QUEUE_CONNECTION` to `redis` and run `php artisan horizon` under Supervisor instead of the queue cron line.
+
+## Settings for the script
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `APP_DIR` | the folder above `repository/`, else `~/apxtract` | The app folder |
+| `BRANCH` | `main` | Branch to deploy |
+| `KEEP` | `5` | Releases to keep |
+| `BACKUPS` | `10` | Database backups to keep |
+| `SKIP_BACKUP` | `0` | `1` migrates without a backup |
+| `PHP` | `php`, else the newest `/opt/alt/php8*/usr/bin/php` that is 8.3+ | PHP binary |
+| `COMPOSER` | `composer2`, `composer`, or a checked download to `shared/composer.phar` | Composer command |
+| `SEED` | `0` | `1` runs the full seed on this deploy (it always runs on the first) |
+
+Commands: `deploy.sh` (deploy; the first run asks the setup questions), `setup`, `github-key`, `link-public PATH`, `rollback`, `releases`, `backup`, `cron`.
+
+## Tested
+
+The script was run end to end on 16 Dec 2026 with a SQLite database and `.env.production.example`, in the layout above (`apxtract/repository`):
+
+- First run creates `releases/`, `shared/`, `backup/` and `.env`, then stops; the first deploy migrates and seeds, including the demo data and its printed password.
+- `link-public` moves the old `public_html` into `backup/` and links `current/public`; the demo listings, photos and dashboard queues show, and the demo admin can sign in.
+- Later deploys back up the database first, go live, record it in `deploy.log` and move `repository/` to the deployed commit.
+- With no answer on `/up`, a deploy switches back by itself and deletes the failed release; `rollback` goes to the last release that served the site, never a failed one; `backup` takes a dump on demand.
+- A deploy with `KEEP=1` while about 940 requests hit the site had no failed request. (Before the replaced release was protected from pruning, the same test failed 185 requests in the 2 seconds after the switch.)
+
+The setup questions were run with scripted answers in a pseudo-terminal: a failed database login is reported and can be retried, a short demo password is refused, and values with spaces, quotes, `$` and `#` are written so Laravel reads them back exactly; running `setup` again and pressing Enter throughout leaves `.env` unchanged. `github-key` was run against an SSH config with other entries, which it left as they were, and a second run changed nothing. After a first deploy in a pseudo-terminal, it linked `public_html` and reached the super-admin prompts (Laravel's own `apx:make-admin`, which a scripted test can't type into). The MySQL backup was tested once against a local MySQL database (all 38 tables dumped, no password file left behind).
+
+The script has not yet run on a Hostinger account.

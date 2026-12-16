@@ -19,6 +19,7 @@ This pack turns the APXTRACT mock-up into documents a product and engineering te
 | 04 | [04-technology-stack.md](04-technology-stack.md) | Laravel 13 + Livewire 4 + MySQL 8, the APX UI component library, and the supporting platform |
 | 05 | [05-data-model.md](05-data-model.md) | ERD v0: physical MySQL tables by module and phase |
 | 06 | [06-privacy.md](06-privacy.md) | Privacy and data protection: record of processing, retention, rights, breaches (GDPR, Uganda DPPA 2019) |
+| 07 | [07-deployment.md](07-deployment.md) | Deploying to Hostinger with `deploy.sh`: layout under one app folder, zero-downtime releases, database backups, rollback, demo data, cron |
 
 ## Recommended first commercial cut
 

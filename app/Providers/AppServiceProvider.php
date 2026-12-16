@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Models\User;
 use App\Support\Format;
 use App\Support\Settings\Settings;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +29,15 @@ class AppServiceProvider extends ServiceProvider
         // Settings saved in the dashboard override the matching config values.
         $this->app->make(Settings::class)->applyToConfig();
         Queue::before(fn () => $this->app->make(Settings::class)->applyToConfig());
+
+        // Never email a .test address (RFC 2606): the demo accounts and demo
+        // enquiries use them, and the bounces would hurt the domain's sending.
+        Event::listen(NotificationSending::class, function (NotificationSending $event) {
+            $to = $event->channel === 'mail' ? ($event->notifiable->routeNotificationFor('mail', $event->notification) ?? null) : null;
+            $addresses = is_array($to) ? array_map(fn ($k, $v) => is_string($k) ? $k : $v, array_keys($to), $to) : [$to];
+
+            return collect($addresses)->filter()->contains(fn ($a) => str_ends_with(strtolower((string) $a), '.test')) ? false : null;
+        });
 
         // $date->apxDate(), $date->apxDateTime(): in the formats chosen in Settings.
         Carbon::macro('apxDate', fn () => Format::date($this));

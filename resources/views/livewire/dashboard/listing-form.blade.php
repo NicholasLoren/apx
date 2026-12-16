@@ -114,7 +114,7 @@
                             <x-ui.money-input id="l-amount" wire:model.live.blur="amount" :currency="$currency" :invalid="$errors->has('amount')" />
                         </x-ui.field>
                         <x-ui.field label="Unit" for="l-unit">
-                            <x-ui.select id="l-unit" wire:model="unit" :options="Listing::UNITS" />
+                            <x-ui.select id="l-unit" wire:model="unit" :options="$units" />
                         </x-ui.field>
                     </div>
                 @else

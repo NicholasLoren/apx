@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ListingStatus;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Livewire\Account\Avatar;
@@ -8,7 +7,6 @@ use App\Livewire\Dashboard\Listings;
 use App\Livewire\Dashboard\Settings;
 use App\Livewire\Marketplace\Enquire;
 use App\Models\AuditLog;
-use App\Models\District;
 use App\Models\Export;
 use App\Models\Inquiry;
 use App\Models\Listing;
@@ -22,7 +20,6 @@ use App\Support\Format;
 use App\Support\Settings\Catalogue;
 use App\Support\Settings\Settings as Store;
 use Carbon\CarbonImmutable;
-use Database\Seeders\MineralsSeeder;
 use Database\Seeders\TaxonomySeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -38,21 +35,6 @@ function saveSettings(array $values): void
     app(Store::class)->save($values);
 }
 
-function settingsListing(string $title = 'Copper sulphide ore, 40 t lot'): Listing
-{
-    app(TaxonomySeeder::class)->run();
-    app(MineralsSeeder::class)->run();
-    $district = District::firstOrCreate(['slug' => 'kasese'], ['name' => 'Kasese']);
-    $listing = Listing::create([
-        'owner_id' => userWithRole(Role::Lister)->id, 'listing_type_id' => ListingType::where('slug', 'ore')->value('id'),
-        'district_id' => $district->id, 'title' => $title, 'body' => str_repeat('Chalcopyrite ore stockpiled at the portal. ', 3),
-        'price_minor' => 290000, 'currency' => 'USD', 'price_unit' => 't',
-    ]);
-    $listing->forceFill(['status' => ListingStatus::Approved, 'published_at' => now()])->save();
-
-    return $listing;
-}
-
 it('shows settings only to people with a settings permission, and lets each group be changed only with its own', function () {
     // Staff have no settings permission: no menu item, no screen.
     $this->actingAs(userWithRole(Role::Staff))->get(route('dashboard.settings'))->assertForbidden();
@@ -62,29 +44,30 @@ it('shows settings only to people with a settings permission, and lets each grou
     expect(Settings::visibleGroups($admin))->toBe(array_keys(Catalogue::GROUPS))
         ->and($admin->can(Permission::SettingsBranding->value))->toBeTrue()
         ->and($admin->can(Permission::SettingsRetention->value))->toBeFalse();
-    $this->actingAs($admin)->get(route('dashboard.settings', ['tab' => 'retention']))->assertOk()
+    $this->actingAs($admin)->get(route('dashboard.settings.group', 'retention'))->assertOk()
         ->assertSee('Changing them needs the permission');
-    Livewire::actingAs($admin)->withQueryParams(['tab' => 'retention'])->test(Settings::class)
+    Livewire::actingAs($admin)->test(Settings::class, ['group' => 'retention'])
         ->set('values.trash_days', '5')->call('save')->assertForbidden();
-    Livewire::actingAs($admin)->withQueryParams(['tab' => 'retention'])->test(Settings::class)->call('resetGroup')->assertForbidden();
+    Livewire::actingAs($admin)->test(Settings::class, ['group' => 'retention'])->call('resetGroup')->assertForbidden();
 
     // A person with only the branding permission sees only branding, even when asking for another tab.
     $designer = userWithRole(Role::Client);
     $designer->givePermissionTo(Permission::SettingsBranding->value);
     expect(Settings::visibleGroups($designer))->toBe(['branding']);
-    Livewire::actingAs($designer)->withQueryParams(['tab' => 'general'])->test(Settings::class)
-        ->assertSet('group', 'branding')
-        ->set('group', 'general')->assertForbidden();
+    Livewire::actingAs($designer)->test(Settings::class, ['group' => 'general'])->assertForbidden();
+    Livewire::actingAs($designer)->test(Settings::class, ['group' => 'branding'])->assertSet('group', 'branding');
+    $this->actingAs($designer)->get('/dashboard/settings?tab=general')->assertRedirect('/dashboard/settings/branding');
+    $this->actingAs($designer)->get('/dashboard/settings/general')->assertForbidden();
 
     // Super admins change anything.
-    Livewire::actingAs(userWithRole(Role::SuperAdmin))->withQueryParams(['tab' => 'retention'])->test(Settings::class)
+    Livewire::actingAs(userWithRole(Role::SuperAdmin))->test(Settings::class, ['group' => 'retention'])
         ->set('values.trash_days', '45')->call('save')->assertHasNoErrors();
     expect(setting('retention.trash_days'))->toBe(45)->and(config('privacy.trash_days'))->toBe(45);
 });
 
 it('checks values, saves only what changed, and records old and new values in the audit log', function () {
     $admin = userWithRole(Role::Admin);
-    $page = Livewire::actingAs($admin)->withQueryParams(['tab' => 'formats'])->test(Settings::class);
+    $page = Livewire::actingAs($admin)->test(Settings::class, ['group' => 'formats']);
 
     $page->set('values.thousands', '.')->set('values.decimal', '.')->call('save')->assertHasErrors('values.decimal');
     $page->set('values.decimal', ',')->set('values.currency', 'EUR')->call('save')->assertHasErrors('values.currency');
@@ -99,9 +82,9 @@ it('checks values, saves only what changed, and records old and new values in th
     expect($log->meta['group'])->toBe('formats')
         ->and($log->meta['changes']['thousands'])->toBe(['from' => ',', 'to' => '.']);
 
-    Livewire::actingAs($admin)->withQueryParams(['tab' => 'branding'])->test(Settings::class)
+    Livewire::actingAs($admin)->test(Settings::class, ['group' => 'branding'])
         ->set('values.accent', 'red; } body { display:none')->call('save')->assertHasErrors('values.accent');
-    Livewire::actingAs($admin)->withQueryParams(['tab' => 'exports'])->test(Settings::class)
+    Livewire::actingAs($admin)->test(Settings::class, ['group' => 'exports'])
         ->set('values.now_rows', '20000')->set('values.max_rows', '10000')->call('save')->assertHasErrors('values.now_rows');
 
     // Restoring defaults removes the saved values.
@@ -126,7 +109,7 @@ it('puts the name, notice, colours and typefaces on every page', function () {
 
 it('stores an uploaded logo as WebP and the site icon as PNGs in every size', function () {
     $admin = userWithRole(Role::Admin);
-    $page = Livewire::actingAs($admin)->withQueryParams(['tab' => 'branding'])->test(Settings::class);
+    $page = Livewire::actingAs($admin)->test(Settings::class, ['group' => 'branding']);
 
     $page->set('images.favicon', UploadedFile::fake()->image('icon.png', 40, 40))->assertHasErrors('images.favicon');
     $page->set('images.favicon', UploadedFile::fake()->image('icon.png', 600, 600))->assertHasNoErrors();
@@ -143,7 +126,7 @@ it('stores an uploaded logo as WebP and the site icon as PNGs in every size', fu
     expect(setting('branding.logo'))->toBeNull();
 
     // A tab without pictures refuses one.
-    Livewire::actingAs($admin)->withQueryParams(['tab' => 'general'])->test(Settings::class)
+    Livewire::actingAs($admin)->test(Settings::class, ['group' => 'general'])
         ->set('images.site_name', UploadedFile::fake()->image('x.png', 100, 100))->assertStatus(422);
 });
 

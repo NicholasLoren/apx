@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Enums\Scope;
 use App\Livewire\Dashboard\Settings;
 use App\Models\User;
+use App\Support\Lists\Lists;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -32,6 +33,7 @@ class Menu
             ['Records', [
                 ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
                 ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
+                ['prices', 'Prices', 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
             ]],
             ['People', [
                 ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],
@@ -40,7 +42,7 @@ class Menu
             ]],
             ['Platform', [
                 ['audit', 'Audit log', 'history', 'dashboard.audit', $user->can('audit.browse')],
-                ['settings', 'Settings', 'settings', 'dashboard.settings', Settings::visibleGroups($user) !== []],
+                ['settings', 'Settings', 'settings', Settings::visibleGroups($user) === [] ? 'dashboard.settings.lists' : 'dashboard.settings', Settings::visibleGroups($user) !== [] || Lists::visibleTo($user)],
                 ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
             ]],
             ['Design', [
@@ -49,7 +51,6 @@ class Menu
             // Screens not built yet, with the phase that brings them (docs/IMPLEMENTATION.md).
             ['Coming later', [
                 ['kyc', 'KYC checks', 'id-card', 'P3', $user->can(Permission::KycDecide->value)],
-                ['prices', 'Prices', 'trending-up', 'P2', $user->can('prices.browse')],
                 ['orders', 'Orders', 'clipboard-list', 'P4', $user->isTeamMember()],
                 ['payments', 'Payments', 'wallet', 'P5', $user->isTeamMember()],
             ]],

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -49,6 +50,36 @@ class Mineral extends Model implements HasMedia
         return $this->belongsToMany(Listing::class);
     }
 
+    /** Prices by day (Dashboard → Prices), oldest first. */
+    public function prices(): HasMany
+    {
+        return $this->hasMany(Price::class)->orderBy('recorded_on');
+    }
+
+    /**
+     * The latest price and the 30 days before it, in the latest price's unit:
+     * [latest Price or null, change % against the price 30 days earlier or null, list of amounts for the trend].
+     *
+     * @return array{0: ?Price, 1: ?float, 2: list<float>}
+     */
+    public function priceSummary(): array
+    {
+        $prices = $this->relationLoaded('prices') ? $this->prices : $this->prices()->get();
+        $latest = $prices->last();
+        if (! $latest) {
+            return [null, null, []];
+        }
+
+        $same = $prices->where('unit', $latest->unit);
+        $since = $latest->recorded_on->copy()->subDays(30);
+        $reference = $same->filter(fn (Price $p) => $p->recorded_on->lte($since))->last();
+        $change = $reference && $reference->amount > 0 ? round(($latest->amount - $reference->amount) / $reference->amount * 100, 2) : null;
+        // The trend runs from the reference price (or the first within 30 days) to the latest.
+        $trend = $same->filter(fn (Price $p) => $p->recorded_on->gt($since) || $p === $reference)->pluck('amount')->values()->all();
+
+        return [$latest, $change, $trend];
+    }
+
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('photo')->singleFile()->useDisk('public')->acceptsMimeTypes(['image/webp']);
@@ -66,7 +97,7 @@ class Mineral extends Model implements HasMedia
     public function toAtlas(): array
     {
         $districts = $this->districts ?? [];
-        $price = HomeContent::samplePrice($this->slug);
+        [$price, $change, $history] = $this->priceSummary();
 
         return [
             'slug' => $this->slug,
@@ -83,9 +114,13 @@ class Mineral extends Model implements HasMedia
             'source' => $this->source,
             'image' => $this->specimen && isset(HomeContent::photos()[$this->specimen]) ? $this->specimen : null,
             'photo' => $this->photoUrl(),
-            'price' => $price[0] ?? null,
-            'unit' => $price[1] ?? null,
-            'change' => $price[2] ?? null,
+            'price' => $price?->amount,
+            'unit' => $price ? '/'.$price->unit : null,
+            'change' => $change,
+            'priceDate' => $price?->recorded_on->toDateString(),
+            'priceSource' => $price?->source,
+            'priceSample' => (bool) $price?->sample,
+            'history' => $history,
         ];
     }
 

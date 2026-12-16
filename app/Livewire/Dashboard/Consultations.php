@@ -10,6 +10,7 @@ use App\Models\Consultation;
 use App\Models\User;
 use App\Support\Auditor;
 use App\Support\Format;
+use App\Support\Lists\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -226,7 +227,7 @@ class Consultations extends Component
 
         return view('livewire.dashboard.consultations', [
             'team' => $team,
-            'serviceFacet' => collect(Consultation::SERVICES)->map(fn ($label, $key) => [$key, $label, $serviceCounts[$key] ?? 0])->values()->all(),
+            'serviceFacet' => collect(Lists::names('services'))->map(fn ($label, $key) => [$key, $label, $serviceCounts[$key] ?? 0])->values()->all(),
             'ownerFacet' => $team ? array_merge(
                 [['none', 'Unassigned', $ownerCounts[''] ?? 0]],
                 $ownerNames->map(fn ($name, $id) => [(string) $id, $name, $ownerCounts[(string) $id] ?? 0])->values()->all(),

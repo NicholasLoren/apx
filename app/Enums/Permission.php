@@ -27,6 +27,7 @@ enum Permission: string
     case SettingsUploads = 'settings.uploads';
     case SettingsExports = 'settings.exports';
     case SettingsRetention = 'settings.retention';
+    case SettingsLists = 'settings.lists';
 
     public function label(): string
     {
@@ -49,6 +50,7 @@ enum Permission: string
             self::SettingsUploads => 'Change upload limits and photo optimisation',
             self::SettingsExports => 'Change export limits and spreadsheet headings',
             self::SettingsRetention => 'Change how long the trash and personal data are kept',
+            self::SettingsLists => 'Change dropdown lists: mineral groups, listing types, price units, services, reasons',
         };
     }
 }

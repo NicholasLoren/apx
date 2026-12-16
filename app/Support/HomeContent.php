@@ -11,26 +11,13 @@ use Illuminate\Support\Str;
  *
  * - Inventory figures (districts, stated resources) come from the planning
  *   inventory, FRD §6, and still need cited sources (FRD editorial rules).
- * - Prices, listings and experts are SAMPLES and are labelled as such on the
- *   page. They are replaced by the price feed (P2, FR-30), marketplace (P3,
- *   FR-40) and expert profiles (P4, FR-50).
+ * - Atlas minerals and prices come from the database (Dashboard → Atlas
+ *   content, Dashboard → Prices); install-time sample prices say so.
+ * - Listings and experts are SAMPLES and are labelled as such on the page.
+ *   They are replaced by the marketplace (P3, FR-40) and expert profiles (P4, FR-50).
  */
 class HomeContent
 {
-    /** SAMPLE prices until the price feed (P2, FR-30): [price in USD, unit, 30-day change %]. */
-    private const SAMPLE_PRICES = [
-        'copper' => [9813, '/t', 0.6], 'cobalt' => [26.40, '/kg', -1.2], 'gold' => [2650, '/oz', 0.3],
-        'tin' => [31200, '/t', 1.4], 'tungsten' => [345, '/mtu', -0.4], 'columbite-tantalite' => [158, '/kg', 0.9],
-        'lithium' => [10850, '/t LCE', -2.1], 'beryllium' => [1193.25, '/kg', 0.0], 'iron-ore' => [104, '/t', 0.2],
-        'graphite' => [620, '/t', -0.7],
-    ];
-
-    /** @return array{0: float, 1: string, 2: float}|null */
-    public static function samplePrice(string $slug): ?array
-    {
-        return self::SAMPLE_PRICES[$slug] ?? null;
-    }
-
     /** Group tabs for the atlas: "All", then each group that has a published mineral, in the groups' order. */
     public static function mineralGroups(): array
     {
@@ -39,13 +26,13 @@ class HomeContent
 
     /**
      * The published atlas minerals (Dashboard → Atlas content), cached until a mineral changes.
-     * `price` is a sample (null = no market feed).
+     * `price` is the latest recorded price (null = no market price); `history` feeds the trend line.
      *
-     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float}>
+     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float, priceDate: ?string, priceSource: ?string, priceSample: bool, history: list<float>}>
      */
     public static function minerals(): array
     {
-        return Cache::rememberForever('apx.atlas', fn () => Mineral::with(['group', 'media'])->where('published', true)
+        return Cache::rememberForever('apx.atlas', fn () => Mineral::with(['group', 'media', 'prices'])->where('published', true)
             ->orderBy('sort')->orderBy('name')->get()->map->toAtlas()->all());
     }
 
@@ -82,7 +69,15 @@ class HomeContent
         };
     }
 
-    /** Minerals that have a (sample) price, for the ticker. */
+    /** Whether any price shown is an install-time sample, and the newest price date. @return array{sample: bool, date: ?string} */
+    public static function priceStatus(): array
+    {
+        $priced = collect(self::ticker());
+
+        return ['sample' => $priced->contains('priceSample', true), 'date' => $priced->max('priceDate')];
+    }
+
+    /** Minerals that have a price, for the ticker. */
     public static function ticker(): array
     {
         return array_values(array_filter(self::minerals(), fn ($m) => $m['price'] !== null));
@@ -193,22 +188,19 @@ class HomeContent
         return '$'.Format::number($price, $decimals).' '.$unit;
     }
 
-    /** Deterministic 30-point sample trend for a sparkline (0–30 scale). */
-    public static function trend(string $seed, bool $up): string
+    /** An SVG path (110 × 30 box) through the prices, or '' with fewer than two. @param list<float> $values */
+    public static function trend(array $values): string
     {
-        $s = crc32($seed) % 2147483647 ?: 7;
-        $rnd = function () use (&$s) {
-            $s = ($s * 16807) % 2147483647;
-
-            return $s / 2147483647;
-        };
-
-        $v = 15.0;
+        if (count($values) < 2) {
+            return '';
+        }
+        [$min, $max] = [min($values), max($values)];
+        $span = $max - $min ?: 1;
+        $last = count($values) - 1;
         $points = [];
-        for ($i = 0; $i < 30; $i++) {
-            $v += ($rnd() - 0.5) * 4 + ($up ? 0.18 : -0.18);
-            $v = max(3, min(27, $v));
-            $points[] = number_format($i * 110 / 29, 1, '.', '').' '.number_format(30 - $v, 1, '.', '');
+        foreach (array_values($values) as $i => $v) {
+            $y = $max === $min ? 15 : 27 - ($v - $min) / $span * 24;
+            $points[] = number_format($i * 110 / $last, 1, '.', '').' '.number_format($y, 1, '.', '');
         }
 
         return 'M'.implode(' L', $points);

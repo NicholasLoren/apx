@@ -12,7 +12,7 @@
         <x-apx.mineral-table :minerals="$minerals" :groups="$groups" :selected="$group" sync />
         <x-apx.sample-notice>
             {{ count($minerals) }} of the 33 commodities in the national inventory are shown while the atlas is built (P2).
-            Resource figures come from the planning inventory and get a cited source before launch; prices are samples.
+            Resource figures come from the planning inventory and get a cited source before launch{{ App\Support\HomeContent::priceStatus()['sample'] ? '; some prices are samples' : '' }}.
         </x-apx.sample-notice>
     </div>
 </x-layouts::app>

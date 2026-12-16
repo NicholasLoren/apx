@@ -3,6 +3,7 @@
 namespace App\Livewire\Consultations;
 
 use App\Models\Consultation;
+use App\Support\Lists\Lists;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -31,7 +32,7 @@ class RequestForm extends Component
     public function mount(string $source = 'home', ?string $preselect = null): void
     {
         $this->source = $source;
-        if (array_key_exists((string) $preselect, Consultation::SERVICES)) {
+        if (array_key_exists((string) $preselect, Lists::options('services'))) {
             $this->service = $preselect;
         }
         if ($user = auth()->user()) {
@@ -45,7 +46,7 @@ class RequestForm extends Component
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
-            'service' => ['required', Rule::in(array_keys(Consultation::SERVICES))],
+            'service' => ['required', Rule::in(array_keys(Lists::options('services')))],
             'details' => ['required', 'string', 'min:20', 'max:2000'],
         ];
     }
@@ -88,6 +89,6 @@ class RequestForm extends Component
 
     public function render()
     {
-        return view('livewire.consultations.request-form', ['services' => Consultation::SERVICES]);
+        return view('livewire.consultations.request-form', ['services' => Lists::options('services')]);
     }
 }

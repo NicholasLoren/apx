@@ -8,9 +8,13 @@ use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
 use App\Http\Controllers\Site\ServiceController;
+use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\Lists\Lists;
+use App\Support\Settings\Catalogue as SettingsCatalogue;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -83,7 +87,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return redirect()->to($url && str_starts_with($url, url('/')) ? $url : route('dashboard.notifications'));
     })->name('dashboard.notifications.open');
     Route::view('/dashboard/atlas', 'dashboard.atlas')->name('dashboard.atlas'); // minerals.browse: checked inside
-    Route::view('/dashboard/settings', 'dashboard.settings')->name('dashboard.settings'); // settings.view or a group's permission: checked inside
+    // Settings: each section and each dropdown list has its own page. The bare addresses (and old ?tab= / ?list= links) open the first one the person may see.
+    Route::get('/dashboard/settings', function (Request $request) {
+        $groups = Settings::visibleGroups($user = auth()->user());
+        if ($groups) {
+            return redirect()->route('dashboard.settings.group', in_array($request->query('tab'), $groups, true) ? $request->query('tab') : $groups[0]);
+        }
+        abort_unless(Lists::visibleTo($user), 403);
+
+        return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
+    })->name('dashboard.settings');
+    Route::get('/dashboard/settings/lists', function (Request $request) {
+        abort_unless(Lists::visibleTo(auth()->user()), 403);
+
+        return redirect()->route('dashboard.settings.list', Lists::exists((string) $request->query('list')) ? $request->query('list') : array_key_first(Lists::LISTS));
+    })->name('dashboard.settings.lists');
+    Route::get('/dashboard/settings/lists/{list}', fn (string $list) => view('dashboard.settings-lists', ['list' => $list]))
+        ->whereIn('list', array_keys(Lists::LISTS))->name('dashboard.settings.list'); // settings.view or settings.lists: checked inside
+    Route::get('/dashboard/settings/{group}', fn (string $group) => view('dashboard.settings', ['group' => $group]))
+        ->whereIn('group', array_keys(SettingsCatalogue::GROUPS))->name('dashboard.settings.group'); // settings.view or the group's permission: checked inside
+    Route::view('/dashboard/prices', 'dashboard.prices')->name('dashboard.prices'); // prices.browse: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });
 

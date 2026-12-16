@@ -9,6 +9,7 @@ use App\Models\ListingType;
 use App\Models\Mineral;
 use App\Support\Auditor;
 use App\Support\GlbFile;
+use App\Support\Lists\Lists;
 use App\Support\Marketplace\Listings;
 use App\Support\WebpImage;
 use Illuminate\Support\Str;
@@ -77,7 +78,7 @@ class ListingForm extends Component
 
         if (! $listing?->exists) {
             abort_unless($user->can('listings.create'), 403);
-            $this->type = (string) ListingType::orderBy('sort')->value('slug');
+            $this->type = (string) array_key_first(Lists::options('listing-types'));
             $this->currency = setting('formats.currency');
 
             return;
@@ -116,7 +117,7 @@ class ListingForm extends Component
         $fields = Listing::FIELDS[$this->type] ?? [];
 
         return [
-            'type' => ['required', Rule::exists('listing_types', 'slug')],
+            'type' => ['required', Rule::in(array_keys(Lists::options('listing-types', $this->listing()?->type?->slug)))],
             'title' => ['required', 'string', 'min:10', 'max:120'],
             'body' => ['nullable', 'string', 'max:10000'],
             'intents' => ['array'],
@@ -130,7 +131,7 @@ class ListingForm extends Component
             'amount' => ['nullable', 'required_if:priceMode,fixed', 'numeric', 'min:0', 'max:1000000000000'],
             // A listing keeps a currency that was offered when it was priced.
             'currency' => ['required', Rule::in(array_unique([...setting('formats.currencies'), ...($this->listing()?->currency ? [$this->listing()->currency] : [])]))],
-            'unit' => ['required', Rule::in(array_keys(Listing::UNITS))],
+            'unit' => ['required', Rule::in(array_keys(Lists::options('units', $this->listing()?->price_unit)))],
             'photos' => ['array', 'max:'.setting('uploads.photos_max')],
             'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:'.setting('uploads.photo_mb') * 1024, 'dimensions:min_width='.setting('uploads.photo_min_width').',min_height='.setting('uploads.photo_min_height').',max_width=10000,max_height=10000'], // a tiny file can decode to gigabytes
             'video' => ['nullable', 'file', 'mimetypes:video/mp4', 'max:'.setting('uploads.video_mb') * 1024],
@@ -305,7 +306,8 @@ class ListingForm extends Component
 
         return view('livewire.dashboard.listing-form', [
             'listing' => $listing,
-            'types' => ListingType::orderBy('sort')->pluck('name', 'slug'),
+            'types' => collect(Lists::options('listing-types', $this->listing()?->type?->slug)),
+            'units' => Lists::options('units', $this->listing()?->price_unit),
             'allMinerals' => Mineral::orderBy('sort')->get(['slug', 'name']),
             'districts' => District::orderBy('name')->get(['slug', 'name', 'region'])->groupBy(fn ($d) => $d->region?->label() ?? 'Other'),
             'fields' => Listing::FIELDS[$this->type] ?? [],

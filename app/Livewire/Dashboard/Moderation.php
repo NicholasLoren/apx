@@ -20,16 +20,6 @@ class Moderation extends Component
 {
     public const SHOWN = 100;
 
-    /** Reasons moderators give most often; the text stays editable. */
-    public const REASONS = [
-        'Photos don’t show the material for sale.',
-        'Add an assay report or certificate.',
-        'The price or quantity looks wrong.',
-        'The licence number isn’t on the register.',
-        'Remove phone numbers, emails and links from the text.',
-        'This repeats another of your listings.',
-    ];
-
     #[Url(except: 'pending')]
     public string $status = 'pending';
 

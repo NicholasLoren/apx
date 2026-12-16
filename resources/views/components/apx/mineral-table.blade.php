@@ -59,9 +59,9 @@
                             @endif
                         </td>
                         <td class="border-b border-border-soft px-[15px] py-2.5">
-                            @if ($m['price'] !== null)
+                            @if ($path = \App\Support\HomeContent::trend($m['history']))
                                 <svg viewBox="0 0 110 30" class="block h-[30px] w-[110px]" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
-                                    <path d="{{ \App\Support\HomeContent::trend($m['name'], $up) }}" fill="none" stroke-width="1.6" stroke-linejoin="round"
+                                    <path d="{{ $path }}" fill="none" stroke-width="1.6" stroke-linejoin="round"
                                           pathLength="1" stroke-dasharray="1" :stroke-dashoffset="drawn ? 0 : 1" stroke-dashoffset="0"
                                           class="transition-[stroke-dashoffset] duration-[1100ms] ease-out-expo {{ $up ? 'stroke-up' : 'stroke-down' }}"/>
                                 </svg>
@@ -74,6 +74,6 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-b border-t border-border bg-card-head px-[15px] py-2.5 text-[13px] text-muted-foreground">
-        Resource figures come from the APXTRACT planning inventory and get a cited source before launch. Prices are samples.
+        Resource figures come from the APXTRACT planning inventory and get a cited source before launch. {{ \App\Support\HomeContent::priceStatus()['sample'] ? 'Some prices are samples.' : 'Prices are indicative, in US dollars.' }}
     </div>
 </div>

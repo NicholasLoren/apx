@@ -32,8 +32,6 @@ class Listing extends Model implements HasMedia
 
     public const CURRENCIES = ['USD' => 2, 'UGX' => 0, 'KES' => 2, 'TZS' => 2, 'RWF' => 0, 'EUR' => 2, 'GBP' => 2, 'CNY' => 2, 'ZAR' => 2]; // ISO 4217 decimals; Settings picks which are offered
 
-    public const UNITS = ['t' => 'per tonne', 'kg' => 'per kg', 'mtu' => 'per mtu', 'oz' => 'per oz', 'ha' => 'per hectare', 'lot' => 'for the lot', 'month' => 'per month'];
-
     /** Type-specific details (FR-40), by listing type slug: key => [label, input type, hint]. */
     public const FIELDS = [
         'ore' => ['grade' => ['Grade', 'text', 'e.g. 1.8% Cu or 65% Sn'], 'tonnage' => ['Quantity (tonnes)', 'number', null]],

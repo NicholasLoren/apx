@@ -1,4 +1,8 @@
-@php use App\Support\HomeContent; @endphp
+@php
+    use App\Support\Format;
+    use App\Support\HomeContent;
+    $status = HomeContent::priceStatus();
+@endphp
 
 <x-layouts::app title="Mineral prices"
     description="Indicative global prices for the minerals found in Uganda, with unit, 30-day change and trend.">
@@ -29,11 +33,15 @@
                                 <td class="whitespace-nowrap px-[15px] py-2.5 text-right font-mono">{{ HomeContent::price($m['price'], $m['unit']) }}</td>
                                 <td class="whitespace-nowrap px-[15px] py-2.5 text-right font-mono"><x-apx.change :value="$m['change']" /></td>
                                 <td class="px-[15px] py-2.5 max-sm:hidden">
-                                    <svg viewBox="0 0 110 30" class="block h-[30px] w-[110px]" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
-                                        <path d="{{ HomeContent::trend($m['name'], $up) }}" fill="none" stroke-width="1.6" class="{{ $up ? 'stroke-up' : 'stroke-down' }}" />
-                                    </svg>
+                                    @if ($path = HomeContent::trend($m['history']))
+                                        <svg viewBox="0 0 110 30" class="block h-[30px] w-[110px]" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
+                                            <path d="{{ $path }}" fill="none" stroke-width="1.6" class="{{ $up ? 'stroke-up' : 'stroke-down' }}" />
+                                        </svg>
+                                    @endif
                                 </td>
-                                <td class="px-[15px] py-2.5 text-sm text-muted-foreground max-md:hidden">Sample</td>
+                                <td class="px-[15px] py-2.5 text-sm text-muted-foreground max-md:hidden">
+                                    {{ $m['priceSample'] ? 'Sample' : ($m['priceSource'] ?: config('app.name')) }}, {{ Format::date(Carbon\Carbon::parse($m['priceDate'])) }}
+                                </td>
                             @else
                                 <td colspan="4" class="px-[15px] py-2.5 text-right text-sm text-muted-foreground md:text-left">No market feed: priced by agreement</td>
                             @endif
@@ -42,9 +50,13 @@
                 </tbody>
             </table>
         </div>
-        <x-apx.sample-notice>
-            Sample prices, not live. The price feed (P2, FR-30) refreshes from a licensed source, shows the source and time of each price, and flags any price older than 24 hours as stale.
-            Prices are indicative and are not an offer to buy or sell.
-        </x-apx.sample-notice>
+        @if ($status['sample'])
+            <x-apx.sample-notice>
+                Some prices are samples, not market data. Each price shows its source and date.
+                Prices are indicative and are not an offer to buy or sell.
+            </x-apx.sample-notice>
+        @else
+            <p class="text-sm text-muted-foreground">Prices in US dollars, entered by the {{ config('app.name') }} team from the source shown. Indicative only: not an offer to buy or sell.</p>
+        @endif
     </div>
 </x-layouts::app>

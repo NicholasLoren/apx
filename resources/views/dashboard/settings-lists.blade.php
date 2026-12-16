@@ -1,0 +1,4 @@
+@php [$label, $about] = App\Support\Lists\Lists::LISTS[$list]; @endphp
+<x-layouts::dashboard :title="$label" :lead="$about.' Every change is recorded in the audit log.'" :crumbs="['Settings' => route('dashboard.settings'), 'Dropdown lists' => null, $label => null]">
+    <livewire:dashboard.list-editor :list="$list" />
+</x-layouts::dashboard>

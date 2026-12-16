@@ -5,34 +5,17 @@
 
 <div class="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
     {{-- Sections: a list on wide screens, a select on phones. --}}
-    <nav aria-label="Settings sections" class="max-lg:hidden">
-        <ul class="overflow-hidden rounded border border-border bg-card shadow-panel">
-            @foreach ($groups as $key => [$label, , , $icon])
-                <li class="border-b border-border-soft last:border-0">
-                    <button type="button" wire:click="$set('group', '{{ $key }}')" @if ($key === $group) aria-current="page" @endif
-                            class="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-3 text-left text-[15px] hover:bg-card-head aria-[current=page]:bg-card-head aria-[current=page]:font-bold aria-[current=page]:shadow-[inset_3px_0_0_var(--apx-cta)]">
-                        <x-ui.icon :name="$icon" class="size-4 text-muted-foreground" /> {{ $label }}
-                    </button>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
-    <div class="lg:hidden">
-        <x-ui.field label="Section" for="settings-section">
-            <x-ui.select id="settings-section" wire:model.live="group" :options="collect($groups)->map(fn ($g) => $g[0])->all()" />
-        </x-ui.field>
-    </div>
+    <div class="grid gap-4">@include('livewire.dashboard.partials.settings-nav', ['lists' => $showLists])</div>
 
-    <x-ui.card :title="$info[0]" wire:key="group-{{ $group }}">
-        <p class="max-w-[70ch] text-[15px] text-muted-foreground">{{ $info[1] }}</p>
+    <x-ui.card wire:key="group-{{ $group }}">
         @unless ($canEdit)
-            <x-ui.alert variant="info" class="mt-4">You can see these settings. Changing them needs the permission “{{ $info[2]->label() }}”.</x-ui.alert>
+            <x-ui.alert variant="info" class="mb-4">You can see these settings. Changing them needs the permission “{{ $info[2]->label() }}”.</x-ui.alert>
         @endunless
         @if ($last)
-            <p class="mt-2 text-sm text-muted-foreground">Last changed {{ $last->updated_at->apxDateTime() }}{{ $last->editor ? ' by '.$last->editor->name : '' }}.</p>
+            <p class="mb-5 text-sm text-muted-foreground">Last changed {{ $last->updated_at->apxDateTime() }}{{ $last->editor ? ' by '.$last->editor->name : '' }}.</p>
         @endif
 
-        <form wire:submit="save" class="mt-6 grid gap-6" novalidate>
+        <form wire:submit="save" class="grid gap-6" novalidate>
             <fieldset @disabled(! $canEdit) class="grid gap-6">
                 <legend class="sr-only">{{ $info[0] }}</legend>
                 @foreach ($fields as $name => $field)

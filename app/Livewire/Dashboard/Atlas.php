@@ -163,7 +163,8 @@ class Atlas extends Component
                 ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->search.'%')->orWhere('formula', 'like', '%'.$this->search.'%')))
                 ->orderBy('sort')->orderBy('name')->get(['id', 'slug', 'name', 'formula', 'mineral_group_id', 'published']),
             'mineral' => $mineral,
-            'groups' => MineralGroup::orderBy('sort')->pluck('name', 'id')->all(),
+            'groups' => MineralGroup::where(fn ($q) => $q->where('hidden', false)->when($mineral?->mineral_group_id, fn ($q, $id) => $q->orWhere('id', $id)))
+                ->orderBy('sort')->pluck('name', 'id')->all(),
             'districts' => $this->districtOptions(),
             'specimens' => collect(HomeContent::photos())->keys()->mapWithKeys(fn ($k) => [$k => Str::headline($k)])->all(),
             'can' => ['update' => $user->can('minerals.update'), 'create' => $user->can('minerals.create'), 'delete' => $user->can('minerals.delete')],
@@ -207,7 +208,7 @@ class Atlas extends Component
         return [
             'form.name' => ['required', 'string', 'max:100', Rule::unique('minerals', 'name')->ignore($mineral->id)],
             'form.formula' => ['nullable', 'string', 'max:60'],
-            'form.mineral_group_id' => ['required', Rule::exists('mineral_groups', 'id')],
+            'form.mineral_group_id' => ['required', Rule::exists('mineral_groups', 'id')->where(fn ($q) => $q->where('hidden', false)->when($mineral->mineral_group_id, fn ($q, $id) => $q->orWhere('id', $id)))],
             'form.districts' => ['array', 'max:200'],
             'form.districts.*' => ['string', Rule::in($this->districtOptions($mineral->exists ? $mineral : null))],
             'form.resource' => ['nullable', 'string', 'max:255'],

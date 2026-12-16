@@ -106,10 +106,14 @@
                 @if ($mineral['price'] !== null)
                     <p class="font-mono text-3xl font-semibold">{{ HomeContent::price($mineral['price'], $mineral['unit']) }}</p>
                     <p class="mt-1 text-sm"><x-apx.change :value="$mineral['change']" /> <span class="text-muted-foreground">over 30 days</span></p>
-                    <svg viewBox="0 0 110 30" class="mt-4 block h-16 w-full" preserveAspectRatio="none" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
-                        <path d="{{ HomeContent::trend($mineral['name'], $up) }}" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke" class="{{ $up ? 'stroke-up' : 'stroke-down' }}" />
-                    </svg>
-                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Sample price. The live feed (FR-30) shows source, basis and time.</span></x-slot:footer>
+                    @if ($path = HomeContent::trend($mineral['history']))
+                        <svg viewBox="0 0 110 30" class="mt-4 block h-16 w-full" preserveAspectRatio="none" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
+                            <path d="{{ $path }}" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke" class="{{ $up ? 'stroke-up' : 'stroke-down' }}" />
+                        </svg>
+                    @endif
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">
+                        {{ $mineral['priceSample'] ? 'Sample price, not market data' : ($mineral['priceSource'] ?: config('app.name')) }}, {{ App\Support\Format::date(Carbon\Carbon::parse($mineral['priceDate'])) }}. Indicative only.
+                    </span></x-slot:footer>
                 @else
                     <p class="text-muted-foreground">No market feed for {{ strtolower($mineral['name']) }}. Prices are agreed between buyer and seller.</p>
                 @endif

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ConsultationStatus;
+use App\Support\Lists\Lists;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,14 +13,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Consultation extends Model
 {
     use SoftDeletes;
-
-    /** Services a visitor can ask about (FR-10 service families). */
-    public const SERVICES = [
-        'geology' => 'Exploration and geology',
-        'compliance' => 'Licensing and compliance',
-        'project-management' => 'Project management',
-        'expert-sourcing' => 'Find an expert',
-    ];
 
     protected function casts(): array
     {
@@ -33,7 +26,7 @@ class Consultation extends Model
 
     public function serviceLabel(): string
     {
-        return self::SERVICES[$this->service] ?? ucfirst(str_replace('-', ' ', $this->service));
+        return Lists::name('services', $this->service) ?? ucfirst(str_replace('-', ' ', $this->service));
     }
 
     public function user(): BelongsTo

@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Auditor;
+use App\Support\Lists\Lists;
 use App\Support\Settings\Catalogue;
 use App\Support\Settings\Countries;
 use App\Support\Settings\Field;
@@ -14,7 +15,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Spatie\Image\Enums\Fit;
@@ -30,7 +31,8 @@ class Settings extends Component
 {
     use WithFileUploads;
 
-    #[Url(as: 'tab')]
+    /** The open section; each has its own page (/dashboard/settings/{group}). */
+    #[Locked]
     public string $group = 'general';
 
     /** The values of the open group, by short name. */
@@ -47,21 +49,11 @@ class Settings extends Component
         return array_keys(array_filter(Catalogue::GROUPS, fn ($g) => $user->can('settings.view') || $user->can($g[2]->value)));
     }
 
-    public function mount(Store $store): void
+    public function mount(Store $store, string $group = 'general'): void
     {
-        $groups = self::visibleGroups(auth()->user());
-        abort_unless($groups, 403);
-        if (! in_array($this->group, $groups, true)) {
-            $this->group = $groups[0];
-        }
-        $this->load($store);
-    }
-
-    public function updatedGroup(Store $store): void
-    {
-        abort_unless(in_array($this->group, self::visibleGroups(auth()->user()), true), 403);
-        $this->resetValidation();
-        $this->confirmReset = false;
+        abort_unless(isset(Catalogue::GROUPS[$group]), 404);
+        abort_unless(in_array($group, self::visibleGroups(auth()->user()), true), 403);
+        $this->group = $group;
         $this->load($store);
     }
 
@@ -151,6 +143,7 @@ class Settings extends Component
             'last' => $last,
             'saved' => $store->group($this->group),
             'defaults' => collect($this->fields())->map->default->all(),
+            'showLists' => Lists::visibleTo($user),
         ]);
     }
 

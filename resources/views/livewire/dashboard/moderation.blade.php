@@ -183,7 +183,7 @@
                             <p class="text-sm font-semibold">{{ $deciding === 'takedown' ? 'Why are you taking it down?' : 'What should the seller change?' }}
                                 <span class="font-normal text-muted-foreground">The seller gets this by email{{ $deciding === 'takedown' ? '.' : ' and can edit and send it again.' }}</span></p>
                             <div class="flex flex-wrap gap-1.5">
-                                @foreach (Moderation::REASONS as $r)
+                                @foreach (App\Support\Lists\Lists::options('reasons') as $r)
                                     <button type="button" class="cursor-pointer rounded-full border border-border bg-card px-2.5 py-1 text-[13px] hover:border-ring"
                                             @click="$wire.reason = (($wire.reason || '').trim() ? $wire.reason.trim() + ' ' : '') + @js($r); $refs.reason.focus()">{{ $r }}</button>
                                 @endforeach

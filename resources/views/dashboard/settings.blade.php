@@ -1,3 +1,4 @@
-<x-layouts::dashboard title="Settings" :crumbs="['Settings' => null]" lead="How the platform looks and behaves. Each section has its own permission; every change is recorded in the audit log.">
-    <livewire:dashboard.settings />
+@php [$label, $about] = App\Support\Settings\Catalogue::GROUPS[$group]; @endphp
+<x-layouts::dashboard :title="$label" :lead="$about" :crumbs="['Settings' => route('dashboard.settings'), $label => null]">
+    <livewire:dashboard.settings :group="$group" />
 </x-layouts::dashboard>

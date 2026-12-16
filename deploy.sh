@@ -243,11 +243,12 @@ init_dirs() {
 
 is_tty() { [ -t 0 ] && [ -t 1 ]; }
 
-# ask "Question" "default": the answer in $ANSWER.
+# ask "Question" "suggestion": the suggestion is typed in already, to accept with Enter
+# or edit (arrow keys, Home, End work); the answer in $ANSWER.
 ask() {
     local value
-    if [ -n "${2:-}" ]; then read -rp "  $1 [$2]: " value; else read -rp "  $1: " value; fi
-    ANSWER="${value:-${2:-}}"
+    read -e -r -i "${2:-}" -p "  $1: " value || exit 130
+    ANSWER="$value"
 }
 
 # ask_secret "Question" "current": typed without echo; empty keeps the current value.
@@ -307,106 +308,153 @@ new_env() {
     say "Created $SHARED/.env with a new APP_KEY."
 }
 
+SETUP_FILE="$SHARED/.setup-step"   # the last setup step answered, or "done"
+
+# Mark a setup step as answered, so an interrupted setup continues after it.
+step_done() { printf '%s\n' "$1" > "$SETUP_FILE"; }
+
+# True if setup step $1 still has to be asked in this run.
+step_due() { [ "$1" -gt "$SETUP_FROM" ]; }
+
+# The domain the app folder sits in (~/domains/<domain>/…), if any.
+domain_from_path() {
+    case "$APP_DIR" in "$HOME/domains/"*/*) local d="${APP_DIR#"$HOME/domains/"}"; printf '%s' "${d%%/*}" ;; esac
+}
+
 # Ask for every value the site needs and write them to shared/.env.
+# setup all: every question; setup resume: only the steps not answered yet.
 setup() {
     is_tty || die "The setup asks questions; run it in an SSH session: $SELF setup"
     mkdir -p "$SHARED"
     [ -f "$SHARED/.env" ] || new_env
-    local current
+    local current host
+    SETUP_FROM=0
+    if [ "${1:-all}" = "resume" ]; then
+        SETUP_FROM=$(cat "$SETUP_FILE" 2>/dev/null || echo 0)
+        [[ "$SETUP_FROM" =~ ^[0-9]+$ ]] || SETUP_FROM=0
+    fi
+    # Ctrl+C: put the terminal back (a hidden password prompt turns echo off) and say how to go on.
+    trap 'stty echo 2>/dev/null; echo; warn "Setup stopped. Answers so far are saved; run $SELF to continue where you left off."; exit 130' INT
 
     echo
-    echo "  APXTRACT setup. Press Enter to keep the value in [brackets]."
+    if [ "$SETUP_FROM" -gt 0 ]; then
+        echo "  Continuing the setup after step $SETUP_FROM of 6; earlier answers are kept."
+        echo "  To answer everything again: $SELF setup"
+    else
+        echo "  APXTRACT setup, 6 steps. Each suggestion is filled in: press Enter to accept it,"
+        echo "  or edit it (arrow keys work). If you stop, run the script again to continue."
+    fi
     echo "  Answers are saved in $SHARED/.env (only you can read it)."
 
-    section "PHP"
-    local choices default_php
-    choices=$(php_choices)
-    if [ "$(printf '%s\n' "$choices" | grep -c .)" -gt 1 ]; then
-        echo "  PHP versions on this server:"
-        printf '%s\n' "$choices" | sed 's/^/    /'
-        default_php="$PHP"
+    if step_due 1; then
+        section "1. PHP"
+        local choices
+        choices=$(php_choices)
+        if [ "$(printf '%s\n' "$choices" | grep -c .)" -gt 1 ]; then
+            echo "  PHP versions on this server:"
+            printf '%s\n' "$choices" | sed 's/^/    /'
+            while :; do
+                ask "PHP for this site" "$PHP"
+                php_ok "$ANSWER" && break
+                warn "$ANSWER is not PHP 8.3 or newer."
+            done
+            PHP="$(command -v "$ANSWER" 2>/dev/null || echo "$ANSWER")"
+        fi
+        remember_php "$PHP"
+        echo "  Using PHP $(php_version "$PHP") at $PHP. Pick the same version for the website in hPanel → PHP Configuration."
+        step_done 1
+    fi
+
+    if step_due 2; then
+        section "2. Site address"
+        current=$(env_value APP_URL); current="${current#https://}"; current="${current#http://}"
+        if [ -z "$current" ] || [ "$current" = "example.com" ]; then current=$(domain_from_path); fi
+        if [ -z "$current" ] && [ -d "$HOME/domains" ]; then
+            echo "  Domains on this account: $(ls -1 "$HOME/domains" 2>/dev/null | tr '\n' ' ')"
+        fi
         while :; do
-            ask "PHP for this site" "$default_php"
-            php_ok "$ANSWER" && break
-            warn "$ANSWER is not PHP 8.3 or newer."
+            ask "Domain the site runs on" "$current"
+            host="${ANSWER#https://}"; host="${host#http://}"; host="${host%%/*}"
+            [[ "$host" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] && break
+            warn "That does not look like a domain, e.g. apxtract.com"
         done
-        PHP="$(command -v "$ANSWER" 2>/dev/null || echo "$ANSWER")"
+        set_env APP_URL "https://$host"
+        step_done 2
     fi
-    remember_php "$PHP"
-    echo "  Using PHP $(php_version "$PHP") at $PHP. Pick the same version for the website in hPanel → PHP Configuration."
+    host=$(env_value APP_URL); host="${host#https://}"; host="${host#http://}"
 
-    section "1. Site address"
-    local domains="" host
-    if [ -d "$HOME/domains" ]; then domains=$(ls -1 "$HOME/domains" 2>/dev/null | tr '\n' ' '); fi
-    [ -n "$domains" ] && echo "  Domains on this account: $domains"
-    current=$(env_value APP_URL); current="${current#https://}"; current="${current#http://}"
-    [ "$current" = "example.com" ] && current="$(echo "$domains" | awk '{ print $1 }')"
-    while :; do
-        ask "Domain the site runs on (no https://)" "$current"
-        host="${ANSWER#https://}"; host="${host#http://}"; host="${host%%/*}"
-        [[ "$host" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] && break
-        warn "That does not look like a domain, e.g. apxtract.com"
-    done
-    set_env APP_URL "https://$host"
-
-    section "2. Database (hPanel → Databases → MySQL Databases)"
-    local db_name db_user db_pass db_host db_port result
-    while :; do
-        ask "Database name" "$(env_value DB_DATABASE)"; db_name="$ANSWER"
-        ask "Database user" "$(env_value DB_USERNAME || true)"; db_user="${ANSWER:-$db_name}"
-        ask_secret "Database password" "$(env_value DB_PASSWORD)"; db_pass="$ANSWER"
-        ask "Database host" "$(env_value DB_HOST)"; db_host="$ANSWER"
-        ask "Database port" "$(env_value DB_PORT)"; db_port="$ANSWER"
-        if [ -z "$db_name" ] || [ -z "$db_user" ] || [ -z "$db_pass" ]; then warn "Name, user and password are all needed."; continue; fi
-        result=$(db_check "$db_host" "$db_port" "$db_name" "$db_user" "$db_pass")
-        if [ "$result" = "ok" ]; then say "Connected to $db_name."; break; fi
-        warn "Could not connect: $result"
-        ask_yes "Try again?" y || { warn "Saved anyway; the deploy will stop until the database answers."; break; }
-    done
-    set_env DB_CONNECTION mysql
-    set_env DB_DATABASE "$db_name"; set_env DB_USERNAME "$db_user"; set_env DB_PASSWORD "$db_pass"
-    set_env DB_HOST "$db_host"; set_env DB_PORT "$db_port"
-
-    section "3. Email (hPanel → Emails): password resets, invitations, notifications"
-    if ask_yes "Send email through a mailbox on $host?" y; then
-        current=$(env_value MAIL_FROM_ADDRESS); [ -n "$current" ] || current="no-reply@$host"
-        ask "Mailbox address" "$current"; set_env MAIL_FROM_ADDRESS "$ANSWER"; set_env MAIL_USERNAME "$ANSWER"
-        ask_secret "Mailbox password" "$(env_value MAIL_PASSWORD)"; set_env MAIL_PASSWORD "$ANSWER"
-        ask "SMTP server" "$(env_value MAIL_HOST)"; set_env MAIL_HOST "$ANSWER"
-        set_env MAIL_MAILER smtp; set_env MAIL_SCHEME smtps; set_env MAIL_PORT 465
-    else
-        set_env MAIL_MAILER log
-        warn "No email will be sent (it goes to the log). Run $SELF setup to add it later."
-    fi
-
-    section "4. Demo data"
-    echo "  Accounts for every role (…@apxtract.test), listings, consultations and enquiries,"
-    echo "  so the site can be shown before real content exists. Search engines are kept out."
-    if ask_yes "Load demo data?" "$( [ "$(env_value APP_DEMO)" = "false" ] && echo n || echo y )"; then
-        set_env APP_DEMO true; set_env APP_INDEXABLE false
-        echo "  Demo accounts need a password (12+ characters). Leave it empty for a random one, printed once."
+    if step_due 3; then
+        section "3. Database (hPanel → Databases → MySQL Databases)"
+        local db_name db_user db_pass db_host db_port result
         while :; do
-            ask_secret "Demo password" "$(env_value DEMO_PASSWORD)"
-            [ -z "$ANSWER" ] || [ "${#ANSWER}" -ge 12 ] && break
-            warn "Use at least 12 characters, or leave it empty."
+            # Each answer is saved straight away, so a stopped setup suggests it next time.
+            ask "Database name" "$(env_value DB_DATABASE)"; db_name="$ANSWER"; set_env DB_DATABASE "$db_name"
+            current=$(env_value DB_USERNAME); ask "Database user" "${current:-$db_name}"; db_user="$ANSWER"; set_env DB_USERNAME "$db_user"
+            ask_secret "Database password" "$(env_value DB_PASSWORD)"; db_pass="$ANSWER"; set_env DB_PASSWORD "$db_pass"
+            current=$(env_value DB_HOST); ask "Database host" "${current:-127.0.0.1}"; db_host="$ANSWER"; set_env DB_HOST "$db_host"
+            current=$(env_value DB_PORT); ask "Database port" "${current:-3306}"; db_port="$ANSWER"; set_env DB_PORT "$db_port"
+            if [ -z "$db_name" ] || [ -z "$db_user" ] || [ -z "$db_pass" ]; then warn "Name, user and password are all needed."; continue; fi
+            result=$(db_check "$db_host" "$db_port" "$db_name" "$db_user" "$db_pass")
+            if [ "$result" = "ok" ]; then say "Connected to $db_name."; break; fi
+            warn "Could not connect: $result"
+            ask_yes "Try again?" y || { warn "Saved anyway; the deploy will stop until the database answers."; break; }
         done
-        set_env DEMO_PASSWORD "$ANSWER"
-    else
-        set_env APP_DEMO false; set_env APP_INDEXABLE ""; set_env DEMO_PASSWORD ""
+        set_env DB_CONNECTION mysql
+        step_done 3
     fi
 
-    section "5. Sign in with Google or X (optional)"
-    if ask_yes "Set them up now?" n; then
-        echo "  Callback URLs: https://$host/auth/google/callback and https://$host/auth/x/callback"
-        ask "Google client ID (empty to skip)" "$(env_value GOOGLE_CLIENT_ID)"; set_env GOOGLE_CLIENT_ID "$ANSWER"
-        [ -z "$ANSWER" ] || { ask_secret "Google client secret" "$(env_value GOOGLE_CLIENT_SECRET)"; set_env GOOGLE_CLIENT_SECRET "$ANSWER"; }
-        ask "X client ID (empty to skip)" "$(env_value X_CLIENT_ID)"; set_env X_CLIENT_ID "$ANSWER"
-        [ -z "$ANSWER" ] || { ask_secret "X client secret" "$(env_value X_CLIENT_SECRET)"; set_env X_CLIENT_SECRET "$ANSWER"; }
+    if step_due 4; then
+        section "4. Email (hPanel → Emails): password resets, invitations, notifications"
+        if ask_yes "Send email through a mailbox on $host?" y; then
+            current=$(env_value MAIL_FROM_ADDRESS)
+            if [ -z "$current" ] || [[ "$current" == *example.com ]]; then current="no-reply@$host"; fi
+            ask "Mailbox address" "$current"; set_env MAIL_FROM_ADDRESS "$ANSWER"; set_env MAIL_USERNAME "$ANSWER"
+            ask_secret "Mailbox password" "$(env_value MAIL_PASSWORD)"; set_env MAIL_PASSWORD "$ANSWER"
+            current=$(env_value MAIL_HOST); ask "SMTP server" "${current:-smtp.hostinger.com}"; set_env MAIL_HOST "$ANSWER"
+            set_env MAIL_MAILER smtp; set_env MAIL_SCHEME smtps; set_env MAIL_PORT 465
+        else
+            set_env MAIL_MAILER log
+            warn "No email will be sent (it goes to the log). Run $SELF setup to add it later."
+        fi
+        step_done 4
     fi
+
+    if step_due 5; then
+        section "5. Demo data"
+        echo "  Accounts for every role (…@apxtract.test), listings, consultations and enquiries,"
+        echo "  so the site can be shown before real content exists. Search engines are kept out."
+        if ask_yes "Load demo data?" "$( [ "$(env_value APP_DEMO)" = "false" ] && echo n || echo y )"; then
+            set_env APP_DEMO true; set_env APP_INDEXABLE false
+            echo "  Demo accounts need a password (12+ characters). Leave it empty for a random one, printed once."
+            while :; do
+                ask_secret "Demo password" "$(env_value DEMO_PASSWORD)"
+                [ -z "$ANSWER" ] || [ "${#ANSWER}" -ge 12 ] && break
+                warn "Use at least 12 characters, or leave it empty."
+            done
+            set_env DEMO_PASSWORD "$ANSWER"
+        else
+            set_env APP_DEMO false; set_env APP_INDEXABLE ""; set_env DEMO_PASSWORD ""
+        fi
+        step_done 5
+    fi
+
+    if step_due 6; then
+        section "6. Sign in with Google or X (optional)"
+        if ask_yes "Set them up now?" n; then
+            echo "  Callback URLs: https://$host/auth/google/callback and https://$host/auth/x/callback"
+            echo "  Clear a client ID to leave that provider off."
+            ask "Google client ID" "$(env_value GOOGLE_CLIENT_ID)"; set_env GOOGLE_CLIENT_ID "$ANSWER"
+            [ -z "$ANSWER" ] || { ask_secret "Google client secret" "$(env_value GOOGLE_CLIENT_SECRET)"; set_env GOOGLE_CLIENT_SECRET "$ANSWER"; }
+            ask "X client ID" "$(env_value X_CLIENT_ID)"; set_env X_CLIENT_ID "$ANSWER"
+            [ -z "$ANSWER" ] || { ask_secret "X client secret" "$(env_value X_CLIENT_SECRET)"; set_env X_CLIENT_SECRET "$ANSWER"; }
+        fi
+    fi
+    step_done done
+    trap - INT
 
     section "Saved"
     echo "  Site      https://$host"
-    echo "  Database  $db_user@$db_host:$db_port/$db_name"
+    echo "  Database  $(env_value DB_USERNAME)@$(env_value DB_HOST):$(env_value DB_PORT)/$(env_value DB_DATABASE)"
     echo "  Email     $( [ "$(env_value MAIL_MAILER)" = "smtp" ] && echo "$(env_value MAIL_FROM_ADDRESS) via $(env_value MAIL_HOST)" || echo "off (log only)")"
     echo "  Demo data $(env_value APP_DEMO)"
     echo "  Other settings can be changed in $SHARED/.env; run $SELF setup to answer these questions again."
@@ -414,20 +462,31 @@ setup() {
     if [ -L "$CURRENT" ]; then echo "  Deploy again for the live site to use them."; fi
 }
 
+# True while the setup has not been finished: a step is recorded but not "done", or there is
+# no record (an older script or a hand-made .env) and the database password is still empty.
+setup_unfinished() {
+    local state
+    state=$(cat "$SETUP_FILE" 2>/dev/null || true)
+    [ "$state" = "done" ] && return 1
+    [ -n "$state" ] || [ -z "$(env_value DB_PASSWORD)" ]
+}
+
 init_env() {
-    if [ ! -f "$SHARED/.env" ]; then
+    if [ ! -f "$SHARED/.env" ] || setup_unfinished; then
         if is_tty; then
-            setup
+            setup resume
             check_php   # setup may have picked another PHP
             echo
             ask_yes "Deploy now?" y || exit 0
-        else
+        elif [ ! -f "$SHARED/.env" ]; then
             new_env
             echo
-            echo "  Fill in APP_URL, the database and mail, then run this again (or run $SELF setup in an SSH session):"
+            echo "  Fill in APP_URL, the database and mail, then run this again (or run $SELF in an SSH session to be asked):"
             echo "    nano $SHARED/.env"
             echo
             exit 0
+        else
+            die "The setup is not finished. Run $SELF in an SSH session to continue it."
         fi
     fi
     if [ "$(env_value DB_CONNECTION)" = "mysql" ] && [ -z "$(env_value DB_PASSWORD)" ]; then
@@ -743,7 +802,7 @@ main() {
         backup) lock; init_dirs; backup_database "manual-$(date +%Y%m%d-%H%M%S)" ;;
         link-public) link_public "${2:-}" ;;
         cron) cron ;;
-        setup) find_php; init_dirs; setup ;;
+        setup) find_php; init_dirs; setup all ;;
         github-key) github_key ;;
         php) php_command "${2:-}" ;;
         *) die "Unknown command: $1 (deploy, setup, php, github-key, rollback, releases, backup, link-public, cron)" ;;

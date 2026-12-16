@@ -56,6 +56,8 @@ It then deploys (migrate, seed, demo data), and after that first deploy offers t
 
 **Finally, hPanel → Security → SSL:** install the free certificate for the domain and force HTTPS (`SESSION_SECURE_COOKIE=true` needs it).
 
+Each question comes with a suggestion already typed in (the domain is guessed from the folder the app is in, under `~/domains/<domain>/`): press Enter to accept it, or edit it with the arrow keys. Answers are saved as you go. If you stop part-way (Ctrl+C, or the connection drops), run `deploy.sh` again and it continues from the step you were on; the steps already answered are not asked again (progress is kept in `shared/.setup-step`).
+
 To change the answers later, run `~/apxtract/repository/deploy.sh setup`. Enter keeps each current value, and the passwords are never shown. Deploy again afterwards so the live site uses them. Anything not asked is in `~/apxtract/shared/.env`. Leave `APP_KEY` as it is: changing it signs everyone out and makes encrypted values unreadable.
 
 Run on its own (from cron, or without a terminal), the first deploy cannot ask, so it writes `shared/.env` from the template and stops for you to fill it in.

@@ -46,6 +46,8 @@ The repository is public, so it clones over HTTPS without a key. The script crea
 4. **Demo data:** on by default. Choose a password for the demo accounts (12+ characters), or leave it empty for a random one printed once. See [Demo data](#demo-data).
 5. **Sign in with Google or X:** optional; it shows the callback URLs to register.
 
+If the server has more than one PHP 8.3+, it first asks which one to use and remembers it (see [Choosing the PHP version](#choosing-the-php-version)).
+
 It then deploys (migrate, seed, demo data), and after that first deploy offers to:
 
 - **link `~/domains/<your domain>/public_html` to `current/public`** (Hostinger's original folder is moved into `backup/`),
@@ -57,6 +59,18 @@ It then deploys (migrate, seed, demo data), and after that first deploy offers t
 To change the answers later, run `~/apxtract/repository/deploy.sh setup`. Enter keeps each current value, and the passwords are never shown. Deploy again afterwards so the live site uses them. Anything not asked is in `~/apxtract/shared/.env`. Leave `APP_KEY` as it is: changing it signs everyone out and makes encrypted values unreadable.
 
 Run on its own (from cron, or without a terminal), the first deploy cannot ask, so it writes `shared/.env` from the template and stops for you to fill it in.
+
+### Choosing the PHP version
+
+Hostinger has several PHP versions side by side (`/opt/alt/php83`, `php84`, …), and the `php` command may not be the one the website uses. The script remembers which one to use in `~/apxtract/.php-path`, for deploys, Composer, migrations and the cron lines it prints:
+
+```bash
+~/apxtract/repository/deploy.sh php                              # show the one in use and the others available
+~/apxtract/repository/deploy.sh php /opt/alt/php84/usr/bin/php   # use PHP 8.4 from now on
+PHP=/opt/alt/php84/usr/bin/php ~/apxtract/repository/deploy.sh   # the same, while deploying
+```
+
+It refuses anything older than 8.3, and if the remembered one disappears it warns and picks another. Pick the **same version for the website** in hPanel → Advanced → PHP Configuration (with the extensions above on for it), and after changing it, replace the cron lines with the ones `deploy.sh php` prints.
 
 ### A deploy key for GitHub (optional; needed if the repository becomes private)
 
@@ -145,11 +159,11 @@ gunzip < ~/apxtract/backup/<the newer release>-before.sql.gz | mysql -u <user> -
 | `KEEP` | `5` | Releases to keep |
 | `BACKUPS` | `10` | Database backups to keep |
 | `SKIP_BACKUP` | `0` | `1` migrates without a backup |
-| `PHP` | `php`, else the newest `/opt/alt/php8*/usr/bin/php` that is 8.3+ | PHP binary |
+| `PHP` | remembered in `~/apxtract/.php-path`; else `php`, then the newest `/opt/alt/php8*` that is 8.3+ | PHP binary. Giving it once (`PHP=/opt/alt/php84/usr/bin/php …/deploy.sh`) remembers it |
 | `COMPOSER` | `composer2`, `composer`, or a checked download to `shared/composer.phar` | Composer command |
 | `SEED` | `0` | `1` runs the full seed on this deploy (it always runs on the first) |
 
-Commands: `deploy.sh` (deploy; the first run asks the setup questions), `setup`, `github-key`, `link-public PATH`, `rollback`, `releases`, `backup`, `cron`.
+Commands: `deploy.sh` (deploy; the first run asks the setup questions), `setup`, `php [PATH]`, `github-key`, `link-public PATH`, `rollback`, `releases`, `backup`, `cron`.
 
 ## Tested
 

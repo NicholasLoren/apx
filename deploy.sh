@@ -27,6 +27,7 @@
 #                                                   the first run asks for every setting it needs
 #   ~/apxtract/repository/deploy.sh setup           answer the setup questions again
 #   ~/apxtract/repository/deploy.sh github-key      create an SSH deploy key and alias for GitHub
+#   ~/apxtract/repository/deploy.sh php [PATH]      show or change the PHP deploys and cron use
 #   ~/apxtract/repository/deploy.sh link-public P   point the domain's public_html at current/public (once)
 #   ~/apxtract/repository/deploy.sh rollback        go back to the previous release
 #   ~/apxtract/repository/deploy.sh releases        list releases, marking the live one
@@ -39,7 +40,9 @@
 #   KEEP         releases to keep      default: 5
 #   BACKUPS      database backups kept default: 10
 #   SKIP_BACKUP  1 to migrate without a backup (not recommended)
-#   PHP          PHP 8.3+ binary       default: php, else the newest /opt/alt/php8*
+#   PHP          PHP 8.3+ binary; remembered in APP_DIR/.php-path once given
+#                (or chosen in setup, or with `deploy.sh php PATH`).
+#                Without one: php on the PATH, else the newest /opt/alt/php8*
 #   COMPOSER     composer command      default: found, or downloaded to shared/
 #   SEED         1 to run the full idempotent seed on this deploy (it always
 #                runs on the first): taxonomy, minerals, locations, demo data
@@ -51,6 +54,7 @@ if [ -z "${APP_DIR:-}" ]; then
     if [ "$(basename "$REPO_DIR")" = "repository" ]; then APP_DIR="$(dirname "$REPO_DIR")"; else APP_DIR="$HOME/apxtract"; fi
 fi
 BRANCH="${BRANCH:-main}"
+PHP_GIVEN="${PHP:-}"; PHP=""   # PHP=… given on the command line; PHP is the one in use
 KEEP="${KEEP:-5}"
 BACKUPS="${BACKUPS:-10}"
 SHARED="$APP_DIR/shared"
@@ -65,14 +69,72 @@ die()  { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
 
 # ---------------------------------------------------------------- tools
 
+PHP_FILE="$APP_DIR/.php-path"
+
+# The PHP version of a binary ("8.4.12"), or "not found" if it doesn't run.
+php_version() { local v; v=$("$1" -r 'echo PHP_VERSION;' 2>/dev/null || true); printf '%s' "${v:-not found}"; }
+
+# A PHP that runs and is 8.3 or newer.
+php_ok() {
+    { command -v "$1" >/dev/null 2>&1 || [ -x "$1" ]; } && "$1" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' >/dev/null 2>&1
+}
+
+remember_php() {
+    mkdir -p "$APP_DIR"
+    printf '%s\n' "$1" > "$PHP_FILE"
+}
+
+# PHP=… on the command line wins and is remembered; then the remembered one;
+# then `php` on the PATH, then the newest /opt/alt/php8*.
 find_php() {
-    local candidates=("${PHP:-php}") bin
-    for bin in $(ls -d /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -rV); do candidates+=("$bin"); done
-    for bin in "${candidates[@]}"; do
-        command -v "$bin" >/dev/null 2>&1 || [ -x "$bin" ] || continue
-        if "$bin" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' 2>/dev/null; then PHP="$bin"; return; fi
+    local bin saved=""
+    [ -n "$PHP" ] && return   # already found in this run
+    if [ -n "$PHP_GIVEN" ]; then
+        php_ok "$PHP_GIVEN" || die "PHP=$PHP_GIVEN is not PHP 8.3 or newer ($(php_version "$PHP_GIVEN"))."
+        PHP="$(command -v "$PHP_GIVEN" 2>/dev/null || echo "$PHP_GIVEN")"
+        if [ "$(cat "$PHP_FILE" 2>/dev/null || true)" != "$PHP" ]; then
+            remember_php "$PHP"
+            say "Using PHP $(php_version "$PHP") at $PHP, remembered for next time."
+        fi
+        return
+    fi
+    [ -f "$PHP_FILE" ] && saved=$(head -n1 "$PHP_FILE")
+    if [ -n "$saved" ]; then
+        if php_ok "$saved"; then PHP="$saved"; return; fi
+        warn "The remembered PHP ($saved) no longer runs or is older than 8.3; looking for another."
+    fi
+    for bin in php $(ls -d /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -rV); do
+        if php_ok "$bin"; then PHP="$(command -v "$bin" 2>/dev/null || echo "$bin")"; return; fi
     done
-    die "PHP 8.3 or newer not found. Choose PHP 8.3+ in hPanel (Advanced → PHP Configuration) or set PHP=/path/to/php."
+    die "PHP 8.3 or newer not found. Choose PHP 8.3+ in hPanel (Advanced → PHP Configuration), or run: $SELF php /opt/alt/php84/usr/bin/php"
+}
+
+# PHP versions on this server: "path version" lines, newest first.
+php_choices() {
+    local bin seen=""
+    for bin in $(ls -d /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -rV) "$(command -v php 2>/dev/null || true)"; do
+        [ -n "$bin" ] && [[ " $seen " != *" $bin "* ]] || continue
+        seen="$seen $bin"
+        php_ok "$bin" && printf '%s %s\n' "$bin" "$(php_version "$bin")"
+    done
+}
+
+# `deploy.sh php` shows the PHP in use; `deploy.sh php PATH` changes it.
+php_command() {
+    if [ -n "${1:-}" ]; then
+        php_ok "$1" || die "$1 is not PHP 8.3 or newer ($(php_version "$1"))."
+        remember_php "$(command -v "$1" 2>/dev/null || echo "$1")"
+        PHP="$(head -n1 "$PHP_FILE")"
+        say "Deploys will use PHP $(php_version "$PHP") at $PHP."
+        warn "Set the same version for the website in hPanel → Advanced → PHP Configuration, and update the cron lines:"
+        cron
+        return
+    fi
+    find_php
+    echo "  In use: $PHP (PHP $(php_version "$PHP"))$([ -f "$PHP_FILE" ] && echo ", remembered in $PHP_FILE")"
+    echo "  Available (8.3 or newer):"
+    php_choices | sed 's/^/    /'
+    echo "  Change it with: $SELF php /opt/alt/php84/usr/bin/php"
 }
 
 check_php() {
@@ -228,6 +290,23 @@ setup() {
     echo "  APXTRACT setup. Press Enter to keep the value in [brackets]."
     echo "  Answers are saved in $SHARED/.env (only you can read it)."
 
+    section "PHP"
+    local choices default_php
+    choices=$(php_choices)
+    if [ "$(printf '%s\n' "$choices" | grep -c .)" -gt 1 ]; then
+        echo "  PHP versions on this server:"
+        printf '%s\n' "$choices" | sed 's/^/    /'
+        default_php="$PHP"
+        while :; do
+            ask "PHP for this site" "$default_php"
+            php_ok "$ANSWER" && break
+            warn "$ANSWER is not PHP 8.3 or newer."
+        done
+        PHP="$(command -v "$ANSWER" 2>/dev/null || echo "$ANSWER")"
+    fi
+    remember_php "$PHP"
+    echo "  Using PHP $(php_version "$PHP") at $PHP. Pick the same version for the website in hPanel → PHP Configuration."
+
     section "1. Site address"
     local domains="" host
     if [ -d "$HOME/domains" ]; then domains=$(ls -1 "$HOME/domains" 2>/dev/null | tr '\n' ' '); fi
@@ -311,6 +390,7 @@ init_env() {
     if [ ! -f "$SHARED/.env" ]; then
         if is_tty; then
             setup
+            check_php   # setup may have picked another PHP
             echo
             ask_yes "Deploy now?" y || exit 0
         else
@@ -637,7 +717,8 @@ main() {
         cron) cron ;;
         setup) find_php; init_dirs; setup ;;
         github-key) github_key ;;
-        *) die "Unknown command: $1 (deploy, setup, github-key, rollback, releases, backup, link-public, cron)" ;;
+        php) php_command "${2:-}" ;;
+        *) die "Unknown command: $1 (deploy, setup, php, github-key, rollback, releases, backup, link-public, cron)" ;;
     esac
 }
 

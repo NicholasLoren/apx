@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
+use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
@@ -47,12 +48,15 @@ Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('servic
 Route::view('/experts', 'pages.experts')->name('experts');
 Route::view('/specimens', 'pages.specimens')->name('specimens');
 Route::view('/book', 'pages.book')->name('book');
-Route::view('/about', 'pages.about')->name('about');
+Route::get('/about', [PageController::class, 'about'])->name('about');
+Route::get('/standards', [PageController::class, 'page'])->defaults('slug', 'standards')->name('standards');
+Route::get('/help', [PageController::class, 'help'])->name('help.index');
+Route::get('/help/{slug}', [PageController::class, 'article'])->name('help.show');
 
-// Legal notices (GDPR, Uganda DPPA 2019). Drafts until legal review (T-31).
-Route::view('/privacy', 'pages.legal.privacy')->name('privacy');
-Route::view('/cookies', 'pages.legal.cookies')->name('cookies');
-Route::view('/terms', 'pages.legal.terms')->name('terms');
+// Legal notices (GDPR, Uganda DPPA 2019), edited in Dashboard → Pages. Drafts until legal review (T-31).
+Route::get('/privacy', [PageController::class, 'legal'])->defaults('slug', 'privacy')->name('privacy');
+Route::get('/cookies', [PageController::class, 'legal'])->defaults('slug', 'cookies')->name('cookies');
+Route::get('/terms', [PageController::class, 'legal'])->defaults('slug', 'terms')->name('terms');
 
 // Sign in, sign up or connect with Google or X (D-18). Signed-in users connect.
 Route::middleware('throttle:20,1')->group(function () {
@@ -112,6 +116,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereIn('group', array_keys(SettingsCatalogue::GROUPS))->name('dashboard.settings.group'); // settings.view or the group's permission: checked inside
     Route::view('/dashboard/prices', 'dashboard.prices')->name('dashboard.prices'); // prices.browse: checked inside
     Route::view('/dashboard/services', 'dashboard.services')->name('dashboard.services'); // services.browse: checked inside
+    Route::view('/dashboard/pages', 'dashboard.pages')->name('dashboard.pages'); // pages.browse: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });
 

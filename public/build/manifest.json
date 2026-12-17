@@ -360,7 +360,7 @@
     "src": "node_modules/cropperjs/dist/cropper.css"
   },
   "node_modules/cropperjs/dist/cropper.js": {
-    "file": "assets/cropper-C-4E1oOB.js",
+    "file": "assets/cropper-hZBeIX8V.js",
     "name": "cropper",
     "src": "node_modules/cropperjs/dist/cropper.js",
     "isDynamicEntry": true,
@@ -1487,7 +1487,7 @@
     "isDynamicEntry": true
   },
   "node_modules/three/examples/jsm/loaders/GLTFLoader.js": {
-    "file": "assets/GLTFLoader-Cr9eCVBU.js",
+    "file": "assets/GLTFLoader-B1OENPv4.js",
     "name": "GLTFLoader",
     "src": "node_modules/three/examples/jsm/loaders/GLTFLoader.js",
     "isDynamicEntry": true,
@@ -1496,7 +1496,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-B6a26gt2.css",
+    "file": "assets/app-BlO_ZK94.css",
     "name": "app",
     "names": [
       "app.css"
@@ -1671,7 +1671,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-DKYh2NWL.js",
+    "file": "assets/app-9RyRSC3O.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -1976,7 +1976,7 @@
     ]
   },
   "resources/js/specimen-3d.js": {
-    "file": "assets/specimen-3d-Dj_w3v_C.js",
+    "file": "assets/specimen-3d-CZ3OTh2-.js",
     "name": "specimen-3d",
     "src": "resources/js/specimen-3d.js",
     "isDynamicEntry": true,

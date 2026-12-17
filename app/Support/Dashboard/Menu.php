@@ -35,6 +35,7 @@ class Menu
                 ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
                 ['prices', 'Prices', 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
                 ['services', 'Services', 'briefcase', 'dashboard.services', $user->can('services.browse')],
+                ['pages', 'Pages and Help', 'file-text', 'dashboard.pages', $user->can('pages.browse')],
             ]],
             ['People', [
                 ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],
@@ -44,7 +45,7 @@ class Menu
             ['Platform', [
                 ['audit', 'Audit log', 'history', 'dashboard.audit', $user->can('audit.browse')],
                 ['settings', 'Settings', 'settings', Settings::visibleGroups($user) === [] ? 'dashboard.settings.lists' : 'dashboard.settings', Settings::visibleGroups($user) !== [] || Lists::visibleTo($user)],
-                ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
+                ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings', 'pages'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
             ]],
             ['Design', [
                 ['components', 'Components', 'component', 'styleguide', $user->isTeamMember()],

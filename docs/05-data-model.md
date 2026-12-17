@@ -161,7 +161,7 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `pages` | id, slug, title, body, kind (`page`/`help`/`legal`), status, published_at, timestamps, deleted_at | P1 | FR-122 |
+| `pages` | id, kind (`page`/`legal`/`help`), slug, section null (Help topic), title, summary, body (Markdown), draft (json) null, under_review, sort, published_at null, updated_by null, timestamps, deleted_at | **built** (P1) | FR-122, FR-03, FR-04. Live columns are what visitors see; `draft` holds unpublished edits; `published_at` null = not on the site (D-22) |
 | `audit_logs` | id, actor_id null → users, action, subject_type null, subject_id null, meta (JSON) null, ip null, user_agent null, created_at | **built** (P0-13) | Append-only. `action` is `resource.verb`, e.g. `listing.published` |
 
 ## 4. Decided questions

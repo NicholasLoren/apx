@@ -48,6 +48,7 @@ Last updated: 17 Dec 2026
 | D-19 | 14 Dec 2026 | **How grants are stored.** `resource.ability` is the all-records grant and `resource.ability.own` the own-records grant, both as Spatie permissions; `User::grant()` returns All, Own or none. A built-in role gets its default grants only when first created; after that the roles screen is the source of truth, a permission new in a release goes to the roles whose defaults include it, and `apx:roles:reset` restores defaults. `team.member` marks staff (team queues, password sign-in only). | `App\Enums\{Resource,Ability,Scope,Permission}`, `RoleGrants` | yes (04) |
 | D-20 | 14 Dec 2026 | **Account actions by staff.** Suspending signs the person out everywhere and blocks sign-in (password and Google/X). Moving a user to the trash is a soft delete; the email stays taken until the trash is emptied. Role requests (FR-111) are decided with `roleRequests.decide` (Staff and Admin), with a reason when rejecting. | `UserAdmin`, `TrackAccountState` | no |
 | D-21 | 14 Dec 2026 | **Marketplace rules.** A listing is draft → in review → live, or rejected (with a reason) → edited → in review again; a live listing can be taken down (with a reason) or withdrawn to draft by its owner, and is edited only as a draft. A moderator never decides on their own listing. Photos and video are public files; PDF reports sit on the private disk and download through a controller; a sensitive report needs a signed-in visitor who accepts the terms, and each such download is audited. A guest's enquiry reaches the seller only after the guest confirms their email; unconfirmed enquiries are deleted after 30 days. Sample listings show until the first real one is approved. KYC (FR-112) will gate submitting, not drafting. | FR-40 to FR-45; 06-privacy rows for listings and enquiries | no |
+| D-22 | 17 Dec 2026 | **CMS text is Markdown with a toolbar and preview**, not a WYSIWYG editor. Raw HTML is escaped and unsafe links dropped; live values (retention periods, cookie names) are `{placeholders}`. Edits to a live page are saved as a draft; publishing needs `pages.publish` (Admin). Site and legal pages have fixed addresses and cannot be unpublished or deleted; Help articles can, and go to the trash. | FR-122, FR-03, FR-04 | no |
 
 ## 2. Phase 0: Foundation
 
@@ -109,8 +110,8 @@ Last updated: 17 Dec 2026
 |---|---|---|---|---|---|
 | FR-01 | Marketing home | Must | P1 | in progress | Approved design built in Blade (`pages/home`, `components/apx/*`, content in `App\Support\HomeContent`). Prices, listings and experts are labelled samples until their modules exist |
 | FR-02 | Global navigation and search entry | Must | P1 | in progress | Header and footer link to real pages with current-section state (D-15). Global search entry still todo |
-| FR-03 | About and Help Center | Must | P1–P4 | todo | |
-| FR-04 | Footer legal and standards | Should | P1 | in progress | Privacy, cookies and terms linked (drafts, T-31) |
+| FR-03 | About and Help Center | Must | P1–P4 | in progress | About and `/help` (topics, article pages) served from Dashboard → Pages; staff edit without a deploy. 11 articles seeded: 9 published (accounts, consultations, listing, enquiries); KYC and payments articles wait unpublished until those modules open. Copy is a first draft to review before launch. `PagesTest.php` |
+| FR-04 | Footer legal and standards | Should | P1 | done | Privacy, cookies, terms and `/standards` (OECD DDG, ICGLR, CRAFT, planetGOLD, national law) in the footer, all CMS pages. Legal notices keep the "Draft for legal review" banner until it is unticked (T-31). `PagesTest.php` |
 
 ### MOD-02 Services catalogue
 
@@ -209,7 +210,7 @@ Last updated: 17 Dec 2026
 |---|---|---|---|---|---|
 | FR-120 | Taxonomy admin | Must | P2 | todo | Our admin (D-03) |
 | FR-121 | Queues | Must | P4 | todo | Our admin (D-03) |
-| FR-122 | CMS pages and Help | Must | P1 | todo | Our admin (D-03) |
+| FR-122 | CMS pages and Help | Must | P1 | in progress | Dashboard → Pages and Help (D-22): About, standards, legal and Help in Markdown with toolbar and preview, draft/publish, audit, trash for Help articles. `pages.*` permissions (Staff browse/view/create/edit; Admin all plus `pages.publish`). Still open: the Solutions narrative (PM and expert sourcing copy is in `HomeContent`); broken-link check (optional). `PagesTest.php` |
 
 ### MOD-14 Notifications and search
 

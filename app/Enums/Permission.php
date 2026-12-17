@@ -13,6 +13,7 @@ enum Permission: string
     case ListingsModerate = 'listings.moderate';
     case KycDecide = 'kyc.decide';
     case PricesOverride = 'prices.override';
+    case PagesPublish = 'pages.publish';
     case UsersInvite = 'users.invite';
     case UsersInviteAdmin = 'users.inviteAdmin';
     case UsersImpersonate = 'users.impersonate';
@@ -36,6 +37,7 @@ enum Permission: string
             self::TeamMember => 'Team member: sees the team\'s work, signs in with a password only',
             self::ListingsModerate => 'Approve or reject listings',
             self::KycDecide => 'Approve or reject KYC checks',
+            self::PagesPublish => 'Publish pages and Help articles, or take Help articles off the site',
             self::PricesOverride => 'Set manual price quotes that replace the shown price until they expire',
             self::UsersInvite => 'Invite people',
             self::UsersInviteAdmin => 'Invite admins and super admins',

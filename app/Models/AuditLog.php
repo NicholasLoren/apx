@@ -64,6 +64,11 @@ class AuditLog extends Model
             'mineral.demand_updated' => 'updated reported demand', 'mineral.demand_cleared' => 'removed reported demand', 'list.added' => 'added a dropdown value', 'list.renamed' => 'renamed a dropdown value',
             'list.reordered' => 'reordered a dropdown list', 'list.hidden' => 'hid a dropdown value', 'list.shown' => 'showed a dropdown value again',
             'list.removed' => 'removed a dropdown value',
+            'service.created' => 'added a service', 'service.updated' => 'edited a service', 'service.reordered' => 'reordered the services',
+            'service.deleted' => 'removed a service',
+            'page.created' => 'added a Help article', 'page.saved' => 'saved a page draft', 'page.published' => 'published a page',
+            'page.unpublished' => 'took a Help article off the site', 'page.draft_discarded' => 'discarded a page draft',
+            'page.reordered' => 'reordered Help articles', 'page.trashed' => 'moved a Help article to the trash', 'page.restored' => 'restored a Help article',
         ];
         $meta = $this->meta ?? [];
         $detail = $meta['title'] ?? $meta['email'] ?? $meta['county'] ?? (isset($meta['role']) ? str_replace('_', ' ', ucfirst((string) $meta['role'])) : null);

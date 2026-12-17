@@ -1,6 +1,6 @@
 <div>
     @php
-        $ones = ['users' => 'person', 'consultations' => 'consultation', 'listings' => 'listing'];
+        $ones = ['users' => 'person', 'consultations' => 'consultation', 'listings' => 'listing', 'pages' => 'Help article'];
         $all = $type === 'all';
         $what = $all ? 'items' : strtolower($types[$type]);
     @endphp
@@ -31,7 +31,7 @@
         </x-slot:bulk>
 
         @if ($rows->isEmpty())
-            <x-ui.empty icon="trash-2" :title="$search !== '' || $soon ? 'Nothing matches' : 'Nothing in the trash'">Deleted {{ $all ? 'people, consultations and listings' : $what }} wait here for {{ $days }} days, so a mistake can be undone.</x-ui.empty>
+            <x-ui.empty icon="trash-2" :title="$search !== '' || $soon ? 'Nothing matches' : 'Nothing in the trash'">Deleted {{ $all ? 'people, consultations, listings and Help articles' : $what }} wait here for {{ $days }} days, so a mistake can be undone.</x-ui.empty>
         @else
             <x-ui.table :caption="'Deleted '.$what" min="760px" class="apx-dt-table">
                 <x-slot:head>

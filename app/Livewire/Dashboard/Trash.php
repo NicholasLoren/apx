@@ -6,6 +6,7 @@ use App\Livewire\Concerns\WithDataTable;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\Listing;
+use App\Models\Page;
 use App\Models\User;
 use App\Support\Auditor;
 use App\Support\PersonalData;
@@ -36,13 +37,14 @@ class Trash extends Component
         'users' => [User::class, 'Users'],
         'consultations' => [Consultation::class, 'Consultations'],
         'listings' => [Listing::class, 'Listings'],
+        'pages' => [Page::class, 'Help articles'],
     ];
 
     /** Kind digit in an "All" row key. */
-    private const KINDS = ['users' => 1, 'consultations' => 2, 'listings' => 3];
+    private const KINDS = ['users' => 1, 'consultations' => 2, 'listings' => 3, 'pages' => 4];
 
     /** Column that names the owner, for `own`-scope grants. */
-    private const OWNER = ['users' => 'id', 'consultations' => 'user_id', 'listings' => 'owner_id'];
+    private const OWNER = ['users' => 'id', 'consultations' => 'user_id', 'listings' => 'owner_id', 'pages' => 'updated_by'];
 
     #[Url(except: 'all')]
     public string $type = 'all';
@@ -142,7 +144,7 @@ class Trash extends Component
 
         return self::TYPES[$type][0]::onlyTrashed()
             ->when($user->grant("{$type}.restore")?->value === 'own', fn ($q) => $q->where(self::OWNER[$type], $user->id))
-            ->when($term !== '', fn ($q) => $q->where($type === 'listings' ? 'title' : 'name', 'like', "%{$term}%"))
+            ->when($term !== '', fn ($q) => $q->where(in_array($type, ['listings', 'pages'], true) ? 'title' : 'name', 'like', "%{$term}%"))
             ->when($this->soon, fn ($q) => $q->where('deleted_at', '<=', now()->subDays(config('privacy.trash_days') - 7)));
     }
 
@@ -228,6 +230,7 @@ class Trash extends Component
         return match (true) {
             $record instanceof User => $record->name,
             $record instanceof Listing => "Listing \"{$record->title}\"",
+            $record instanceof Page => "Help article \"{$record->title}\"",
             default => "Consultation #{$record->getKey()} from {$record->name}",
         };
     }

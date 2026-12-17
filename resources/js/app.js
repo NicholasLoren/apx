@@ -16,6 +16,7 @@ import { imageUpload } from './image-editor';
 import { numberInput } from './number-input';
 import { phoneInput } from './phone-input';
 import { confirmStore, registerConfirm } from './confirm';
+import { markdownToolbar } from './markdown-toolbar';
 
 Alpine.plugin(focus);
 Alpine.plugin(anchor);
@@ -33,6 +34,7 @@ Alpine.data('contextMenu', contextMenu);
 Alpine.data('imageUpload', imageUpload);
 Alpine.data('numberInput', numberInput);
 Alpine.data('phoneInput', phoneInput);
+Alpine.data('apxMarkdownToolbar', markdownToolbar);
 Alpine.store('confirm', confirmStore());
 registerConfirm(Livewire, Alpine);
 

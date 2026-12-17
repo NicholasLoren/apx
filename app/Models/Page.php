@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Content\Markdown;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * A CMS page (FR-122): a site page, a legal notice, or a Help Center article
+ * (FR-03). Visitors see the live columns once `published_at` is set; edits
+ * wait in `draft` until someone with `pages.publish` publishes them. Site
+ * and legal pages have fixed addresses and cannot be deleted or unpublished.
+ */
+#[Fillable(['kind', 'slug', 'section', 'title', 'summary', 'body', 'draft', 'under_review', 'sort', 'published_at', 'updated_by'])]
+class Page extends Model
+{
+    use SoftDeletes;
+
+    public const KINDS = ['page' => 'Site pages', 'legal' => 'Legal', 'help' => 'Help Center'];
+
+    /** Help Center topics (FR-03), in the order the Help Center shows them. */
+    public const SECTIONS = [
+        'getting-started' => 'Accounts and getting started',
+        'consultations' => 'Consultations and services',
+        'listing' => 'Listing and selling',
+        'buying' => 'Buying and enquiries',
+        'kyc' => 'Identity checks (KYC)',
+        'payments' => 'Payments',
+    ];
+
+    /** Pages with their own address: slug => route name. */
+    public const SYSTEM = ['about' => 'about', 'standards' => 'standards', 'privacy' => 'privacy', 'cookies' => 'cookies', 'terms' => 'terms'];
+
+    protected function casts(): array
+    {
+        return ['draft' => 'array', 'under_review' => 'boolean', 'published_at' => 'datetime'];
+    }
+
+    public function scopePublished(Builder $query): void
+    {
+        $query->whereNotNull('published_at');
+    }
+
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function isSystem(): bool
+    {
+        return $this->kind !== 'help';
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->published_at !== null;
+    }
+
+    public function hasDraft(): bool
+    {
+        return $this->draft !== null;
+    }
+
+    /** The public address, whether or not it is live yet. */
+    public function url(): string
+    {
+        return $this->kind === 'help' ? route('help.show', $this->slug) : route(self::SYSTEM[$this->slug] ?? 'home');
+    }
+
+    public function html(): string
+    {
+        return Markdown::render($this->body);
+    }
+
+    public function sectionName(): ?string
+    {
+        return $this->section ? (self::SECTIONS[$this->section] ?? null) : null;
+    }
+
+    /** The fields a draft holds. */
+    public const DRAFTED = ['title', 'summary', 'section', 'body', 'under_review'];
+
+    /** What visitors see now. @return array{title: string, summary: string, section: ?string, body: string, under_review: bool} */
+    public function live(): array
+    {
+        return ['title' => $this->title, 'summary' => $this->summary, 'section' => $this->section, 'body' => $this->body, 'under_review' => (bool) $this->under_review];
+    }
+
+    /** The text being worked on: the draft if there is one, else what is live. */
+    public function working(): array
+    {
+        return $this->draft ? $this->draft + $this->live() : $this->live();
+    }
+}

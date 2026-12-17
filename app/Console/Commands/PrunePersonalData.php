@@ -6,6 +6,7 @@ use App\Models\Consultation;
 use App\Models\Inquiry;
 use App\Models\Invitation;
 use App\Models\Listing;
+use App\Models\Page;
 use App\Models\User;
 use App\Support\PersonalData;
 use Illuminate\Console\Attributes\Description;
@@ -62,6 +63,7 @@ class PrunePersonalData extends Command
             $l->forceDelete();
             $trashedListings++;
         });
+        $trashedPages = Page::onlyTrashed()->where('deleted_at', '<', $cutoff)->forceDelete();
         // A guest who never confirmed their enquiry: their details go after 30 days.
         $unconfirmed = Inquiry::whereNull('verified_at')->where('created_at', '<', now()->subDays(30))->forceDelete();
 
@@ -77,6 +79,7 @@ class PrunePersonalData extends Command
         $this->components->twoColumnDetail('Trashed accounts erased', (string) $trashedUsers);
         $this->components->twoColumnDetail('Trashed consultations deleted', (string) $trashedConsultations);
         $this->components->twoColumnDetail('Trashed listings deleted', (string) $trashedListings);
+        $this->components->twoColumnDetail('Trashed Help articles deleted', (string) $trashedPages);
         $this->components->twoColumnDetail('Unconfirmed enquiries deleted', (string) $unconfirmed);
         $this->components->twoColumnDetail('Old invitations deleted', (string) $invitations);
         $this->components->twoColumnDetail('Audit rows network details cleared', (string) $auditRows);

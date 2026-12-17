@@ -33,7 +33,13 @@ class Page extends Model
     ];
 
     /** Pages with their own address: slug => route name. */
-    public const SYSTEM = ['about' => 'about', 'standards' => 'standards', 'privacy' => 'privacy', 'cookies' => 'cookies', 'terms' => 'terms'];
+    public const SYSTEM = [
+        'about' => 'about', 'standards' => 'standards', 'privacy' => 'privacy', 'cookies' => 'cookies', 'terms' => 'terms',
+        'project-management' => 'services.show', 'expert-sourcing' => 'services.show',
+    ];
+
+    /** The Solutions pages (FR-90, FR-100): their text sits beside a booking form at /services/{slug}. */
+    public const SOLUTIONS = ['project-management', 'expert-sourcing'];
 
     protected function casts(): array
     {
@@ -68,7 +74,11 @@ class Page extends Model
     /** The public address, whether or not it is live yet. */
     public function url(): string
     {
-        return $this->kind === 'help' ? route('help.show', $this->slug) : route(self::SYSTEM[$this->slug] ?? 'home');
+        return match (true) {
+            $this->kind === 'help' => route('help.show', $this->slug),
+            in_array($this->slug, self::SOLUTIONS, true) => route('services.show', $this->slug),
+            default => route(self::SYSTEM[$this->slug] ?? 'home'),
+        };
     }
 
     public function html(): string

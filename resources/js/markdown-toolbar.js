@@ -33,6 +33,12 @@ export function markdownToolbar() {
                 const lead = start > 0 && value[start - 1] !== '\n' ? '\n\n' : '';
                 insert = `${lead}| Heading | Heading |\n|---|---|\n| Cell | Cell |\n`;
                 caretFrom = caretTo = start + insert.length;
+            } else if (how === 'cards') {
+                // A {cards} block: each item is ":icon: **Title**: text".
+                const lead = start > 0 && value[start - 1] !== '\n' ? '\n\n' : '';
+                insert = `${lead}{cards}\n\n- :check: **Title**: Text\n- :check: **Title**: Text\n`;
+                caretFrom = start + lead.length + '{cards}\n\n- :check: **'.length;
+                caretTo = caretFrom + 'Title'.length;
             } else {
                 return;
             }

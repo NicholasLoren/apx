@@ -97,7 +97,7 @@
                             <div @class(['grid gap-1.5', 'hidden' => $tab === 'preview'])>
                                 @if ($editable)
                                     <div class="flex flex-wrap gap-1 rounded-t border border-b-0 border-input bg-card-head px-1.5 py-1" role="toolbar" aria-label="Formatting" aria-controls="pg-body">
-                                        @foreach ([['bold', 'Bold', 'wrap', '**'], ['italic', 'Italic', 'wrap', '*'], ['heading-2', 'Heading', 'line', '## '], ['heading-3', 'Smaller heading', 'line', '### '], ['list', 'Bulleted list', 'line', '- '], ['list-ordered', 'Numbered list', 'line', '1. '], ['link', 'Link', 'link', ''], ['table', 'Table', 'table', '']] as [$icon, $label, $how, $mark])
+                                        @foreach ([['bold', 'Bold', 'wrap', '**'], ['italic', 'Italic', 'wrap', '*'], ['heading-2', 'Heading', 'line', '## '], ['heading-3', 'Smaller heading', 'line', '### '], ['list', 'Bulleted list', 'line', '- '], ['list-ordered', 'Numbered list', 'line', '1. '], ['link', 'Link', 'link', ''], ['table', 'Table', 'table', ''], ['layout-grid', 'Cards', 'cards', '']] as [$icon, $label, $how, $mark])
                                             <button type="button" class="grid size-9 cursor-pointer place-items-center rounded text-foreground hover:bg-card focus-visible:outline-2 focus-visible:outline-ring"
                                                     title="{{ $label }}" aria-label="{{ $label }}" x-on:click="apply('{{ $how }}', @js($mark))"><x-ui.icon :name="$icon" /></button>
                                         @endforeach
@@ -107,13 +107,15 @@
                                 <p id="pg-body-hint" class="text-sm text-muted-foreground">
                                     Markdown: **bold**, *italic*, ## heading, - list, [link text](/address). HTML is not allowed.
                                     <span x-data="{ open: false }" class="inline">
-                                        <button type="button" class="cursor-pointer text-link underline underline-offset-2" x-on:click="open = ! open" x-bind:aria-expanded="open">Live values</button>
+                                        <button type="button" class="cursor-pointer text-link underline underline-offset-2" x-on:click="open = ! open" x-bind:aria-expanded="open">Live values and layouts</button>
                                         <span x-show="open" x-cloak class="mt-2 block">
                                             Write these in braces and the page shows the current setting:
                                             @foreach ($placeholders as $key => $value)
                                                 <code class="font-mono">{{ '{'.$key.'}' }}</code> ({{ $value }}){{ $loop->last ? '.' : ',' }}
                                             @endforeach
                                             A line holding only <code class="font-mono">{cookie-settings}</code> shows the button that reopens the cookie banner.
+                                            A line holding only <code class="font-mono">{cards}</code>, <code class="font-mono">{steps}</code> or <code class="font-mono">{checks}</code> lays out the list after it as cards, numbered steps or a list with ticks.
+                                            In cards and steps, write each item as <code class="font-mono">:icon-name: **Title**: text</code>, using a <a href="https://lucide.dev/icons" class="text-link underline" target="_blank" rel="noopener">Lucide icon</a> name.
                                         </span>
                                     </span>
                                 </p>

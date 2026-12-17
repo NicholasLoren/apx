@@ -68,6 +68,64 @@ planetGOLD promotes mercury-free artisanal gold mining and access to formal fina
 Every listing is checked by our team before it goes live. We refuse or take down listings that we believe break the law or these standards, and we may ask for documents at any time.
 MD],
 
+            ['kind' => 'page', 'slug' => 'project-management', 'title' => 'Project management',
+                'summary' => 'A dedicated project manager who works as part of your team: one person accountable for budget, contractors, permits and reporting, from first visit to final report.',
+                'body' => <<<'MD'
+## Why work with an APXTRACT project manager
+
+{cards}
+
+- :hard-hat: **Industrial expertise**: Managers who have run exploration and mining work in Uganda, and know the contractors, laboratories and authorities.
+- :clock: **Time saved**: One person chases contractors, permits and results, so your team can stay on decisions instead of follow-ups.
+- :coins: **Cost savings**: No full-time hire for a project that runs in phases, and contractors chosen on competing quotes.
+- :sliders-horizontal: **Customisation**: Scope, reporting and the people involved are fitted to your project, from a single field season to a full programme.
+- :puzzle: **Integration with your team**: Your manager uses your tools and reporting lines, and joins your meetings as part of the team.
+- :eye: **Transparency**: Budget against spend, schedule against plan, and photos from site in a monthly report, with every invoice on file.
+
+## What your project manager does
+
+{checks}
+
+- A single accountable project manager
+- Budget and schedule tracking
+- Contractor selection and supervision
+- Permits and reporting to the authorities
+- Monthly reports with photos from site
+- Health, safety and environment oversight
+
+## Pricing
+
+Quoted after a short call: you get a written scope, the people involved and a fixed or staged price before any work starts.
+
+Need one piece of work rather than a whole programme? See our [core services](/services/core) and [corporate and governance services](/services/governance), or let us [find an expert](/services/expert-sourcing) for you.
+MD],
+
+            ['kind' => 'page', 'slug' => 'expert-sourcing', 'title' => 'Expert sourcing',
+                'summary' => 'Tell us who you need. We find, check and interview geologists, surveyors, metallurgists and lawyers, and you hire from a shortlist.',
+                'body' => <<<'MD'
+## How it works
+
+{steps}
+
+- :file-text: **Describe the job**: Tell us the work, the place, the timing and the skills you need. We agree a short written brief with you.
+- :list-checks: **Get recommendations**: We search our network, check credentials and references, interview the candidates and recommend a shortlist.
+- :handshake: **Hire from the shortlist**: Meet the people you like, choose who to hire, and we set up the contract and payment.
+
+## Why source through APXTRACT
+
+{cards}
+
+- :badge-check: **Checked professionals**: Registrations, qualifications and references are verified before anyone reaches your shortlist.
+- :map-pinned: **Local knowledge**: People who know Uganda's geology, districts, languages and licensing, ready to work on site.
+- :file-signature: **One contract, less risk**: Contract and payment run through APXTRACT, with a coordinator to step in if the work goes off track.
+
+## Pricing
+
+Sourcing is quoted once the brief is agreed, before any work starts. The contract and payment for the person you hire run through APXTRACT.
+
+Rather hand over the whole programme? See [project management](/services/project-management), or [every service](/services).
+MD],
+
             ['kind' => 'legal', 'slug' => 'privacy', 'title' => 'Privacy notice', 'under_review' => true,
                 'summary' => 'How APXTRACT collects, uses, keeps and protects personal data, and how to use your rights under the GDPR and Uganda\'s Data Protection and Privacy Act 2019.',
                 'body' => <<<'MD'

@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\Page;
 use App\Models\Service;
 use App\Support\HomeContent;
 use Illuminate\View\View;
 
 /**
  * Services catalogue (FR-10, FR-11, FR-12) from Dashboard → Services. Project
- * management and expert sourcing have their own Solutions pages (FR-90, FR-100).
+ * management and expert sourcing have their own Solutions pages (FR-90, FR-100),
+ * with their text from Dashboard → Pages (FR-122).
  */
 class ServiceController extends Controller
 {
@@ -33,11 +35,10 @@ class ServiceController extends Controller
 
     public function show(string $slug): View
     {
-        if ($slug === 'project-management') {
-            return view('pages.services.project-management', ['benefits' => HomeContent::pmBenefits(), 'includes' => HomeContent::service($slug)['includes']]);
-        }
-        if ($slug === 'expert-sourcing') {
-            return view('pages.services.expert-sourcing', ['steps' => HomeContent::sourcingSteps(), 'why' => HomeContent::sourcingWhy()]);
+        if (in_array($slug, Page::SOLUTIONS, true)) {
+            return view('pages.services.'.$slug, [
+                'page' => Page::published()->where('kind', 'page')->where('slug', $slug)->firstOrFail(),
+            ]);
         }
 
         $service = Service::published()->where('slug', $slug)

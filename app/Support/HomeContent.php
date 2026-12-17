@@ -194,56 +194,17 @@ class HomeContent
     }
 
     /**
-     * Project management (FR-90) and expert sourcing (FR-100): the Solutions
-     * landing pages. Page copy lives here until the CMS (FR-122).
+     * Project management (FR-90) and expert sourcing (FR-100) as cards for the
+     * home and booking pages. Their own pages are CMS pages (FR-122).
      *
-     * @return list<array{title: string, text: string, icon: string, service: string, slug: string, includes: list<string>}>
+     * @return list<array{title: string, text: string, icon: string, service: string, slug: string}>
      */
     public static function deliveryServices(): array
     {
         return [
-            ['title' => 'Project management', 'text' => 'One accountable manager for your programme: budget, contractors, reporting and site visits.', 'icon' => 'calendar-check', 'service' => 'project-management', 'slug' => 'project-management',
-                'includes' => ['A single accountable project manager', 'Budget and schedule tracking', 'Contractor selection and supervision', 'Permits and reporting to the authorities', 'Monthly reports with photos from site', 'Health, safety and environment oversight']],
-            ['title' => 'Expert sourcing', 'text' => 'Tell us the brief; we shortlist checked geologists, surveyors, metallurgists and lawyers.', 'icon' => 'users', 'service' => 'expert-sourcing', 'slug' => 'expert-sourcing',
-                'includes' => ['A written brief agreed with you', 'A shortlist of checked professionals', 'Credentials and references verified', 'Interviews arranged on your schedule', 'Contract and payment through APXTRACT']],
+            ['title' => 'Project management', 'text' => 'One accountable manager for your programme: budget, contractors, reporting and site visits.', 'icon' => 'calendar-check', 'service' => 'project-management', 'slug' => 'project-management'],
+            ['title' => 'Expert sourcing', 'text' => 'Tell us the brief; we shortlist checked geologists, surveyors, metallurgists and lawyers.', 'icon' => 'users', 'service' => 'expert-sourcing', 'slug' => 'expert-sourcing'],
         ];
-    }
-
-    /** The six project management benefits from the mock-up (FR-90): [icon, title, text]. */
-    public static function pmBenefits(): array
-    {
-        return [
-            ['hard-hat', 'Industrial expertise', 'Managers who have run exploration and mining work in Uganda, and know the contractors, laboratories and authorities.'],
-            ['clock', 'Time saved', 'One person chases contractors, permits and results, so your team can stay on decisions instead of follow-ups.'],
-            ['coins', 'Cost savings', 'No full-time hire for a project that runs in phases, and contractors chosen on competing quotes.'],
-            ['sliders-horizontal', 'Customisation', 'Scope, reporting and the people involved are fitted to your project, from a single field season to a full programme.'],
-            ['puzzle', 'Integration with your team', 'Your manager uses your tools and reporting lines, and joins your meetings as part of the team.'],
-            ['eye', 'Transparency', 'Budget against spend, schedule against plan, and photos from site in a monthly report, with every invoice on file.'],
-        ];
-    }
-
-    /** The expert sourcing flow and its three "why" points (FR-100): [icon, title, text]. */
-    public static function sourcingSteps(): array
-    {
-        return [
-            ['file-text', 'Describe the job', 'Tell us the work, the place, the timing and the skills you need. We agree a short written brief with you.'],
-            ['list-checks', 'Get recommendations', 'We search our network, check credentials and references, interview the candidates and recommend a shortlist.'],
-            ['handshake', 'Hire from the shortlist', 'Meet the people you like, choose who to hire, and we set up the contract and payment.'],
-        ];
-    }
-
-    public static function sourcingWhy(): array
-    {
-        return [
-            ['badge-check', 'Checked professionals', 'Registrations, qualifications and references are verified before anyone reaches your shortlist.'],
-            ['map-pinned', 'Local knowledge', 'People who know Uganda\'s geology, districts, languages and licensing, ready to work on site.'],
-            ['file-signature', 'One contract, less risk', 'Contract and payment run through APXTRACT, with a coordinator to step in if the work goes off track.'],
-        ];
-    }
-
-    public static function service(string $slug): ?array
-    {
-        return collect(self::deliveryServices())->firstWhere('slug', $slug);
     }
 
     /** @return list<array{image: string, name: string, where: string}> */

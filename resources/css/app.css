@@ -183,6 +183,41 @@
     .apx-prose blockquote { border-left: 3px solid var(--color-border); padding-left: 1rem; color: var(--color-muted-foreground); }
     .apx-prose hr { margin: 2rem 0; border-color: var(--color-border); }
     .apx-table-scroll { overflow-x: auto; }
+    /* {cards}, {steps} and {checks} blocks in CMS text (FR-122). */
+    .apx-prose:has(.apx-cards, .apx-steps) { max-width: none; }
+    .apx-prose :is(.apx-cards, .apx-steps, .apx-checks) { list-style: none; padding: 0; display: grid; gap: 1rem; margin-top: 1rem; }
+    .apx-prose .apx-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+    .apx-prose .apx-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); counter-reset: apx-step; }
+    .apx-prose :is(.apx-cards, .apx-steps) > li {
+        margin: 0;
+        display: flex;
+        gap: 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-card);
+        padding: 18px;
+        box-shadow: var(--shadow-panel);
+    }
+    .apx-prose .apx-steps > li { flex-direction: column; gap: 0.5rem; counter-increment: apx-step; }
+    .apx-prose .apx-steps > li::before { content: '0' counter(apx-step); font-family: var(--font-mono); font-size: 0.875rem; color: var(--color-muted-foreground); }
+    .apx-prose .apx-steps > li .apx-card-icon { border: 0; background: none; width: auto; height: auto; justify-content: start; }
+    .apx-prose .apx-card-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-card-head);
+        color: var(--color-primary);
+    }
+    .apx-prose :is(.apx-cards, .apx-steps) h3 { margin: 0; font-size: 1.125rem; }
+    .apx-prose :is(.apx-cards, .apx-steps) p { margin-top: 0.25rem; color: var(--color-muted-foreground); }
+    .apx-prose .apx-checks { gap: 0.625rem; }
+    @media (min-width: 40rem) { .apx-prose .apx-checks { grid-template-columns: 1fr 1fr; } }
+    .apx-prose .apx-checks > li { margin: 0; display: flex; gap: 0.625rem; }
+    .apx-prose .apx-check-icon { flex: none; width: 1rem; height: 1rem; margin-top: 0.3em; color: var(--color-up); }
     .apx-prose table { width: 100%; font-size: 15px; border-collapse: collapse; }
     .apx-prose th { border-bottom: 2px solid var(--color-border); padding: 0.5rem 1rem 0.5rem 0; text-align: left; vertical-align: bottom; }
     .apx-prose td { border-bottom: 1px solid var(--color-border-soft); padding: 0.5rem 1rem 0.5rem 0; vertical-align: top; }

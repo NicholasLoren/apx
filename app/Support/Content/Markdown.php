@@ -13,6 +13,10 @@ use Illuminate\Support\Str;
  * follow the settings: {privacy.consultations_months}, {contact.privacy} …
  * A line holding only {cookie-settings} becomes the button that reopens the
  * cookie banner.
+ *
+ * A line holding only {cards}, {steps} or {checks} lays out the list right
+ * after it: cards (an item reads ":icon: **Title**: text"), numbered steps
+ * in the same form, or a two-column list with ticks.
  */
 final class Markdown
 {
@@ -31,6 +35,9 @@ final class Markdown
             'consent.months' => (string) round(config('privacy.consent.days') / 30),
         ];
     }
+
+    /** Layout blocks an editor can put before a list. */
+    public const BLOCKS = ['cards', 'steps', 'checks'];
 
     public static function render(string $markdown): string
     {
@@ -52,6 +59,45 @@ final class Markdown
         // Tables scroll sideways on a phone instead of widening the page (NFR-01).
         $html = str_replace(['<table>', '</table>'], ['<div class="apx-table-scroll"><table>', '</table></div>'], $html);
 
+        $html = preg_replace_callback('/<p>\{(cards|steps|checks)\}<\/p>\s*<(ul|ol)>(.*?)<\/\2>/s', fn ($m) => self::block($m[1], $m[3]), $html);
+
         return str_replace('<p>{cookie-settings}</p>', view('components.apx.cookie-settings-button')->render(), $html);
+    }
+
+    /** A {cards}, {steps} or {checks} list, from the rendered <li> items. */
+    private static function block(string $kind, string $items): string
+    {
+        preg_match_all('/<li>(.*?)<\/li>/s', $items, $found);
+        $html = '';
+
+        foreach ($found[1] as $item) {
+            $item = trim(preg_replace('/<\/?p>/', ' ', $item));
+
+            if ($kind === 'checks') {
+                $html .= '<li>'.self::icon('check', 'apx-check-icon').'<span>'.$item.'</span></li>';
+
+                continue;
+            }
+
+            $icon = preg_match('/^:([a-z0-9-]+):\s*/', $item, $m) ? $m[1] : null;
+            $item = $icon ? substr($item, strlen($m[0])) : $item;
+            [$title, $text] = preg_match('/^<strong>(.*?)<\/strong>\s*[:.\x{2013}\x{2014}-]?\s*(.*)$/su', $item, $m) ? [$m[1], $m[2]] : [null, $item];
+
+            $svg = $icon ? self::icon($icon) : '';
+            $html .= '<li>'.($svg !== '' ? '<span class="apx-card-icon">'.$svg.'</span>' : '')
+                .'<div>'.($title !== null ? '<h3>'.$title.'</h3>' : '').($text !== '' ? '<p>'.$text.'</p>' : '').'</div></li>';
+        }
+
+        return $kind === 'steps' ? '<ol class="apx-steps">'.$html.'</ol>' : '<ul class="apx-'.$kind.'">'.$html.'</ul>';
+    }
+
+    /** A Lucide icon, or nothing when the name is not one. */
+    private static function icon(string $name, string $class = 'size-5'): string
+    {
+        if (! is_file(base_path('vendor/mallardduck/blade-lucide-icons/resources/svg/icons/'.$name.'.svg'))) {
+            return '';
+        }
+
+        return svg('lucide-'.$name, $class, ['aria-hidden' => 'true', 'focusable' => 'false'])->toHtml();
     }
 }

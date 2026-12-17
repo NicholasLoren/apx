@@ -37,6 +37,34 @@ it('renders Markdown safely, with live values and heading anchors', function () 
         ->toContain('{unknown.value}')->toContain('<div class="apx-table-scroll"><table>');
 });
 
+it('lays out {cards}, {steps} and {checks} lists, skipping unknown icons', function () {
+    $html = Markdown::render("{cards}\n\n- :clock: **Time saved**: One person chases.\n- :no-such-icon: **Plain** Text\n\n{steps}\n\n1. **First**: Do this.\n\n{checks}\n\n- Budget <b>x</b>\n\n- Loose item");
+
+    expect($html)->toContain('<ul class="apx-cards"><li><span class="apx-card-icon"><svg')
+        ->toContain('<h3>Time saved</h3><p>One person chases.</p>')
+        ->toContain('<li><div><h3>Plain</h3><p>Text</p></div></li>')
+        ->toContain('<ol class="apx-steps"><li><div><h3>First</h3><p>Do this.</p>')
+        ->toContain('<ul class="apx-checks"><li><svg')->toContain('Budget &lt;b&gt;x&lt;/b&gt;')->toContain('Loose item')
+        ->not->toContain('{cards}')->not->toContain('<b>');
+});
+
+it('serves the project management and expert sourcing text from the CMS (FR-90, FR-100)', function () {
+    $page = Page::where('slug', 'project-management')->firstOrFail();
+    expect($page->url())->toBe(route('services.show', 'project-management'))
+        ->and(Page::where('slug', 'expert-sourcing')->value('kind'))->toBe('page');
+
+    $this->get('/services/project-management')->assertOk()->assertSee('class="apx-cards"', false)->assertSee('apx-checks', false);
+
+    $page->update(['body' => "## Built for you\n\nNew text."]);
+    $this->get('/services/project-management')->assertOk()->assertSee('Built for you')->assertDontSee('Industrial expertise');
+
+    $page->update(['published_at' => null]);
+    $this->get('/services/project-management')->assertNotFound();
+
+    Livewire::actingAs(userWithRole(Role::Admin))->withQueryParams(['slug' => 'project-management'])->test(Pages::class)
+        ->call('unpublish')->assertForbidden();
+});
+
 it('keeps edits to a live page as a draft until someone publishes them (FR-122)', function () {
     $staff = userWithRole(Role::Staff);
     $admin = userWithRole(Role::Admin);

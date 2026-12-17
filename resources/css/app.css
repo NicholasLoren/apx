@@ -394,7 +394,17 @@
         }
     }
 
-    /* Native horizontal scroller with snap (galleries, ticker). */
+    /* Price ticker (resources/js/ticker.js): no snapping, soft edges, grab cursor for mouse drag. */
+    .apx-ticker {
+        scroll-behavior: auto;
+        overscroll-behavior-x: contain;
+        cursor: grab;
+        user-select: none;
+        mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+    }
+    .apx-ticker[data-dragging] { cursor: grabbing; }
+
+    /* Native horizontal scroller with snap (galleries). */
     /* position: relative keeps absolutely positioned children (sr-only text) inside the scroller. */
     .apx-scroller {
         position: relative;

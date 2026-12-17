@@ -34,7 +34,12 @@
             const tab = $refs.list.querySelector('[aria-selected=true]');
             if (! tab) return;
             this.bar = { x: tab.offsetLeft, w: tab.offsetWidth };
-            if (scroll) tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            // Scroll the tab strip only, never the page: scrollIntoView would also move the
+            // window to the tabs, and this runs on load as well as on a change.
+            const l = $refs.list, pad = 16;
+            const left = tab.offsetLeft < l.scrollLeft + pad ? tab.offsetLeft - pad
+                : tab.offsetLeft + tab.offsetWidth > l.scrollLeft + l.clientWidth - pad ? tab.offsetLeft + tab.offsetWidth - l.clientWidth + pad : null;
+            if (scroll && left !== null) l.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         },
         pick(el) { el.focus(); el.click() },
      }"

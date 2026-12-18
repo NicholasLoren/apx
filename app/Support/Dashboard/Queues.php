@@ -11,6 +11,7 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\Profile;
+use App\Models\ProviderService;
 use App\Models\RoleRequest;
 use App\Models\ServiceOrder;
 use App\Models\User;
@@ -53,7 +54,8 @@ class Queues
             $counts['moderation'] = Listing::where('status', 'pending')->where('owner_id', '!=', $user->id)->count();
         }
         if ($user->can(Permission::ProfilesModerate->value)) {
-            $counts['profile-review'] = Profile::where('user_id', '!=', $user->id)->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($q) => $q->where('status', 'published')->whereNotNull('changed_at')))->count();
+            $counts['profile-review'] = ProviderService::where('status', 'pending')->whereHas('profile', fn ($q) => $q->where('user_id', '!=', $user->id))->count()
+                + Profile::where('user_id', '!=', $user->id)->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($q) => $q->where('status', 'published')->whereNotNull('changed_at')))->count();
         }
         if ($user->can(Permission::RoleRequestsDecide->value)) {
             $counts['role-requests'] = RoleRequest::pending()->where('user_id', '!=', $user->id)->count();

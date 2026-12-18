@@ -61,6 +61,7 @@ Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('servic
 Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::view('/experts', 'pages.experts')->name('experts');
 Route::get('/experts/{profile}', [ExpertController::class, 'show'])->name('experts.show');
+Route::get('/experts/{profile}/services/{slug}', [ExpertController::class, 'service'])->name('experts.service');
 Route::view('/specimens', 'pages.specimens')->name('specimens');
 Route::view('/book', 'pages.book')->name('book');
 Route::get('/about', [PageController::class, 'about'])->name('about');

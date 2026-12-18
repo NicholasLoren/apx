@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
+use App\Models\ProviderService;
 use App\Models\Service;
 use App\Support\HomeContent;
 use App\Support\Lists\Lists;
@@ -49,6 +50,8 @@ class ServiceController extends Controller
 
         return view('pages.services.show', [
             'service' => $service,
+            // FR-13: providers who offer work under this service, beside APXTRACT's own delivery.
+            'providers' => ProviderService::public()->where('service_id', $service->id)->with('profile.owner')->orderBy('title')->get(),
             'others' => Service::published()->where('family', $service->family)->whereKeyNot($service->id)->ordered()->get(['slug', 'title', 'icon']),
         ]);
     }

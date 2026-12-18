@@ -4,11 +4,14 @@ namespace App\Livewire\Dashboard;
 
 use App\Enums\ProfileStatus;
 use App\Models\District;
+use App\Models\Listing;
 use App\Models\Mineral;
 use App\Models\Profile;
+use App\Models\Service;
 use App\Support\Auditor;
 use App\Support\Lists\Lists;
 use App\Support\Network\Profiles;
+use App\Support\Network\ProviderServices;
 use App\Support\WebpImage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -77,6 +80,11 @@ class ProfileForm extends Component
     public $logo = null;
 
     public $work = null;
+
+    /** FR-13: the provider service being edited (0 = new), and its fields. */
+    public int $editing = -1;
+
+    public array $svc = ['title' => '', 'service_id' => '', 'scope' => '', 'deliverables' => '', 'information_needed' => '', 'duration' => '', 'price' => '', 'currency' => ''];
 
     public string $memberEmail = '';
 
@@ -317,6 +325,58 @@ class ProfileForm extends Component
         $auditor->record('profile.work_removed', $profile);
     }
 
+    public function editService(int $id): void
+    {
+        $this->resetValidation();
+        $this->editing = $id;
+        $s = $id ? $this->mine()->services()->findOrFail($id) : null;
+        $decimals = Listing::CURRENCIES[$s?->currency ?? setting('formats.currency')] ?? 2;
+        $this->svc = [
+            'title' => $s?->title ?? '', 'service_id' => (string) ($s?->service_id ?? ''), 'scope' => $s?->scope ?? '', 'deliverables' => $s?->deliverables ?? '',
+            'information_needed' => $s?->information_needed ?? '', 'duration' => $s?->duration ?? '',
+            'price' => $s?->price_minor !== null && $s ? (string) ($s->price_minor / 10 ** $decimals) : '', 'currency' => $s?->currency ?? setting('formats.currency'),
+        ];
+    }
+
+    public function saveService(ProviderServices $services, bool $submit = false): void
+    {
+        $profile = $this->mine();
+        $this->validate([
+            'svc.title' => ['required', 'string', 'min:5', 'max:140'],
+            'svc.service_id' => ['nullable', Rule::exists('services', 'id')],
+            'svc.scope' => ['required', 'string', 'min:40', 'max:5000'],
+            'svc.deliverables' => ['required', 'string', 'min:10', 'max:3000'],
+            'svc.information_needed' => ['nullable', 'string', 'max:3000'],
+            'svc.duration' => ['nullable', 'string', 'max:80'],
+            'svc.price' => ['nullable', 'numeric', 'min:0', 'max:100000000000'],
+            'svc.currency' => ['required', Rule::in((array) setting('formats.currencies'))],
+        ], [
+            'svc.title.required' => 'Name the service.', 'svc.scope.required' => 'Describe what the service covers.',
+            'svc.scope.min' => 'Describe the scope in at least 40 characters.', 'svc.deliverables.required' => 'Say what the client receives.',
+        ]);
+        $price = $this->svc['price'] === '' ? null : (int) round((float) $this->svc['price'] * 10 ** (Listing::CURRENCIES[$this->svc['currency']] ?? 2));
+        $service = $services->save(auth()->user(), $profile, $this->editing > 0 ? $profile->services()->findOrFail($this->editing) : null, [
+            'title' => trim($this->svc['title']), 'service_id' => $this->svc['service_id'] ?: null, 'scope' => trim($this->svc['scope']),
+            'deliverables' => trim($this->svc['deliverables']), 'information_needed' => trim($this->svc['information_needed']) ?: null,
+            'duration' => trim($this->svc['duration']) ?: null, 'price_minor' => $price, 'currency' => $price !== null ? $this->svc['currency'] : null,
+        ]);
+        if ($submit && in_array($service->status, ['draft', 'rejected'], true)) {
+            $services->submit(auth()->user(), $service);
+        }
+        $this->editing = -1;
+        $this->dispatch('toast', message: $service->fresh()->status === 'pending' ? 'Saved and sent for review.' : 'Saved.');
+    }
+
+    public function serviceAction(ProviderServices $services, int $id, string $action): void
+    {
+        $service = $this->mine()->services()->findOrFail($id);
+        match ($action) {
+            'submit' => $services->submit(auth()->user(), $service),
+            'withdraw' => $services->withdraw(auth()->user(), $service),
+            'delete' => $services->delete(auth()->user(), $service),
+        };
+    }
+
     public function invite(Profiles $profiles): void
     {
         $this->validate(['memberEmail' => ['required', 'email'], 'memberRole' => ['nullable', 'string', 'max:80']], ['memberEmail.required' => 'Enter the email they use on '.config('app.name').'.', 'memberEmail.email' => 'Enter an email address like name@company.com.']);
@@ -357,6 +417,9 @@ class ProfileForm extends Component
             'districtOptions' => District::orderBy('name')->pluck('name', 'id')->all(),
             'members' => $profile?->isCompany() ? $profile->members()->with('owner')->orderByPivot('created_at')->get() : collect(),
             'companies' => $profile && ! $profile->isCompany() ? $profile->companies()->orderByPivot('created_at')->get() : collect(),
+            'services' => $profile ? $profile->services()->with('service:id,title')->latest()->get() : collect(),
+            'catalogue' => Service::published()->ordered()->pluck('title', 'id')->all(),
+            'currencies' => array_combine((array) setting('formats.currencies'), (array) setting('formats.currencies')),
             'inquiries' => $profile ? $profile->inquiries()->whereNotNull('verified_at')->latest()->limit(100)->get() : collect(),
         ]);
     }

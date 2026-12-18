@@ -8,10 +8,8 @@ use App\Livewire\Experts\Browse;
 use App\Livewire\Experts\Contact;
 use App\Models\District;
 use App\Models\Inquiry;
-use App\Models\Mineral;
 use App\Models\Profile;
 use App\Models\ServiceOrder;
-use App\Models\User;
 use App\Notifications\CompanyInvitation;
 use App\Notifications\InquiryReceived;
 use App\Notifications\ProfileDecided;
@@ -20,8 +18,6 @@ use App\Support\Marketplace\Inquiries;
 use App\Support\Network\Profiles;
 use App\Support\PersonalData;
 use Database\Seeders\ListOptionsSeeder;
-use Database\Seeders\MineralsSeeder;
-use Database\Seeders\TaxonomySeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -32,25 +28,6 @@ use Livewire\Livewire;
 function profiles(): Profiles
 {
     return app(Profiles::class);
-}
-
-/** A complete, live professional profile in Kasese, copper, exploration geology. */
-function liveProfile(?User $owner = null, array $attrs = [], string $kind = 'individual'): Profile
-{
-    app(TaxonomySeeder::class)->run();
-    app(MineralsSeeder::class)->run();
-    app(ListOptionsSeeder::class)->run();
-    $owner ??= userWithRole($kind === 'company' ? Role::Company : Role::Professional);
-    $profile = profiles()->create($owner, $kind);
-    $profile->forceFill($attrs + [
-        'name' => $kind === 'company' ? 'Rwenzori Geoscience Ltd' : 'Grace Atim', 'title' => 'Exploration geologist', 'headline' => 'Copper and cobalt exploration in the Rwenzori belt',
-        'bio' => str_repeat('Twelve years mapping and sampling copper and cobalt prospects in western Uganda. ', 3),
-        'disciplines' => ['geologist'], 'years_experience' => 12, 'status' => ProfileStatus::Published, 'published_at' => now(),
-    ])->save();
-    $profile->districts()->sync([District::firstOrCreate(['slug' => 'kasese'], ['name' => 'Kasese'])->id]);
-    $profile->minerals()->sync(Mineral::where('slug', 'copper')->pluck('id'));
-
-    return $profile->fresh();
 }
 
 test('a professional creates, fills in and submits a profile; staff approve it and the owner is told', function () {

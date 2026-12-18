@@ -84,6 +84,11 @@ class ServiceOrder extends Model
         return $this->belongsTo(ServicePackage::class, 'service_package_id');
     }
 
+    public function providerService(): BelongsTo
+    {
+        return $this->belongsTo(ProviderService::class);
+    }
+
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);

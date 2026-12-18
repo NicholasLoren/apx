@@ -1,12 +1,16 @@
 <?php
 
 use App\Enums\ListingStatus;
+use App\Enums\ProfileStatus;
 use App\Enums\Role;
 use App\Models\District;
 use App\Models\Listing;
 use App\Models\ListingType;
 use App\Models\Mineral;
+use App\Models\Profile;
 use App\Models\User;
+use App\Support\Network\Profiles;
+use Database\Seeders\ListOptionsSeeder;
 use Database\Seeders\MineralsSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\TaxonomySeeder;
@@ -70,4 +74,23 @@ function exchangeOffer(?User $seller = null, array $attrs = []): Listing
     $listing->forceFill(['status' => ListingStatus::Approved, 'published_at' => now(), 'submitted_at' => now()])->save();
 
     return $listing;
+}
+
+/** A complete, live professional profile in Kasese, copper, exploration geology. */
+function liveProfile(?User $owner = null, array $attrs = [], string $kind = 'individual'): Profile
+{
+    app(TaxonomySeeder::class)->run();
+    app(MineralsSeeder::class)->run();
+    app(ListOptionsSeeder::class)->run();
+    $owner ??= userWithRole($kind === 'company' ? Role::Company : Role::Professional);
+    $profile = app(Profiles::class)->create($owner, $kind);
+    $profile->forceFill($attrs + [
+        'name' => $kind === 'company' ? 'Rwenzori Geoscience Ltd' : 'Grace Atim', 'title' => 'Exploration geologist', 'headline' => 'Copper and cobalt exploration in the Rwenzori belt',
+        'bio' => str_repeat('Twelve years mapping and sampling copper and cobalt prospects in western Uganda. ', 3),
+        'disciplines' => ['geologist'], 'years_experience' => 12, 'status' => ProfileStatus::Published, 'published_at' => now(),
+    ])->save();
+    $profile->districts()->sync([District::firstOrCreate(['slug' => 'kasese'], ['name' => 'Kasese'])->id]);
+    $profile->minerals()->sync(Mineral::where('slug', 'copper')->pluck('id'));
+
+    return $profile->fresh();
 }

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard;
 
+use App\Models\ProviderService;
 use App\Models\ServicePackage;
 use App\Support\Work\ServiceOrders;
 use Livewire\Attributes\Url;
@@ -12,6 +13,10 @@ class NewServiceOrder extends Component
 {
     #[Url(except: 0)]
     public int $package = 0;
+
+    /** FR-13: a provider's service. */
+    #[Url(except: 0)]
+    public int $service = 0;
 
     public string $title = '';
 
@@ -25,9 +30,12 @@ class NewServiceOrder extends Component
     public function submit(ServiceOrders $orders)
     {
         $package = $this->package ? ServicePackage::with('service')->find($this->package) : null;
-        $order = $package
-            ? $orders->orderPackage(auth()->user(), $package, $this->requirements)
-            : $orders->orderCustom(auth()->user(), $this->title, $this->requirements);
+        $provided = $this->service ? ProviderService::with('profile')->find($this->service) : null;
+        $order = match (true) {
+            (bool) $provided => $orders->orderProviderService(auth()->user(), $provided, $this->requirements),
+            (bool) $package => $orders->orderPackage(auth()->user(), $package, $this->requirements),
+            default => $orders->orderCustom(auth()->user(), $this->title, $this->requirements),
+        };
         session()->flash('toast', "Order {$order->reference} sent. The team replies with a price and date.");
 
         return $this->redirectRoute('dashboard.service-orders.show', $order, navigate: true);
@@ -36,7 +44,8 @@ class NewServiceOrder extends Component
     public function render()
     {
         return view('livewire.dashboard.new-service-order', [
-            'chosen' => $this->package ? ServicePackage::with('service')->find($this->package) : null,
+            'chosen' => $this->package && ! $this->service ? ServicePackage::with('service')->find($this->package) : null,
+            'provided' => $this->service ? ProviderService::public()->with('profile')->find($this->service) : null,
         ]);
     }
 }

@@ -66,6 +66,22 @@
                 </dl>
             </x-ui.card>
 
+            @if ($p->services->isNotEmpty())
+                <x-ui.card title="Services" flush>
+                    <ul>
+                        @foreach ($p->services as $s)
+                            <li class="border-b border-border-soft last:border-0">
+                                <a href="{{ $s->url() }}" class="flex flex-wrap items-baseline gap-x-3 px-[15px] py-3 text-foreground hover:bg-card-head hover:no-underline">
+                                    <b class="min-w-0 flex-1">{{ $s->title }}</b>
+                                    <span class="font-mono text-sm">{{ $s->priceLabel() }}</span>
+                                    @if ($s->duration) <span class="text-sm text-muted-foreground">{{ $s->duration }}</span> @endif
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.card>
+            @endif
+
             @foreach ($sections as $heading => $text)
                 <x-ui.card :title="$heading"><div class="whitespace-pre-line">{{ $text }}</div></x-ui.card>
             @endforeach

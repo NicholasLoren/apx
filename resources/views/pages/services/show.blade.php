@@ -54,11 +54,28 @@
                         @endforeach
                     </ul>
                 @endif
+                <p class="flex items-center gap-2 text-[15px] font-semibold"><x-ui.icon name="badge-check" class="size-4 text-up" /> Delivered by {{ config('app.name') }}</p>
                 <p class="text-muted-foreground">
                     {{ $service->packages->isNotEmpty() ? 'Need something different? Describe it in the form and we send a custom offer:' : 'Every job is quoted after a short call:' }}
                     a written scope, the people involved and a fixed or staged price before any work starts.
                 </p>
             </section>
+
+            @if ($providers->isNotEmpty())
+                <section aria-labelledby="providers-h" class="grid gap-3">
+                    <h2 id="providers-h" class="text-2xl font-extrabold">Also offered by providers</h2>
+                    <p class="text-muted-foreground">Professionals and companies on {{ config('app.name') }} who deliver this work themselves. Each offer is reviewed by our team.</p>
+                    <ul class="grid gap-3 sm:grid-cols-2">
+                        @foreach ($providers as $ps)
+                            <li class="rounded border border-border bg-card p-[15px] shadow-panel">
+                                <a href="{{ $ps->url() }}" class="font-bold">{{ $ps->title }}</a>
+                                <p class="text-sm text-muted-foreground">{{ $ps->profile->name }}@if ($ps->profile->owner?->identity_verified_at) · identity verified @endif</p>
+                                <p class="mt-1 font-mono text-sm">{{ $ps->priceLabel() }}@if ($ps->duration) <span class="font-sans text-muted-foreground">· {{ $ps->duration }}</span>@endif</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
 
             @if ($service->minerals->isNotEmpty() || $service->standards)
                 <div class="grid gap-6 sm:grid-cols-2">

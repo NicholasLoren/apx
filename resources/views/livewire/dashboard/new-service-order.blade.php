@@ -1,5 +1,12 @@
 <form wire:submit="submit" class="grid max-w-2xl gap-5">
-    @if ($chosen)
+    @if ($provided)
+        <x-ui.card title="Service">
+            <p class="font-semibold">{{ $provided->title }}, by {{ $provided->profile->name }}</p>
+            <p class="mt-1 text-sm text-muted-foreground"><span class="font-mono">{{ $provided->priceLabel() }}</span>@if ($provided->duration) · {{ $provided->duration }}@endif</p>
+            @if ($provided->information_needed) <p class="mt-3 text-sm"><b>They need:</b> {{ $provided->information_needed }}</p> @endif
+            <p class="mt-3 text-sm text-muted-foreground">{{ $provided->profile->name }} accepts the order with a date{{ $provided->price_minor === null ? ' and a price' : '' }}. Nothing is charged now.</p>
+        </x-ui.card>
+    @elseif ($chosen)
         <x-ui.card title="Package">
             <p class="font-semibold">{{ $chosen->service?->name }}: {{ $chosen->title }}</p>
             <p class="mt-1 text-sm text-muted-foreground"><span class="font-mono">{{ $chosen->priceLabel() }}</span>@if ($chosen->duration) · {{ $chosen->duration }}@endif</p>

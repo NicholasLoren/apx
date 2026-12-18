@@ -56,7 +56,7 @@
                 </div>
             @endif
             <div class="flex gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Section">
-                @foreach (['profile' => 'Profile', 'enquiries' => 'Enquiries', 'team' => $company ? 'People' : 'Companies'] as $t => $label)
+                @foreach (['profile' => 'Profile', 'services' => 'Services', 'enquiries' => 'Enquiries', 'team' => $company ? 'People' : 'Companies'] as $t => $label)
                     <button type="button" wire:click="$set('tab', '{{ $t }}')" aria-pressed="{{ $tab === $t ? 'true' : 'false' }}"
                             class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
                         {{ $label }}
@@ -72,7 +72,57 @@
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="grid min-w-0 gap-5">
-                @if ($tab === 'enquiries')
+                @if ($tab === 'services')
+                    <x-ui.card title="Services you offer" flush>
+                        <x-slot:heading>
+                            @if ($editing < 0) <x-ui.button size="sm" class="ml-auto" wire:click="editService(0)"><x-ui.icon name="plus" /> Add a service</x-ui.button> @endif
+                        </x-slot:heading>
+                        @if ($editing >= 0)
+                            <form wire:submit="saveService" class="grid gap-4 border-b border-border px-[15px] py-4">
+                                @error('service') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
+                                <div class="grid gap-4 sm:grid-cols-2">
+                                    <x-ui.field label="Name" for="ps-title" :error="$err('svc.title')"><x-ui.input id="ps-title" wire:model="svc.title" maxlength="140" placeholder="Grade control sampling" /></x-ui.field>
+                                    <x-ui.field label="Falls under (optional)" for="ps-cat" hint="Lists you on that service's page." :error="$err('svc.service_id')">
+                                        <x-ui.select id="ps-cat" wire:model="svc.service_id" :options="['' => 'None'] + $catalogue" />
+                                    </x-ui.field>
+                                </div>
+                                <x-ui.field label="Scope" for="ps-scope" hint="What it covers, and what it does not." :error="$err('svc.scope')"><x-ui.textarea id="ps-scope" wire:model="svc.scope" rows="4" maxlength="5000" /></x-ui.field>
+                                <x-ui.field label="Deliverables" for="ps-del" hint="What the client receives." :error="$err('svc.deliverables')"><x-ui.textarea id="ps-del" wire:model="svc.deliverables" rows="3" maxlength="3000" /></x-ui.field>
+                                <x-ui.field label="Information you need from the client" for="ps-info" :error="$err('svc.information_needed')"><x-ui.textarea id="ps-info" wire:model="svc.information_needed" rows="3" maxlength="3000" /></x-ui.field>
+                                <div class="grid gap-4 sm:grid-cols-[1fr_1fr_110px]">
+                                    <x-ui.field label="Time" for="ps-dur" :error="$err('svc.duration')"><x-ui.input id="ps-dur" wire:model="svc.duration" maxlength="80" placeholder="2–3 weeks" /></x-ui.field>
+                                    <x-ui.field label="Fee" for="ps-price" hint="Empty means you quote." :error="$err('svc.price')"><x-ui.money-input id="ps-price" wire:model="svc.price" :currency="$svc['currency']" /></x-ui.field>
+                                    <x-ui.field label="Currency" for="ps-cur"><x-ui.select id="ps-cur" wire:model.live="svc.currency" :options="$currencies" /></x-ui.field>
+                                </div>
+                                <p class="text-sm text-muted-foreground">Our team reviews each service before it is listed. Changing the name, scope, deliverables or fee of a live service sends it back for review.</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <x-ui.button type="submit" variant="default">Save</x-ui.button>
+                                    <x-ui.button type="button" wire:click="saveService(true)">Save and submit</x-ui.button>
+                                    <x-ui.button type="button" variant="ghost" wire:click="$set('editing', -1)">Cancel</x-ui.button>
+                                </div>
+                            </form>
+                        @endif
+                        @forelse ($services as $s)
+                            <article class="flex flex-wrap items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0" wire:key="ps-{{ $s->id }}">
+                                <div class="min-w-0 flex-1">
+                                    <p class="flex flex-wrap items-center gap-2"><b>{{ $s->title }}</b>
+                                        <x-ui.badge :variant="['published' => 'success', 'pending' => 'primary', 'rejected' => 'claim'][$s->status] ?? 'outline'">{{ $s->statusLabel() }}</x-ui.badge></p>
+                                    <p class="text-sm text-muted-foreground"><span class="font-mono">{{ $s->priceLabel() }}</span>@if ($s->duration) · {{ $s->duration }}@endif @if ($s->service) · {{ $s->service->title }}@endif</p>
+                                    @if ($s->status === 'rejected' && $s->review_note) <p class="mt-1 text-sm">From our team: {{ $s->review_note }}</p> @endif
+                                </div>
+                                @if ($s->status !== 'pending') <x-ui.button size="sm" variant="ghost" wire:click="editService({{ $s->id }})">Edit</x-ui.button> @endif
+                                @if (in_array($s->status, ['draft', 'rejected'], true)) <x-ui.button size="sm" wire:click="serviceAction({{ $s->id }}, 'submit')">Submit</x-ui.button> @endif
+                                @if (in_array($s->status, ['pending', 'published'], true)) <x-ui.button size="sm" variant="ghost" wire:click="serviceAction({{ $s->id }}, 'withdraw')">{{ $s->status === 'pending' ? 'Withdraw' : 'Unlist' }}</x-ui.button> @endif
+                                @if ($s->isPublic()) <x-ui.button size="sm" variant="ghost" :href="$s->url()" target="_blank">View</x-ui.button> @endif
+                                <x-ui.button size="sm" variant="ghost-danger" wire:click="serviceAction({{ $s->id }}, 'delete')" wire:confirm="Delete {{ $s->title }}?">Delete</x-ui.button>
+                            </article>
+                        @empty
+                            @if ($editing < 0)
+                                <x-ui.empty icon="briefcase" title="No services yet">Offer fixed-scope work clients can order from your profile: what it covers, what they receive, the time and the fee or a quote.</x-ui.empty>
+                            @endif
+                        @endforelse
+                    </x-ui.card>
+                @elseif ($tab === 'enquiries')
                     <x-ui.card title="Enquiries and hire requests" flush>
                         @forelse ($inquiries as $i)
                             <article class="border-b border-border-soft px-[15px] py-3 last:border-0" wire:key="i-{{ $i->id }}">

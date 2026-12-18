@@ -5,7 +5,9 @@ namespace App\Livewire\Dashboard;
 use App\Enums\Permission;
 use App\Enums\ProfileStatus;
 use App\Models\Profile;
+use App\Models\ProviderService;
 use App\Support\Network\Profiles;
+use App\Support\Network\ProviderServices;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -16,7 +18,11 @@ use Livewire\Component;
  */
 class ProfileReview extends Component
 {
-    public const QUEUES = ['pending' => 'In review', 'changed' => 'Changed while live', 'live' => 'Live', 'other' => 'Sent back or taken down'];
+    public const QUEUES = ['pending' => 'In review', 'changed' => 'Changed while live', 'services' => 'Services to review', 'live' => 'Live', 'other' => 'Sent back or taken down'];
+
+    /** FR-13: the provider service open in the services queue. */
+    #[Url(as: 's', except: 0)]
+    public int $service = 0;
 
     #[Url(except: 'pending')]
     public string $show = 'pending';
@@ -58,6 +64,27 @@ class ProfileReview extends Component
         return Profile::findOrFail($this->selected);
     }
 
+    public function selectService(int $id): void
+    {
+        $this->service = $id;
+        $this->reset('reason');
+        $this->resetValidation();
+    }
+
+    public function approveService(ProviderServices $services): void
+    {
+        $services->approve(auth()->user(), ProviderService::findOrFail($this->service));
+        $this->dispatch('toast', message: 'Approved. The service is live.');
+    }
+
+    public function sendBackService(ProviderServices $services): void
+    {
+        $this->resetErrorBag();
+        $services->reject(auth()->user(), ProviderService::findOrFail($this->service), $this->reason);
+        $this->reset('reason');
+        $this->dispatch('toast', message: 'Sent back with your reason.');
+    }
+
     public function approve(Profiles $profiles): void
     {
         $profiles->approve(auth()->user(), $this->current());
@@ -87,12 +114,14 @@ class ProfileReview extends Component
     public function render()
     {
         $show = array_key_exists($this->show, self::QUEUES) ? $this->show : 'pending';
-        $items = $this->query($show)->with('owner:id,name,email')->orderBy($show === 'pending' ? 'submitted_at' : ($show === 'changed' ? 'changed_at' : 'updated_at'), $show === 'live' ? 'desc' : 'asc')->limit(200)->get();
+        $items = $show === 'services' ? collect() : $this->query($show)->with('owner:id,name,email')->orderBy($show === 'pending' ? 'submitted_at' : ($show === 'changed' ? 'changed_at' : 'updated_at'), $show === 'live' ? 'desc' : 'asc')->limit(200)->get();
         $profile = $this->selected ? Profile::with('owner.media', 'media', 'districts', 'minerals')->find($this->selected) : null;
 
         return view('livewire.dashboard.profile-review', [
             'items' => $items,
-            'counts' => collect(self::QUEUES)->map(fn ($l, $k) => $this->query($k)->count())->all(),
+            'counts' => collect(self::QUEUES)->map(fn ($l, $k) => $k === 'services' ? ProviderService::where('status', 'pending')->count() : $this->query($k)->count())->all(),
+            'services' => $show === 'services' ? ProviderService::where('status', 'pending')->with('profile:id,name,slug,user_id', 'service:id,title')->orderBy('submitted_at')->limit(200)->get() : collect(),
+            'currentService' => $this->service ? ProviderService::with('profile', 'service:id,title')->find($this->service) : null,
             'show' => $show,
             'profile' => $profile,
             'own' => $profile && $profile->user_id === auth()->id(),

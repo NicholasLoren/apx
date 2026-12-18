@@ -75,6 +75,7 @@ class PersonalData
                     'minerals' => $p->minerals->pluck('slug')->all(), 'districts' => $p->districts->pluck('slug')->all(),
                     'files' => $p->media->map(fn ($m) => ['collection' => $m->collection_name, 'name' => $m->file_name])->all(),
                     'enquiries_received' => $p->inquiries->map->only(['name', 'email', 'phone', 'body', 'intent', 'created_at'])->all(),
+                    'services' => $p->services()->withTrashed()->get()->map->only(['title', 'scope', 'deliverables', 'information_needed', 'duration', 'price_minor', 'currency', 'status', 'created_at'])->all(),
                 ])->all(),
             'notifications' => $user->notifications()->get(['type', 'data', 'read_at', 'created_at'])->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()

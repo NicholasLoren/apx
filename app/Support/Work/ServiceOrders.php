@@ -7,6 +7,7 @@ use App\Enums\Scope;
 use App\Enums\ServiceOrderStatus as S;
 use App\Models\Consultation;
 use App\Models\Profile;
+use App\Models\ProviderService;
 use App\Models\Review;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderEvent;
@@ -50,6 +51,24 @@ class ServiceOrders
         return $this->open($client, [
             'type' => 'custom', 'title' => $this->text($title, 'title', 160, 5), 'requirements' => $this->text($requirements, 'requirements', 10000, 20),
         ], "{$client->name} asked for custom work.");
+    }
+
+    /** FR-13: a client orders a provider's live service; it goes to the provider to accept. */
+    public function orderProviderService(User $client, ProviderService $service, string $requirements): ServiceOrder
+    {
+        $this->allow($client->can('service-orders.create'));
+        if (! $service->isPublic()) {
+            throw ValidationException::withMessages(['requirements' => 'This service is not available right now.']);
+        }
+        if ($service->profile->user_id === $client->id) {
+            throw ValidationException::withMessages(['requirements' => 'You cannot order your own service.']);
+        }
+
+        return $this->open($client, [
+            'type' => 'expert-hire', 'title' => Str::limit($service->title, 160, ''), 'requirements' => $this->text($requirements, 'requirements', 10000, 20),
+            'profile_id' => $service->profile_id, 'assignee_id' => $service->profile->user_id, 'provider_service_id' => $service->id,
+            'price_minor' => $service->price_minor, 'currency' => $service->price_minor !== null ? $service->currency : null,
+        ], "{$client->name} ordered {$service->title} from {$service->profile->name}.");
     }
 
     /** FR-53: a signed-in client hires a professional or company from their profile; it goes to them to accept. */

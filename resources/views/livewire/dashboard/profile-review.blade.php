@@ -11,6 +11,17 @@
             @endforeach
         </div>
         <div class="max-h-[70dvh] overflow-y-auto rounded border border-border bg-card shadow-panel max-lg:max-h-72">
+            @if ($show === 'services')
+                @forelse ($services as $sv)
+                    <button type="button" wire:key="sv-{{ $sv->id }}" wire:click="selectService({{ $sv->id }})" @if ($currentService?->id === $sv->id) aria-current="true" @endif
+                            class="block w-full cursor-pointer border-b border-border-soft px-3.5 py-2.5 text-left last:border-0 hover:bg-card-head aria-[current=true]:bg-card-head aria-[current=true]:shadow-[inset_3px_0_0_var(--color-primary)]">
+                        <span class="block font-semibold">{{ $sv->title }}</span>
+                        <span class="mt-0.5 block text-[13px] text-muted-foreground">{{ $sv->profile?->name }} · {{ $sv->submitted_at?->apxDate() }}</span>
+                    </button>
+                @empty
+                    <p class="px-3.5 py-4 text-sm text-muted-foreground">No services waiting.</p>
+                @endforelse
+            @else
             @forelse ($items as $p)
                 <button type="button" wire:key="pr-{{ $p->id }}" wire:click="select({{ $p->id }})" @if ($profile?->id === $p->id) aria-current="true" @endif
                         class="block w-full cursor-pointer border-b border-border-soft px-3.5 py-2.5 text-left last:border-0 hover:bg-card-head aria-[current=true]:bg-card-head aria-[current=true]:shadow-[inset_3px_0_0_var(--color-primary)]">
@@ -20,11 +31,38 @@
             @empty
                 <p class="px-3.5 py-4 text-sm text-muted-foreground">Nothing here.</p>
             @endforelse
+            @endif
         </div>
     </nav>
 
     <div class="min-w-0">
-        @if (! $profile)
+        @if ($show === 'services')
+            @if (! $currentService)
+                <x-ui.empty icon="briefcase" title="Provider services">Check the scope is clear and honest, the deliverables are concrete, and there are no contact details: orders go through the platform.</x-ui.empty>
+            @else
+                <x-ui.card :title="$currentService->title">
+                    <p class="-mt-1 mb-4 text-sm text-muted-foreground">{{ $currentService->profile?->name }} · <span class="font-mono">{{ $currentService->priceLabel() }}</span>@if ($currentService->duration) · {{ $currentService->duration }}@endif @if ($currentService->service) · under {{ $currentService->service->title }}@endif
+                        · <a href="{{ $currentService->url() }}" target="_blank">Preview</a></p>
+                    <dl class="grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-[160px_1fr]">
+                        <dt class="text-muted-foreground">Scope</dt><dd class="whitespace-pre-line">{{ $currentService->scope }}</dd>
+                        <dt class="text-muted-foreground">Deliverables</dt><dd class="whitespace-pre-line">{{ $currentService->deliverables }}</dd>
+                        @if ($currentService->information_needed) <dt class="text-muted-foreground">Needs</dt><dd class="whitespace-pre-line">{{ $currentService->information_needed }}</dd> @endif
+                    </dl>
+                    @if ($currentService->profile?->user_id === auth()->id())
+                        <x-ui.alert variant="info" class="mt-5">This is your own service: someone else on the team reviews it.</x-ui.alert>
+                    @elseif ($currentService->status === 'pending')
+                        <div class="mt-5 grid gap-3 border-t border-border-soft pt-4">
+                            @error('service') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
+                            <x-ui.field label="Reason (they see it)" for="sv-reason" :error="$errors->first('reason')"><x-ui.textarea id="sv-reason" wire:model="reason" rows="2" maxlength="1000" /></x-ui.field>
+                            <div class="flex flex-wrap gap-2">
+                                <x-ui.button wire:click="approveService"><x-ui.icon name="circle-check" /> Approve</x-ui.button>
+                                <x-ui.button variant="default" wire:click="sendBackService">Send back</x-ui.button>
+                            </div>
+                        </div>
+                    @endif
+                </x-ui.card>
+            @endif
+        @elseif (! $profile)
             <x-ui.empty icon="user-check" title="Profile review">
                 Check each profile is a real professional or firm, that its claims are plausible, and that it carries no contact details, which go through the platform. Approve it, or send it back with a reason its owner sees.
             </x-ui.empty>

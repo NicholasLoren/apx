@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -94,6 +95,12 @@ class Profile extends Model implements HasMedia
     {
         return $this->belongsToMany(Profile::class, 'company_members', 'member_id', 'company_id')
             ->withPivot('id', 'role', 'accepted_at', 'invited_by')->withTimestamps();
+    }
+
+    /** FR-13: services this provider offers. */
+    public function services(): HasMany
+    {
+        return $this->hasMany(ProviderService::class);
     }
 
     public function inquiries(): MorphMany

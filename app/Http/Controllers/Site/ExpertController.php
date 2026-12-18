@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use Illuminate\View\View;
@@ -19,8 +20,20 @@ class ExpertController extends Controller
             'districts', 'minerals', 'owner.media', 'media',
             'members' => fn ($q) => $q->wherePivotNotNull('accepted_at')->published()->with('owner.media', 'districts'),
             'companies' => fn ($q) => $q->wherePivotNotNull('accepted_at')->published()->with('media'),
+            'services' => fn ($q) => $q->where('status', 'published')->orderBy('title'),
         ]);
 
         return view('pages.experts.show', ['profile' => $profile, 'preview' => $preview]);
+    }
+
+    /** FR-13: one service a provider offers, with how to order it. Owners and staff preview it before it is live. */
+    public function service(Profile $profile, string $slug): View
+    {
+        $service = $profile->services()->where('slug', $slug)->with('service:id,slug,title')->firstOrFail();
+        $user = auth()->user();
+        $preview = ! $service->isPublic();
+        abort_if($preview && ! ($user && ($profile->user_id === $user->id || $user->can(Permission::ProfilesModerate->value))), 404);
+
+        return view('pages.experts.service', ['profile' => $profile->load('owner.media'), 'service' => $service, 'preview' => $preview]);
     }
 }

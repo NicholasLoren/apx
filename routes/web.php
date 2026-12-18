@@ -18,6 +18,7 @@ use App\Http\Controllers\Site\SearchController;
 use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
+use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\Mine;
 use App\Models\Order;
@@ -25,6 +26,7 @@ use App\Models\Service;
 use App\Models\ServiceOrder;
 use App\Models\SourcingBrief;
 use App\Models\User;
+use App\Support\Finance\Invoices;
 use App\Support\Lists\Lists;
 use App\Support\Settings\Catalogue as SettingsCatalogue;
 use Illuminate\Http\Request;
@@ -148,6 +150,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
+    Route::view('/dashboard/invoices', 'dashboard.invoices.index')->name('dashboard.invoices'); // FR-81: finance sees all, a client their own
+    Route::get('/dashboard/invoices/{invoice:number}', fn (Invoice $invoice) => view('dashboard.invoices.show', ['invoice' => $invoice]))->name('dashboard.invoices.show');
+    Route::get('/dashboard/invoices/{invoice:number}/print', function (Invoice $invoice) {
+        abort_unless(Invoices::canSee(auth()->user(), $invoice), 403);
+
+        return view('dashboard.invoices.print', ['invoice' => $invoice->load('order')]);
+    })->name('dashboard.invoices.print');
+    Route::get('/dashboard/service-orders/{order}/invoice', fn (ServiceOrder $order) => view('dashboard.invoices.create', ['order' => $order]))->middleware('can:invoices.issue')->name('dashboard.service-orders.invoice');
     Route::view('/dashboard/sourcing', 'dashboard.sourcing-briefs')->name('dashboard.sourcing'); // FR-101: team or the client, checked inside
     Route::get('/dashboard/sourcing/{brief:reference}', fn (SourcingBrief $brief) => view('dashboard.sourcing-brief', ['brief' => $brief]))->name('dashboard.sourcing.show');
     Route::view('/dashboard/mines', 'dashboard.mines')->name('dashboard.mines'); // mines.browse: checked inside

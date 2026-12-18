@@ -117,6 +117,16 @@
                 </dl>
             </x-ui.card>
 
+            {{-- FR-81: invoices --}}
+            @if ($invoices->isNotEmpty() || $canInvoice)
+                <x-ui.card title="Invoices">
+                    @foreach ($invoices as $inv)
+                        <p class="text-[15px]"><a href="{{ route('dashboard.invoices.show', $inv) }}" wire:navigate class="font-mono">{{ $inv->number }}</a> · {{ $inv->money($inv->total_minor) }} · {{ $inv->overdue() ? 'Overdue' : App\Models\Invoice::STATUSES[$inv->status] }}</p>
+                    @endforeach
+                    @if ($canInvoice) <x-ui.button size="sm" variant="default" class="mt-2" :href="route('dashboard.service-orders.invoice', $order)"><x-ui.icon name="receipt" /> Issue an invoice</x-ui.button> @endif
+                </x-ui.card>
+            @endif
+
             {{-- FR-72: disputes --}}
             @if ($order->disputed_at)
                 <x-ui.card title="Dispute">

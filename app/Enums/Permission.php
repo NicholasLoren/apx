@@ -35,6 +35,9 @@ enum Permission: string
     case SettingsExchange = 'settings.exchange';
     case SettingsKyc = 'settings.kyc';
     case SettingsLists = 'settings.lists';
+    case SettingsInvoices = 'settings.invoices';
+    case InvoicesIssue = 'invoices.issue';
+    case FinanceView = 'finance.view';
 
     public function label(): string
     {
@@ -42,7 +45,7 @@ enum Permission: string
             self::TeamMember => 'Team member: sees the team\'s work, signs in with a password only',
             self::ListingsModerate => 'Approve or reject listings',
             self::ProfilesModerate => 'Approve, send back or take down expert and company profiles',
-            self::OrdersResolve => 'Settle disputed exchange orders, and see reported messages',
+            self::OrdersResolve => 'Settle disputed exchange and service orders, and see reported messages',
             self::KycDecide => 'Approve or reject KYC checks',
             self::PagesPublish => 'Publish pages and Help articles, or take Help articles off the site',
             self::NewsPublish => 'Publish news items, or take them off the site',
@@ -64,6 +67,9 @@ enum Permission: string
             self::SettingsPrices => 'Change price settings: when prices count as out of date, how long manual quotes last',
             self::SettingsExchange => 'Change exchange settings: how long buyers have to pay',
             self::SettingsKyc => 'Change identity check settings: whether checks are offered and required',
+            self::SettingsInvoices => 'Change invoice settings: seller details, tax, numbering, payment terms',
+            self::InvoicesIssue => 'Issue invoices, record their payment and void them',
+            self::FinanceView => 'See payments, reconciliation and money figures in reports',
             self::SettingsLists => 'Change dropdown lists: mineral groups, listing types, price units, services, service and expert categories, reasons',
         };
     }

@@ -22,6 +22,7 @@ class Catalogue
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed.', Permission::SettingsExchange, 'arrow-left-right'],
+        'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
         'kyc' => ['Identity checks', 'Whether people can verify their identity, and whether publishing needs it (FR-112).', Permission::SettingsKyc, 'id-card'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
         'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
@@ -177,6 +178,20 @@ class Catalogue
                 'enforce' => Field::bool('Require a verified identity to publish', false)
                     ->hint('Listings, expert and company profiles, and accepting paid work need a verified identity. Needs the identity check turned on.'),
                 'expiry_reminder_days' => Field::number('Remind people before their document expires', 30, 1, 180, 'days'),
+            ],
+
+            'invoices' => [
+                'enabled' => Field::bool('Issue invoices', false)
+                    ->hint('Turn on once our accountant confirms what an invoice must show, including whether it must go through URA EFRIS.'),
+                'legal_name' => Field::text('Legal name of the seller', '', 160),
+                'tin' => Field::text('Tax identification number (TIN)', '', 40),
+                'address' => Field::textarea('Address', '', 500),
+                'bank_details' => Field::textarea('Bank details for payment', '', 1000)->hint('Shown on each invoice: bank, account name and number, branch, SWIFT.'),
+                'prefix' => Field::text('Invoice number prefix', 'INV', 10),
+                'vat_rate' => Field::number('VAT rate', 0, 0, 30, '%', 1)->hint('0 while we are not VAT-registered. Uganda\'s standard rate is 18%.'),
+                'vat_label' => Field::text('Tax line label', 'VAT', 40),
+                'terms_days' => Field::number('Payment due after', 14, 0, 90, 'days'),
+                'footer' => Field::textarea('Footer note', '', 500),
             ],
 
             'retention' => [

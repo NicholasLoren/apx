@@ -1,0 +1,3 @@
+<x-layouts::dashboard :title="($invoice->status === 'paid' ? 'Receipt ' : 'Invoice ').$invoice->number" :crumbs="['Invoices' => route('dashboard.invoices'), $invoice->number => null]">
+    <livewire:dashboard.invoice-record :invoice="$invoice" />
+</x-layouts::dashboard>

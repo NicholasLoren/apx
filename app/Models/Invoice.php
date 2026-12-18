@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Format;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** An invoice for a service order; once paid it doubles as the receipt (FR-81). */
+class Invoice extends Model
+{
+    public const STATUSES = ['issued' => 'Waiting for payment', 'paid' => 'Paid', 'void' => 'Void'];
+
+    public const METHODS = ['bank-transfer' => 'Bank transfer', 'card' => 'Card', 'cash' => 'Cash at our office'];
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['lines' => 'array', 'seller' => 'array', 'issued_on' => 'date', 'due_on' => 'date', 'paid_on' => 'date', 'voided_at' => 'datetime', 'vat_rate' => 'float'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'number';
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(ServiceOrder::class, 'service_order_id')->withTrashed();
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'client_id')->withTrashed();
+    }
+
+    public function money(int $minor): string
+    {
+        return Format::money($minor, $this->currency);
+    }
+
+    public function overdue(): bool
+    {
+        return $this->status === 'issued' && $this->due_on && $this->due_on->isBefore(today());
+    }
+}

@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard;
 
 use App\Enums\Permission;
 use App\Enums\ServiceOrderStatus as S;
+use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\ServiceOrder;
 use App\Models\User;
@@ -174,6 +175,8 @@ class ServiceOrderRecord extends Component
         return view('livewire.dashboard.service-order-record', [
             'order' => $order, 'team' => $team, 'role' => $role,
             'worker' => $team || $role === 'assignee',
+            'invoices' => Invoice::where('service_order_id', $order->id)->when(! $user->can(Permission::FinanceView->value) && ! $user->can(Permission::InvoicesIssue->value), fn ($q) => $q->where('client_id', $user->id))->latest('id')->get(),
+            'canInvoice' => $user->can(Permission::InvoicesIssue->value) && $order->client_id && ! in_array($order->status, [S::Draft, S::Cancelled], true),
             'canDispute' => in_array($role, ['client', 'assignee'], true) && ! $order->disputed_at && in_array($order->status, [S::Active, S::Delivered, S::InRevision, S::Approved, S::Closed], true),
             'canSettle' => $order->disputeOpen() && $user->can(Permission::OrdersResolve->value) && ! $order->involves($user),
             'client' => $role === 'client',

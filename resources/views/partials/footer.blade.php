@@ -1,6 +1,6 @@
 @php
     $cols = [
-        'Atlas' => [['Minerals', route('atlas.index')], ['Districts', route('districts.index')], ['Prices', route('prices')], ['Specimens', route('specimens')]],
+        'Atlas' => [['Minerals', route('atlas.index')], ['Districts', route('districts.index')], ['Prices', route('prices')], ['News', route('news')], ['Specimens', route('specimens')]],
         'Marketplace' => [['Ore', route('marketplace.index', ['type' => 'ore'])], ['Tailings', route('marketplace.index', ['type' => 'tailings'])], ['Claims', route('marketplace.index', ['type' => 'claim'])], ['Equipment', route('marketplace.index', ['type' => 'equipment'])]],
         'Services' => [['Core services', route('services.family', 'core')], ['Governance', route('services.family', 'governance')], ['Project management', route('services.show', 'project-management')], ['Experts', route('experts')]],
         'Company' => [['About', route('about')], ['Help Center', route('help.index')], ['Standards', route('standards')], ['Book a consultation', route('book')], ['Privacy', route('privacy')], ['Cookies', route('cookies')], ['Terms', route('terms')]],

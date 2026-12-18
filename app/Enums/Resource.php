@@ -21,6 +21,7 @@ enum Resource: string
     case Minerals = 'minerals';
     case Services = 'services';
     case Pages = 'pages';
+    case News = 'news';
     case Audit = 'audit';
 
     public function label(): string
@@ -30,6 +31,7 @@ enum Resource: string
             self::Minerals => 'Atlas content',
             self::Services => 'Services catalogue',
             self::Pages => 'Pages and Help',
+            self::News => 'Mineral news',
             self::Audit => 'Audit log',
             default => ucfirst($this->value),
         };
@@ -49,6 +51,7 @@ enum Resource: string
             self::Services => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete],
             self::Pages => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Restore, Ability::ForceDelete],
             self::Audit => [Ability::Browse, Ability::View, Ability::Export],
+            self::News => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete], // publishing needs news.publish
             default => $all,
         };
     }

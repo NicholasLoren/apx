@@ -1,9 +1,10 @@
 @php
     $menus = [
-        'Atlas' => ['match' => ['atlas.*', 'districts.*', 'prices', 'specimens'], 'items' => [
+        'Atlas' => ['match' => ['atlas.*', 'districts.*', 'prices', 'news', 'specimens'], 'items' => [
             ['All minerals', 'Every commodity, by group', route('atlas.index')],
             ['Districts', 'Where each mineral occurs', route('districts.index')],
             ['Prices', 'Indicative global prices', route('prices')],
+            ['News', 'Mineral developments in the region', route('news')],
             ['Specimen catalogue', 'Photographs of each mineral', route('specimens')],
         ]],
         'Marketplace' => ['match' => ['marketplace.*'], 'items' => [

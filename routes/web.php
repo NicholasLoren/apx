@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\MarketplaceController;
+use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
@@ -40,6 +41,7 @@ Route::match(['get', 'post'], '/marketplace/{slug}/documents/{uuid}', [Marketpla
     ->middleware('throttle:30,1')->name('listings.document');
 Route::get('/enquiries/{inquiry}/confirm', [MarketplaceController::class, 'confirmInquiry'])
     ->middleware(['signed', 'throttle:10,1'])->name('inquiries.confirm');
+Route::get('/news', NewsController::class)->name('news');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 Route::get('/services/{family}', [ServiceController::class, 'family'])->whereIn('family', array_keys(Service::FAMILIES))->name('services.family');
 Route::permanentRedirect('/services/exploration-and-geology', '/services/core'); // sample pages before the catalogue (FR-10)
@@ -117,6 +119,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/prices', 'dashboard.prices')->name('dashboard.prices'); // prices.browse: checked inside
     Route::view('/dashboard/services', 'dashboard.services')->name('dashboard.services'); // services.browse: checked inside
     Route::view('/dashboard/pages', 'dashboard.pages')->name('dashboard.pages'); // pages.browse: checked inside
+    Route::view('/dashboard/news', 'dashboard.news')->name('dashboard.news'); // news.browse: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
 });
 

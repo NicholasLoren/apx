@@ -1,0 +1,132 @@
+@php
+    $editable = $creating ? $can['create'] : ($item && $can['update']);
+    $err = fn ($k) => $errors->first('form.'.$k);
+@endphp
+
+<div class="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+    {{-- The review queue and what is live: pick one to edit. --}}
+    <nav aria-label="News items" class="grid gap-3">
+        <div class="flex gap-2">
+            <div class="min-w-0 flex-1"><x-ui.search id="news-search" label="Find a news item" wire:model.live.debounce.300ms="search" /></div>
+            @if ($can['create'])
+                <x-ui.button variant="default" class="flex-none" wire:click="create" aria-label="Add a news item"><x-ui.icon name="plus" /></x-ui.button>
+            @endif
+        </div>
+        <div class="flex gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Show">
+            @foreach (['review' => 'Awaiting review', 'published' => 'Published'] as $key => $label)
+                <button type="button" wire:click="$set('show', '{{ $key }}')" aria-pressed="{{ $show === $key ? 'true' : 'false' }}"
+                        class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[3px] px-2 py-1.5 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
+                    {{ $label }} <span class="font-mono text-xs">{{ $counts[$key] }}</span>
+                </button>
+            @endforeach
+        </div>
+        <div class="max-h-[70dvh] overflow-y-auto rounded border border-border bg-card shadow-panel max-lg:max-h-72">
+            @forelse ($items as $n)
+                <button type="button" wire:key="n-{{ $n->id }}" wire:click="open({{ $n->id }})" @if ($editing === $n->id) aria-current="true" @endif
+                        class="block w-full cursor-pointer border-b border-border-soft px-3.5 py-2.5 text-left last:border-0 hover:bg-card-head aria-[current=true]:bg-card-head aria-[current=true]:shadow-[inset_3px_0_0_var(--color-primary)]">
+                    <span class="line-clamp-2 text-[15px] font-semibold">{{ $n->title }}</span>
+                    <span class="mt-0.5 block text-[13px] text-muted-foreground">{{ $n->countryName() }} · {{ $n->source_date->apxDate() }}</span>
+                </button>
+            @empty
+                <p class="px-3.5 py-4 text-sm text-muted-foreground">{{ $show === 'review' ? 'Nothing waiting for review.' : 'Nothing published yet.' }}</p>
+            @endforelse
+        </div>
+    </nav>
+
+    <div class="min-w-0">
+        @if (! $creating && ! $item)
+            <x-ui.empty icon="newspaper" title="Mineral news">
+                Write a short summary of a report, in your own words, with its source and link. It waits here until someone with permission to publish approves it.
+            </x-ui.empty>
+        @else
+            <x-ui.card :title="$creating ? 'New news item' : $item->title">
+                @if ($item)
+                    <p class="-mt-1 mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        @if ($item->isPublished())
+                            <x-ui.badge variant="success">Published</x-ui.badge> {{ $item->published_at->apxDate() }}{{ $item->publisher ? ' by '.$item->publisher->name : '' }}
+                        @else
+                            <x-ui.badge variant="outline">Awaiting review</x-ui.badge>
+                        @endif
+                        <span>Added by {{ $item->author?->name ?? '—' }}</span>
+                    </p>
+                @endif
+
+                <form wire:submit="save" class="grid gap-5" novalidate>
+                    <fieldset @disabled(! $editable) class="grid gap-5">
+                        <legend class="sr-only">News item</legend>
+                        <x-ui.field label="Headline" for="nw-title" :error="$err('title')">
+                            <x-ui.input id="nw-title" wire:model="form.title" maxlength="160" :invalid="(bool) $err('title')" />
+                        </x-ui.field>
+                        <x-ui.field label="Summary" for="nw-summary" :error="$err('summary')" hint="Two or three sentences in your own words. Do not copy the article.">
+                            <x-ui.textarea id="nw-summary" wire:model="form.summary" rows="4" maxlength="1000" :invalid="(bool) $err('summary')" />
+                        </x-ui.field>
+                        <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,180px)]">
+                            <x-ui.field label="Source" for="nw-source" :error="$err('source_name')" hint="Who published it, e.g. New Vision.">
+                                <x-ui.input id="nw-source" wire:model="form.source_name" maxlength="120" :invalid="(bool) $err('source_name')" />
+                            </x-ui.field>
+                            <x-ui.field label="Country" for="nw-country" :error="$err('country')">
+                                <x-ui.select id="nw-country" wire:model="form.country" :options="App\Models\NewsItem::COUNTRIES" :invalid="(bool) $err('country')" />
+                            </x-ui.field>
+                            <x-ui.field label="Date" for="nw-date" :error="$err('source_date')" hint="When the source published it.">
+                                <x-ui.input id="nw-date" type="date" wire:model="form.source_date" :invalid="(bool) $err('source_date')" />
+                            </x-ui.field>
+                        </div>
+                        <x-ui.field label="Link to the article" for="nw-url" :error="$err('source_url')">
+                            <x-ui.input id="nw-url" type="url" wire:model="form.source_url" maxlength="500" placeholder="https://" :invalid="(bool) $err('source_url')" />
+                        </x-ui.field>
+
+                        <div x-data="{ q: '' }" role="group" aria-labelledby="nw-min-label">
+                            <div class="mb-1.5 flex flex-wrap items-baseline gap-x-3">
+                                <span id="nw-min-label" class="font-semibold">Minerals</span>
+                                <span class="text-sm text-muted-foreground" x-text="$wire.form.minerals.length + ' chosen'">{{ count($form['minerals']) }} chosen</span>
+                            </div>
+                            <input type="search" x-model="q" placeholder="Filter minerals" aria-label="Filter minerals"
+                                   class="mb-2 h-9 w-full max-w-72 rounded border border-input bg-card px-2.5 text-[15px] focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20">
+                            <ul class="grid max-h-48 gap-x-4 overflow-y-auto rounded border border-border px-3 py-1 sm:grid-cols-2 xl:grid-cols-3">
+                                @foreach ($minerals as $id => $name)
+                                    <li wire:key="nm-{{ $id }}" x-show="! q || @js(mb_strtolower($name)).includes(q.toLowerCase())">
+                                        <label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]">
+                                            <input type="checkbox" value="{{ $id }}" wire:model="form.minerals" class="size-[18px] accent-primary"> {{ $name }}
+                                        </label>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            @if ($e = $errors->first('form.minerals*')) <p class="mt-1.5 text-sm font-semibold text-destructive" role="alert">{{ $e }}</p> @endif
+                        </div>
+
+                        <div class="grid gap-3">
+                            <label class="inline-flex min-h-11 w-fit cursor-pointer items-center gap-3 text-[15px]">
+                                <input type="checkbox" wire:model.live="form.discovery" class="size-5 accent-primary"> It reports a discovery or a new resource claim
+                            </label>
+                            @if ($form['discovery'])
+                                <x-ui.field label="Who makes the claim" for="nw-claim" :error="$err('claimed_by')" hint="Shown with the item, e.g. the company, the ministry or the survey.">
+                                    <x-ui.input id="nw-claim" wire:model="form.claimed_by" maxlength="160" :invalid="(bool) $err('claimed_by')" />
+                                </x-ui.field>
+                            @endif
+                        </div>
+                    </fieldset>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($editable)
+                            <x-ui.button type="submit" :variant="$can['publish'] && ! $item?->isPublished() ? 'default' : 'primary'" wire:loading.attr="disabled" wire:target="save">
+                                {{ $item?->isPublished() ? 'Save changes' : 'Save draft' }}
+                            </x-ui.button>
+                        @endif
+                        @if ($can['publish'] && ($creating ? $can['create'] : true) && ! $item?->isPublished())
+                            <x-ui.button wire:click="publish" wire:loading.attr="disabled" wire:target="publish">Publish</x-ui.button>
+                        @endif
+                        @if ($can['publish'] && $item?->isPublished())
+                            <x-ui.button variant="default" wire:click="unpublish" wire:confirm="Take “{{ $item->title }}” off the news page?">Take off the site</x-ui.button>
+                        @endif
+                        <x-ui.button variant="ghost" wire:click="close">Close</x-ui.button>
+                        @if ($item && $can['delete'])
+                            <x-ui.button variant="ghost-danger" class="ml-auto" wire:click="delete" data-confirm-label="Remove" wire:confirm="Remove “{{ $item->title }}”? This cannot be undone.">
+                                <x-ui.icon name="trash-2" /> Remove
+                            </x-ui.button>
+                        @endif
+                    </div>
+                </form>
+            </x-ui.card>
+        @endif
+    </div>
+</div>

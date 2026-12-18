@@ -58,6 +58,12 @@ class Mineral extends Model implements HasMedia
     }
 
     /** Prices by day (Dashboard → Prices), oldest first. */
+    /** News items about this mineral (FR-123). */
+    public function news(): BelongsToMany
+    {
+        return $this->belongsToMany(NewsItem::class);
+    }
+
     /** What buyers in Uganda paid (FR-35), newest first. Never part of the benchmark. */
     public function localPrices(): HasMany
     {

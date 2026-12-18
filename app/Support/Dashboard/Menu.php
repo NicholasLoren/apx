@@ -5,6 +5,7 @@ namespace App\Support\Dashboard;
 use App\Enums\Permission;
 use App\Enums\Scope;
 use App\Livewire\Dashboard\Settings;
+use App\Models\SourcingBrief;
 use App\Models\User;
 use App\Support\Identity\Kyc;
 use App\Support\Lists\Lists;
@@ -28,6 +29,7 @@ class Menu
             ]],
             ['Work', [
                 ['service-orders', $own('service-orders.browse', 'Service orders', 'My service orders'), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
+                ['sourcing', 'Sourcing briefs', 'list-checks', 'dashboard.sourcing', $user->grant('service-orders.update') === Scope::All || SourcingBrief::where('client_id', $user->id)->whereNotNull('shared_at')->exists()],
                 ['orders', $own('orders.browse', 'Exchange orders', 'My trades'), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],
                 ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
                 ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],

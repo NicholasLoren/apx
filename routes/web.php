@@ -23,6 +23,7 @@ use App\Models\Mine;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\ServiceOrder;
+use App\Models\SourcingBrief;
 use App\Models\User;
 use App\Support\Lists\Lists;
 use App\Support\Settings\Catalogue as SettingsCatalogue;
@@ -147,6 +148,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
+    Route::view('/dashboard/sourcing', 'dashboard.sourcing-briefs')->name('dashboard.sourcing'); // FR-101: team or the client, checked inside
+    Route::get('/dashboard/sourcing/{brief:reference}', fn (SourcingBrief $brief) => view('dashboard.sourcing-brief', ['brief' => $brief]))->name('dashboard.sourcing.show');
     Route::view('/dashboard/mines', 'dashboard.mines')->name('dashboard.mines'); // mines.browse: checked inside
     Route::view('/dashboard/settings/vetting', 'dashboard.vetting-rules')->middleware('can:settings.lists')->name('dashboard.settings.vetting'); // FR-46
     Route::get('/dashboard/settings/lists', function (Request $request) {

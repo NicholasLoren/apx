@@ -11,6 +11,7 @@ use App\Models\OrderRating;
 use App\Models\Payment;
 use App\Models\Profile;
 use App\Models\ServiceOrder;
+use App\Models\SourcingBrief;
 use App\Models\User;
 use App\Support\Exchange\Orders;
 use App\Support\Identity\Kyc;
@@ -56,6 +57,9 @@ class PersonalData
             // Service orders (FR-70) the person asked for or delivered, with their timeline and any review.
             // Identity checks (FR-112): what was sent and decided. The files themselves are not exported back.
             'identity_checks' => $user->kycChecks()->get()->map->only(['kind', 'status', 'legal_name', 'id_type', 'id_expires_on', 'address_type', 'address_dated', 'company_name', 'registration_number', 'licence_number', 'submitted_at', 'decided_at', 'reason'])->all(),
+            // Sourcing briefs (FR-101) shared with the person, with their answers.
+            'sourcing_briefs' => SourcingBrief::where('client_id', $user->id)->whereNotNull('shared_at')->with('candidates.profile:id,name')->get()
+                ->map(fn ($b) => $b->only(['reference', 'title', 'brief', 'status', 'shared_at']) + ['candidates' => $b->candidates->map(fn ($c) => ['name' => $c->profile?->name, 'decision' => $c->decision, 'comment' => $c->comment])->all()])->all(),
             'service_orders' => ServiceOrder::withTrashed()->involving($user)->with('events', 'review')->orderBy('id')->get()
                 ->map(fn (ServiceOrder $o) => $o->attributesToArray() + [
                     'timeline' => $o->events->map(fn ($e) => $e->only(['kind', 'body', 'created_at']) + ['mine' => $e->user_id === $user->id, 'files' => $e->getMedia('files')->pluck('file_name')->all()])->all(),

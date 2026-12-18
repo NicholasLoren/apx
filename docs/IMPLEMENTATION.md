@@ -231,7 +231,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | FR-100 | Sourcing landing | Must | P1 | done | `/services/expert-sourcing`: describe → recommendations → hire from shortlist, three "why" points, "Schedule a call" opens the booking form preselected Find an expert. Text is the `expert-sourcing` CMS page (FR-122); the mock-up's wording to be checked. `ServicesTest.php` |
-| FR-101 | Sourcing brief and shortlist | Should | P5 | todo | |
+| FR-101 | Sourcing brief and shortlist | Should | P5 | done | 19 Dec 2026. Dashboard → Sourcing briefs. The team (`service-orders.update` on every order) writes a brief for a client with an account, adds live profiles with a note on why, and shares it (the client gets an email). Only that client and the team see it. The client accepts or turns down each candidate (a reason is required to turn one down) and hires an accepted one, which opens an expert-hire order (FR-70) linked back to the shortlist. Audited; in the personal-data export |
 
 ### MOD-12 Identity and KYC
 

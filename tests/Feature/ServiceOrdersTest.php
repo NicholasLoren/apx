@@ -7,6 +7,7 @@ use App\Livewire\Dashboard\ConsultationRecord;
 use App\Livewire\Dashboard\NewServiceOrder;
 use App\Livewire\Dashboard\ServiceOrderRecord;
 use App\Livewire\Dashboard\ServiceOrders as ServiceOrdersList;
+use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\ServiceOrder;
 use App\Models\ServicePackage;
@@ -164,4 +165,32 @@ test('erasing a client cancels their open requests and exports their orders', fu
     expect(app(PersonalData::class)->export($client)['service_orders'])->toHaveCount(1);
     app(PersonalData::class)->erase($client);
     expect($order->fresh()->status)->toBe(S::Cancelled)->and($order->fresh()->client_id)->toBeNull();
+});
+
+test('a party disputes a started order with files; a resolver who is not a party settles it and the order closes afterwards (FR-72)', function () {
+    Notification::fake();
+    $order = customOrder();
+    $staff = userWithRole(Role::Staff);
+    $expert = userWithRole(Role::Professional);
+    work()->assign($staff, $order, $expert);
+    work()->accept($expert, $order->fresh(), 100000, 'USD', null);
+
+    Livewire::actingAs($order->client)->test(ServiceOrderRecord::class, ['order' => $order])
+        ->set('disputeReason', 'short')->call('dispute')->assertHasErrors('disputeReason')
+        ->set('disputeReason', 'The site visit never happened but the report claims it did.')->set('disputeFiles', [pdf('photos.pdf')])
+        ->call('dispute')->assertHasNoErrors();
+    $order->refresh();
+    expect($order->disputeOpen())->toBeTrue()->and($order->events()->where('kind', 'dispute')->first()->getMedia('files'))->toHaveCount(1);
+    Notification::assertSentTo($expert, ServiceOrderUpdated::class, fn ($n) => $n->event === 'disputed');
+
+    // The expert cannot settle it; a team member who is not a party can.
+    expect(fn () => work()->settleDispute($expert, $order, 'none', null, 'I did the work as agreed and the report is right.'))->toThrow(AuthorizationException::class);
+    $resolver = userWithRole(Role::Admin);
+    Livewire::actingAs($resolver)->test(ServiceOrderRecord::class, ['order' => $order])
+        ->set('outcome', 'part-refund')->set('refund', '400')->set('decision', 'The visit was not made; the desk review part was delivered.')
+        ->call('settle')->assertHasNoErrors();
+    $order->refresh();
+    expect($order->dispute_outcome)->toBe('part-refund')->and($order->dispute_refund_minor)->toBe(40000)->and($order->disputeOpen())->toBeFalse();
+    Notification::assertSentTo($order->client, ServiceOrderUpdated::class, fn ($n) => $n->event === 'settled');
+    expect(AuditLog::where('action', 'service_order.dispute_settled')->exists())->toBeTrue();
 });

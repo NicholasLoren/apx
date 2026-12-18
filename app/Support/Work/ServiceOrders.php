@@ -3,6 +3,7 @@
 namespace App\Support\Work;
 
 use App\Enums\ConsultationStatus;
+use App\Enums\Permission;
 use App\Enums\Scope;
 use App\Enums\ServiceOrderStatus as S;
 use App\Models\Consultation;
@@ -237,6 +238,7 @@ class ServiceOrders
     {
         $this->allowWorker($user, $order);
         $this->expect($order, [S::Approved], 'Only approved orders can be closed.');
+        $this->notDisputed($order);
 
         return DB::transaction(function () use ($user, $order) {
             $order->update(['status' => S::Closed, 'closed_at' => now()]);
@@ -289,6 +291,72 @@ class ServiceOrders
         $this->tell($order, $user, 'message');
 
         return $event;
+    }
+
+    /**
+     * FR-72: the client or whoever delivers disputes an order that has started,
+     * with a reason and files. While it is open the order cannot be closed
+     * (and, once payments exist, nothing is paid out).
+     *
+     * @param  list<UploadedFile>  $files
+     */
+    public function dispute(User $user, ServiceOrder $order, string $reason, array $files = []): ServiceOrder
+    {
+        $this->allow($order->involves($user) && $user->grant('service-orders.update') !== null);
+        $this->expect($order, [S::Active, S::Delivered, S::InRevision, S::Approved, S::Closed], 'An order can be disputed once work has started.');
+        if ($order->disputed_at) {
+            throw ValidationException::withMessages(['disputeReason' => $order->disputeOpen() ? 'This order is disputed already.' : 'This order had a dispute, and it was settled. Contact us if something new happened.']);
+        }
+        $reason = $this->text($reason, 'disputeReason', 4000, 20);
+
+        return DB::transaction(function () use ($user, $order, $reason, $files) {
+            $order->update(['disputed_at' => now(), 'disputed_by' => $user->id, 'dispute_reason' => $reason]);
+            $this->event($order, $user, 'dispute', "{$user->name} opened a dispute: {$reason}", $files);
+            $this->auditor->record('service_order.disputed', $order, ['reason' => $reason]);
+            $this->tell($order, $user, 'disputed');
+            foreach (Consultation::team() as $member) {
+                if (! $order->involves($member) && $member->can(Permission::OrdersResolve->value)) {
+                    $member->notify(new ServiceOrderUpdated($order, 'disputed', $user, forTeam: true));
+                }
+            }
+
+            return $order;
+        });
+    }
+
+    /** FR-72: staff who are not a party settle it: refund, part refund or none, with the decision sent to both sides. */
+    public function settleDispute(User $staff, ServiceOrder $order, string $outcome, ?int $refundMinor, string $decision): ServiceOrder
+    {
+        $this->allow($staff->can(Permission::OrdersResolve->value) && ! $order->involves($staff));
+        if (! $order->disputeOpen()) {
+            throw ValidationException::withMessages(['outcome' => 'There is no open dispute on this order.']);
+        }
+        if (! array_key_exists($outcome, ServiceOrder::DISPUTE_OUTCOMES)) {
+            throw ValidationException::withMessages(['outcome' => 'Choose the outcome.']);
+        }
+        if ($outcome === 'part-refund' && (! $refundMinor || ($order->price_minor && $refundMinor >= $order->price_minor))) {
+            throw ValidationException::withMessages(['refund' => 'Enter the part refunded, less than the order price.']);
+        }
+        $decision = $this->text($decision, 'decision', 4000, 20);
+        $refund = match ($outcome) {
+            'refund' => $order->price_minor, 'part-refund' => $refundMinor, default => null
+        };
+
+        return DB::transaction(function () use ($staff, $order, $outcome, $refund, $decision) {
+            $order->update(['dispute_outcome' => $outcome, 'dispute_refund_minor' => $refund, 'dispute_decision' => $decision, 'dispute_settled_at' => now(), 'dispute_settled_by' => $staff->id]);
+            $this->event($order, $staff, 'dispute', 'Dispute settled: '.ServiceOrder::DISPUTE_OUTCOMES[$outcome].'. '.$decision);
+            $this->auditor->record('service_order.dispute_settled', $order, ['outcome' => $outcome, 'refund_minor' => $refund, 'currency' => $order->currency]);
+            $this->tell($order, $staff, 'settled');
+
+            return $order;
+        });
+    }
+
+    private function notDisputed(ServiceOrder $order): void
+    {
+        if ($order->disputeOpen()) {
+            throw ValidationException::withMessages(['status' => 'This order is disputed. It can be closed once the dispute is settled.']);
+        }
     }
 
     public function isTeam(User $user): bool

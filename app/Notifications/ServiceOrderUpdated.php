@@ -31,6 +31,8 @@ class ServiceOrderUpdated extends Notification
             'approved' => "{$who} approved the work",
             'closed' => 'Order closed',
             'cancelled' => 'Order cancelled',
+            'disputed' => "{$who} opened a dispute",
+            'settled' => 'The dispute was settled',
             default => "New message from {$who}",
         };
     }
@@ -39,7 +41,7 @@ class ServiceOrderUpdated extends Notification
     {
         return [
             'icon' => match ($this->event) {
-                'submitted', 'opened', 'assigned' => 'briefcase', 'accepted', 'approved', 'closed' => 'circle-check', 'cancelled' => 'circle-x',
+                'submitted', 'opened', 'assigned' => 'briefcase', 'accepted', 'approved', 'closed' => 'circle-check', 'cancelled' => 'circle-x', 'disputed', 'settled' => 'scale',
                 'delivered' => 'package-check', 'revision' => 'rotate-ccw', default => 'message-square',
             },
             'title' => $this->headline(),

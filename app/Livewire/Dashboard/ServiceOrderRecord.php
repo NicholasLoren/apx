@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard;
 
+use App\Enums\Permission;
 use App\Enums\ServiceOrderStatus as S;
 use App\Models\Listing;
 use App\Models\ServiceOrder;
@@ -50,6 +51,17 @@ class ServiceOrderRecord extends Component
     public string $reason = '';
 
     public string $assignee = '';
+
+    /** FR-72 */
+    public string $disputeReason = '';
+
+    public array $disputeFiles = [];
+
+    public string $outcome = '';
+
+    public string $refund = '';
+
+    public string $decision = '';
 
     public function mount(ServiceOrder $order, ServiceOrders $orders): void
     {
@@ -133,6 +145,25 @@ class ServiceOrderRecord extends Component
         $this->dispatch('toast', message: 'Cancelled.');
     }
 
+    public function dispute(ServiceOrders $orders): void
+    {
+        $this->resetErrorBag();
+        $this->validate($this->fileRules('disputeFiles'), $this->fileMessages('disputeFiles'));
+        $orders->dispute(auth()->user(), $this->order(), $this->disputeReason, $this->disputeFiles);
+        $this->reset('disputeReason', 'disputeFiles');
+        $this->dispatch('toast', message: 'Dispute opened. Our team will look at it and write to you both.');
+    }
+
+    public function settle(ServiceOrders $orders): void
+    {
+        $this->resetErrorBag();
+        $order = $this->order();
+        $minor = is_numeric($this->refund) ? (int) round((float) $this->refund * 10 ** (Listing::CURRENCIES[$order->currency ?? 'USD'] ?? 2)) : null;
+        $orders->settleDispute(auth()->user(), $order, $this->outcome, $minor, $this->decision);
+        $this->reset('outcome', 'refund', 'decision');
+        $this->dispatch('toast', message: 'Dispute settled. Both sides are told.');
+    }
+
     public function render(ServiceOrders $orders)
     {
         $order = $this->order()->load('client', 'assignee', 'profile', 'consultation', 'package.service', 'review', 'events.user', 'events.media');
@@ -143,6 +174,8 @@ class ServiceOrderRecord extends Component
         return view('livewire.dashboard.service-order-record', [
             'order' => $order, 'team' => $team, 'role' => $role,
             'worker' => $team || $role === 'assignee',
+            'canDispute' => in_array($role, ['client', 'assignee'], true) && ! $order->disputed_at && in_array($order->status, [S::Active, S::Delivered, S::InRevision, S::Approved, S::Closed], true),
+            'canSettle' => $order->disputeOpen() && $user->can(Permission::OrdersResolve->value) && ! $order->involves($user),
             'client' => $role === 'client',
             'workers' => $team && in_array($order->status, [S::Submitted, S::InReview, S::Active, S::InRevision], true) ? ServiceOrders::workers()->reject(fn ($u) => $u->id === $order->client_id)->pluck('name', 'id')->all() : [],
             'currencies' => array_combine((array) setting('formats.currencies'), (array) setting('formats.currencies')) ?: ['USD' => 'USD'],

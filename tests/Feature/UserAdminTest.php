@@ -14,8 +14,9 @@ use Livewire\Livewire;
 
 it('lists, searches and filters users for people with users.browse', function () {
     $admin = userWithRole(Role::Admin);
-    userWithRole(Role::Client)->update(['name' => 'Grace Atim']);
-    userWithRole(Role::Lister)->update(['name' => 'Okello Peter']);
+    $admin->update(['name' => 'Admin One', 'email' => 'admin-one@example.test']);
+    userWithRole(Role::Client)->update(['name' => 'Grace Atim', 'email' => 'g.atim@example.test']);
+    userWithRole(Role::Lister)->update(['name' => 'Okello Peter', 'email' => 'p.okello@example.test']); // fixed: a fake email could contain "grace"
 
     Livewire::actingAs($admin)->withQueryParams(['q' => 'grace'])->test(Users::class)->assertSee('Grace Atim')->assertDontSee('Okello Peter');
     Livewire::actingAs($admin)->withQueryParams(['role' => ['lister'], 'q' => ''])->test(Users::class)->assertSee('Okello Peter')->assertDontSee('Grace Atim');

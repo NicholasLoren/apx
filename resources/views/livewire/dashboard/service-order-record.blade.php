@@ -70,10 +70,12 @@
                                     'border border-border-soft bg-card-head' => ! $mine && $e->kind === 'message',
                                     'border-2 border-up/50 bg-up/5' => $e->kind === 'delivery',
                                     'border-2 border-claim/50 bg-claim/5' => $e->kind === 'revision',
+                                    'border-2 border-destructive/50 bg-destructive/5' => $e->kind === 'dispute',
                                 ])>
                                     <p class="text-[13px] font-semibold">
                                         @if ($e->kind === 'delivery') <x-ui.icon name="package-check" class="inline size-4" /> Delivery ·
-                                        @elseif ($e->kind === 'revision') <x-ui.icon name="rotate-ccw" class="inline size-4" /> Changes asked · @endif
+                                        @elseif ($e->kind === 'revision') <x-ui.icon name="rotate-ccw" class="inline size-4" /> Changes asked ·
+                                        @elseif ($e->kind === 'dispute') <x-ui.icon name="scale" class="inline size-4" /> Dispute · @endif
                                         {{ $mine ? 'You' : ($e->user?->name ?? 'Deleted account') }}
                                         <span class="font-normal text-muted-foreground">· {{ $e->created_at->apxDateTime() }}</span>
                                     </p>
@@ -110,6 +112,37 @@
                     <dt class="text-muted-foreground">Due</dt><dd>{{ $order->due_on?->apxDate() ?? 'Not set' }}</dd>
                 </dl>
             </x-ui.card>
+
+            {{-- FR-72: disputes --}}
+            @if ($order->disputed_at)
+                <x-ui.card title="Dispute">
+                    <p class="text-[15px]"><b>Opened {{ $order->disputed_at->apxDate() }}</b>. {{ $order->dispute_reason }}</p>
+                    @if ($order->dispute_settled_at)
+                        <p class="mt-3 border-t border-border-soft pt-3 text-[15px]"><b>{{ App\Models\ServiceOrder::DISPUTE_OUTCOMES[$order->dispute_outcome] }}</b>@if ($order->dispute_refund_minor) <span class="font-mono">({{ $order->currency }} {{ number_format($order->dispute_refund_minor / 10 ** (App\Models\Listing::CURRENCIES[$order->currency] ?? 2), App\Models\Listing::CURRENCIES[$order->currency] ?? 2) }})</span>@endif, {{ $order->dispute_settled_at->apxDate() }}. {{ $order->dispute_decision }}</p>
+                    @elseif ($canSettle)
+                        <form wire:submit="settle" class="mt-3 grid gap-3 border-t border-border-soft pt-3">
+                            <x-ui.field label="Outcome" for="dp-out" :error="$errors->first('outcome')"><x-ui.select id="dp-out" wire:model.live="outcome" :options="['' => 'Choose'] + App\Models\ServiceOrder::DISPUTE_OUTCOMES" /></x-ui.field>
+                            @if ($outcome === 'part-refund')
+                                <x-ui.field label="Refund" for="dp-ref" :error="$errors->first('refund')"><x-ui.money-input id="dp-ref" wire:model="refund" :currency="$order->currency ?? 'USD'" /></x-ui.field>
+                            @endif
+                            <x-ui.field label="Decision (both sides see it)" for="dp-dec" :error="$errors->first('decision')"><x-ui.textarea id="dp-dec" wire:model="decision" rows="3" maxlength="4000" /></x-ui.field>
+                            <x-ui.button type="submit" size="sm">Settle the dispute</x-ui.button>
+                        </form>
+                    @else
+                        <p class="mt-2 text-sm text-muted-foreground">Our team is looking at it. The order cannot be closed until it is settled.</p>
+                    @endif
+                </x-ui.card>
+            @elseif ($canDispute)
+                <details class="rounded border border-border bg-card p-[15px] shadow-panel">
+                    <summary class="cursor-pointer font-semibold">Something wrong? Open a dispute</summary>
+                    <form wire:submit="dispute" class="mt-3 grid gap-3">
+                        <p class="text-sm text-muted-foreground">Try a message first. A dispute brings in our team, who decide on a refund, part refund or none.</p>
+                        <x-ui.field label="What went wrong" for="dp-r" :error="$errors->first('disputeReason')"><x-ui.textarea id="dp-r" wire:model="disputeReason" rows="4" maxlength="4000" /></x-ui.field>
+                        <x-ui.field label="Evidence (optional)" for="dp-f" :error="$errors->first('disputeFiles') ?: $errors->first('disputeFiles.*')"><input id="dp-f" type="file" multiple wire:model="disputeFiles" class="text-sm"></x-ui.field>
+                        <x-ui.button type="submit" size="sm" variant="destructive">Open the dispute</x-ui.button>
+                    </form>
+                </details>
+            @endif
 
             {{-- The next step for whoever looks --}}
             @if ($team && $workers)

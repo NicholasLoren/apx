@@ -34,6 +34,7 @@ class ServiceOrder extends Model
             'status' => ServiceOrderStatus::class, 'due_on' => 'date', 'submitted_at' => 'datetime', 'started_at' => 'datetime',
             'delivered_at' => 'datetime', 'approved_at' => 'datetime', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime',
             'price_minor' => 'integer', 'revisions' => 'integer',
+            'disputed_at' => 'datetime', 'dispute_settled_at' => 'datetime', 'dispute_refund_minor' => 'integer',
         ];
     }
 
@@ -138,5 +139,13 @@ class ServiceOrder extends Model
     public function latestDelivery(): ?ServiceOrderEvent
     {
         return $this->events()->where('kind', 'delivery')->reorder('id', 'desc')->first();
+    }
+
+    /** FR-72 outcomes. */
+    public const DISPUTE_OUTCOMES = ['refund' => 'Full refund', 'part-refund' => 'Part refund', 'none' => 'No refund'];
+
+    public function disputeOpen(): bool
+    {
+        return $this->disputed_at !== null && $this->dispute_settled_at === null;
     }
 }

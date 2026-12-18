@@ -132,7 +132,7 @@ it('opens the next listing after a decision and flags contact details', function
     $second->forceFill(['submitted_at' => now()->subHour()])->save();
 
     expect(Moderation::flags($second))->toContain('The text contains an email address.', 'The text contains what looks like a phone number.')
-        ->and(Moderation::flags($first))->toBe(['Still missing: at least one photo.']);
+        ->and(Moderation::flags($first))->toBe(['Still missing: at least one photo, how buyers can pay, how the goods change hands.']); // ore needs trading terms (FR-48)
 
     Livewire::actingAs($staff)->test(Moderation::class)
         ->assertSee($first->title)->assertSee('3 flags')

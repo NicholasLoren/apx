@@ -24,6 +24,15 @@ class Format
         return number_format((float) $value, $decimals, setting('formats.decimal', '.'), setting('formats.thousands', ','));
     }
 
+    /** A quantity with only the decimals it needs, at most three: "12", "12.5", "0.125". */
+    public static function quantity(int|float|string|null $value): string
+    {
+        $value = round((float) $value, 3);
+        $decimals = strlen(rtrim(substr(strrchr(sprintf('%.3f', $value), '.'), 1), '0'));
+
+        return self::number($value, $decimals);
+    }
+
     /** A price from its smallest unit (cents): "$1,250", "UGX 4,500,000". Whole amounts drop ".00". */
     public static function money(int $minor, string $currency): string
     {

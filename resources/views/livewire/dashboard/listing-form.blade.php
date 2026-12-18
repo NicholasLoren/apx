@@ -83,10 +83,15 @@
                                 @endforeach
                             </x-ui.select>
                         </x-ui.field>
-                        @foreach ($fields as $key => [$label, $input, $hint])
+                        @foreach ($fields as $key => $field)
+                            @php [$label, $input, $hint] = $field; @endphp
                             <x-ui.field :label="$label" for="l-spec-{{ $key }}" :hint="$hint" :error="$errors->first('specs.'.$key)">
                                 @if ($input === 'number')
                                     <x-ui.number-input id="l-spec-{{ $key }}" wire:model.live.blur="specs.{{ $key }}" :decimals="$key === 'year' ? 0 : 2" :grouping="$key !== 'year'" :invalid="$errors->has('specs.'.$key)" />
+                                @elseif ($input === 'select')
+                                    <x-ui.select id="l-spec-{{ $key }}" wire:model.live="specs.{{ $key }}" placeholder="Choose" :options="App\Models\Listing::fieldOptions($field)" :invalid="$errors->has('specs.'.$key)" />
+                                @elseif ($input === 'date')
+                                    <x-ui.input type="date" id="l-spec-{{ $key }}" wire:model.live.blur="specs.{{ $key }}" max="{{ now()->toDateString() }}" :invalid="$errors->has('specs.'.$key)" />
                                 @else
                                     <x-ui.input id="l-spec-{{ $key }}" wire:model.live.blur="specs.{{ $key }}" :invalid="$errors->has('specs.'.$key)" />
                                 @endif
@@ -117,10 +122,67 @@
                             <x-ui.select id="l-unit" wire:model="unit" :options="$units" />
                         </x-ui.field>
                     </div>
+                    @if ($orderable)
+                        <div class="mt-3"><x-ui.checkbox id="l-negotiable" wire:model="negotiable" label="Open to negotiation" description="Buyers can propose a different price when they order." /></div>
+                    @endif
                 @else
-                    <p class="mt-3 text-sm text-muted-foreground">Buyers see "Offers" and send you their price through an enquiry.</p>
+                    @if ($orderable)
+                        <div class="mt-4 grid gap-4 sm:grid-cols-[120px_180px]">
+                            <x-ui.field label="Currency" for="l-currency-o">
+                                @php $offered = array_values(array_unique([...setting('formats.currencies'), ...($listing?->currency ? [$listing->currency] : [])])); @endphp
+                                <x-ui.select id="l-currency-o" wire:model.live="currency" :options="array_combine($offered, $offered)" />
+                            </x-ui.field>
+                            <x-ui.field label="Unit" for="l-unit-o">
+                                <x-ui.select id="l-unit-o" wire:model.live="unit" :options="$units" />
+                            </x-ui.field>
+                        </div>
+                        <p class="mt-3 text-sm text-muted-foreground">Buyers see "Offers" and propose a price per {{ $unit }} when they order, or ask in an enquiry.</p>
+                    @else
+                        <p class="mt-3 text-sm text-muted-foreground">Buyers see "Offers" and send you their price through an enquiry.</p>
+                    @endif
                 @endif
             </x-ui.card>
+
+            @if ($orderable)
+                <x-ui.card title="Trading terms" description="Buyers order within these terms on the exchange, and you agree the final terms with them in the order.">
+                    <div class="grid gap-5">
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <x-ui.field label="Available ({{ $unit }})" for="l-qty" hint="Leave empty if not limited." :error="$errors->first('quantity')">
+                                <x-ui.number-input id="l-qty" wire:model.live.blur="quantity" :decimals="3" :invalid="$errors->has('quantity')" />
+                            </x-ui.field>
+                            <x-ui.field label="Smallest order ({{ $unit }})" for="l-min" :error="$errors->first('minOrder')">
+                                <x-ui.number-input id="l-min" wire:model.live.blur="minOrder" :decimals="3" :invalid="$errors->has('minOrder')" />
+                            </x-ui.field>
+                            <x-ui.field label="Largest order ({{ $unit }})" for="l-max" :error="$errors->first('maxOrder')">
+                                <x-ui.number-input id="l-max" wire:model.live.blur="maxOrder" :decimals="3" :invalid="$errors->has('maxOrder')" />
+                            </x-ui.field>
+                        </div>
+                        <fieldset>
+                            <legend class="text-[15px] font-semibold">Payment methods you accept</legend>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach ($paymentOptions as $slug => $name)
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-checked:border-link has-checked:bg-link/10 has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+                                        <input type="checkbox" value="{{ $slug }}" wire:model="paymentMethods" class="sr-only"> {{ $name }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            <p class="mt-2 text-sm text-muted-foreground">For now buyer and seller arrange payment between them. Payment through {{ config('app.name') }} comes later.</p>
+                            @error('paymentMethods.*') <p class="mt-2 text-sm font-semibold text-destructive">{{ $message }}</p> @enderror
+                        </fieldset>
+                        <fieldset>
+                            <legend class="text-[15px] font-semibold">How it changes hands</legend>
+                            <div class="mt-2 grid gap-1 sm:grid-cols-3">
+                                @foreach (App\Models\Listing::FULFILMENT as $slug => $name)
+                                    <x-ui.checkbox :id="'l-ful-'.$slug" :value="$slug" wire:model="fulfilment" :label="$name" />
+                                @endforeach
+                            </div>
+                        </fieldset>
+                        <x-ui.field label="Delivery, collection or inspection details" for="l-ful-note" hint="Optional. Where, when and who pays for transport." :error="$errors->first('fulfilmentNote')">
+                            <x-ui.textarea id="l-ful-note" wire:model.live.blur="fulfilmentNote" rows="3" maxlength="500" />
+                        </x-ui.field>
+                    </div>
+                </x-ui.card>
+            @endif
 
             <x-ui.card title="Photos, video and 3D">
                 <p class="text-sm text-muted-foreground">Up to {{ setting('uploads.photos_max') }} photos (JPEG, PNG or WebP, at least {{ setting('uploads.photo_min_width') }} × {{ setting('uploads.photo_min_height') }}, {{ setting('uploads.photo_mb') }} MB each), saved as optimised WebP. You can crop and adjust each one as you add it. The first is the cover. One MP4 video up to {{ setting('uploads.video_mb') }} MB, and one 3D model (.glb).</p>
@@ -214,6 +276,18 @@
             @if ($status)
                 <p class="flex items-center gap-2"><x-ui.badge :variant="$status->badge()">{{ $status->label() }}</x-ui.badge>
                     @if ($status === App\Enums\ListingStatus::Approved) <a href="{{ route('marketplace.show', $listing->slug) }}" class="text-sm">View public page</a> @endif</p>
+            @endif
+            @if ($listing?->isPublic() && $listing->isOrderableType())
+                {{-- FR-48: pausing keeps the listing public but stops new orders. --}}
+                <div class="mt-3 rounded border border-border-soft bg-card-head p-3 text-sm">
+                    @if ($listing->paused_at)
+                        <p><b>Paused</b> since {{ $listing->paused_at->apxDate() }}: no new orders.</p>
+                        <x-ui.button size="sm" variant="default" class="mt-2" wire:click="resume">Take orders again</x-ui.button>
+                    @else
+                        <p>{{ $listing->takesOrders() ? 'Taking orders on the exchange.' : 'Not taking orders: add how buyers can pay, then resubmit.' }}</p>
+                        <x-ui.button size="sm" variant="default" class="mt-2" wire:click="pause">Pause new orders</x-ui.button>
+                    @endif
+                </div>
             @endif
             @if ($editable)
                 <p wire:dirty class="mt-3 flex items-center gap-2 text-sm font-semibold text-claim"><span class="size-2 rounded-full bg-claim"></span> Unsaved changes</p>

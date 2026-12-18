@@ -55,6 +55,21 @@ class ListingForm extends Component
 
     public string $unit = 't';
 
+    // Offer terms (FR-48), for types that can be ordered.
+    public string $quantity = '';
+
+    public string $minOrder = '';
+
+    public string $maxOrder = '';
+
+    public bool $negotiable = false;
+
+    public array $paymentMethods = [];
+
+    public array $fulfilment = [];
+
+    public string $fulfilmentNote = '';
+
     /** @var array<int, TemporaryUploadedFile> */
     public array $photos = [];
 
@@ -98,7 +113,19 @@ class ListingForm extends Component
             'amount' => $listing->price_minor === null ? '' : (string) ($listing->price_minor / (10 ** (Listing::CURRENCIES[$listing->currency] ?? 2))),
             'currency' => $listing->currency ?? setting('formats.currency'),
             'unit' => $listing->price_unit ?? 't',
+            'quantity' => $this->plain($listing->quantity),
+            'minOrder' => $this->plain($listing->min_order),
+            'maxOrder' => $this->plain($listing->max_order),
+            'negotiable' => (bool) $listing->negotiable,
+            'paymentMethods' => $listing->payment_methods ?? [],
+            'fulfilment' => $listing->fulfilment ?? [],
+            'fulfilmentNote' => (string) $listing->fulfilment_note,
         ]);
+    }
+
+    private function plain(?float $value): string
+    {
+        return $value === null ? '' : rtrim(rtrim(sprintf('%.3f', $value), '0'), '.');
     }
 
     private function listing(): ?Listing
@@ -114,7 +141,8 @@ class ListingForm extends Component
 
     protected function rules(): array
     {
-        $fields = Listing::FIELDS[$this->type] ?? [];
+        $fields = Listing::fieldsFor($this->type, $this->minerals);
+        $previous = $this->listing();
 
         return [
             'type' => ['required', Rule::in(array_keys(Lists::options('listing-types', $this->listing()?->type?->slug)))],
@@ -126,7 +154,21 @@ class ListingForm extends Component
             'minerals.*' => [Rule::exists('minerals', 'slug')],
             'district' => ['nullable', Rule::exists('districts', 'slug')],
             'specs' => ['array'],
-            ...collect($fields)->mapWithKeys(fn ($f, $key) => ["specs.{$key}" => $f[1] === 'number' ? ['nullable', 'numeric', 'min:0', 'max:100000000'] : ['nullable', 'string', 'max:120']])->all(),
+            ...collect($fields)->mapWithKeys(fn ($f, $key) => ["specs.{$key}" => match ($f[1]) {
+                'number' => ['nullable', 'numeric', 'min:0', in_array($key, ['moisture', 'purity'], true) ? 'max:100' : ($key === 'year' ? 'max:'.now()->year : 'max:100000000')],
+                'date' => ['nullable', 'date', 'before_or_equal:today'],
+                'select' => ['nullable', Rule::in(array_keys(Listing::fieldOptions($f) + array_filter([(string) ($previous?->specs[$key] ?? '') => true])))],
+                default => ['nullable', 'string', 'max:120'],
+            }])->all(),
+            'quantity' => ['nullable', 'numeric', 'gt:0', 'max:1000000000'],
+            'minOrder' => ['nullable', 'numeric', 'gt:0', 'max:1000000000', ...(is_numeric($this->maxOrder) ? ['lte:maxOrder'] : []), ...(is_numeric($this->quantity) ? ['lte:quantity'] : [])],
+            'maxOrder' => ['nullable', 'numeric', 'gt:0', 'max:1000000000', ...(is_numeric($this->quantity) ? ['lte:quantity'] : [])],
+            'negotiable' => ['boolean'],
+            'paymentMethods' => ['array'],
+            'paymentMethods.*' => [Rule::in(array_keys(Lists::options('payment-methods') + array_flip($previous?->payment_methods ?? [])))],
+            'fulfilment' => ['array'],
+            'fulfilment.*' => [Rule::in(array_keys(Listing::FULFILMENT))],
+            'fulfilmentNote' => ['nullable', 'string', 'max:500'],
             'priceMode' => ['required', 'in:fixed,offers'],
             'amount' => ['nullable', 'required_if:priceMode,fixed', 'numeric', 'min:0', 'max:1000000000000'],
             // A listing keeps a currency that was offered when it was priced.
@@ -149,6 +191,8 @@ class ListingForm extends Component
     {
         return [
             'title.min' => 'Use at least 10 characters, for example "Cassiterite tailings, 120 t".',
+            'minOrder.lte' => 'The smallest order cannot be more than the largest order or the quantity available.',
+            'maxOrder.lte' => 'The largest order cannot be more than the quantity available.',
             'amount.required_if' => 'Enter the price, or choose "Offers".',
             'photos.*.dimensions' => 'Each photo needs to be between '.setting('uploads.photo_min_width').' × '.setting('uploads.photo_min_height').' and 10,000 × 10,000 pixels.',
             'photos.*.max' => 'Each photo can be up to '.setting('uploads.photo_mb').' MB.',
@@ -161,7 +205,26 @@ class ListingForm extends Component
 
     public function updatedType(): void
     {
-        $this->specs = array_intersect_key($this->specs, Listing::FIELDS[$this->type] ?? []);
+        $this->specs = array_intersect_key($this->specs, Listing::fieldsFor($this->type, $this->minerals));
+    }
+
+    /** Pause a live offer: it stays public but takes no new orders (FR-48). */
+    public function pause(Auditor $auditor): void
+    {
+        $listing = $this->listing();
+        abort_unless($listing?->isPublic() && $listing->paused_at === null, 403);
+        $listing->forceFill(['paused_at' => now()])->save();
+        $auditor->record('listing.paused', $listing);
+        $this->notice = 'Paused. The listing stays public but takes no new orders until you resume it.';
+    }
+
+    public function resume(Auditor $auditor): void
+    {
+        $listing = $this->listing();
+        abort_unless($listing?->isPublic() && $listing->paused_at !== null, 403);
+        $listing->forceFill(['paused_at' => null])->save();
+        $auditor->record('listing.resumed', $listing);
+        $this->notice = 'Taking orders again.';
     }
 
     public function save(Auditor $auditor): void
@@ -241,6 +304,11 @@ class ListingForm extends Component
         Media::setNewOrder($ids);
     }
 
+    private function number(mixed $value): ?float
+    {
+        return is_numeric($value) ? round((float) $value, 3) : null;
+    }
+
     private function persist(Auditor $auditor): Listing
     {
         $user = auth()->user();
@@ -250,6 +318,7 @@ class ListingForm extends Component
             abort(403, 'Withdraw the listing before editing it.');
         }
         $data = $this->validate();
+        $orderable = in_array($data['type'], Listing::ORDERABLE, true);
 
         $existingImages = $listing?->getMedia('images')->count() ?? 0;
         if ($existingImages + count($this->photos) > setting('uploads.photos_max')) {
@@ -262,11 +331,21 @@ class ListingForm extends Component
             'district_id' => $data['district'] ? District::where('slug', $data['district'])->value('id') : null,
             'title' => trim($data['title']),
             'body' => trim((string) $data['body']),
-            'specs' => array_filter(array_intersect_key($data['specs'] ?? [], Listing::FIELDS[$data['type']] ?? []), 'filled'),
+            'specs' => array_filter(array_intersect_key($data['specs'] ?? [], Listing::fieldsFor($data['type'], $data['minerals'] ?? [])), 'filled'),
             'price_minor' => $data['priceMode'] === 'fixed' ? (int) round((float) $data['amount'] * (10 ** $decimals)) : null,
-            'currency' => $data['priceMode'] === 'fixed' ? $data['currency'] : null,
-            'price_unit' => $data['priceMode'] === 'fixed' ? $data['unit'] : null,
+            'currency' => $data['priceMode'] === 'fixed' || $orderable ? $data['currency'] : null,
+            // Orderable listings keep their unit unpriced too: quantities and orders are in it.
+            'price_unit' => $data['priceMode'] === 'fixed' || $orderable ? $data['unit'] : null,
         ];
+        $values += $orderable ? [
+            'quantity' => $this->number($data['quantity']),
+            'min_order' => $this->number($data['minOrder']),
+            'max_order' => $this->number($data['maxOrder']),
+            'negotiable' => $data['priceMode'] === 'fixed' && $data['negotiable'],
+            'payment_methods' => array_values(array_unique($data['paymentMethods'] ?? [])) ?: null,
+            'fulfilment' => array_values(array_unique($data['fulfilment'] ?? [])) ?: null,
+            'fulfilment_note' => trim((string) $data['fulfilmentNote']) ?: null,
+        ] : ['quantity' => null, 'min_order' => null, 'max_order' => null, 'negotiable' => false, 'payment_methods' => null, 'fulfilment' => null, 'fulfilment_note' => null];
 
         if ($listing) {
             $listing->update($values);
@@ -310,7 +389,9 @@ class ListingForm extends Component
             'units' => Lists::options('units', $this->listing()?->price_unit),
             'allMinerals' => Mineral::orderBy('sort')->get(['slug', 'name']),
             'districts' => District::orderBy('name')->get(['slug', 'name', 'region'])->groupBy(fn ($d) => $d->region?->label() ?? 'Other'),
-            'fields' => Listing::FIELDS[$this->type] ?? [],
+            'fields' => Listing::fieldsFor($this->type, $this->minerals),
+            'orderable' => in_array($this->type, Listing::ORDERABLE, true),
+            'paymentOptions' => Lists::options('payment-methods'),
             'missing' => $listing ? Listings::missing($listing) : ['a first save'],
             'editable' => ! $listing || $listing->status->editable(),
             'inquiries' => $listing ? $listing->inquiries()->whereNotNull('verified_at')->latest()->limit(20)->get() : collect(),

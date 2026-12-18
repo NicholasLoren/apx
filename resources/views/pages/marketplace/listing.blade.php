@@ -92,6 +92,31 @@
                 <dd>{{ ($listing->published_at ?? $listing->created_at)->apxDate() }}</dd>
             </dl>
 
+            @if ($listing->isOrderableType() && $listing->payment_methods)
+                @php [$min, $max] = $listing->orderLimits(); @endphp
+                <x-ui.card title="Trading terms">
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[15px]">
+                        <dt class="text-muted-foreground">Price</dt>
+                        <dd>{{ $listing->priceLabel() }}@if ($listing->negotiable) <x-ui.badge variant="outline" class="ml-1">Negotiable</x-ui.badge>@endif</dd>
+                        @if ($listing->quantity !== null)
+                            <dt class="text-muted-foreground">Available</dt><dd>{{ $listing->quantityLabel($listing->quantity) }}</dd>
+                        @endif
+                        @if ($min > 0 || $max !== null)
+                            <dt class="text-muted-foreground">Order</dt>
+                            <dd>{{ $min > 0 ? $listing->quantityLabel($min) : 'Any amount' }}{{ $max !== null ? ' to '.$listing->quantityLabel($max) : ' or more' }}</dd>
+                        @endif
+                        <dt class="text-muted-foreground">Payment</dt><dd>{{ implode(', ', $listing->paymentMethodNames()) }}</dd>
+                        @if ($listing->fulfilment)
+                            <dt class="text-muted-foreground">Handover</dt>
+                            <dd>{{ collect($listing->fulfilment)->map(fn ($f) => App\Models\Listing::FULFILMENT[$f] ?? null)->filter()->implode(', ') }}</dd>
+                        @endif
+                    </dl>
+                    @if ($listing->fulfilment_note) <p class="mt-3 text-sm text-muted-foreground whitespace-pre-line">{{ $listing->fulfilment_note }}</p> @endif
+                    @if ($listing->paused_at) <x-ui.alert variant="warning" class="mt-3">The seller has paused new orders for now. You can still send an enquiry.</x-ui.alert> @endif
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Buyer and seller arrange payment between them for now. {{ config('app.name') }} does not hold or confirm payments yet.</span></x-slot:footer>
+                </x-ui.card>
+            @endif
+
             <x-ui.card title="Contact the seller">
                 @if ($preview)
                     <p class="text-sm text-muted-foreground">Enquiries open once the listing is approved.</p>

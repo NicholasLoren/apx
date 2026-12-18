@@ -65,7 +65,8 @@ it('lets a lister save a draft and submit it once the checklist is complete', fu
         ->set('body', str_repeat('Tailings from the old Mwerasandu workings, sampled by a geologist. ', 2))
         ->set('intents', ['sale', 'joint_venture'])->set('minerals', ['tin'])->set('district', 'kasese')
         ->set('specs', ['grade' => '0.35% Sn', 'tonnage' => '120', 'licence' => 'ignored'])
-        ->set('priceMode', 'offers')
+        ->set('priceMode', 'offers')->set('unit', 't')
+        ->set('paymentMethods', ['bank-transfer'])->set('fulfilment', ['collection'])
         ->call('save')->assertHasNoErrors()->assertSee('Draft saved');
 
     $listing = Listing::sole();

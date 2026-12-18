@@ -54,6 +54,9 @@ class Listings
             $listing->intentRows->isEmpty() ? 'what you offer: sale, lease or joint venture' : null,
             $listing->type?->slug !== 'equipment' && $listing->minerals->isEmpty() ? 'at least one mineral' : null,
             $listing->getMedia('images')->isEmpty() ? 'at least one photo' : null,
+            // FR-48: an offer that can be ordered needs its trading terms.
+            $listing->isOrderableType() && ! $listing->payment_methods ? 'how buyers can pay' : null,
+            $listing->isOrderableType() && ! $listing->fulfilment ? 'how the goods change hands' : null,
         ]));
     }
 

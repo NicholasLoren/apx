@@ -18,6 +18,28 @@ class ListOptionsSeeder extends Seeder
             't' => 'per tonne', 'kg' => 'per kg', 'mtu' => 'per mtu', 'oz' => 'per troy ounce', 't LCE' => 'per tonne LCE',
             'ha' => 'per hectare', 'lot' => 'for the lot', 'month' => 'per month',
         ],
+        // FR-48: how a buyer may pay a seller. Cash is left out on purpose (anti-money-laundering).
+        'payment-methods' => [
+            'mtn-momo' => 'MTN Mobile Money',
+            'airtel-money' => 'Airtel Money',
+            'bank-transfer' => 'Bank transfer',
+            'card' => 'Card',
+            'letter-of-credit' => 'Letter of credit',
+        ],
+        // FR-49: kinds of equipment, from the P2P exchange brief (09-p2p-exchange.md).
+        'equipment-categories' => [
+            'processing-plant' => 'Mineral processing plant',
+            'crushers-and-mills' => 'Ball mill, jaw crusher or hammer mill',
+            'gravity-concentrators' => 'Shaking table or centrifugal concentrator',
+            'flotation' => 'Flotation equipment',
+            'cip-cil' => 'CIP / CIL equipment',
+            'pumps-and-generators' => 'Pump or generator',
+            'earthmoving' => 'Excavator or earthmoving equipment',
+            'drilling' => 'Drilling equipment',
+            'laboratory' => 'Laboratory equipment',
+            'geophysical' => 'Geophysical equipment',
+            'other' => 'Other mining machinery',
+        ],
         // FR-10 service families.
         'services' => [
             'geology' => 'Exploration and geology',

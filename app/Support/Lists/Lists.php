@@ -28,6 +28,8 @@ final class Lists
         'mineral-groups' => ['Mineral groups', 'The tabs on the public atlas and the groups to pick from in Atlas content.', MineralGroup::class],
         'listing-types' => ['Listing types', 'What sellers can list. A type you add has the common fields only; the extra detail fields belong to the built-in types.', ListingType::class],
         'units' => ['Price units', 'Units for listing prices and mineral prices. The short form follows the price, as in $9,813 /t; the label is what the dropdown shows.', null],
+        'payment-methods' => ['Payment methods', 'How buyers can pay sellers on the exchange. Sellers tick the ones they accept on each offer.', null],
+        'equipment-categories' => ['Equipment categories', 'The kinds of equipment sellers choose from on an equipment listing.', null],
         'services' => ['Consultation services', 'What visitors can ask for on the consultation form, and the filter on the consultations list.', null],
         'service-categories' => ['Service categories', 'The sections of the services catalogue. A category with no published service is not shown.', null],
         'experts' => ['Expert categories', 'The kinds of professional visitors can ask for on the consultation form.', null],
@@ -95,6 +97,8 @@ final class Lists
                 ->map(fn ($n) => array_sum((array) $n))->all()),
             'services' => $bySlug(Consultation::withTrashed()->selectRaw('service, count(*) as n')->groupBy('service')->pluck('n', 'service')->all()),
             'service-categories' => $bySlug(Service::whereNotNull('category')->selectRaw('category, count(*) as n')->groupBy('category')->pluck('n', 'category')->all()),
+            'payment-methods' => $bySlug(Listing::withTrashed()->whereNotNull('payment_methods')->pluck('payment_methods')->flatten()->countBy()->all()),
+            'equipment-categories' => $bySlug(Listing::withTrashed()->whereNotNull('specs->category')->pluck('specs')->pluck('category')->filter()->countBy()->all()),
             'experts' => $bySlug(Consultation::withTrashed()->whereNotNull('expert')->selectRaw('expert, count(*) as n')->groupBy('expert')->pluck('n', 'expert')->all()),
             default => [],
         };

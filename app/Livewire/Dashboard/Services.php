@@ -122,7 +122,7 @@ class Services extends Component
             'body' => $data['body'] ?: null,
             'icon' => $data['icon'],
             'consultation_service' => $data['consultation_service'] ?: null,
-            'standards' => self::lines($data['standards'] ?? '') ?: null,
+            'standards' => array_values(array_unique($data['standards'] ?? [])) ?: null,
             'published' => $data['published'],
             'updated_by' => auth()->id(),
         ];
@@ -253,7 +253,7 @@ class Services extends Component
             'body' => $s->body ?? '',
             'icon' => $s->icon ?? 'briefcase',
             'consultation_service' => $s->consultation_service ?? '',
-            'standards' => implode("\n", $s->standards ?? []),
+            'standards' => $s->standards ?? [],
             'minerals' => $s ? $s->minerals->pluck('id')->map(fn ($id) => (string) $id)->all() : [],
             'published' => $s->published ?? true,
             'activities' => $s ? $s->activities->pluck('title')->all() : [],
@@ -297,7 +297,8 @@ class Services extends Component
             'form.body' => ['nullable', 'string', 'max:5000'],
             'form.icon' => ['required', Rule::in(array_keys(Service::ICONS))],
             'form.consultation_service' => ['nullable', Rule::in(array_keys(Lists::options('services', $service->consultation_service)))],
-            'form.standards' => ['nullable', 'string', 'max:2000'],
+            'form.standards' => ['array', 'max:20'],
+            'form.standards.*' => [Rule::in(array_merge(array_values(Lists::names('standards')), $service->standards ?? []))], // FR-120: from the list; one already on the service stays valid
             'form.minerals' => ['array', 'max:100'],
             'form.minerals.*' => ['integer', Rule::exists('minerals', 'id')],
             'form.published' => ['boolean'],

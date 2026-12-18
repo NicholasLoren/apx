@@ -3,12 +3,19 @@
 namespace App\Support\Dashboard;
 
 use App\Enums\Permission;
+use App\Enums\Scope;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\Invitation;
+use App\Models\KycCheck;
 use App\Models\Listing;
+use App\Models\Profile;
+use App\Models\ProviderService;
 use App\Models\RoleRequest;
+use App\Models\ServiceOrder;
 use App\Models\User;
+use App\Support\Finance\Reconciliation;
+use App\Support\HomeContent;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -43,6 +50,30 @@ class Overview
             $q = RoleRequest::pending()->where('user_id', '!=', $user->id);
             $tiles[] = self::tile('role-requests', 'Role requests', 'user-check', $q->count(), $q->min('created_at'),
                 'target 48 h', 2, route('dashboard.role-requests'));
+        }
+        // FR-121: the other queues, each linking to where it is worked.
+        if ($user->can(Permission::KycDecide->value)) {
+            $q = KycCheck::where('status', 'pending')->where('user_id', '!=', $user->id);
+            $tiles[] = self::tile('kyc', 'Identity checks', 'id-card', $q->count(), $q->min('submitted_at'), 'target 1 working day', 1, route('dashboard.kyc'));
+        }
+        if ($user->can(Permission::ProfilesModerate->value)) {
+            $q = Profile::where('user_id', '!=', $user->id)->where('status', 'pending');
+            $services = ProviderService::where('status', 'pending')->whereHas('profile', fn ($p) => $p->where('user_id', '!=', $user->id));
+            $tiles[] = self::tile('profile-review', 'Profiles and services to review', 'badge-check', $q->count() + $services->count(),
+                collect([$q->min('submitted_at'), $services->min('submitted_at')])->filter()->min(), 'target 48 h', 2, route('dashboard.profile-review'));
+        }
+        if ($user->grant('service-orders.update') === Scope::All) {
+            $q = ServiceOrder::whereNull('assignee_id')->whereIn('status', ['submitted', 'in_review']);
+            $tiles[] = self::tile('service-orders', 'Service orders to assign', 'briefcase-business', $q->count(), $q->min('submitted_at'), 'target 1 working day', 1, route('dashboard.service-orders', ['show' => 'unassigned']));
+        }
+        if ($user->can(Permission::FinanceView->value)) {
+            $rows = app(Reconciliation::class)->differences();
+            $payments = $rows->whereIn('issue', ['payment_unconfirmed', 'payment_not_received', 'payment_amount']);
+            $tiles[] = self::tile('reconciliation', 'Payments to check', 'scale', $payments->count(), $payments->min('since'), 'not confirmed, not received or not matching', 3, route('dashboard.reconciliation'));
+        }
+        if ($user->can('prices.update')) {
+            $stale = collect(HomeContent::ticker())->where('priceStale', true);
+            $tiles[] = self::tile('prices', 'Prices out of date', 'trending-up', $stale->count(), null, 'no automatic feed yet: update by hand', null, route('dashboard.prices'));
         }
         if ($user->can('invitations.browse')) {
             $tiles[] = self::tile('invitations', 'Pending invitations', 'mail', Invitation::pending()->count(), null,

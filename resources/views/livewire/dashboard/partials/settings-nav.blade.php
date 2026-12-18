@@ -36,6 +36,9 @@
                     </li>
                 @endforeach
                 <li class="border-b border-border-soft last:border-0">
+                    <a href="{{ route('dashboard.settings.districts') }}" wire:navigate class="{{ $item }}"><x-ui.icon name="map-pin" class="size-4 text-muted-foreground" /> Districts</a>
+                </li>
+                <li class="border-b border-border-soft last:border-0">
                     <a href="{{ route('dashboard.settings.vetting') }}" wire:navigate class="{{ $item }}"><x-ui.icon name="list-checks" class="size-4 text-muted-foreground" /> Listing checks</a>
                 </li>
             </ul>

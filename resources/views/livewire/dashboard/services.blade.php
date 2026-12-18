@@ -159,9 +159,18 @@
                         @endif
                     </div>
 
-                    <x-ui.field label="Related standards" for="sv-standards" :error="$err('standards')" hint="One per line, e.g. JORC Code (2012). Shown on the service page.">
-                        <x-ui.textarea id="sv-standards" wire:model="form.standards" rows="3" maxlength="2000" />
-                    </x-ui.field>
+                    {{-- FR-120: standards come from Settings → Dropdown lists → Standards. --}}
+                    @php $standardNames = array_values(array_unique(array_merge(array_values(App\Support\Lists\Lists::names('standards')), $form['standards'] ?? []))); @endphp
+                    <div role="group" aria-labelledby="sv-std-label">
+                        <span id="sv-std-label" class="mb-1.5 block font-semibold">Related standards</span>
+                        <ul class="grid gap-x-4 rounded border border-border px-3 py-1 sm:grid-cols-2">
+                            @foreach ($standardNames as $i => $name)
+                                <li wire:key="std-{{ $i }}"><label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]"><input type="checkbox" value="{{ $name }}" wire:model="form.standards" class="size-[18px] accent-primary"> {{ $name }}</label></li>
+                            @endforeach
+                        </ul>
+                        <p class="mt-1.5 text-sm text-muted-foreground">Shown on the service page. Add or rename standards in Settings → Dropdown lists → Standards.</p>
+                        @if ($e = $errors->first('form.standards*')) <p class="mt-1.5 text-sm font-semibold text-destructive" role="alert">{{ $e }}</p> @endif
+                    </div>
 
                     {{-- Related minerals: link to their atlas pages. --}}
                     <div x-data="{ q: '' }" role="group" aria-labelledby="sv-min-label">

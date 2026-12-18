@@ -5,6 +5,7 @@ use App\Enums\Scope;
 use App\Livewire\Dashboard\Roles;
 use App\Models\Consultation;
 use App\Support\Access\RoleGrants;
+use App\Support\Dashboard\Overview;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role as RoleModel;
 
@@ -68,4 +69,15 @@ it('never edits the super admin role or abilities a resource lacks', function ()
 
     Livewire::actingAs($super)->test(Roles::class)->set('selected', 'super-admin')->call('cycle', 'audit', 'browse')->assertForbidden();
     Livewire::actingAs($super)->test(Roles::class)->set('selected', 'staff')->call('cycle', 'kyc', 'create')->assertStatus(422);
+});
+
+it('shows every queue a team member may act on, each linking to its queue (FR-121)', function () {
+    $admin = userWithRole(Role::Admin);
+    $keys = collect(Overview::tiles($admin))->pluck('url', 'key');
+    expect($keys->keys()->all())->toContain('consultations', 'moderation', 'kyc', 'profile-review', 'service-orders', 'reconciliation', 'prices', 'role-requests')
+        ->and($keys['kyc'])->toBe(route('dashboard.kyc'));
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Identity checks')->assertSee('Payments to check');
+
+    $finance = userWithRole(Role::FinanceOfficer);
+    expect(collect(Overview::tiles($finance))->pluck('key')->all())->toContain('reconciliation')->not->toContain('moderation');
 });

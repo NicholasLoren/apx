@@ -180,6 +180,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/sourcing', 'dashboard.sourcing-briefs')->name('dashboard.sourcing'); // FR-101: team or the client, checked inside
     Route::get('/dashboard/sourcing/{brief:reference}', fn (SourcingBrief $brief) => view('dashboard.sourcing-brief', ['brief' => $brief]))->name('dashboard.sourcing.show');
     Route::view('/dashboard/mines', 'dashboard.mines')->name('dashboard.mines'); // mines.browse: checked inside
+    Route::view('/dashboard/settings/districts', 'dashboard.districts')->middleware('can:settings.lists')->name('dashboard.settings.districts'); // FR-120
     Route::view('/dashboard/settings/vetting', 'dashboard.vetting-rules')->middleware('can:settings.lists')->name('dashboard.settings.vetting'); // FR-46
     Route::get('/dashboard/settings/lists', function (Request $request) {
         abort_unless(Lists::visibleTo(auth()->user()), 403);

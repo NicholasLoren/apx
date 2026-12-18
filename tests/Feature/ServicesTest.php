@@ -9,6 +9,7 @@ use App\Models\ListOption;
 use App\Models\Mineral;
 use App\Models\Page;
 use App\Models\Service;
+use Database\Seeders\ListOptionsSeeder;
 use Database\Seeders\ServicesSeeder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -55,6 +56,7 @@ it('hides unpublished offerings and their minerals that left the atlas', functio
 });
 
 it('lets staff edit and reorder activities and packages, and records it (FR-11)', function () {
+    app(ListOptionsSeeder::class)->run();
     $staff = userWithRole(Role::Staff);
     $copper = Mineral::where('slug', 'copper')->value('id');
 
@@ -71,7 +73,7 @@ it('lets staff edit and reorder activities and packages, and records it (FR-11)'
         ->set('form.packages.1.currency', 'USD')
         ->call('moveItem', 'packages', 1, -1)
         ->set('form.minerals', [(string) $copper])
-        ->set('form.standards', "JORC Code (2012)\n")
+        ->set('form.standards', ['JORC Code (2012)']) // FR-120: picked from the Standards list
         ->call('save')->assertHasNoErrors();
 
     $service = Service::where('slug', 'field-assessment-and-report')->first();
@@ -193,4 +195,10 @@ it('makes staff choose a category when they edit an offering', function () {
 
     expect(Service::where('slug', 'esg')->value('category'))->toBe('geophysics');
     $this->get('/services')->assertSee('Geophysics');
+});
+
+it('takes standards only from the Standards list (FR-120)', function () {
+    app(ListOptionsSeeder::class)->run();
+    Livewire::actingAs(userWithRole(Role::Staff))->withQueryParams(['service' => 'field-assessment-and-report'])->test(Services::class)
+        ->set('form.standards', ['Made-up Code 2099'])->call('save')->assertHasErrors('form.standards.0');
 });

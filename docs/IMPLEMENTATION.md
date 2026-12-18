@@ -224,7 +224,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | FR-90 | PM landing and benefits | Must | P1 | done | `/services/project-management`: six benefit blocks from the mock-up, what the manager does, "Book a consultation" jumps to the booking form preselected Project management. Text is the `project-management` CMS page (FR-122). `ServicesTest.php` |
-| FR-91 | PM workspace | Could | P5 | todo | |
+| FR-91 | PM workspace | Could | P5 | done | 19 Dec 2026. A project-management service order that has started shows a Project workspace on its page: milestones with due dates (late ones flagged), one weekly note per week, and the order's files. The team and whoever delivers write; the client reads. Ticking milestones is audited. Not Jira |
 
 ### MOD-11 Expert sourcing
 

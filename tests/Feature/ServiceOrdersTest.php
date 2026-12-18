@@ -5,11 +5,13 @@ use App\Enums\Role;
 use App\Enums\ServiceOrderStatus as S;
 use App\Livewire\Dashboard\ConsultationRecord;
 use App\Livewire\Dashboard\NewServiceOrder;
+use App\Livewire\Dashboard\PmWorkspace;
 use App\Livewire\Dashboard\ServiceOrderRecord;
 use App\Livewire\Dashboard\ServiceOrders as ServiceOrdersList;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\ServiceOrder;
+use App\Models\ServiceOrderMilestone;
 use App\Models\ServicePackage;
 use App\Models\User;
 use App\Notifications\ServiceOrderUpdated;
@@ -193,4 +195,26 @@ test('a party disputes a started order with files; a resolver who is not a party
     expect($order->dispute_outcome)->toBe('part-refund')->and($order->dispute_refund_minor)->toBe(40000)->and($order->disputeOpen())->toBeFalse();
     Notification::assertSentTo($order->client, ServiceOrderUpdated::class, fn ($n) => $n->event === 'settled');
     expect(AuditLog::where('action', 'service_order.dispute_settled')->exists())->toBeTrue();
+});
+
+test('an active project-management order has a workspace the team writes and the client reads (FR-91)', function () {
+    $client = userWithRole(Role::Client);
+    $staff = userWithRole(Role::Staff);
+    $order = work()->orderCustom($client, 'Run our licence application', 'Manage the exploration licence application end to end, weekly updates please.');
+    $order->update(['type' => 'pm']);
+    work()->assign($staff, $order->fresh(), $staff);
+    work()->accept($staff, $order->fresh(), 500000, 'USD', null);
+
+    Livewire::actingAs($staff)->test(PmWorkspace::class, ['orderId' => $order->id])
+        ->set('milestone', 'File the application at DGSM')->set('dueOn', now()->addWeek()->toDateString())->call('addMilestone')->assertHasNoErrors()
+        ->set('note', 'Collected the survey coordinates and the company documents.')->call('saveNote')->assertHasNoErrors();
+    $m = ServiceOrderMilestone::sole();
+
+    Livewire::actingAs($client)->test(PmWorkspace::class, ['orderId' => $order->id])
+        ->assertSee('File the application at DGSM')->assertSee('Collected the survey coordinates')->assertDontSee('Save the note')
+        ->call('toggle', $m->id)->assertForbidden();
+    expect($m->fresh()->done_at)->toBeNull();
+
+    Livewire::actingAs(userWithRole(Role::Client))->test(PmWorkspace::class, ['orderId' => $order->id])->assertForbidden();
+    $this->actingAs($client)->get(route('dashboard.service-orders.show', $order))->assertSee('Project workspace');
 });

@@ -148,4 +148,20 @@ class ServiceOrder extends Model
     {
         return $this->disputed_at !== null && $this->dispute_settled_at === null;
     }
+
+    /** FR-91: the project-management workspace. */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(ServiceOrderMilestone::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ServiceOrderNote::class)->orderByDesc('week_of');
+    }
+
+    public function hasWorkspace(): bool
+    {
+        return $this->type === 'pm' && in_array($this->status, [ServiceOrderStatus::Active, ServiceOrderStatus::Delivered, ServiceOrderStatus::InRevision, ServiceOrderStatus::Approved, ServiceOrderStatus::Closed], true);
+    }
 }

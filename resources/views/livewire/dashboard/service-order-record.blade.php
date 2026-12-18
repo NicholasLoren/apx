@@ -47,6 +47,10 @@
                 @endif
             </x-ui.card>
 
+            @if ($order->hasWorkspace())
+                <livewire:dashboard.pm-workspace :order-id="$order->id" :key="'pm-'.$order->id" />
+            @endif
+
             {{-- Timeline --}}
             <section aria-labelledby="tl-h" class="rounded border border-border bg-card shadow-panel">
                 <div class="flex items-center justify-between gap-3 rounded-t border-b border-border bg-card-head px-[15px] py-2.5">

@@ -27,8 +27,8 @@ This turns the FRD's logical model into the physical MySQL schema we will build.
 erDiagram
     users ||--o{ organisation_user : "member of"
     organisations ||--o{ organisation_user : has
-    users ||--o{ kyc_submissions : submits
-    organisations ||--o{ kyc_submissions : "submits (firm)"
+    users ||--o{ kyc_checks : submits
+    kyc_checks ||--o{ kyc_files : "encrypted files"
     users ||--o{ invitations : sends
 
     services ||--o{ service_activities : lists
@@ -85,7 +85,8 @@ erDiagram
 | `role_requests` | id, user_id → users, role, note, status, decided_by → users null, decided_at, reason null, timestamps | P1 | FR-111 |
 | `organisations` | id, slug, name, reg_no null, kyc_status, timestamps, deleted_at | P4 | Companies |
 | `organisation_user` | organisation_id, user_id, role (`owner`/`member`), timestamps; PK (organisation_id, user_id) | P4 | Membership |
-| `kyc_submissions` | id, user_id → users, organisation_id null, status, licence_no null, decided_by null, decided_at null, reason null, timestamps | P3 | Documents in private media collection; decision audited (FR-112) |
+| `kyc_checks` | id, user_id → users, kind (`person`/`company`), status (`pending`/`verified`/`rejected`/`more_info`/`expired`), legal_name, id_type, id_expires_on null, address_type, address_dated, company_name, registration_number, licence_number (null), submitted_at, decided_at, decided_by, reason, expiry_reminded_at, files_deleted_at, timestamps | **built** (FR-112, D-34) | A firm verifies as a `company` check by its owner; `users.identity_verified_at` holds the current result |
+| `kyc_files` | id, kyc_check_id, kind (`selfie`/`identity`/`address`/`registration`), path, mime, size, timestamps | **built** | Contents encrypted with the app key on the private disk; opened only through the audited controller |
 
 ### Services (MOD-02)
 
@@ -179,7 +180,6 @@ Draft shapes, to settle when each is built.
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `kyc_submissions` (extends the row above) | + document_type, document_expires_on null, address_proof_type, status `pending` / `verified` / `rejected` / `more_info` | P3 | Selfie and documents in an encrypted private collection (FR-112) |
 | `profiles` (extends) | kind `supplier` | P4 | FR-55 |
 | `service_provider` | service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13. The categories are the `service-categories` list (**built**, FR-14) |
 | `listing_checks` | listing_id, kind, checked_by, checked_on, expires_on null, note, withdrawn_at null | P3 | FR-46 |

@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Enums\Scope;
 use App\Models\Consultation;
 use App\Models\Invitation;
+use App\Models\KycCheck;
 use App\Models\Listing;
 use App\Models\Order;
 use App\Models\OrderMessage;
@@ -41,6 +42,9 @@ class Queues
             if ($user->grant('service-orders.update') === Scope::All) {
                 $counts['service-orders'] += ServiceOrder::whereNull('assignee_id')->whereIn('status', ['submitted', 'in_review'])->count();
             }
+        }
+        if ($user->can(Permission::KycDecide->value)) {
+            $counts['kyc'] = KycCheck::where('status', 'pending')->where('user_id', '!=', $user->id)->count();
         }
         if ($user->isTeamMember() && $user->can('consultations.browse')) {
             $counts['consultations'] = Consultation::where('status', 'new')->count();

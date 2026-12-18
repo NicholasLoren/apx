@@ -8,6 +8,7 @@ use App\Models\Invitation;
 use App\Models\Listing;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\Identity\Kyc;
 use App\Support\PersonalData;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -72,9 +73,13 @@ class PrunePersonalData extends Command
             ->orWhere('revoked_at', '<', $closed)
             ->orWhere(fn ($q) => $q->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '<', $closed)))->delete();
 
+        // FR-112: identity files of rejected, unanswered, expired or replaced checks.
+        $kycFiles = app(Kyc::class)->pruneFiles();
+
         $notifications = DB::table('notifications')->where('created_at', '<', now()->subDays(config('privacy.notification_days')))->delete();
 
         $this->components->twoColumnDetail('Old notifications deleted', (string) $notifications);
+        $this->components->twoColumnDetail('Identity checks whose files were deleted', (string) $kycFiles);
         $this->components->twoColumnDetail('Consultations anonymised', (string) $consultations);
         $this->components->twoColumnDetail('Trashed accounts erased', (string) $trashedUsers);
         $this->components->twoColumnDetail('Trashed consultations deleted', (string) $trashedConsultations);

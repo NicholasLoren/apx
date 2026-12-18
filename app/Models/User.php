@@ -42,6 +42,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     /** The profile photo at 160 × 160, or null (initials are shown instead). */
     /** Expert and company profiles the user keeps (FR-50, FR-51): at most one of each kind. */
+    /** Identity checks (FR-112), newest last. */
+    public function kycChecks(): HasMany
+    {
+        return $this->hasMany(KycCheck::class);
+    }
+
     public function profiles(): HasMany
     {
         return $this->hasMany(Profile::class);
@@ -57,7 +63,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
+            'email_verified_at' => 'datetime', 'identity_verified_at' => 'datetime', 'kyc_skipped_at' => 'datetime',
             'suspended_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'password' => 'hashed',

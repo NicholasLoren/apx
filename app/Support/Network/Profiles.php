@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\CompanyInvitation;
 use App\Notifications\ProfileDecided;
 use App\Support\Auditor;
+use App\Support\Identity\Kyc;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -104,6 +105,7 @@ class Profiles
         if (! $user->hasVerifiedEmail()) {
             throw ValidationException::withMessages(['profile' => 'Verify your email address before submitting your profile.']);
         }
+        Kyc::ensureVerified($user, 'profile', 'publish your profile'); // FR-112
         if ($missing = static::missing($profile)) {
             throw ValidationException::withMessages(['profile' => 'Add '.implode(', ', $missing).' before submitting.']);
         }

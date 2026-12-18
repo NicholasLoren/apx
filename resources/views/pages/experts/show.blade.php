@@ -34,6 +34,7 @@
                 <x-ui.badge :variant="match ($p->availability) { 'available' => 'success', 'limited' => 'claim', default => 'outline' }">{{ $p->availabilityLabel() }}</x-ui.badge>
                 @if ($exp = $p->experienceLabel()) <span>{{ $exp }}</span> @endif
                 @if ($p->languages) <span>{{ implode(', ', $p->languageNames()) }}</span> @endif
+                @if ($p->owner?->identity_verified_at) <span class="inline-flex items-center gap-1 font-semibold text-up"><x-ui.icon name="badge-check" class="size-4" /> Identity verified</span> @endif
                 @if ($p->published_at) <span>Reviewed by {{ config('app.name') }}</span> @endif
             </p>
         </div>

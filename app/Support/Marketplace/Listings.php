@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\ListingDecided;
 use App\Support\Auditor;
 use App\Support\HomeContent;
+use App\Support\Identity\Kyc;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -69,6 +70,7 @@ class Listings
         if (! $owner->hasVerifiedEmail()) {
             throw ValidationException::withMessages(['listing' => 'Verify your email address before submitting a listing.']);
         }
+        Kyc::ensureVerified($owner, 'listing', 'submit a listing'); // FR-112
         if ($missing = static::missing($listing)) {
             throw ValidationException::withMessages(['listing' => 'Add '.implode(', ', $missing).' before submitting.']);
         }

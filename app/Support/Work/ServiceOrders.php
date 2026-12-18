@@ -14,6 +14,7 @@ use App\Models\ServicePackage;
 use App\Models\User;
 use App\Notifications\ServiceOrderUpdated;
 use App\Support\Auditor;
+use App\Support\Identity\Kyc;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -136,6 +137,9 @@ class ServiceOrders
         }
         if ($priceMinor !== null && $priceMinor <= 0) {
             throw ValidationException::withMessages(['price' => 'Enter a price above zero, or leave it empty to quote later.']);
+        }
+        if (! $this->isTeam($user)) {
+            Kyc::ensureVerified($user, 'price', 'take paid work'); // FR-112
         }
 
         return DB::transaction(function () use ($user, $order, $priceMinor, $currency, $due) {

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Dashboard\ExportDownloadController;
+use App\Http\Controllers\Dashboard\KycFileController;
 use App\Http\Controllers\Dashboard\OrderFileController;
 use App\Http\Controllers\Dashboard\OverviewController;
 use App\Http\Controllers\Dashboard\ServiceOrderFileController;
@@ -109,6 +110,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // The professional network (FR-50 to FR-53): your own profile; staff review. Checked inside.
     Route::view('/dashboard/profile', 'dashboard.profile')->name('dashboard.profile');
     Route::view('/dashboard/profile-review', 'dashboard.profile-review')->middleware('can:profiles.moderate')->name('dashboard.profile-review');
+    // Identity checks (FR-112): people send their own; KYC officers decide. Checked inside.
+    Route::view('/dashboard/identity', 'dashboard.identity')->name('dashboard.identity');
+    Route::view('/dashboard/kyc', 'dashboard.kyc')->middleware('can:kyc.browse')->name('dashboard.kyc');
+    Route::get('/dashboard/kyc/files/{file}', KycFileController::class)->middleware('throttle:60,1')->name('dashboard.kyc.file');
     // Service orders (FR-62, FR-70, FR-71): clients, whoever delivers and the team; checked inside.
     Route::view('/dashboard/service-orders', 'dashboard.service-orders')->name('dashboard.service-orders');
     Route::view('/dashboard/service-orders/new', 'dashboard.new-service-order')->name('dashboard.service-orders.create');

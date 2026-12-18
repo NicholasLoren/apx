@@ -13,6 +13,26 @@
         </x-slot:actions>
     @endunless
 
+    {{-- FR-112: ask for an identity check after sign-up; the reminder stays until verified --}}
+    @if (! $team && App\Support\Identity\Kyc::open() && ! $user->identity_verified_at)
+        @php $check = App\Support\Identity\Kyc::latest($user); @endphp
+        @if ($check?->status === App\Enums\KycStatus::Pending)
+            <x-ui.alert variant="info" class="mb-[18px]" title="Your identity check is being reviewed">We tell you as soon as it is decided, usually within one working day.</x-ui.alert>
+        @else
+            <div @class(['mb-[18px] flex flex-wrap items-center gap-4 rounded border bg-card px-[18px] py-4 shadow-panel', 'border-link' => ! $user->kyc_skipped_at && ! $check, 'border-border' => $user->kyc_skipped_at || $check])>
+                <x-ui.icon name="id-card" class="size-8 flex-none text-link" />
+                <div class="min-w-0 flex-1 basis-64">
+                    <p class="font-bold">{{ $check ? $check->status->label().': please send a new identity check' : 'Verify your identity' }}</p>
+                    <p class="text-[15px] text-muted-foreground">
+                        {{ $check?->reason ?? 'A selfie, an identity document and a recent proof of address. It takes a few minutes.' }}
+                        @if (App\Support\Identity\Kyc::enforced()) You need it to publish listings and profiles or take paid work. @endif
+                    </p>
+                </div>
+                <x-ui.button :href="route('dashboard.identity')">Verify now</x-ui.button>
+            </div>
+        @endif
+    @endif
+
     {{-- Queue tiles --}}
     @if ($tiles)
         <div class="mb-[18px] grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))]">

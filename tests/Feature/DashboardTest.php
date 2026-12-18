@@ -28,7 +28,8 @@ it('shows a client their own requests and no team screens', function () {
 
 it('builds the menu from permissions', function () {
     $this->actingAs(userWithRole(Role::Staff))->get('/dashboard')->assertOk()
-        ->assertSee('Listing moderation')->assertSee('KYC checks')->assertDontSee('Roles and permissions');
+        ->assertSee('Listing moderation')->assertSee('Service orders')->assertDontSee('KYC checks')->assertDontSee('Roles and permissions');
+    $this->actingAs(userWithRole(Role::KycOfficer))->get('/dashboard')->assertOk()->assertSee('KYC checks');
 
     $this->actingAs(userWithRole(Role::Admin))->get('/dashboard')->assertOk()
         ->assertSee('Roles and permissions')->assertSee('Invitations')->assertSee('Recent activity');

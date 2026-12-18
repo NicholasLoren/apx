@@ -13,6 +13,7 @@ use App\Models\Profile;
 use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Support\Exchange\Orders;
+use App\Support\Identity\Kyc;
 use App\Support\Work\ServiceOrders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +54,8 @@ class PersonalData
                 ->get(['id', 'subject_type', 'subject_id', 'name', 'email', 'phone', 'body', 'created_at'])->toArray(),
             // Exchange orders: the terms both sides agreed, with the person's own messages and ratings.
             // Service orders (FR-70) the person asked for or delivered, with their timeline and any review.
+            // Identity checks (FR-112): what was sent and decided. The files themselves are not exported back.
+            'identity_checks' => $user->kycChecks()->get()->map->only(['kind', 'status', 'legal_name', 'id_type', 'id_expires_on', 'address_type', 'address_dated', 'company_name', 'registration_number', 'licence_number', 'submitted_at', 'decided_at', 'reason'])->all(),
             'service_orders' => ServiceOrder::withTrashed()->involving($user)->with('events', 'review')->orderBy('id')->get()
                 ->map(fn (ServiceOrder $o) => $o->attributesToArray() + [
                     'timeline' => $o->events->map(fn ($e) => $e->only(['kind', 'body', 'created_at']) + ['mine' => $e->user_id === $user->id, 'files' => $e->getMedia('files')->pluck('file_name')->all()])->all(),
@@ -125,6 +128,8 @@ class PersonalData
             app(Orders::class)->forgetParty($user);
             // Service orders stay with the other side as the record of the work; open requests are cancelled.
             app(ServiceOrders::class)->forgetParty($user);
+            // Identity checks and their files go at once.
+            app(Kyc::class)->forget($user);
 
             $user->syncRoles([]);
             $user->syncPermissions([]);

@@ -13,15 +13,18 @@ enum Role: string
     case Admin = 'admin';
     case Staff = 'staff';
     case Analyst = 'analyst';
+    case KycOfficer = 'kyc-officer';
+    case FinanceOfficer = 'finance-officer';
     case Professional = 'professional';
     case Company = 'company';
     case Lister = 'lister';
+    case EquipmentSupplier = 'equipment-supplier';
     case Client = 'client';
 
     /** Roles a signed-in user may request (FR-111). Staff approve. */
     public static function requestable(): array
     {
-        return [self::Professional, self::Company, self::Lister];
+        return [self::Professional, self::Company, self::Lister, self::EquipmentSupplier];
     }
 
     /** Roles only someone with `users.inviteAdmin` may hand out (D-08). */
@@ -36,6 +39,9 @@ enum Role: string
             self::SuperAdmin => 'Super admin',
             self::Staff => 'Staff moderator',
             self::Analyst => 'Market analyst',
+            self::KycOfficer => 'KYC officer',
+            self::FinanceOfficer => 'Finance officer',
+            self::EquipmentSupplier => 'Equipment supplier',
             default => ucfirst($this->value),
         };
     }
@@ -45,7 +51,10 @@ enum Role: string
         return match ($this) {
             self::SuperAdmin => 'Owns the platform. Passes every check and is the only role that manages admins and roles.',
             self::Admin => 'Runs the platform day to day. Cannot change roles, invite admins or change how long data is kept.',
-            self::Staff => 'Works the queues: consultations, listing moderation and KYC checks.',
+            self::Staff => 'Works the queues: consultations, service orders, listing and profile moderation.',
+            self::KycOfficer => 'Checks identities: opens KYC documents and decides each check (D-24).',
+            self::FinanceOfficer => 'Follows the money: payments on orders, disputes and their settlement (D-24).',
+            self::EquipmentSupplier => 'Sells or hires out mining equipment on the marketplace. Needs KYC.',
             self::Analyst => 'Keeps prices, atlas content and mineral news up to date.',
             self::Professional => 'Geologist, lawyer or specialist with a public expert profile. Needs KYC.',
             self::Company => 'Company profile and team. Needs KYC.',
@@ -85,14 +94,17 @@ enum Role: string
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
-                    Permission::SettingsPrices, Permission::SettingsExchange),
+                    Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V]) + $grant(Resource::ServiceOrders, [$B, $V, $C, $U]) + $grant(Resource::Profiles, [$B, $V])
-                + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U])
-                + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::KycDecide, Permission::RoleRequestsDecide),
+                + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U])
+                + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::RoleRequestsDecide),
+            self::KycOfficer => $every(Resource::Kyc) + $grant(Resource::Users, [$B, $V]) + $self + $special(Permission::TeamMember, Permission::KycDecide),
+            self::FinanceOfficer => $grant(Resource::Orders, [$B, $V, $E]) + $grant(Resource::ServiceOrders, [$B, $V, $E]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Audit, [$B, $V]) + $self
+                + $special(Permission::TeamMember, Permission::OrdersResolve),
             self::Analyst => $every(Resource::Prices) + $grant(Resource::Minerals, [$B, $V, $C, $U, $E]) + $every(Resource::News)
                 + $grant(Resource::Listings, [$B, $V]) + $self
                 + $special(Permission::TeamMember, Permission::PricesOverride, Permission::NewsPublish),
-            self::Lister => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $work + $self,
+            self::Lister, self::EquipmentSupplier => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $work + $self,
             self::Professional, self::Company => $enquire + $trade + $work + $profile + $self,
             self::Client => $enquire + $trade + $work + $self,
         };

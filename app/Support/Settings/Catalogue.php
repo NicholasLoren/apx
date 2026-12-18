@@ -22,6 +22,7 @@ class Catalogue
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed.', Permission::SettingsExchange, 'arrow-left-right'],
+        'kyc' => ['Identity checks', 'Whether people can verify their identity, and whether publishing needs it (FR-112).', Permission::SettingsKyc, 'id-card'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
         'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
     ];
@@ -170,7 +171,17 @@ class Catalogue
                     ->hint('Shown on the order as the date to pay by. After it, the seller can cancel an unpaid order.'),
             ],
 
+            'kyc' => [
+                'open' => Field::bool('Ask people to verify their identity', false)
+                    ->hint('Shows the identity check after sign-up and on the dashboard. Turn on only once the DPIA is done and retention is agreed (docs/06-privacy.md).'),
+                'enforce' => Field::bool('Require a verified identity to publish', false)
+                    ->hint('Listings, expert and company profiles, and accepting paid work need a verified identity. Needs the identity check turned on.'),
+                'expiry_reminder_days' => Field::number('Remind people before their document expires', 30, 1, 180, 'days'),
+            ],
+
             'retention' => [
+                'kyc_rejected_days' => Field::number('Delete identity files of rejected or replaced checks after', 90, 1, 730, 'days')
+                    ->hint('The decision and its reason stay; the selfie and documents go. Files of a verified check stay while it is current.'),
                 'trash_days' => Field::number('Empty the trash after', 30, 1, 365, 'days')->config('privacy.trash_days')
                     ->hint('Deleted listings, users and enquiries can be restored until then.'),
                 'consultations_months' => Field::number('Keep closed consultations for', 24, 1, 120, 'months')->config('privacy.consultations_months'),

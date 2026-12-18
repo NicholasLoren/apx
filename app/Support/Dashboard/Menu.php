@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Enums\Scope;
 use App\Livewire\Dashboard\Settings;
 use App\Models\User;
+use App\Support\Identity\Kyc;
 use App\Support\Lists\Lists;
 use Illuminate\Support\Facades\Route;
 
@@ -31,10 +32,12 @@ class Menu
                 ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
                 ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
                 ['moderation', 'Listing moderation', 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
+                ['kyc', 'KYC checks', 'id-card', 'dashboard.kyc', $user->can('kyc.browse')],
                 ['profile-review', 'Profile review', 'badge-check', 'dashboard.profile-review', $user->can(Permission::ProfilesModerate->value)],
             ]],
             ['Records', [
                 ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
+                ['identity', $user->identity_verified_at ? 'Identity: verified' : 'Verify your identity', 'badge-check', 'dashboard.identity', Kyc::open() && ! $user->isTeamMember()],
                 ['profile', 'My profile', 'user-round-pen', 'dashboard.profile', $user->can('profiles.create') || $user->profiles()->exists()],
                 ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
                 ['prices', 'Prices', 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
@@ -57,7 +60,6 @@ class Menu
             ]],
             // Screens not built yet, with the phase that brings them (docs/IMPLEMENTATION.md).
             ['Coming later', [
-                ['kyc', 'KYC checks', 'id-card', 'P3', $user->can(Permission::KycDecide->value)],
                 ['payments', 'Payments', 'wallet', 'P5', $user->isTeamMember()],
             ]],
         ];

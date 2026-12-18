@@ -11,7 +11,7 @@
 @endphp
 
 <div x-data="cookieConsent(@js(['cookie' => $config['cookie'], 'version' => $config['version'], 'days' => $config['days'], 'categories' => array_keys($categories)]))"
-     @apx-cookie-settings.window="reopen()">
+     @apx-cookie-settings.window="reopen()" @apx-consent-grant.window="grant($event.detail)">
     <section x-ref="panel" x-show="open" @if ($consent->given()) style="display: none" @endif
              x-transition:enter="transition duration-300 ease-out-expo" x-transition:enter-start="translate-y-4 opacity-0"
              x-transition:leave="transition duration-150" x-transition:leave-end="translate-y-4 opacity-0"
@@ -22,7 +22,7 @@
                 <x-ui.icon name="cookie" class="size-5 text-muted-foreground" /> Cookies on APXTRACT
             </h2>
             <p class="mt-2 text-sm text-muted-foreground">
-                We use cookies that the site needs to work, such as keeping you signed in. With your permission we would also use optional cookies.
+                We use cookies that the site needs to work, such as keeping you signed in. With your permission we also use optional extras, such as the atlas map.
                 You can change your mind at any time from <i>Cookie settings</i> at the bottom of every page.
                 <a href="{{ route('cookies') }}">Read about cookies</a>.
             </p>
@@ -31,7 +31,7 @@
                 <legend class="sr-only">Choose which cookies to allow</legend>
                 <x-ui.checkbox id="consent-necessary" label="Necessary" description="Sign-in, security and your cookie choice. Always on." checked disabled />
                 @foreach ($categories as $key => $text)
-                    <x-ui.checkbox :id="'consent-'.$key" :label="ucfirst($key)" :description="ucfirst(\Illuminate\Support\Str::after($text, ': ')).' Not used yet.'" x-model="choices.{{ $key }}" />
+                    <x-ui.checkbox :id="'consent-'.$key" :label="ucfirst($key)" :description="ucfirst(\Illuminate\Support\Str::after($text, ': ')).(in_array($key, $config['in_use'] ?? [], true) ? '' : ' Not used yet.')" x-model="choices.{{ $key }}" />
                 @endforeach
             </fieldset>
 

@@ -30,6 +30,7 @@ class AtlasController extends Controller
             'group' => array_key_exists((string) $request->query('group'), $groups) ? $request->query('group') : 'all',
             'districts' => $districts,
             'district' => $district,
+            'points' => $this->mapPoints($minerals, $district),
         ]);
     }
 
@@ -42,8 +43,33 @@ class AtlasController extends Controller
             'districts' => array_combine($mineral['districtSlugs'], $mineral['districtList']),
             'listings' => Listings::cards(fn ($q) => $q->whereHas('minerals', fn ($q) => $q->where('slug', $slug)), fn ($l) => $l['mineral'] === $slug),
             'localPrices' => $this->localPrices($slug),
+            'points' => $this->mapPoints([$mineral]),
             'experts' => array_values(array_filter(HomeContent::experts(), fn ($x) => in_array($slug, $x['minerals'], true))),
         ]);
+    }
+
+    /**
+     * FR-23: a marker for each district these minerals are recorded in, at its
+     * approximate centre, listing the minerals there. With a district chosen,
+     * the others stay on the map but fade.
+     *
+     * @return list<array{name: string, slug: string, lat: float, lng: float, url: string, minerals: list<array{name: string, url: string}>, selected?: bool}>
+     */
+    private function mapPoints(array $minerals, ?string $selected = null): array
+    {
+        $by = [];
+        foreach ($minerals as $m) {
+            foreach ($m['districtSlugs'] as $slug) {
+                $by[$slug][] = ['name' => $m['name'], 'url' => route('atlas.show', $m['slug'])];
+            }
+        }
+
+        return District::whereIn('slug', array_keys($by))->whereNotNull('latitude')->whereNotNull('longitude')
+            ->orderBy('name')->get(['slug', 'name', 'latitude', 'longitude'])
+            ->map(fn (District $d) => [
+                'name' => $d->name, 'slug' => $d->slug, 'lat' => (float) $d->latitude, 'lng' => (float) $d->longitude,
+                'url' => route('districts.show', $d->slug), 'minerals' => $by[$d->slug],
+            ] + ($selected ? ['selected' => $d->slug === $selected] : []))->all();
     }
 
     /**

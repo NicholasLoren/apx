@@ -172,6 +172,12 @@
     }
     .apx-prose > :first-child { margin-top: 0; }
     .apx-prose a { color: var(--color-link); text-decoration: underline; text-underline-offset: 2px; }
+
+    /* Atlas map popups (FR-23, resources/js/district-map.js). */
+    .apx-map-popup { font: 14px/1.45 var(--apx-font-body); }
+    .apx-map-popup-title { font-weight: 700; }
+    .apx-map-popup ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+    .apx-map-popup a { color: var(--color-link); }
     .apx-prose h2 { margin: 2.5rem 0 0.75rem; font-size: 1.5rem; font-weight: 800; scroll-margin-top: 6rem; }
     .apx-prose h3 { margin: 1.5rem 0 0.5rem; font-size: 1.125rem; font-weight: 700; scroll-margin-top: 6rem; }
     .apx-prose p, .apx-prose ul, .apx-prose ol, .apx-prose blockquote, .apx-prose .apx-table-scroll { margin-top: 0.75rem; }

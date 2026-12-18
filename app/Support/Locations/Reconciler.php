@@ -34,7 +34,13 @@ class Reconciler
         return require database_path('data/uganda-location-changes.php');
     }
 
-    /** @return array{regions: int, retired: int, districts: int, moved: int} */
+    /** District name => [latitude, longitude] (FR-23). */
+    public static function centres(): array
+    {
+        return require database_path('data/uganda-district-centres.php');
+    }
+
+    /** @return array{regions: int, retired: int, districts: int, moved: int, centres: int} */
     public function run(): array
     {
         $changes = static::changes();
@@ -43,8 +49,9 @@ class Reconciler
             $regions = $this->regions($changes['regions']);
             $retired = $this->retire($changes['retired_counties']);
             [$districts, $moved] = $this->newDistricts($changes['new_districts'], $changes['regions']);
+            $centres = $this->fillCentres(static::centres());
 
-            return compact('regions', 'retired', 'districts', 'moved');
+            return compact('regions', 'retired', 'districts', 'moved', 'centres');
         });
     }
 
@@ -55,6 +62,17 @@ class Reconciler
             $count += District::whereIn('name', $names)
                 ->where(fn ($q) => $q->whereNull('region')->orWhere('region', '!=', $region))
                 ->update(['region' => $region]);
+        }
+
+        return $count;
+    }
+
+    /** Fills a district's centre only while it is empty, so a corrected point stays. */
+    private function fillCentres(array $centres): int
+    {
+        $count = 0;
+        foreach ($centres as $name => [$lat, $lng]) {
+            $count += District::where('name', $name)->whereNull('latitude')->update(['latitude' => $lat, 'longitude' => $lng]);
         }
 
         return $count;

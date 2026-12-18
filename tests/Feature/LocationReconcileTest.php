@@ -4,6 +4,7 @@ use App\Enums\Region;
 use App\Models\County;
 use App\Models\District;
 use App\Models\SubCounty;
+use App\Support\Locations\Reconciler;
 use Database\Seeders\UgandaLocationsSeeder;
 
 it('retires stale duplicate counties, creates newer districts and sets regions (T-23)', function () {
@@ -44,4 +45,16 @@ it('never re-imports a retired county', function () {
     $seeder->run();
 
     expect(County::pluck('source_id')->all())->toBe([230]);
+});
+
+it('fills empty district centres from OpenStreetMap data and keeps corrected ones (FR-23)', function () {
+    $kasese = District::create(['name' => 'Kasese', 'slug' => 'kasese']);
+    $kitgum = District::create(['name' => 'Kitgum', 'slug' => 'kitgum', 'latitude' => 3.3, 'longitude' => 32.9]);
+
+    $this->artisan('apx:locations:reconcile')->assertSuccessful();
+
+    [$lat, $lng] = Reconciler::centres()['Kasese'];
+    expect((float) $kasese->fresh()->latitude)->toBe($lat)->and((float) $kasese->fresh()->longitude)->toBe($lng)
+        ->and((float) $kitgum->fresh()->latitude)->toBe(3.3)
+        ->and(District::pluck('name')->diff(array_keys(Reconciler::centres())))->toBeEmpty();
 });

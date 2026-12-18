@@ -32,11 +32,14 @@ return [
     */
     'consent' => [
         'cookie' => 'apx_consent',
-        'version' => (int) env('PRIVACY_CONSENT_VERSION', 1),
+        'version' => (int) env('PRIVACY_CONSENT_VERSION', 2),
         'days' => 180,
+        // Categories something on the site actually uses; the banner marks the rest "Not used yet".
+        'in_use' => ['maps'],
         'categories' => [
             'analytics' => 'Analytics: counts visits and pages anonymously so we can improve the site.',
             'marketing' => 'Marketing: measures campaigns and shows relevant content on other sites.',
+            'maps' => 'Maps: shows the atlas map, with map images from OpenStreetMap, which receives your IP address. Sets no cookies.',
         ],
     ],
 

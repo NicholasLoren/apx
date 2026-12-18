@@ -17,7 +17,7 @@ Last updated: 18 Dec 2026
 |---|---|---|---|
 | P0 Foundation | 1–3 | in progress | 15 / 19 |
 | P1 Trust shop-front | 4–7 | in progress | 4 / 8 |
-| P2 Atlas and prices | 8–12 | in progress | Atlas content, district links, prices, quotes, demand, local prices and news built; feed, map and taxonomy admin open |
+| P2 Atlas and prices | 8–12 | in progress | Atlas content, district links, map, prices, quotes, demand, local prices and news built; feed and taxonomy admin open |
 | P3 Marketplace | 13–18 | in progress | Listings, moderation, enquiries, browse built; KYC, scanning, payments open |
 | P4 Network, orders, MVP gate | 19–24 | todo | 0 / 10 |
 | P5 Money and delivery | 25–30 | todo | 0 / 5 |
@@ -56,6 +56,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | D-25 | 17 Dec 2026 | **Prices come from an API in real time** where a provider covers the mineral; the others stay manual. Provider not chosen: Metals-API recommended for a trial, subject to LME display rights. | FR-34; unblocks FR-30 once chosen | yes (02, 05, 08) |
 | D-26 | 17 Dec 2026 | **Commission is configured by admins** within 5–10%: rate, who bears it, when it is due, refunds and how money is collected. Services only; FR-82 stands. | FR-83, FR-84; FR-80 widened | yes (02, 05, 06) |
 | D-27 | 17 Dec 2026 | **Owner feedback is planned before it is built.** Review and build order in [08-owner-feedback.md](08-owner-feedback.md), awaiting review. | New FRs and T-40 to T-41 | yes (02, 03, 05, 06, 08) |
+| D-28 | 18 Dec 2026 | **Atlas map on OpenStreetMap tiles, behind consent.** Leaflet is bundled with the app; only the map images come from `tile.openstreetmap.org`, which receives the visitor's IP address. A new optional consent category, Maps, must be on first: the map shows an explanation and a "Show the map" button that switches on only that category. District centres come from OpenStreetMap boundaries (ODbL). Consent version goes to 2, so everyone is asked again. OSM's tile policy suits light use: move to a paid or self-hosted tile service if traffic grows. | FR-23; cookies page and privacy notice name the OpenStreetMap Foundation | yes (05, 06) |
 
 ## 2. Phase 0: Foundation
 
@@ -101,7 +102,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | T-20 | Mineral photography and 3D scans (or licensed models) for flagship minerals | P2 | todo | Content track; record licence per asset |
 | T-21 | Catalogue 2D/3D viewer (three.js or `<model-viewer>`, lazy-loaded) | P2 | todo | Extends FR-20, FR-21. The viewer (`x-ui.model-viewer`) and the upload check (`GlbFile`) exist since 15 Dec 2026 for listings; minerals need the Atlas content screen first |
 | T-22 | Bring Meilisearch search forward to P2 | P2 | todo | Proposal; FR-131 Should → Must if agreed |
-| T-23 | Bring location data up to date: districts created after the package data (Kassanda, 2019, and others), relinking their counties (D-13); fill `region` and centroids for each district | P2 | done | `apx:locations:reconcile` (also run by `db:seed`): sets the region of every district, retires 7 counties the package lists twice and relinks to the copy in the new district, creates Terego from Arua (D-13). Data in `database/data/uganda-location-changes.php`; verify regions against UBOS. Centroids still empty |
+| T-23 | Bring location data up to date: districts created after the package data (Kassanda, 2019, and others), relinking their counties (D-13); fill `region` and centroids for each district | P2 | done | `apx:locations:reconcile` (also run by `db:seed`): sets the region of every district, retires 7 counties the package lists twice and relinks to the copy in the new district, creates Terego from Arua (D-13), and fills empty district centres from `database/data/uganda-district-centres.php` (OpenStreetMap, ODbL, centre of each district's boundary box; a corrected point is never overwritten). Data in `database/data/uganda-location-changes.php`; verify regions against UBOS |
 | T-30 | Payment provider merchant onboarding (company KYC) | P3 | todo | Start early; takes weeks |
 | T-31 | Legal: marketplace terms, privacy notice, disclaimers | P1 | in progress | Drafts live at `/privacy`, `/cookies`, `/terms`, marked for counsel review. Marketplace terms before P3. Freeze in week 32 |
 | T-24 | Public page shells on sample content (D-15) | P1 | done | `App\Http\Controllers\Site\*`, `pages/{atlas,districts,marketplace,services,legal}`. `tests/Feature/SitePagesTest.php` |
@@ -139,7 +140,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | FR-20 | Atlas index | Must | P2 | in progress | 18 Dec 2026. Minerals from the database (Dashboard → Atlas content), group tabs, price and 30-day trend, and a district filter (`?district=`, only districts with a mineral are offered; a plain GET form that works before scripts). 14 of the 33 inventory commodities are loaded; the rest wait for the content spreadsheet (P0-19). `DistrictLinksTest.php` |
 | FR-21 | Mineral profile | Must | P2 | in progress | 18 Dec 2026. Uses, linked districts, stated resource with source, exploration-required wording, global price, demand, local prices, related services, and approved listings tagged with the mineral (samples until the first listing is approved). Experts are samples until FR-50; the source field is not yet required |
 | FR-22 | District pages | Should | P2 | done | 18 Dec 2026. `mineral_district` links minerals to canonical districts; the old list of names was converted by migration (a name matching no district is logged and dropped; "Kassanda" maps to the table's "Kasanda"). Staff tick districts in Dashboard → Atlas content (audited by name). District pages list linked minerals, approved listings located there, counties and sub-counties. The seeder links inventory districts only to minerals staff have never edited. Experts wait for FR-50. `DistrictLinksTest.php` |
-| FR-23 | Map of occurrences | Should | P2 | todo | Leaflet + Alpine, lazy-loaded. Needs district centroids (T-23 left them empty) |
+| FR-23 | Map of occurrences | Should | P2 | done | 18 Dec 2026. D-28. `x-apx.district-map` on the atlas and each mineral page: a marker per district at its approximate centre, sized by the minerals recorded there, with a popup linking the district and minerals; with a district filter, that district is zoomed and opened. Leaflet (`resources/js/district-map.js`, its own chunk) loads only once maps are allowed and the map nears the viewport. A list under the map carries the same links for keyboards, screen readers and visitors who keep maps off. Labelled "approximate centres, not deposit locations". `AtlasMapTest.php` |
 | FR-24 | DGSM geological map | Should | P4 | blocked | Proposed priority. Blocked on DGSM data and permission |
 | FR-25 | Cadastre link | Should | P1 | blocked | Proposed priority. Blocked on the official address |
 

@@ -98,7 +98,7 @@ erDiagram
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `districts` | id, source_id null (unique), slug, name, region null, latitude null, longitude null, timestamps | **built** (P0-14) | Canonical districts (FR-22). `region`: central, eastern, northern, western; filled by T-23. Centroid for FR-23 |
+| `districts` | id, source_id null (unique), slug, name, region null, latitude null, longitude null, timestamps | **built** (P0-14) | Canonical districts (FR-22). `region`: central, eastern, northern, western; filled by T-23. `latitude`/`longitude`: approximate centre for the FR-23 map, filled by T-23 from OpenStreetMap (ODbL) |
 | `counties` | id, source_id null, district_id, name, timestamps | **built** | |
 | `sub_counties` | id, source_id null, county_id, name, timestamps | **built** | Includes town councils |
 | `parishes` | id, source_id null, sub_county_id, name, timestamps | **built** | Includes wards |

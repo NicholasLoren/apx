@@ -8,6 +8,7 @@
 //   <script type="text/plain" data-consent="analytics" src="…"></script>
 // Other code can ask:  window.apxConsent.allows('analytics')
 // or listen for:       window.addEventListener('apx:consent', e => e.detail)
+// A page control can switch one category on: dispatch 'apx-consent-grant' with the category.
 
 function readCookie(name) {
     const hit = document.cookie.split('; ').find((c) => c.startsWith(name + '='));
@@ -56,6 +57,10 @@ export function cookieConsent({ cookie, version, days, categories }) {
             // On phones the bar spans the width; elsewhere it floats in a corner.
             const phone = window.matchMedia('(max-width: 639px)').matches;
             document.body.style.paddingBottom = this.open && phone ? `${this.$refs.panel?.offsetHeight ?? 0}px` : '';
+        },
+        // One category switched on from the page itself (e.g. "Show the map"); the rest stay as chosen.
+        grant(category) {
+            if (categories.includes(category)) this.save({ ...this.choices, [category]: true });
         },
         acceptAll() { this.save(Object.fromEntries(categories.map((c) => [c, true]))); },
         rejectAll() { this.save({ ...blank }); },

@@ -152,6 +152,7 @@ When the marketplace, payments and identity checks (KYC) open, this notice will 
 - APXTRACT staff who need it for their work, with access limited by role.
 - Service providers who host and run the platform for us (hosting, file storage, email delivery), under contracts that require them to protect it. We will name them here once they are chosen.
 - Google or X, only if you choose to sign in with them: they learn that you used their account to sign in to APXTRACT, under their own privacy policies.
+- The OpenStreetMap Foundation, only if you allow maps: its tile servers receive your IP address and browser details when the atlas map loads, under its own privacy policy.
 - Authorities, where the law requires it.
 
 If personal data is stored or processed outside Uganda, we will say where and use safeguards the law requires.
@@ -187,7 +188,7 @@ MD],
             ['kind' => 'legal', 'slug' => 'cookies', 'title' => 'Cookies', 'under_review' => true,
                 'summary' => 'The cookies and browser storage APXTRACT uses: only what is strictly necessary, with no analytics or advertising trackers.',
                 'body' => <<<'MD'
-APXTRACT uses cookies the site needs to work. Optional cookies (analytics and marketing) only ever run if you allow them in the cookie banner, and they are off until you do. We do not use any optional cookies yet, and the site loads no fonts, images or scripts from other companies.
+APXTRACT uses cookies the site needs to work. Optional extras (analytics, marketing and maps) only ever run if you allow them in the cookie banner, and they are off until you do. We do not use analytics or marketing cookies yet. The only thing the site loads from another organisation is the atlas map, and only once you allow maps.
 
 {cookie-settings}
 
@@ -208,6 +209,7 @@ These cannot be switched off, because the site does not work without them. They 
 |---|---|---|
 | Analytics | Counting visits and how pages are used, to improve the site | Not yet. We will list each cookie and provider here before it is used. |
 | Marketing | Measuring campaigns and showing relevant content on other sites | Not yet. We will list each cookie and provider here before it is used. |
+| Maps | Showing the atlas map. Map images come from the OpenStreetMap Foundation's tile servers, which receive your IP address and browser details. No cookies are set. | On atlas pages, once you allow maps. See the [OpenStreetMap Foundation privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). |
 
 ## Browser storage
 

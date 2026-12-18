@@ -52,6 +52,10 @@
                 </ul>
             </x-ui.card>
 
+            @if ($points)
+                <x-apx.district-map :points="$points" :label="'Map of Uganda with the districts where '.strtolower($mineral['name']).' is recorded'" />
+            @endif
+
             <x-ui.card title="Stated resource">
                 <p class="font-mono text-lg">{{ $mineral['resource'] }}</p>
                 @if ($mineral['stage'] === 'exploration')

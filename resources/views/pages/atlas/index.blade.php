@@ -31,6 +31,13 @@
         </form>
 
         <x-apx.mineral-table :minerals="$minerals" :groups="$groups" :selected="$group" sync />
+        @if ($points)
+            <section aria-labelledby="atlas-map-h" class="pt-4">
+                <h2 id="atlas-map-h" class="mb-3 text-2xl font-extrabold">Map of districts</h2>
+                <x-apx.district-map :points="$points" />
+            </section>
+        @endif
+
         <x-apx.sample-notice>
             {{ $total }} of the 33 commodities in the national inventory are shown while the atlas is built (P2).
             Resource figures come from the planning inventory and get a cited source before launch{{ App\Support\HomeContent::priceStatus()['sample'] ? '; some prices are samples' : '' }}.

@@ -40,6 +40,36 @@ Alpine.data('apxTicker', ticker);
 Alpine.store('confirm', confirmStore());
 registerConfirm(Livewire, Alpine);
 
+// <x-apx.district-map>: Leaflet and the tiles load only once maps are allowed (D-17)
+// and the map scrolls near the viewport (D-05).
+Alpine.data('districtMap', (points, label, allowedOnServer = false) => ({
+    allowed: false,
+    near: false,
+    state: 'idle', // idle | loading | ready | failed
+    map: null,
+    init() {
+        // The banner that defines apxConsent may start after this component, so the server's reading counts too.
+        this.allowed = allowedOnServer || Boolean(window.apxConsent?.allows('maps'));
+        window.addEventListener('apx:consent', (e) => { this.allowed = Boolean(e.detail.maps); this.load(); });
+    },
+    allow() { window.dispatchEvent(new CustomEvent('apx-consent-grant', { detail: 'maps' })); },
+    seen() { this.near = true; this.load(); },
+    async load() {
+        if (!this.allowed || !this.near || this.state === 'loading' || this.state === 'ready') return;
+        this.state = 'loading';
+        try {
+            const { createDistrictMap } = await import('./district-map');
+            this.map = createDistrictMap(this.$refs.stage, points, { label });
+            this.state = 'ready';
+        } catch {
+            this.map?.dispose();
+            this.map = null;
+            this.state = 'failed';
+        }
+    },
+    destroy() { this.map?.dispose(); },
+}));
+
 // <x-ui.model-viewer>: an uploaded .glb, fetched with three.js only when asked for.
 Alpine.data('modelViewer', (src, label) => ({
     state: 'idle', // idle | loading | ready | failed

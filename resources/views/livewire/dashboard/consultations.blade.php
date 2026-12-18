@@ -21,12 +21,12 @@
         </x-slot:views>
 
         <x-slot:menu>
-            @unless ($team) <x-ui.menu-item icon="plus" :href="route('book')">Book a geologist</x-ui.menu-item> @endunless
+            @unless ($team) <x-ui.menu-item icon="plus" :href="route('book')">Book a consultation</x-ui.menu-item> @endunless
             @if ($trashed) <x-ui.menu-item icon="trash-2" :href="route('dashboard.trash', ['type' => 'consultations'])">Open trash</x-ui.menu-item> @endif
         </x-slot:menu>
 
         @unless ($team)
-            <x-slot:actions><x-ui.button size="sm" class="h-[38px]" href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a geologist</x-ui.button></x-slot:actions>
+            <x-slot:actions><x-ui.button size="sm" class="h-[38px]" href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a consultation</x-ui.button></x-slot:actions>
         @endunless
 
         <x-slot:panel>
@@ -66,7 +66,7 @@
                 @if ($filtering) Change the search or clear the filters. @elseif ($team) New requests from the booking form land in Open. @else Requests you send from the booking form appear here with their status. @endif
                 <x-slot:action>
                     @if ($filtering) <x-ui.button variant="default" wire:click="clearFilters">Clear filters</x-ui.button>
-                    @elseif (! $team) <x-ui.button href="{{ route('book') }}">Book a geologist</x-ui.button> @endif
+                    @elseif (! $team) <x-ui.button href="{{ route('book') }}">Book a consultation</x-ui.button> @endif
                 </x-slot:action>
             </x-ui.empty>
         @else
@@ -129,6 +129,10 @@
             <dl class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2.5 text-[15px]">
                 <dt class="text-muted-foreground">From</dt><dd>{{ $viewed->name }}<br><a href="mailto:{{ $viewed->email }}">{{ $viewed->email }}</a></dd>
                 <dt class="text-muted-foreground">Service</dt><dd>{{ $viewed->serviceLabel() }}</dd>
+                @if ($viewed->expert) <dt class="text-muted-foreground">Professional</dt><dd>{{ $viewed->expertLabel() }}</dd> @endif
+                @if ($viewed->preferred_at) <dt class="text-muted-foreground">Preferred time</dt><dd>{{ $viewed->preferredTime() }}</dd> @endif
+                @if ($viewed->mode) <dt class="text-muted-foreground">Meeting</dt><dd>{{ $viewed->meeting() }}</dd> @endif
+                @if ($viewed->fee_shown) <dt class="text-muted-foreground">Fee shown</dt><dd>{{ $viewed->fee_shown }}</dd> @endif
                 <dt class="text-muted-foreground">Received</dt><dd>{{ $viewed->created_at->apxDateTime() }} {{ App\Support\Format::zone($viewed->created_at) }}</dd>
                 <dt class="text-muted-foreground">Status</dt><dd><x-ui.badge :variant="$viewed->status->badge()">{{ $viewed->status->label() }}</x-ui.badge></dd>
                 @if ($viewed->booked_for)

@@ -175,6 +175,9 @@ class Consultations extends Component
             'status' => ['Status', fn ($c) => $c->status->label()],
             'owner' => $team ? ['Owner', fn ($c) => $c->assignee?->name] : ['Booked for ('.Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString()],
             'booked' => $team ? ['Booked for ('.Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString(), false] : null,
+            'expert' => ['Professional', fn ($c) => $c->expertLabel(), false],
+            'preferred' => ['Preferred time ('.Format::zone().')', fn ($c) => $c->preferred_at?->timezone(setting('formats.timezone'))->toDateTimeString(), false],
+            'meeting' => ['Meeting', fn ($c) => $c->meeting(), false],
             'details' => ['Details', fn ($c) => $c->details, false],
         ]);
     }
@@ -201,7 +204,7 @@ class Consultations extends Component
 
     private function query(): Builder
     {
-        return $this->filtered()->with('assignee:id,name');
+        return $this->filtered()->with('assignee:id,name', 'district:id,name');
     }
 
     public function render()
@@ -239,7 +242,7 @@ class Consultations extends Component
             'counts' => array_filter($counts),
             'rows' => $this->applySort($this->query(), 'created_at')->paginate($this->perPage),
             // The id comes from the URL: only show a record the user may view.
-            'viewed' => ($v = $this->viewing ? Consultation::with('assignee', 'user')->find($this->viewing) : null) && $user->mayOn('consultations.view', $v) ? $v : null,
+            'viewed' => ($v = $this->viewing ? Consultation::with('assignee', 'user', 'district:id,name')->find($this->viewing) : null) && $user->mayOn('consultations.view', $v) ? $v : null,
             'owners' => $team ? User::whereIn('id', $this->teamIds())->orderBy('name')->pluck('name', 'id') : collect(),
             'can' => [
                 'update' => (bool) $user->grant('consultations.update'),

@@ -65,7 +65,7 @@
                     <x-ui.badge :variant="$c->status->badge()">{{ $c->status->label() }}</x-ui.badge>
                 </a>
             @empty
-                <x-ui.empty icon="message-square" title="No consultations">{{ $user->name }} has not booked a geologist.</x-ui.empty>
+                <x-ui.empty icon="message-square" title="No consultations">{{ $user->name }} has not booked a consultation.</x-ui.empty>
             @endforelse
         @endif
 

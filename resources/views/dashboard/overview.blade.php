@@ -8,7 +8,7 @@
 
     @unless ($team)
         <x-slot:actions>
-            @if ($user->grant('consultations.browse')) <x-ui.button href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a geologist</x-ui.button> @endif
+            @if ($user->grant('consultations.browse')) <x-ui.button href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a consultation</x-ui.button> @endif
             @can('listings.create') <x-ui.button href="{{ route('dashboard.listings.create') }}"><x-ui.icon name="plus" /> New listing</x-ui.button> @endcan
         </x-slot:actions>
     @endunless
@@ -142,7 +142,7 @@
                 @empty
                     <div class="px-[15px] py-8 text-center">
                         <p class="font-semibold">No requests yet</p>
-                        <p class="mt-1 text-sm text-muted-foreground">Tell us about your site or question and a geologist replies within one working day.</p>
+                        <p class="mt-1 text-sm text-muted-foreground">Tell us about your site or question and our team replies within one working day.</p>
                     </div>
                 @endforelse
             </x-ui.card>

@@ -31,11 +31,16 @@ class ConsultationReceived extends Notification
     {
         $c = $this->consultation;
 
-        return Mail::make()
+        $mail = Mail::make()
             ->subject("New consultation #{$c->id}: {$c->serviceLabel()}")
             ->greeting("Hello {$notifiable->name},")
             ->line(Mail::text($c->name).' asked for '.Mail::text(mb_strtolower($c->serviceLabel())).'.')
-            ->line('Reply within one working day.')
-            ->action('Open the consultation', route('dashboard.consultations.show', $c));
+            ->line('Reply within one working day.');
+
+        foreach (array_filter(['Professional' => $c->expertLabel(), 'Preferred time' => $c->preferredTime(), 'Meeting' => $c->meeting()]) as $label => $value) {
+            $mail->line("{$label}: ".Mail::text($value));
+        }
+
+        return $mail->action('Open the consultation', route('dashboard.consultations.show', $c));
     }
 }

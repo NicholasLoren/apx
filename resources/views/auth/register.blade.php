@@ -4,7 +4,7 @@
     <x-slot:stand>
         <p class="font-semibold text-white">With an account you can</p>
         <ul class="mt-2 grid gap-1.5">
-            @foreach (['Book a geologist and follow the work', 'Ask sellers about ore, tailings and claims', 'List material once your ID is checked'] as $item)
+            @foreach (['Book a consultation and follow the work', 'Ask sellers about ore, tailings and claims', 'List material once your ID is checked'] as $item)
                 <li class="flex gap-2.5"><x-ui.icon name="check" class="mt-1 size-4 flex-none text-up" /> {{ $item }}</li>
             @endforeach
         </ul>

@@ -39,6 +39,10 @@
             <dl class="{{ $dl }}">
                 @if ($team) <dt>From</dt><dd>{{ $c->name }} · <a href="mailto:{{ $c->email }}">{{ $c->email }}</a></dd> @endif
                 <dt>Service</dt><dd>{{ $c->serviceLabel() }}</dd>
+                @if ($c->expert) <dt>Professional</dt><dd>{{ $c->expertLabel() }}</dd> @endif
+                @if ($c->preferred_at) <dt>Preferred time</dt><dd>{{ $c->preferredTime() }}</dd> @endif
+                @if ($c->mode) <dt>Meeting</dt><dd>{{ $c->meeting() }}</dd> @endif
+                @if ($c->fee_shown) <dt>Fee shown</dt><dd>{{ $c->fee_shown }}</dd> @endif
                 <dt>Received</dt><dd>{{ $c->created_at->apxDateTime() }} {{ App\Support\Format::zone($c->created_at) }}</dd>
                 @if ($team) <dt>Owner</dt><dd>{{ $c->assignee?->name ?? 'Unassigned' }}</dd> @endif
                 <dt>Booked for</dt><dd @class(['font-semibold' => $c->booked_for])>{{ $c->booked_for ? $c->booked_for->timezone(setting('formats.timezone'))->format('l j F Y, '.setting('formats.time')).' '.App\Support\Format::zone() : 'Not booked yet' }}</dd>

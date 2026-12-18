@@ -3,12 +3,14 @@
 | | |
 |---|---|
 | Document code | APX-PLAN-2026.09-02 |
-| Version | 1.1 |
-| Date | 12 December 2026 |
+| Version | 1.2, for review |
+| Date | 17 December 2026 |
 | Classification | Internal planning pack |
 | Stack constraint | Laravel + Livewire (server-rendered), MySQL |
 | Source | APXTRACT mock-up (services, minerals, marketplace, professionals, client journey, solutions, payments) |
 
+> **Changes in 1.2:** owner feedback ([08-owner-feedback.md](08-owner-feedback.md), D-23 to D-27). Amended: §2 roles, FR-50, FR-52, FR-80, FR-112. New: FR-13, FR-14, FR-24, FR-25, FR-34, FR-35, FR-46, FR-47, FR-54, FR-55, FR-63, FR-72, FR-83, FR-84, FR-123, FR-124. Priorities of the new ones are proposed until the product owner approves them in writing.
+>
 > **Changes in 1.1:** §2 authorization note now covers Livewire component state. NFR-02 and NFR-08 rewritten for session auth and server rendering. New NFR-11 (search-engine-readable pages) and NFR-12 (slow mobile networks). FR-30 and FR-110 no longer refer to React or the SPA. Domain model `users` row updated. No requirement priorities changed.
 
 ## 1. Document control
@@ -36,9 +38,13 @@ This FRD specifies what the APXTRACT web system shall do. Priority uses MoSCoW:
 | Client | Yes | Orders, consultations, saved listings, reviews, payments |
 | Professional | Yes + role | Profile, services offered, inquiries, orders assigned |
 | Company admin | Yes + org | Firm profile, team members, firm-level services |
-| Lister | Yes + KYC | Create mine / ore / tailings / equipment / claim listings |
+| Lister | Yes + KYC to publish | Create mine / ore / tailings / equipment / claim listings |
+| Equipment supplier (D-24) | Yes + KYC to publish | Supplier profile, equipment products, inquiries |
 | Staff | Yes + staff | Own consultations, orders, PM workspaces |
 | Moderator | Yes + staff | Approve listings, media, profiles; takedowns |
+| KYC officer (D-24) | Yes + staff | Open identity documents, decide KYC |
+| Finance officer (D-24) | Yes + staff | Payments, refunds, payouts, reconciliation, commission |
+| Market analyst | Yes + staff | Prices, atlas content, mineral news |
 | Admin | Yes + admin | Users, content, price feeds, payments, taxonomies |
 
 A user may hold more than one role (a geologist who also lists equipment). Authorization is permission-based (Spatie on Laravel), not a single enum. The server never trusts anything the browser sends about identity or role: Livewire public properties are user input, so every Livewire action re-authorizes and re-validates, and record IDs held in component state are locked.
@@ -116,6 +122,19 @@ Acceptance:
 - Package has name, scope bullets, indicative duration, optional price or "quote"
 - Custom offer captures requirements text and file uploads
 
+**FR-13 Services from providers - Should - Professional / Company**
+A verified provider can propose a service with scope, deliverables, information needed, time, and a fee or "quote". Staff approve it before it is public.
+Acceptance:
+- Not reachable by URL until approved; rejection carries a reason
+- The service page lists its available providers, and shows whether APXTRACT or a provider delivers it
+- Changing the price or scope of an approved service sends it back for approval
+
+**FR-14 Service categories - Should - Admin**
+The catalogue shall be grouped by the owner's 16 categories (geological services to ASM technical support), editable without a deploy. Each service keeps its own page.
+Acceptance:
+- Existing service addresses keep working or redirect
+- A category with no services is not shown
+
 ### MOD-03 - Mineral atlas of Uganda
 
 **Purpose:** The content magnet: every commodity in the mock-up as a structured, citable profile.
@@ -146,6 +165,18 @@ Acceptance:
 - Clicking a marker opens the mineral or district
 - Does not claim cadastral precision
 
+**FR-24 Geological map - Should - Guest**
+The atlas map shall show DGSM geology with three separate layers: occurrences, deposits, and a pointer to licensed areas (FR-25).
+Acceptance:
+- Only DGSM or otherwise cited data, with source and date shown; no invented points
+- Symbols differ by shape as well as colour
+- Selecting a point shows commodity, district, type, and grade or resource where cited
+- Staff can replace the map data
+
+**FR-25 Cadastre link - Should - Guest**
+The atlas and claim listings shall link to Uganda's official mining cadastre.
+Acceptance: Address editable in Settings; opens the official site; APXTRACT does not restate licence status as fact.
+
 ### MOD-04 - Live prices and demand
 
 **Purpose:** Honour the mock-up's "self-updating" price and demand fields without lying when feeds fail.
@@ -171,6 +202,20 @@ Acceptance: Source and year required; distinct from the price widget.
 **FR-33 Admin override - Must - Admin**
 An admin may override a price (manual quote) with reason. Overrides are audited and expire.
 Acceptance: Reason required; expiry required; audit row written.
+
+**FR-34 Automatic price feed - Must - System** *(D-25)*
+A scheduled job shall fetch prices from a provider for each mineral that has a feed, as often as the plan allows (target: every 10 minutes).
+Acceptance:
+- The provider can be replaced without changing pages; its key is never sent to the browser
+- Each price shows the market time it belongs to, with currency, unit, basis and source
+- Each mineral is marked as feed or manual, and has its own out-of-date limit
+- Unit conversions are tested; a jump beyond a set limit is held for staff
+- A failed fetch keeps the last price and raises a staff alert; manual quotes (FR-33) still win
+- Price history shows as a trend where there is data
+
+**FR-35 Local buying prices - Should - Market analyst**
+Staff may record what buyers in Uganda pay, with place, date, currency and source.
+Acceptance: Always labelled "Local buying price" and shown apart from the international benchmark; never mixed in one chart line.
 
 ### MOD-05 - Marketplace (mines, ore, tailings, equipment, claims)
 
@@ -211,6 +256,20 @@ Acceptance: Spam-throttled; lister notified; staff can see all threads.
 Browse supports keyword, type, intent, commodity, district, and "has report" / "has video" filters.
 Acceptance: Filters compose (AND); filter state is kept in the URL; empty state with CTA to alert or consult.
 
+**FR-46 Vetting levels - Should - Moderator**
+A listing shall show the checks made on it: seller identity, licence, assay, inspection. Admins set which checks each listing type and mineral group needs.
+Acceptance:
+- Each check shows its date and who made it (APXTRACT or a named laboratory or inspector)
+- Nothing is called "vetted" or "verified" without naming the check
+- A check can expire or be withdrawn; changes are audited
+
+**FR-47 Mines register - Should - Staff**
+Staff shall add mines that agree to be listed, whether or not anything is for sale.
+Acceptance:
+- Owner's consent (who, when, how) is required before publishing; withdrawing it takes the mine down
+- Shows name, minerals, district and, if agreed, operator; exact coordinates only with consent
+- A mine can link to its listings
+
 ### MOD-06 - Professionals and companies
 
 **Purpose:** A mineral-specific network, not a generic freelance board.
@@ -219,14 +278,16 @@ Acceptance: Filters compose (AND); filter state is kept in the URL; empty state 
 An individual shall create a profile: name, photo, headline, commodities, disciplines (aligned to service taxonomy), districts, years of experience, narrative, languages, and representative work (files or URLs).
 Acceptance:
 - Profile is not public until the owner publishes and, if required, staff verify
-- Disciplines use the same taxonomy as Services
+- Disciplines come from the expert categories (FR-54), not the services taxonomy *(changed in 1.2)*
+- Also: professional title, qualifications, certifications and memberships, previous projects, service coverage, fees, availability, and "Contribution to Mining Communities and Professional Achievements" *(1.2)*
+- Draft without KYC; publishing needs it (FR-112)
 
 **FR-51 Company profile - Must - Company admin**
 A company shall have a firm profile plus the ability to attach professional members. Firm-level services and experience are distinct from personal bios.
 Acceptance: Members listed; company appears in Experts index.
 
 **FR-52 Experts index - Must - Guest**
-Visitors can filter experts by discipline, commodity, district, and individual vs company.
+Visitors can filter experts by category, commodity, district, experience, availability, and individual vs company.
 Acceptance: Results show headline, tags, location; CTA: Contact / Hire.
 
 **FR-53 Contact / hire - Must - Client**
@@ -235,6 +296,17 @@ Acceptance:
 - Inquiry stored
 - Professional notified
 - Hire path available only when the professional is accepting work
+
+**FR-54 Expert categories - Must - Admin**
+Expert categories are a list admins edit without a deploy, seeded with the owner's 22, including health and safety, ESG, and tailings and mine rehabilitation.
+Acceptance: A professional can pick several; a category in use can be hidden, not deleted.
+
+**FR-55 Equipment suppliers - Should - Equipment supplier**
+A supplier shall have a public profile and a product list, and appear in a supplier directory.
+Acceptance:
+- Products use the equipment listing type and its moderation (FR-43)
+- Directory filters by equipment type and district
+- Publishing needs KYC (FR-112)
 
 ### MOD-07 - Consultation booking
 
@@ -256,6 +328,13 @@ Acceptance: State changes audited; client can see Booked time.
 A qualified consultation can be converted to an Order (package, custom, listing-related, or sourcing).
 Acceptance: Order linked to consultation; client notified.
 
+**FR-63 Appointment details - Must - Guest**
+The consultation form shall also take the kind of professional needed, a preferred date and time, and virtual or physical. It shows the fee, or says one will be quoted.
+Acceptance:
+- Times show the timezone (Africa/Kampala by default); past times are refused
+- The preferred time is a request; only the time staff confirm is shown as booked
+- A physical meeting asks for the district
+
 ### MOD-08 - Orders, review, and delivery
 
 **Purpose:** Steps 3 and 4 of How APXTRACT works.
@@ -273,12 +352,18 @@ Acceptance:
 - Feedback cannot be skipped on Approve (rating required)
 - Public use of feedback requires a separate consent flag
 
+**FR-72 Complaints and disputes - Should - Client / Finance officer**
+A party to an order can open a dispute with a reason and files. Staff settle it.
+Acceptance:
+- An open dispute stops the payout where the collection method allows it
+- Outcome (refund, part refund, none) is recorded, audited and sent to both sides
+
 ### MOD-09 - Payments
 
 **Purpose:** Airtel / MTN and card, with a pricing summary, as specified.
 
 **FR-80 Payment methods - Should - Client**
-The system shall collect payment via a Uganda-capable PSP supporting MTN MoMo, Airtel Money, and card. v1 payments are for consultation deposits and published package prices only.
+The system shall collect payment via a Uganda-capable PSP supporting MTN MoMo, Airtel Money, and card. v1 payments are for consultation deposits, published package prices and service orders with an agreed price (FR-83). Mineral and mine sales stay outside (FR-82).
 Acceptance:
 - Method choice is explicit
 - Pricing summary shown before Pay
@@ -291,6 +376,23 @@ Acceptance: Receipt downloadable; admin can refund via PSP with audit.
 **FR-82 No in-app escrow for JV - Won't**
 v1 shall not escrow marketplace JV or mine-sale consideration. Those remain offline with staff facilitation.
 Acceptance: No "pay the seller" button on mine listings.
+
+**FR-83 Commission - Should - Finance officer** *(D-26)*
+Admins configure the commission on services sold through the platform.
+Acceptance:
+- Rate between 5% and 10%, enforced on the server; a default, with overrides by service category or provider (provider first, then category, then default)
+- Admins also set who bears the fee, when it is due, the refund rule, the start date, and the collection method
+- Collection methods: automatic split by the payment provider, or APXTRACT collects and pays out. Only methods the connected provider supports can be chosen
+- An order keeps the rate and rules it was booked at; later changes do not touch it
+- Before paying, the client sees the total and every charge; the provider sees the commission and their net amount
+- Never applied to mineral, mine or claim sales (FR-82)
+- Every change is audited
+
+**FR-84 Payouts and reconciliation - Should - Finance officer**
+Staff shall match payments, commission, refunds and payouts with the payment provider's records.
+Acceptance:
+- Differences are listed until resolved
+- Providers see their earnings and payout history; clients see their payments
 
 ### MOD-10 - Project management services
 
@@ -331,9 +433,16 @@ Acceptance:
 A user can request Professional, Company, or Lister. Staff approve. Default role is Client.
 Acceptance: Self-serve request form; admin approval queue.
 
-**FR-112 KYC for listers and transacting firms - Must - Lister**
-Before a listing can be submitted, the lister shall provide identity document and, if a firm, registration. Optional mining licence number. Staff decision is Approve / Reject.
-Acceptance: Documents stored privately; decision audited; rejected users see the reason.
+**FR-112 KYC - Must - All accounts** *(rewritten in 1.2, D-23)*
+After sign-up, including with Google or X, the user is asked to verify their identity and may skip. They provide a recent selfie, one identity document (national ID, passport or driving licence) and one proof of address (bank statement from the last three months, recent utility bill, or official letter). A firm adds its registration. Mining licence number is optional.
+Acceptance:
+- "Skip for now" works; a reminder stays on the dashboard until the user is verified
+- Without verification a user can browse, enquire, book and save drafts, but cannot submit a listing, publish a service, expert or supplier profile, or receive a paid booking. The server enforces this in each action
+- Statuses: Pending, Verified, Rejected, More information needed. The user is told of each change and sees the reason
+- Expired documents can be replaced; the user is reminded before expiry
+- Files are encrypted, private, opened only with the KYC permission, and each opening is audited
+- A verified badge shows on public profiles; the documents never do
+- Staff compare the selfie with the document by eye; no face recognition
 
 ### MOD-13 - Admin, CMS, and operations
 
@@ -350,6 +459,17 @@ Acceptance: Each count links to the queue; visible on mobile admin.
 **FR-122 CMS pages and Help - Must - Admin**
 About, Help articles, legal, and Solutions narrative are editable rich text with preview.
 Acceptance: Draft/publish; broken-link check optional.
+
+**FR-123 Mineral news - Should - Market analyst**
+The site shall carry news on mineral developments in Uganda and East Africa. Items from chosen sources enter a review queue; staff publish them.
+Acceptance:
+- Nothing is published without a person approving it
+- Each item has a short summary in our own words, the source, date and link; articles are not copied
+- Filter by country and mineral; a discovery claim names who made it
+
+**FR-124 Reports - Should - Admin**
+The dashboard shall report registered and verified users, active listings, experts, bookings, completed transactions and commission, by period, with export.
+Acceptance: Figures match the records behind them; money figures need a finance permission.
 
 ### MOD-14 - Notifications and search
 

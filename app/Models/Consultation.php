@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ConsultationStatus;
+use App\Enums\MeetingMode;
 use App\Notifications\ConsultationBooked;
+use App\Support\Format;
 use App\Support\Lists\Lists;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -13,14 +15,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
-#[Fillable(['user_id', 'name', 'email', 'service', 'details', 'source'])]
+#[Fillable(['user_id', 'name', 'email', 'service', 'expert', 'details', 'preferred_at', 'mode', 'district_id', 'fee_shown', 'source'])]
 class Consultation extends Model
 {
     use SoftDeletes;
 
     protected function casts(): array
     {
-        return ['status' => ConsultationStatus::class, 'booked_for' => 'datetime'];
+        return ['status' => ConsultationStatus::class, 'booked_for' => 'datetime', 'preferred_at' => 'datetime', 'mode' => MeetingMode::class];
     }
 
     public function assignee(): BelongsTo
@@ -48,6 +50,31 @@ class Consultation extends Model
     public function serviceLabel(): string
     {
         return Lists::name('services', $this->service) ?? ucfirst(str_replace('-', ' ', $this->service));
+    }
+
+    /** The professional asked for (FR-63), or null when the client left it to us. */
+    public function expertLabel(): ?string
+    {
+        return Lists::name('experts', $this->expert) ?? $this->expert;
+    }
+
+    /** The time the client would like, not a booking: "Mon 4 Jan 2027, 09:00 EAT". */
+    public function preferredTime(): ?string
+    {
+        return $this->preferred_at
+            ? $this->preferred_at->timezone(setting('formats.timezone'))->format('D ').Format::dateTime($this->preferred_at).' '.Format::zone($this->preferred_at)
+            : null;
+    }
+
+    /** "Online" or "In person, Kasese". */
+    public function meeting(): ?string
+    {
+        return $this->mode ? $this->mode->label().($this->district ? ', '.$this->district->name : '') : null;
+    }
+
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
     }
 
     public function user(): BelongsTo

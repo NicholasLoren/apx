@@ -286,6 +286,8 @@ Hosting (VPS or modest cloud in or near East Africa), S3-compatible storage, Red
 
 **What cannot slip:** consultations, atlas honesty, listing moderation, authz on uploads.
 
+**Added by owner feedback (17 Dec 2026, for review).** The order of work, and what each step waits for, is in [08-owner-feedback.md](08-owner-feedback.md) §5. Phases for the new requirements: P1 FR-25, FR-63; P2 FR-34, FR-35, FR-123; P3 FR-46; P4 FR-13, FR-14, FR-24, FR-47, FR-54, FR-55; P5 FR-72, FR-83, FR-84, FR-124. The week windows above have not been re-estimated for this extra scope.
+
 ## 5. After v1
 
 A post-launch backlog is already visible in the mock-up and should not contaminate v1:

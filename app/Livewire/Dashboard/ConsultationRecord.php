@@ -62,7 +62,7 @@ class ConsultationRecord extends Component
     public function render()
     {
         $me = auth()->user();
-        $c = Consultation::with('assignee:id,name', 'user:id,name,email')->findOrFail($this->consultationId);
+        $c = Consultation::with('assignee:id,name', 'user:id,name,email', 'district:id,name')->findOrFail($this->consultationId);
         abort_unless($me->mayOn('consultations.view', $c), 403);
         $team = $me->isTeamMember() && $me->grant('consultations.browse') === Scope::All;
 

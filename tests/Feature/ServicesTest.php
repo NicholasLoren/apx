@@ -6,7 +6,9 @@ use App\Livewire\Dashboard\Services;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\Mineral;
+use App\Models\Page;
 use App\Models\Service;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 it('loads the two families and their offerings from the mock-up (FR-10)', function () {
@@ -35,6 +37,7 @@ it('shows an offering with its activities, packages, minerals, standards and boo
         ->dispatch('choose-package', name: 'Desktop study')
         ->assertSet('details', 'I am interested in the package “Desktop study”.')
         ->set('name', 'Amina Nakato')->set('email', 'amina@example.com')
+        ->set('date', now('Africa/Kampala')->addWeek()->toDateString())->set('time', '09:00')
         ->call('submit')->assertHasNoErrors();
 
     expect(Consultation::latest('id')->first())->source->toBe('service:exploration-geology');
@@ -143,4 +146,24 @@ it('presents the sourcing flow, the three reasons and a call tagged Sourcing (FR
 
     Livewire::test(RequestForm::class, ['source' => 'service:expert-sourcing', 'preselect' => 'expert-sourcing'])
         ->assertSet('service', 'expert-sourcing');
+});
+
+it('applies the owner’s wording to seeded text and leaves staff edits alone (T-40)', function () {
+    $migration = require database_path('migrations/2026_12_17_191000_apply_owner_wording.php');
+    $policy = Service::where('slug', 'policy-advisory-and-capacity-building')->firstOrFail();
+    $asm = Service::where('slug', 'asm-formalisation-and-support')->firstOrFail();
+    $privacy = Page::where('slug', 'privacy')->firstOrFail();
+
+    $policy->update(['summary' => 'Research, policy advice and training for government, development partners and industry bodies.']);
+    $asm->update(['summary' => 'Rewritten by staff.']);
+    $old = '| You request a consultation | Name, work email, the service you chose and your project details | To answer. |';
+    DB::table('pages')->where('id', $privacy->id)->update(['body' => $old, 'draft' => json_encode(['title' => 'Mine', 'body' => "Draft\n".$old])]);
+
+    $migration->up();
+
+    expect($policy->fresh()->summary)->toBe('Research, policy advice and training for development partners and industry bodies.')
+        ->and($asm->fresh()->summary)->toBe('Rewritten by staff.')
+        ->and($privacy->fresh()->body)->toContain('the time you would like')
+        ->and($privacy->fresh()->draft['body'])->toStartWith('Draft')->toContain('the time you would like')
+        ->and($privacy->fresh()->draft['title'])->toBe('Mine');
 });

@@ -65,6 +65,8 @@ class PersonalData
                         'name' => self::DELETED_NAME,
                         'email' => "deleted-{$row->id}@invalid",
                         'details' => self::REMOVED_DETAILS,
+                        'preferred_at' => null,
+                        'district_id' => null,
                         'user_id' => null,
                     ]);
                 }

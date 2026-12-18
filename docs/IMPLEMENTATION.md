@@ -23,6 +23,8 @@ Last updated: 17 Dec 2026
 | P5 Money and delivery | 25–30 | todo | 0 / 5 |
 | P6 Harden and launch | 31–34 | todo | 0 / 6 |
 
+Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
+
 ## 1. Decisions log
 
 | ID | Date | Decision | Effect | Docs updated |
@@ -49,6 +51,11 @@ Last updated: 17 Dec 2026
 | D-20 | 14 Dec 2026 | **Account actions by staff.** Suspending signs the person out everywhere and blocks sign-in (password and Google/X). Moving a user to the trash is a soft delete; the email stays taken until the trash is emptied. Role requests (FR-111) are decided with `roleRequests.decide` (Staff and Admin), with a reason when rejecting. | `UserAdmin`, `TrackAccountState` | no |
 | D-21 | 14 Dec 2026 | **Marketplace rules.** A listing is draft → in review → live, or rejected (with a reason) → edited → in review again; a live listing can be taken down (with a reason) or withdrawn to draft by its owner, and is edited only as a draft. A moderator never decides on their own listing. Photos and video are public files; PDF reports sit on the private disk and download through a controller; a sensitive report needs a signed-in visitor who accepts the terms, and each such download is audited. A guest's enquiry reaches the seller only after the guest confirms their email; unconfirmed enquiries are deleted after 30 days. Sample listings show until the first real one is approved. KYC (FR-112) will gate submitting, not drafting. | FR-40 to FR-45; 06-privacy rows for listings and enquiries | no |
 | D-22 | 17 Dec 2026 | **CMS text is Markdown with a toolbar and preview**, not a WYSIWYG editor. Raw HTML is escaped and unsafe links dropped; live values (retention periods, cookie names) are `{placeholders}`, and `{cards}`, `{steps}` and `{checks}` lay out a list. Edits to a live page are saved as a draft; publishing needs `pages.publish` (Admin). Site and legal pages have fixed addresses and cannot be unpublished or deleted; Help articles can, and go to the trash. | FR-122, FR-03, FR-04 | no |
+| D-23 | 17 Dec 2026 | **KYC is offered at sign-up and can be skipped.** Without it nobody can offer services or publish a listing or profile; browsing, enquiring, booking and drafts stay open. Extends D-21. | FR-112 rewritten; DPIA and retention before building | yes (02, 05, 06) |
+| D-24 | 17 Dec 2026 | **One dashboard for all, by roles and permissions** (confirms D-11 against the owner's suggestion of three). New built-in roles: KYC officer, Finance officer, Equipment supplier. KYC decisions move from Staff moderator to KYC officer. | T-41 | yes (02) |
+| D-25 | 17 Dec 2026 | **Prices come from an API in real time** where a provider covers the mineral; the others stay manual. Provider not chosen: Metals-API recommended for a trial, subject to LME display rights. | FR-34; unblocks FR-30 once chosen | yes (02, 05, 08) |
+| D-26 | 17 Dec 2026 | **Commission is configured by admins** within 5–10%: rate, who bears it, when it is due, refunds and how money is collected. Services only; FR-82 stands. | FR-83, FR-84; FR-80 widened | yes (02, 05, 06) |
+| D-27 | 17 Dec 2026 | **Owner feedback is planned before it is built.** Review and build order in [08-owner-feedback.md](08-owner-feedback.md), awaiting review. | New FRs and T-40 to T-41 | yes (02, 03, 05, 06, 08) |
 
 ## 2. Phase 0: Foundation
 
@@ -101,6 +108,8 @@ Last updated: 17 Dec 2026
 | T-25 | Privacy features: download my data, delete my account, retention command, collection notices, cookie banner | P1 | done | `App\Support\PersonalData`, `Livewire\Account\*`, `apx:prune-personal-data`, `App\Support\CookieConsent`. `tests/Feature/PrivacyTest.php`, `CookieConsentTest.php` |
 | T-32 | Data protection admin: register with Uganda's PDPO, set up privacy@ mailbox and a DPO contact, processor agreements once hosting, storage and email are chosen, DPIA before KYC (P3) | P1 | todo | Open actions in [06-privacy.md](06-privacy.md) §8 |
 | T-33 | When the D-10 trash is built: emptying a user from the trash must also erase their personal data like self-deletion | P1 | done | `/dashboard/trash` (D-10): users and consultations; restore, or delete forever (users are erased like self-deletion). The daily prune erases anything trashed 30+ days ago |
+| T-40 | Owner's wording: ASM "reliable markets", policy advisory audience, traceability as advice, "Book a consultation" everywhere. Existing databases change by a data migration that skips text staff have edited | P1 | done | `2026_12_17_191000_apply_owner_wording`. Two policy activities are left as they were until the owner answers ([08](08-owner-feedback.md) §4). `ServicesTest.php` |
+| T-41 | Roles KYC officer, Finance officer and Equipment supplier, with permissions for opening KYC documents, commission, payouts, disputes, expert checks, mines and news. Existing installs: take `kyc.decide` from Staff moderator without undoing other role edits (D-19) | P3 | todo | D-24 |
 
 ## 4. Functional requirements
 
@@ -120,6 +129,8 @@ Last updated: 17 Dec 2026
 | FR-10 | Two service families | Must | P1 | done | `services` table, edited in Dashboard → Services (`services.*` permissions: Admin all, Staff browse/view/edit). `/services` shows both families; `/services/core` and `/services/governance` are the family pages. Starting catalogue (`ServicesSeeder`, run by the migration): offering names from the mock-up; summaries, activities, standards and packages are a first draft for the geologist and governance lead to check. Project management and expert sourcing keep their own landing pages (FR-90, FR-100); the old sample addresses redirect. `ServicesTest.php`, `SitePagesTest.php` |
 | FR-11 | Offering detail | Must | P1 | done | Description, ordered activities, related minerals (published ones, linked to the atlas), related standards, booking form preselecting the offering's consultation type (source `service:{slug}`). Staff add, remove and reorder activities, and reorder offerings in a family. "Start an order" waits for orders (FR-70). `ServicesTest.php` |
 | FR-12 | Packages and custom offers | Should | P1 | in progress | Packages done: name, scope bullets, indicative duration, price from or "Quote"; "Ask about this package" names it in the booking form. Custom offer is the booking form for now; becoming a Draft order with file uploads waits for FR-70 |
+| FR-13 | Services from providers | Should | P4 | todo | Proposed priority. Needs FR-112 |
+| FR-14 | Service categories (16) | Should | P4 | todo | Proposed priority.  |
 
 ### MOD-03 Mineral atlas
 
@@ -129,6 +140,8 @@ Last updated: 17 Dec 2026
 | FR-21 | Mineral profile | Must | P2 | todo | |
 | FR-22 | District pages | Should | P2 | todo | |
 | FR-23 | Map of occurrences | Should | P2 | todo | Leaflet + Alpine, lazy-loaded |
+| FR-24 | DGSM geological map | Should | P4 | blocked | Proposed priority. Blocked on DGSM data and permission |
+| FR-25 | Cadastre link | Should | P1 | blocked | Proposed priority. Blocked on the official address |
 
 ### MOD-04 Prices and demand
 
@@ -138,6 +151,8 @@ Last updated: 17 Dec 2026
 | FR-31 | Price display | Must | P2 | done | Value, unit, basis, source and date everywhere a price shows (`HomeContent::priceNote`); “Out of date” flag (`x-apx.price-flag`) after Settings → Prices → `prices.stale_hours` (default 24 h after the day ends), resolved on each read. `PriceQuotesTest.php` |
 | FR-32 | Demand figures | Should | P2 | done | `minerals.demand_*`, edited on Dashboard → Prices (`minerals.update`); figure, unit, year and source all required; atlas page card “Reported global demand … Not a live figure.” `PriceQuotesTest.php` |
 | FR-33 | Admin price override | Must | P2 | done | `price_quotes`: manual quote with reason and end date (at most `prices.quote_max_days`, default 14), `prices.override`; replaces the shown price and hides the 30-day change until it expires or is ended; audited `price.quoted` / `price.quote_ended`. `PriceQuotesTest.php` |
+| FR-34 | Automatic price feed | Must | P2 | blocked | Proposed priority. D-25. Blocked on provider choice and LME display rights |
+| FR-35 | Local buying prices | Should | P2 | todo | Proposed priority.  |
 
 ### MOD-05 Marketplace
 
@@ -149,6 +164,8 @@ Last updated: 17 Dec 2026
 | FR-43 | Moderation | Must | P3 | done | `/dashboard/moderation`: queue oldest first, approve, ask for changes, take down; owner emailed; audited |
 | FR-44 | Enquire on a listing | Must | P3 | done | `Livewire\Marketplace\Enquire`: throttled, honeypot; guests confirm by email; seller emailed; enquiries on the listing's dashboard page. Phone verification not built |
 | FR-45 | Listing search and filters | Must | P3 | done | `Livewire\Marketplace\Browse`: keyword, type, intent, mineral, district, has report or video; AND, in the URL |
+| FR-46 | Vetting levels | Should | P3 | todo | Proposed priority.  |
+| FR-47 | Mines register | Should | P4 | todo | Proposed priority.  |
 
 ### MOD-06 Professionals and companies
 
@@ -158,6 +175,8 @@ Last updated: 17 Dec 2026
 | FR-51 | Company profile | Must | P4 | todo | |
 | FR-52 | Experts index | Must | P4 | todo | |
 | FR-53 | Contact / hire | Must | P4 | todo | |
+| FR-54 | Expert categories | Must | P4 | in progress | Proposed priority. The 22 categories are the `experts` dropdown list (Settings → Dropdown lists), used by the consultation form. Profiles pick from it when FR-50 is built |
+| FR-55 | Equipment suppliers | Should | P4 | todo | Proposed priority. Needs FR-112 |
 
 ### MOD-07 Consultation booking
 
@@ -166,6 +185,7 @@ Last updated: 17 Dec 2026
 | FR-60 | Consultation form | Must | P1 | in progress | `Livewire\Consultations\RequestForm` + `consultations` table; validation, rate limit, guest or signed-in. The team is told of each request (`ConsultationReceived`: bell, and email unless Settings → Notifications turns it off) to active team members who may update every consultation. Confirmation screen SLA copy still to check. `ConsultationRequestTest.php`, `ConsultationNotificationsTest.php` |
 | FR-61 | Consultation lifecycle | Must | P1 | done | New → Qualified → Booked → Completed / Lost with owner, notes and booked time on the list and the record page (`WorksOnConsultations`); every change audited. The client sees the booked time and is told when it is set or moves (`ConsultationBooked`: bell and email for accounts, email for guests). `DashboardScreensTest.php`, `ConsultationNotificationsTest.php` |
 | FR-62 | Convert to order | Must | P4 | todo | |
+| FR-63 | Appointment details | Must | P1 | done | Professional (optional, from the `experts` dropdown list), preferred date and time from tomorrow to 6 months ahead, online or in person with the district. Fee text from Settings → General → Consultation fee, else "we quote it before you confirm"; the text shown is kept with the request. Shown to the team in the email, quick view, record page and export. The booked time (FR-61) stays the only fixed one. `ConsultationRequestTest.php` |
 
 ### MOD-08 Orders and review
 
@@ -173,6 +193,7 @@ Last updated: 17 Dec 2026
 |---|---|---|---|---|---|
 | FR-70 | Order object | Must | P4 | todo | |
 | FR-71 | Review and approve | Must | P4 | todo | |
+| FR-72 | Complaints and disputes | Should | P5 | todo | Proposed priority.  |
 
 ### MOD-09 Payments
 
@@ -181,6 +202,8 @@ Last updated: 17 Dec 2026
 | FR-80 | Payment methods | Should | P5 | todo | Blocked later by T-30 if onboarding is not started |
 | FR-81 | Invoices and receipts | Should | P5 | todo | |
 | FR-82 | No in-app escrow for JV | Won't | n/a | won't | |
+| FR-83 | Commission | Should | P5 | blocked | Proposed priority. D-26. Blocked on payment provider and legal advice |
+| FR-84 | Payouts and reconciliation | Should | P5 | todo | Proposed priority.  |
 
 ### MOD-10 Project management services
 
@@ -202,7 +225,7 @@ Last updated: 17 Dec 2026
 |---|---|---|---|---|---|
 | FR-110 | Registration and login | Must | P0 | done | Fortify; logout invalidates session. `AuthenticationTest.php` |
 | FR-111 | Role request | Must | P4 | in progress | Default Client role done on sign-up; request + approval todo |
-| FR-112 | KYC for listers and transacting firms | Must | P3 | todo | |
+| FR-112 | KYC, skippable at sign-up | Must | P3 | todo | D-23. Needs the DPIA, retention periods and private storage (P0-16) first |
 
 ### MOD-13 Admin, CMS, operations
 
@@ -211,6 +234,8 @@ Last updated: 17 Dec 2026
 | FR-120 | Taxonomy admin | Must | P2 | todo | Our admin (D-03) |
 | FR-121 | Queues | Must | P4 | todo | Our admin (D-03) |
 | FR-122 | CMS pages and Help | Must | P1 | done | Dashboard → Pages and Help (D-22): About, standards, legal, the Solutions pages (project management, expert sourcing) and Help in Markdown with toolbar and preview, draft/publish, audit, trash for Help articles. `pages.*` permissions (Staff browse/view/create/edit; Admin all plus `pages.publish`). A line holding `{cards}`, `{steps}` or `{checks}` lays out the list after it (`:icon: **Title**: text`), so the Solutions pages keep their card layout. Not built: broken-link check (optional). `PagesTest.php` |
+| FR-123 | Mineral news | Should | P2 | todo | Proposed priority.  |
+| FR-124 | Reports | Should | P5 | todo | Proposed priority.  |
 
 ### MOD-14 Notifications and search
 

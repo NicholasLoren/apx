@@ -21,7 +21,8 @@ it('tells team members who work on every consultation about a new request', func
     $client = userWithRole(Role::Client);
 
     Livewire::test(RequestForm::class)->set('name', 'Amina Nakato')->set('email', 'amina@example.com')
-        ->set('service', 'geology')->set('details', 'Soil sampling on a copper prospect near Kilembe.')->call('submit')->assertHasNoErrors();
+        ->set('service', 'geology')->set('details', 'Soil sampling on a copper prospect near Kilembe.')
+        ->set('date', now('Africa/Kampala')->addWeek()->toDateString())->set('time', '09:00')->call('submit')->assertHasNoErrors();
 
     $c = Consultation::sole();
     Notification::assertSentTo([$staff, $admin], ConsultationReceived::class, fn ($n, $channels) => $n->consultation->is($c) && $channels === ['database', 'mail']);

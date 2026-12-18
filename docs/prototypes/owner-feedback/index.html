@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APXTRACT changes preview</title>
+<meta name="claude:search" content="Clickable prototype of planned changes to APXTRACT, a minerals marketplace for Uganda. Switch between screens for booking, identity checks, prices, listings, directory, services, dashboard by role, commission and news, and try the controls. Grey page with white panels and blue buttons. Also called a mock-up, wireframe or UI preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f5f5,#030712);--panel:light-dark(#fff,#111827);--head:light-dark(#f5f5f5,#18202e);--line:light-dark(#d2d2d2,#1f2937);--soft:light-dark(#e6e6e6,#1a2230);
+--ink:light-dark(#1f1f1f,#f4f4f5);--mute:light-dark(#5f5f5f,#9ca3af);--link:light-dark(#2a6aa3,#7cb7ec);--cta:light-dark(#337ab7,#2563eb);--ctah:light-dark(#286090,#1d4ed8);
+--up:light-dark(#1b7a34,#4ade80);--down:light-dark(#c42b2b,#f87171);--warn:light-dark(#a15c07,#f59e0b);--fill:light-dark(#fff,#030712);--bar:light-dark(#222,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;line-height:1.1;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px);font-weight:800;text-wrap:balance}h2{font-size:25px;font-weight:800}h3{font-size:16px;font-stretch:100%}
+p{margin:0;max-width:68ch}ul{margin:0;padding:0;list-style:none}a{color:var(--link)}img{display:block;max-width:100%}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}.mute{color:var(--mute)}.sm{font-size:14px}.b{font-weight:700}
+[hidden]{display:none!important}:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+/* review bar */
+.tabs{position:sticky;top:0;z-index:9;background:var(--bar);color:#d4d4d4}
+.tabs .wrap{display:flex;overflow-x:auto;scrollbar-width:thin}
+.tabs a{flex:none;color:#d4d4d4;text-decoration:none;font-size:15px;padding:13px 12px;min-height:48px;border-bottom:3px solid transparent}
+.tabs a:hover{color:#fff}.tabs a[aria-current]{color:#fff;font-weight:700;border-color:#5aa2e0}.tabs a:focus-visible{outline-color:#fff;outline-offset:-4px}
+section{padding-block:28px 64px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 28px;margin:18px 0 26px;padding-block:14px;border-block:1px solid var(--line);font-size:15px}
+.why b{display:block;color:var(--mute);font-weight:500;font-size:14px}
+/* panels */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 1px rgb(0 0 0/.05)}
+.card>header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:var(--head);border-bottom:1px solid var(--line);padding:10px 15px;border-radius:4px 4px 0 0}
+.in{padding:16px}.stackv{display:grid;gap:15px;align-content:start}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:4px;background:var(--cta);color:#fff;font:600 15px Archivo,Arial,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--ctah)}.btn.alt{background:var(--panel);border-color:var(--line);color:var(--ink)}.btn.alt:hover{background:var(--head)}.btn.no{background:none;color:var(--down);border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label,.lab{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+input:not([type=radio],[type=checkbox],[type=range]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);font:16px Archivo,Arial,sans-serif;box-shadow:inset 0 1px 1px rgb(0 0 0/.075)}
+input[type=range]{width:100%;height:44px;accent-color:var(--cta)}input[type=radio],input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--cta);flex:none}
+input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--down)}
+.err{color:var(--down);font-size:14px;margin-top:4px}
+fieldset{border:0;margin:0;padding:0}legend{padding:0}
+.pick{display:flex;gap:10px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:0;font-weight:500;cursor:pointer}.pick:has(:checked){border-color:var(--cta);box-shadow:inset 0 0 0 1px var(--cta)}
+.bdg{display:inline-block;border-radius:3px;padding:2px 7px 3px;font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;background:var(--mute);color:var(--fill)}
+.bdg.ok{background:var(--up)}.bdg.bad{background:var(--down)}.bdg.wa{background:var(--warn)}.bdg.ln{background:none;border:1px solid var(--line);color:var(--mute)}
+.note{border:1px solid var(--line);background:var(--head);border-radius:4px;padding:12px 15px;font-size:15px}
+.note.ok{border-color:var(--up)}.note.wa{border-color:var(--warn)}.note.bad{border-color:var(--down)}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:14px;font-weight:600;color:var(--mute);text-align:start}th,td{padding:11px 15px;border-bottom:1px solid var(--soft);text-align:start;vertical-align:top}tbody tr:last-child td{border-bottom:0}.num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.sample{font-size:14px;color:var(--mute);margin-top:12px}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--soft)}dl div:last-child{border:0}dt{color:var(--mute)}dd{margin:0;text-align:end;font-weight:600}
+/* site header */
+.site{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding:10px 15px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-stretch:125%;font-size:19px}.logo svg{width:25px;height:25px}
+.site ul{display:flex;gap:18px;font-weight:500;flex:1}.site .now{box-shadow:0 3px 0 var(--cta)}
+/* overview */
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:center;margin-bottom:34px}.hero p{font-size:18px;margin-top:14px}
+.hero figure{margin:0;background:#0a0904;border-radius:4px;overflow:hidden}.hero img{width:100%;height:300px;object-fit:cover}figcaption{font-size:13px;color:#b8b8b8;padding:8px 12px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.steps li{padding:14px 15px;border-inline-start:1px solid var(--soft);font-size:15px}.steps li:first-child{border:0}.steps b{display:block;font-size:26px;font-weight:800;font-stretch:125%;line-height:1.1;color:var(--link)}
+.go{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px;font-weight:600}
+.open li{padding:11px 15px;border-bottom:1px solid var(--soft)}.open li:last-child{border:0}
+.old{color:var(--mute)}
+/* listing */
+.shot{height:330px;width:100%;object-fit:cover;background:#0a0904}
+.chk li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;padding:13px 15px;border-bottom:1px solid var(--soft)}.chk li:last-child{border:0}.chk svg{width:20px;height:20px;margin-top:2px}.chk p{font-size:14px;color:var(--mute)}
+/* directory */
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}.seg label{margin:0;cursor:pointer;display:flex;align-items:center;min-height:44px;padding:0 16px;font-weight:600}.seg input{position:absolute;opacity:0;width:1px!important;height:1px!important}.seg label:has(:checked){background:var(--cta);color:#fff}.seg label:has(:focus-visible){outline:2px solid var(--link);outline-offset:-4px}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}.people .card{padding:17px;display:flex;flex-direction:column;gap:7px}.people .row{gap:6px}.people .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--soft);display:flex;justify-content:space-between;gap:8px;font-size:14px}
+/* dashboard */
+.dash{display:grid;grid-template-columns:230px minmax(0,1fr);overflow:hidden}.side{background:light-dark(#222,#000);color:#d4d4d4;padding:16px 10px}.side .logo{color:#fff;padding:0 8px 12px}.side b{display:block;font-size:13px;font-weight:500;color:#a3a3a3;padding:12px 8px 4px}.side li{padding:8px;border-radius:4px}.side li:first-child{background:#3a3a3a;color:#fff}.side .new{float:right;font-size:13px;color:#8cc4f5}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.tiles div{border:1px solid var(--line);border-radius:4px;padding:13px 15px}.tiles b{display:block;font-size:30px;font-weight:800;font-stretch:120%;line-height:1.1}
+.big{font-size:34px;font-weight:800;font-stretch:115%;line-height:1.1}
+.news li{padding:16px 15px;border-bottom:1px solid var(--soft);display:grid;gap:7px}.news li:last-child{border:0}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}.shake{animation:shake .45s}
+@keyframes ping{75%,100%{transform:scale(1.12,1.5);opacity:0}}.ping{position:relative}.ping::after{content:'';position:absolute;inset:0;border-radius:4px;border:2px solid var(--cta);animation:ping 2.2s infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.shake,.ping::after{animation:none}.ping::after{display:none}}
+@media(max-width:820px){.two,.hero{grid-template-columns:minmax(0,1fr)}.hero{gap:22px}.hero img{height:210px}.why{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.steps li{border:0;border-top:1px solid var(--soft);display:grid;grid-template-columns:32px minmax(0,1fr)}.site ul{display:none}.site{justify-content:space-between}.dash{grid-template-columns:minmax(0,1fr)}.shot{height:240px}}
+@media(max-width:600px){.half{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding:10px 15px;border-bottom:1px solid var(--soft)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-family:Archivo,Arial,sans-serif}}
+</style>
+</head>
+<body>
+<nav class="tabs" aria-label="Screens"><div class="wrap" id="tabs">
+<a href="#overview">Overview</a><a href="#booking">Booking</a><a href="#identity">Identity check</a><a href="#prices">Prices</a><a href="#listing">Listing checks</a><a href="#directory">Directory</a><a href="#services">Services</a><a href="#dashboard">Dashboard</a><a href="#commission">Commission</a><a href="#news">News</a>
+</div></nav>
+<main class="wrap">
+
+<section id="overview">
+<div class="hero"><div><h1>What changes on APXTRACT after the owner’s review</h1>
+<p>Nine screens to click through. Nothing here is built yet: this is the plan to agree before any code.</p></div>
+<figure><img src="img/malachite.webp" alt="Green banded malachite specimen"><figcaption id="cr1"></figcaption></figure></div>
+<div class="card"><table class="stack"><thead><tr><th>Area</th><th>Today</th><th>After</th><th>Preview</th></tr></thead><tbody id="chg"></tbody></table></div>
+<h2 style="margin-top:40px">Build order</h2>
+<ol class="steps" style="padding:0;list-style:none">
+<li><b>1</b><span>Wording, consultation details, cadastre link</span></li><li><b>2</b><span>Roles, identity checks, listing checks</span></li><li><b>3</b><span>Experts, equipment suppliers, mines register</span></li><li><b>4</b><span>Price feed, news, provider services, geological map</span></li><li><b>5</b><span>Orders, payments, commission, disputes</span></li></ol>
+<p class="sm mute" style="margin-top:10px">The price feed depends on no other step. It can start once the provider and display rights are settled.</p>
+<h2 style="margin:40px 0 14px">Still to settle</h2>
+<ul class="card open">
+<li><b>LME prices.</b> Written confirmation from the provider and LME that we may show them publicly.</li>
+<li><b>Payments.</b> Whether MTN and Airtel payments can be split and held until work is done, and legal advice before APXTRACT holds client money.</li>
+<li><b>Geological map and cadastre.</b> DGSM data with permission to publish, and the official cadastre address. The map is not drawn here, because we won’t invent mineral locations.</li>
+<li><b>Identity documents.</b> A privacy impact assessment, and how long files are kept.</li>
+<li><b>Policy advisory.</b> Whether two government training activities go as well. See <a href="#services">Services</a>.</li>
+</ul>
+</section>
+
+<section id="booking" hidden>
+<h1>Book a consultation</h1>
+<div class="why"><p><b>The owner asked</b>Any mining professional, not only a geologist, with date, place and fee.</p><p><b>What changes</b>Four new fields, and one name for the button across the site.</p><p><b>Good to know</b>The time is a request until the team confirms it.</p></div>
+<div class="two"><div class="card"><div class="site"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z" fill="var(--cta)"/><path d="M16 2v28M3 9.5 29 22.5M29 9.5 3 22.5" stroke="var(--panel)" stroke-width="1.4" opacity=".55"/></svg>APXTRACT</span><ul><li>Atlas</li><li>Marketplace</li><li>Experts</li><li>Services</li></ul></div>
+<form id="bform" class="in stackv" novalidate>
+<div class="half"><div><label for="b-name">Full name</label><input id="b-name" autocomplete="name"></div><div><label for="b-mail">Work email</label><input id="b-mail" type="email" autocomplete="email"></div></div>
+<div><label for="b-who">Who do you need?</label><select id="b-who"></select></div>
+<div><label for="b-what">Your project or problem</label><textarea id="b-what" rows="3" placeholder="Mineral, district and what you want to achieve"></textarea></div>
+<div class="half"><div><label for="b-date">Preferred date</label><input id="b-date" type="date"></div><div><label for="b-time">Preferred time (Kampala)</label><select id="b-time"><option>09:00</option><option>11:00</option><option>14:00</option><option>16:00</option></select></div></div>
+<fieldset><legend class="lab">How would you like to meet?</legend><div class="half"><label class="pick"><input type="radio" name="mode" id="b-virt" checked>Online</label><label class="pick"><input type="radio" name="mode" id="b-phys">In person</label></div></fieldset>
+<div id="b-dw" hidden><label for="b-dist">District</label><select id="b-dist"><option value="">Choose a district</option><option>Kampala</option><option>Kasese</option><option>Kabale</option><option>Ntungamo</option><option>Tororo</option></select></div>
+<button class="btn ping">Request consultation</button></form></div>
+<div class="stackv"><div class="card"><header><h3>Your request</h3></header><div class="in"><dl id="bsum"></dl></div></div><div id="bmsg" role="status"></div></div></div>
+</section>
+
+<section id="identity" hidden>
+<h1>Verify your identity</h1>
+<div class="why"><p><b>Already decided</b>Offered at sign-up and can be skipped, but nobody offers services without it.</p><p><b>What changes</b>A selfie, one ID and one proof of address, then a decision by a KYC officer.</p><p><b>Good to know</b>Documents are never public. Only the badge is.</p></div>
+<div class="two"><div class="card"><header><h3>After creating an account</h3><button class="btn alt" id="k-skip" type="button">Skip for now</button></header>
+<form id="kform" class="in stackv" novalidate>
+<div><label for="k-id">Identity document</label><select id="k-id"><option>National ID card</option><option>Passport</option><option>Driving licence</option></select></div>
+<div class="half"><div><label for="k-f1">Photo of the document</label><input id="k-f1" type="file" accept="image/*,.pdf"></div><div><label for="k-f2">A recent selfie</label><input id="k-f2" type="file" accept="image/*"></div></div>
+<div><label for="k-ad">Proof of address</label><select id="k-ad"><option>Bank statement, last three months</option><option>Recent utility bill</option><option>Official government letter</option></select></div>
+<div><label for="k-f3">Proof of address file</label><input id="k-f3" type="file" accept="image/*,.pdf"></div>
+<p class="sm mute">In this preview, files stay on your device and nothing is sent.</p>
+<div class="row"><button class="btn">Send for checking</button><button class="btn alt" type="button" id="k-try">Continue without files</button></div></form></div>
+<div class="stackv"><div><label for="k-st">See each status</label><select id="k-st"><option value="none">Skipped, not verified</option><option value="pend">Pending</option><option value="more">More information needed</option><option value="rej">Rejected</option><option value="ok">Verified</option></select></div><div id="kmsg" role="status"></div><div class="card"><header><h3>What this person can do</h3></header><table><tbody id="kcan"></tbody></table></div></div></div>
+</section>
+
+<section id="prices" hidden>
+<h1>Mineral prices</h1>
+<div class="why"><p><b>The owner asked</b>Prices that update on their own, and local prices kept apart.</p><p><b>What changes</b>Eight of ten minerals move to a feed. Two stay manual.</p><p><b>Good to know</b>Some metals only have a daily close, so each price shows its own time.</p></div>
+<div class="row" style="margin-bottom:14px"><div class="seg" role="radiogroup" aria-label="Which prices"><label><input type="radio" name="pf" id="p-all" checked>All</label><label><input type="radio" name="pf" id="p-feed">From the feed</label><label><input type="radio" name="pf" id="p-man">Entered by staff</label></div></div>
+<div class="card"><header><h3>International benchmark</h3><span class="sm mute">US dollars</span></header><table class="stack"><thead><tr><th>Mineral</th><th>Price</th><th>How it updates</th><th>Market time</th></tr></thead><tbody id="ptab"></tbody></table></div>
+<div class="half" style="margin-top:20px"><div class="card"><header><h3>Local buying price</h3><span class="bdg ln">Not a benchmark</span></header><div class="in stackv"><p class="big">Gold, Busia</p><p>What buyers in Uganda reported paying, with place, date and source. Shown apart from the benchmark and never joined to its chart.</p><p class="mute sm">No figure yet. An analyst enters the first one.</p></div></div>
+<div class="card"><header><h3>When something looks wrong</h3><span class="bdg wa">Held for staff</span></header><div class="in stackv"><p>Cobalt came in <b>38% higher</b> than the last price. Visitors still see the last good one.</p><div class="row" id="pheld"><button class="btn" type="button" data-h="Published. Visitors now see the new price.">Publish it</button><button class="btn alt" type="button" data-h="Kept. The new price was discarded.">Keep the last price</button></div></div></div></div>
+<p class="sample">Sample prices and times, to show the layout.</p>
+</section>
+
+<section id="listing" hidden>
+<h1>What has been checked</h1>
+<div class="why"><p><b>The owner asked</b>How do we vet every material? Do we hold stock?</p><p><b>What changes</b>No stock. Each listing names its checks, who made them and when.</p><p><b>Good to know</b>We never write “vetted” without saying what was checked.</p></div>
+<div class="two"><div class="card"><img class="shot" src="img/cassiterite.webp" alt="Dark cassiterite crystals"><div class="in stackv"><div class="row"><span class="bdg">Tailings</span><span class="bdg ln">For sale</span></div><h2>Cassiterite tailings, 120&nbsp;t</h2><p class="mute">Ntungamo district</p><dl><div><dt>Quantity</dt><dd>120 t</dd></div><div><dt>Price</dt><dd>Open to offers</dd></div><div><dt>Seller</dt><dd>Identity checked</dd></div></dl><div><button class="btn" type="button" disabled style="opacity:.6;cursor:default">Ask the seller</button></div></div></div>
+<div class="stackv"><div><label for="l-kind">See the checks for</label><select id="l-kind"><option value="t">Tailings</option><option value="c">Claim or mine</option><option value="e">Equipment</option></select></div><div class="card"><header><h3>Checks shown</h3><span class="sm mute" id="lcount"></span></header><ul class="chk" id="lchk"></ul></div><p class="sm mute">Admins choose which checks each material needs.</p></div></div>
+<p class="sample" id="cr2"></p>
+</section>
+
+<section id="directory" hidden>
+<h1>Experts, suppliers and mines</h1>
+<div class="why"><p><b>The owner asked</b>Room for equipment suppliers, a list of mines, and more kinds of expert.</p><p><b>What changes</b>22 expert categories, a supplier directory and a mines register.</p><p><b>Good to know</b>A mine appears only after its owner agrees, and we record who agreed.</p></div>
+<div class="row" style="margin-bottom:16px"><div class="seg" role="radiogroup" aria-label="Directory"><label><input type="radio" name="dk" id="d-ex" checked>Experts</label><label><input type="radio" name="dk" id="d-su">Equipment suppliers</label><label><input type="radio" name="dk" id="d-mi">Mines</label></div></div>
+<div class="half" style="margin-bottom:18px"><div><label for="d-q">Search</label><input id="d-q" type="search" placeholder="Name, skill or district"></div><div id="d-cw"><label for="d-cat">Expert category</label><select id="d-cat"></select></div></div>
+<div class="people" id="dlist" aria-live="polite"></div><p class="sample">Sample profiles. No real person, company or mine is shown.</p>
+</section>
+
+<section id="services" hidden>
+<h1>Service wording and providers</h1>
+<div class="why"><p><b>The owner asked</b>Careful claims on prices, government training and traceability.</p><p><b>What changes</b>New wording, 16 categories, and services from verified providers.</p><p><b>Good to know</b>A provider’s service goes public only after approval.</p></div>
+<div class="card"><table class="stack"><thead><tr><th>Service</th><th>Now</th><th>Proposed</th></tr></thead><tbody>
+<tr><td class="b">ASM support</td><td class="old">…sell legally and get better prices.</td><td>…sell legally and reach reliable markets.</td></tr>
+<tr><td class="b">Policy advisory</td><td class="old">Training for government, development partners and industry bodies.</td><td>Training for development partners and industry bodies.</td></tr>
+<tr><td class="b">Traceability</td><td class="old">Sold as a traceability service.</td><td>Advice, record keeping and audit preparation. Origin is never guaranteed.</td></tr>
+<tr><td class="b">Main button</td><td class="old">Book a geologist</td><td>Book a consultation</td></tr></tbody></table></div>
+<div class="half" style="margin-top:20px"><div class="card"><header><h3>For the owner to decide</h3></header><div class="in stackv"><p>Two activities under policy advisory make the same claim. Tick the ones to remove.</p><label class="pick"><input type="checkbox" id="s-1">Training for regulators and inspectors</label><label class="pick"><input type="checkbox" id="s-2">Workshops for district local governments</label><p class="sm mute">Recommended: remove both. Your ticks stay in this preview.</p></div></div>
+<div class="card"><header><h3>Service from a provider</h3><span class="bdg wa" id="s-b">Waiting for approval</span></header><div class="in stackv"><p class="b" style="font-size:19px">Diamond core drilling supervision</p><dl><div><dt>Delivered by</dt><dd>Sample Drilling Co.</dd></div><div><dt>Fee</dt><dd>Quote</dd></div><div><dt>Category</dt><dd>Drilling services</dd></div></dl><div class="row"><button class="btn" id="s-ok" type="button">Approve</button><button class="btn no" id="s-no" type="button">Send back</button></div></div></div></div>
+<h2 style="margin:36px 0 14px">The 16 categories</h2><ul class="row" id="scat"></ul>
+</section>
+
+<section id="dashboard" hidden>
+<h1>One dashboard that follows the role</h1>
+<div class="why"><p><b>Already decided</b>One dashboard for everyone, by roles and permissions.</p><p><b>What changes</b>Three new roles: KYC officer, Finance officer and Equipment supplier.</p><p><b>Good to know</b>One person can hold several roles and sees them combined.</p></div>
+<div style="max-width:360px;margin-bottom:16px"><label for="r-role">View as</label><select id="r-role"></select></div>
+<div class="card dash"><nav class="side" aria-label="Dashboard menu preview" id="rmenu"></nav><div class="in stackv" id="rmain" style="padding:22px"></div></div><p class="sample">Sample numbers. “New” marks menu items that don’t exist today.</p>
+</section>
+
+<section id="commission" hidden>
+<h1>Commission settings</h1>
+<div class="why"><p><b>Already decided</b>Admins configure it, so everyone can see how it works.</p><p><b>What changes</b>A rate from 5% to 10%, with overrides and clear rules.</p><p><b>Good to know</b>Services only. Never on mineral, mine or claim sales.</p></div>
+<div class="two"><div class="card"><header><h3>Rules</h3><span class="sm mute">Admin and Finance officer</span></header><div class="in stackv">
+<div><label for="c-def">Default rate: <span id="c-do"></span></label><input id="c-def" type="range" min="5" max="10" step="0.5" value="7.5"></div>
+<div class="half"><div><label for="c-cat">Rate for drilling services</label><select id="c-cat" class="rate"></select></div><div><label for="c-pro">Rate for this provider</label><select id="c-pro" class="rate"></select></div></div>
+<fieldset><legend class="lab">Who bears the commission?</legend><div class="half"><label class="pick"><input type="radio" name="cb" id="c-prov" checked>The provider</label><label class="pick"><input type="radio" name="cb" id="c-cli">The client</label></div></fieldset>
+<div class="half"><div><label for="c-due">When is it due?</label><select id="c-due"><option>When the client approves the work</option><option>When the client pays</option></select></div><div><label for="c-ref">If the order is refunded</label><select id="c-ref"><option>Return the commission too</option><option>Return it in proportion</option><option>Keep the commission</option></select></div></div>
+<div><label for="c-col">How is money collected?</label><select id="c-col"><option value="s">Payment company splits it automatically</option><option value="h">APXTRACT collects, then pays the provider</option></select></div><p class="note wa" id="c-note"></p></div></div>
+<div class="card"><header><h3>What people will see</h3></header><div class="in stackv"><div><label for="c-amt">Service fee (US dollars)</label><input id="c-amt" type="number" inputmode="decimal" min="1" value="1000"></div><dl id="csum" aria-live="polite"></dl><p class="sm mute" id="cwhy"></p><p class="sm mute">Payment company charges and tax are not included. An order keeps the rate it was booked at.</p></div></div></div>
+</section>
+
+<section id="news" hidden>
+<h1>Mineral news</h1>
+<div class="why"><p><b>The owner asked</b>Regular updates on minerals in Uganda and East Africa, above all discoveries.</p><p><b>What changes</b>Chosen sources feed a queue. An analyst reads each item, then publishes.</p><p><b>Good to know</b>Nothing is published automatically. A false discovery claim could mislead buyers.</p></div>
+<div class="half"><div class="card"><header><h3>Waiting for review</h3><span class="sm mute" id="nq"></span></header><ul class="news" id="nwait"></ul></div><div class="card"><header><h3>On the site</h3><select id="n-c" aria-label="Country" style="width:auto"><option value="">All countries</option><option>Uganda</option><option>Tanzania</option><option>Kenya</option></select></header><ul class="news" id="nlive"></ul></div></div><p class="sample">Placeholder headlines. None of them reports a real event.</p>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),on=(i,e,f)=>$(i).addEventListener(e,f),opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+const CREDIT={m:'Photo: JJ Harrison, CC BY-SA 3.0, Wikimedia Commons',c:'Photo: CarlesMillan, CC BY-SA 3.0, Wikimedia Commons'};
+$('cr1').textContent=CREDIT.m;$('cr2').textContent='Sample listing. '+CREDIT.c;
+
+/* overview */
+$('chg').innerHTML=[
+['Booking','Name, email, service, details','Adds professional, date, online or in person, and fee','booking'],
+['Identity check','Not built','Offered at sign-up, can be skipped, needed to sell or offer services','identity'],
+['Prices','Typed in by staff','Automatic where a feed covers the mineral','prices'],
+['Listing checks','Moderator approves the listing','Shows identity, licence, assay and inspection separately','listing'],
+['Directory','Sample experts only','Experts in 22 categories, equipment suppliers and mines','directory'],
+['Services','APXTRACT’s own, in two families','16 categories, with services from verified providers','services'],
+['Dashboard','One dashboard, 8 roles','Same dashboard, 11 roles','dashboard'],
+['Commission','None','5% to 10%, set by admins','commission'],
+['News','None','Reviewed news on Uganda and East Africa','news']
+].map(r=>`<tr><td class="b">${r[0]}</td><td class="old">${r[1]}</td><td>${r[2]}</td><td><a class="go" href="#${r[3]}">Open</a></td></tr>`).join('');
+
+/* shared */
+const CATS=['Geologists','Metallurgical engineers','Mining engineers','Mineral processing engineers','Exploration geophysicists','Geotechnical engineers','Chemists','Drilling and blasting specialists','Technical operators','Mine surveyors','Laboratory technicians','Mining lawyers','ESG specialists','Mine support and tunnelling experts','Mine drainage experts','Mine ventilation experts','Mineral resource estimation specialists','Exploration drilling specialists','Health and safety professionals','Mineral economists and project finance','Mine rehabilitation and environment','Other mining professionals'];
+const bad=(el,msg)=>{el.setAttribute('aria-invalid','true');const e=document.createElement('p');e.className='err';e.id=el.id+'-err';e.textContent=msg;el.setAttribute('aria-describedby',e.id);el.after(e);el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')};
+const clear=f=>{f.querySelectorAll('.err').forEach(e=>e.remove());f.querySelectorAll('[aria-invalid]').forEach(e=>{e.removeAttribute('aria-invalid');e.removeAttribute('aria-describedby')})};
+const check=(f,rules)=>{clear(f);const b=rules.filter(r=>!r[1]);b.forEach(r=>bad($(r[0]),r[2]));if(b[0])$(b[0][0]).focus();return !b.length};
+
+/* booking */
+$('b-who').innerHTML='<option value="">Choose a professional</option>'+opts(CATS);
+const d=new Date();d.setDate(d.getDate()+1);const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;$('b-date').min=iso;
+const bsum=()=>{const p=$('b-phys').checked;$('b-dw').hidden=!p;const v=$('b-date').value;const r=[['Professional',$('b-who').value||'Not chosen'],['Preferred time',v?new Date(v+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+', '+$('b-time').value:'Not chosen'],['Meeting',p?'In person'+($('b-dist').value?', '+$('b-dist').value:''):'Online'],['Fee','Quoted before you confirm']];
+$('bsum').innerHTML=r.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')};
+on('bform','input',()=>{$('bmsg').innerHTML='';bsum()});
+on('bform','submit',e=>{e.preventDefault();const v=i=>$(i).value.trim();
+if(check($('bform'),[['b-name',v('b-name'),'Enter your name.'],['b-mail',/^\S+@\S+\.\S+$/.test(v('b-mail')),'Enter an email address, such as name@company.com.'],['b-who',v('b-who'),'Choose who you need.'],['b-what',v('b-what').length>9,'Tell us a little more, at least 10 characters.'],['b-date',v('b-date')>=iso,'Choose a date from tomorrow.'],['b-dist',!$('b-phys').checked||v('b-dist'),'Choose the district for the meeting.']]))
+$('bmsg').innerHTML='<div class="note ok"><b>Request received</b><p>The team confirms the time and fee within one working day. Nothing was sent: this is a preview.</p></div>'});
+
+/* identity */
+const KS={none:['wa','Verify your identity to start selling','This reminder stays on the dashboard until it is done.'],pend:['','We are checking your documents','You will get an email and a notification when there is a decision.'],more:['wa','We need one more thing','Example: the address on the bill can’t be read. Send a clearer photo.'],rej:['bad','We couldn’t verify you','Example: the name on the ID differs from the account. You can correct it and try again.'],ok:['ok','You are verified','A badge now shows on your public profile. We remind you before your ID expires.']};
+const ks=()=>{const s=$('k-st').value,k=KS[s],y=s==='ok';$('kmsg').innerHTML=`<div class="note ${k[0]}"><b>${k[1]}</b><p>${k[2]}</p></div>`;
+$('kcan').innerHTML=[['Browse, enquire and book',1],['Save drafts',1],['Publish a listing',y],['Offer a service or expert profile',y],['Receive a paid booking',y]].map(r=>`<tr><td>${r[0]}</td><td><span class="bdg ${r[1]?'ok':'ln'}">${r[1]?'Yes':'Not yet'}</span></td></tr>`).join('')};
+const kset=s=>{$('k-st').value=s;clear($('kform'));ks()};
+on('k-st','change',ks);on('k-skip','click',()=>kset('none'));on('k-try','click',()=>kset('pend'));
+on('kform','submit',e=>{e.preventDefault();if(check($('kform'),[['k-f1',$('k-f1').files.length,'Add a photo of the document.'],['k-f2',$('k-f2').files.length,'Add a selfie.'],['k-f3',$('k-f3').files.length,'Add the proof of address.']]))kset('pend')});
+
+/* prices */
+const P=[['Gold','$2,650','per troy ounce','Live','Today, 12:40'],['Copper','$9,813','per tonne','Daily close','Yesterday’s close'],['Tin','$31,200','per tonne','Daily close','Yesterday’s close'],['Cobalt','$26.40','per kg','Feed','Set by the provider'],['Lithium','$10,850','per tonne LCE','Feed','Set by the provider'],['Iron ore','$104','per tonne','Feed','Set by the provider'],['Tungsten','$345','per mtu','Feed','Set by the provider'],['Graphite','$620','per tonne','Feed','Set by the provider'],['Columbite-tantalite','$158','per kg','Staff','Date of entry'],['Beryllium','$1,193.25','per kg','Staff','Date of entry']];
+const pr=()=>{$('ptab').innerHTML=P.filter(r=>$('p-all').checked||($('p-man').checked)===(r[3]==='Staff')).map(r=>`<tr><td class="b">${r[0]}</td><td><span class="num b">${r[1]}</span> <span class="mute sm">${r[2]}</span></td><td><span class="bdg ${r[3]==='Live'?'ok':r[3]==='Staff'?'':'ln'}">${r[3]==='Staff'?'Entered by staff':r[3]}</span></td><td>${r[4]}</td></tr>`).join('')};
+['p-all','p-feed','p-man'].forEach(i=>on(i,'change',pr));
+on('pheld','click',e=>{const h=e.target.dataset.h;if(h)$('pheld').innerHTML=`<p class="b" role="status">${h}</p>`});
+
+/* listing */
+const L={t:[['Seller identity',1,'APXTRACT, 12 Dec 2026'],['Right to sell the material',1,'Licence seen by APXTRACT, 12 Dec 2026'],['Assay',2,'Supplied by the seller, not repeated by us'],['Site inspection',0,'Not done. Buyers can request one']],c:[['Seller identity',1,'APXTRACT, 12 Dec 2026'],['Licence number',1,'Compared with the official cadastre, 12 Dec 2026'],['Boundaries on the ground',0,'Not done. Buyers can request a survey'],['Geological report',2,'Supplied by the seller, not reviewed by us']],e:[['Supplier identity',1,'APXTRACT, 12 Dec 2026'],['Proof of ownership',1,'Documents seen by APXTRACT, 12 Dec 2026'],['Working condition',2,'Stated by the supplier, not tested'],['Inspection',0,'Not done. Buyers can request one']]};
+const IC=['<circle cx="10" cy="10" r="8" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 3"/>','<circle cx="10" cy="10" r="9" fill="var(--up)"/><path d="m6 10 3 3 5-6" fill="none" stroke="var(--fill)" stroke-width="2"/>','<circle cx="10" cy="10" r="8" fill="none" stroke="var(--warn)" stroke-width="2"/><path d="M10 5.5v5M10 13v1.5" stroke="var(--warn)" stroke-width="2"/>'],LT=['Not done','Checked','Seller’s claim'];
+const li=()=>{const a=L[$('l-kind').value];$('lchk').innerHTML=a.map(r=>`<li><svg viewBox="0 0 20 20" aria-hidden="true">${IC[r[1]]}</svg><div><b>${r[0]}</b><p>${r[2]}</p></div><span class="sm b">${LT[r[1]]}</span></li>`).join('');$('lcount').textContent=a.filter(r=>r[1]===1).length+' of '+a.length+' checked by us'};on('l-kind','change',li);
+
+/* directory */
+$('d-cat').innerHTML='<option value="">All categories</option>'+opts(CATS);
+const D={ex:[['Grace Atim','Geologists','Kasese',['Mapping','Sampling plans'],'Available','Verified'],['Daniel Ssempijja','Mining lawyers','Kampala',['Licences','Joint ventures'],'Available','Verified'],['Esther Namubiru','ESG specialists','Tororo',['ESIA','Community agreements'],'From next month','Verified'],['Moses Okello','Metallurgical engineers','Kabale',['Test work','Process design'],'Available','Verified'],['Sample safety trainer','Health and safety professionals','Mubende',['Safety training','Site audits'],'Available','Verified'],['Sample tailings specialist','Mine rehabilitation and environment','Ntungamo',['Tailings management','Closure plans'],'Available','Verified']],
+su:[['Sample Crushers Ltd','Equipment supplier','Kampala',['Jaw crushers','Screens'],'6 products','Verified'],['Sample Pumps and Power','Equipment supplier','Mbarara',['Dewatering pumps','Generators'],'11 products','Verified'],['Sample Drilling Co.','Equipment supplier','Kasese',['Core rigs','Drill bits'],'4 products','Verified']],
+mi:[['Sample tin mine','Cassiterite','Ntungamo',['Operating'],'1 listing','Owner agreed'],['Sample wolfram mine','Wolframite','Kabale',['Operating'],'No listings','Owner agreed'],['Sample gold mine','Gold','Busia',['Exploring'],'2 listings','Owner agreed']]};
+const dr=()=>{const k=$('d-ex').checked?'ex':$('d-su').checked?'su':'mi',q=$('d-q').value.trim().toLowerCase(),c=$('d-cat').value;$('d-cw').hidden=k!=='ex';
+const a=D[k].filter(r=>(k!=='ex'||!c||r[1]===c)&&(!q||r.flat().join(' ').toLowerCase().includes(q)));
+$('dlist').innerHTML=a.map(r=>`<article class="card"><h3 style="font-size:19px">${r[0]}</h3><p class="mute">${r[1]}, ${r[2]}</p><div class="row">${r[3].map(s=>`<span class="bdg ln">${s}</span>`).join('')}</div><div class="foot"><span>${r[4]}</span><span class="bdg ok">${r[5]}</span></div></article>`).join('')||'<p class="note">No match in the samples. Try another category or clear the search.</p>'};
+['d-ex','d-su','d-mi','d-cat'].forEach(i=>on(i,'change',dr));on('d-q','input',dr);
+
+/* services */
+$('scat').innerHTML=['Geological services','Mineral exploration','Geophysics','Resource evaluation','Mining engineering','Mineral processing','Extractive metallurgy','Laboratory services','Drilling services','Mine infrastructure','Environmental services','ESG and community','Regulatory and legal','Project development','Procurement and technical support','ASM technical support'].map(x=>`<li class="note b">${x}</li>`).join('');
+const sv=(t,c)=>{$('s-b').textContent=t;$('s-b').className='bdg '+c};on('s-ok','click',()=>sv('Approved, on the site','ok'));on('s-no','click',()=>sv('Sent back with a reason','bad'));
+
+/* dashboard: [role, isNew, can, cannot, menu, tiles]; + marks a new item */
+const R=[['Client',0,'Book, enquire, and follow orders and payments.','Sell or offer services.',['My consultations','+My orders','+My payments'],[['1','Booked consultation'],['2','Open orders']]],
+['Lister',0,'Create listings and answer enquiries.','Publish before the identity check.',['My listings','Enquiries','+Identity check'],[['4','Live listings'],['3','New enquiries']]],
+['Professional',0,'Keep a profile, offer services, see earnings.','Publish before the identity check.',['+My profile','+My services','+Bookings','+Earnings','+Identity check'],[['2','New bookings'],['$925','Net earnings']]],
+['Company',0,'Run a company profile and its team.','See other companies’ records.',['+Company profile','+Team members','+Our services','+Earnings','+Identity check'],[['5','Team members'],['3','Bookings']]],
+['Equipment supplier',1,'Keep a supplier profile and product list.','Publish before the identity check.',['+Supplier profile','+My products','Enquiries','+Identity check'],[['11','Products'],['2','New enquiries']]],
+['Staff moderator',0,'Work on consultations, listings and role requests.','Open identity documents.',['Consultations','Role requests','Listing moderation','Services','+Mines register'],[['6','Consultations'],['4','Listings to check']]],
+['KYC officer',1,'Open identity documents and decide.','See payments or change settings.',['+Identity checks','+Expiring documents'],[['7','Waiting'],['2','Expire soon']]],
+['Finance officer',1,'Handle payments, refunds, payouts and commission.','Open identity documents.',['+Payments','+Payouts','+Reconciliation','+Disputes','+Commission'],[['3','Payouts due'],['1','Open dispute']]],
+['Market analyst',0,'Keep prices, the atlas and news up to date.','See identity documents or payments.',['Prices','Atlas content','+Local prices','+Mineral news'],[['1','Price held'],['3','News to review']]],
+['Admin',0,'Run the platform, including commission and reports.','Manage other admins or roles.',['Consultations','Listings','Users','+Identity checks','+Payments','+Commission','+Reports','Settings','Audit log'],[['24','Items waiting'],['2','Past target']]],
+['Super admin',0,'Everything, including admins and roles.','Nothing is blocked. Keep at least two people here.',['Everything Admin has','Roles and permissions','Data retention','Trash'],[['2','Super admins'],['0','Alerts']]]];
+$('r-role').innerHTML=R.map((r,i)=>`<option value="${i}">${r[0]}${r[1]?' (new role)':''}</option>`).join('');$('r-role').value='6';
+const LOGO=document.querySelector('.logo').outerHTML;
+const ro=()=>{const r=R[$('r-role').value];$('rmenu').innerHTML=LOGO+`<ul><li>Overview</li></ul><b>${r[0]}</b><ul>${r[4].map(m=>m[0]==='+'?`<li style="background:none;color:inherit">${m.slice(1)}<span class="new">New</span></li>`:`<li style="background:none;color:inherit">${m}</li>`).join('')}</ul>`;
+$('rmain').innerHTML=`<h2>${r[0]}</h2><div class="tiles">${r[5].map(t=>`<div><b>${t[0]}</b>${t[1]}</div>`).join('')}</div><dl><div><dt>Can</dt><dd>${r[2]}</dd></div><div><dt>Cannot</dt><dd>${r[3]}</dd></div></dl>`};on('r-role','change',ro);
+
+/* commission */
+document.querySelectorAll('.rate').forEach((s,i)=>s.innerHTML=`<option value="">${i?'Use the category rate':'Use the default'}</option>`+Array.from({length:11},(_,n)=>5+n/2).map(n=>`<option value="${n}">${n}%</option>`).join(''));
+const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const co=()=>{const def=+$('c-def').value,cat=$('c-cat').value,pro=$('c-pro').value,rate=+(pro||cat||def),a=Math.max(0,+$('c-amt').value||0),c=Math.round(a*rate)/100,cl=$('c-cli').checked;$('c-do').textContent=def+'%';
+$('csum').innerHTML=[['Client pays',usd(cl?a+c:a)],[`Commission at ${rate}%`,usd(c)],['Provider receives',usd(cl?a:a-c)]].map((r,i)=>`<div><dt>${r[0]}</dt><dd class="num" style="font-size:${i===1?18:23}px">${r[1]}</dd></div>`).join('');
+$('cwhy').textContent='This example is a drilling service. It uses the '+(pro?'provider’s own rate.':cat?'drilling services rate.':'default rate.');
+$('c-note').innerHTML=$('c-col').value==='s'?'<b>To confirm.</b> Flutterwave documents splits to Uganda bank accounts. Splits on MTN and Airtel payments are not confirmed.':'<b>Legal advice first.</b> APXTRACT would hold money that belongs to others until it pays the provider.'};
+['c-def','c-amt'].forEach(i=>on(i,'input',co));['c-cat','c-pro','c-prov','c-cli','c-col'].forEach(i=>on(i,'change',co));
+
+/* news */
+let N=[[1,'Placeholder: a company reports a gold discovery','Uganda','Company statement',0,1],[2,'Placeholder: ministry notice on licence renewals','Uganda','Government notice',0,0],[3,'Placeholder: graphite project update','Tanzania','Industry news',0,0],[4,'Placeholder: new export rules explained','Kenya','Government notice',1,0]];
+const ne=()=>{const w=N.filter(n=>!n[4]),c=$('n-c').value,l=N.filter(n=>n[4]===1&&(!c||n[2]===c));$('nq').textContent=w.filter(n=>n[4]===0).length+' items';
+const it=n=>`<b>${n[1]}</b><span class="sm mute">${n[2]}. Source: ${n[3]}</span>`;
+$('nwait').innerHTML=w.map(n=>`<li>${it(n)}${n[5]?'<span><span class="bdg wa">Discovery claim</span> <span class="sm">Name who made it before publishing</span></span>':''}<div class="row"><button class="btn" type="button" data-n="${n[0]}" data-v="1">Publish</button><button class="btn no" type="button" data-n="${n[0]}" data-v="2">Discard</button></div></li>`).join('')||'<li>All reviewed. New items arrive from the sources.</li>';
+$('nlive').innerHTML=l.map(n=>`<li>${it(n)}<button class="btn alt" type="button" data-n="${n[0]}" data-v="0" style="justify-self:start">Take down</button></li>`).join('')||'<li>No news for this country yet.</li>'};
+on('news','click',e=>{const b=e.target.closest('[data-n]');if(b){N.find(n=>n[0]==b.dataset.n)[4]=+b.dataset.v;ne()}});on('n-c','change',ne);
+
+[bsum,ks,pr,li,dr,ro,co,ne].forEach(f=>f());
+const label=()=>document.querySelectorAll('.stack td:not([data-l])').forEach(c=>c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent);label();new MutationObserver(label).observe($('ptab'),{childList:true});
+
+/* screens */
+const secs=[...document.querySelectorAll('main>section')];
+const show=first=>{const id=secs.some(s=>'#'+s.id===location.hash)?location.hash.slice(1):'overview';secs.forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('#tabs a').forEach(a=>{if(a.hash==='#'+id){a.setAttribute('aria-current','page');$('tabs').scrollLeft=a.offsetLeft-$('tabs').clientWidth/2+a.offsetWidth/2}else a.removeAttribute('aria-current')});if(first!==true)scrollTo(0,0)};
+addEventListener('hashchange',show);show(true);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

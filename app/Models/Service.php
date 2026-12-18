@@ -21,7 +21,7 @@ class Service extends Model
     /** The two families (FR-10): slug => [name, one-line description]. Each has its own page at /services/{family}. */
     public const FAMILIES = [
         'core' => ['Core services', 'Geology, modelling, processing and field work by registered geologists and engineers.'],
-        'governance' => ['Corporate and governance', 'Traceability, compliance, ESG, financing and policy for companies, investors and government.'],
+        'governance' => ['Corporate and governance', 'Traceability, compliance, ESG, financing and policy for companies, investors and development partners.'],
     ];
 
     /** Icons staff can pick for an offering (Lucide names). */

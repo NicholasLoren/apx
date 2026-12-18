@@ -20,6 +20,7 @@ This pack turns the APXTRACT mock-up into documents a product and engineering te
 | 05 | [05-data-model.md](05-data-model.md) | ERD v0: physical MySQL tables by module and phase |
 | 06 | [06-privacy.md](06-privacy.md) | Privacy and data protection: record of processing, retention, rights, breaches (GDPR, Uganda DPPA 2019) |
 | 07 | [07-deployment.md](07-deployment.md) | Deploying to Hostinger with `deploy.sh`: layout under one app folder, zero-downtime releases, database backups, rollback, demo data, cron |
+| 08 | [08-owner-feedback.md](08-owner-feedback.md) | Owner's remarks of December 2026: review, answers, price provider, open questions, build order |
 
 ## Recommended first commercial cut
 

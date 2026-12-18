@@ -69,6 +69,8 @@ class Catalogue
                     ->hint('Given to people whose account is suspended or closed.'),
                 'contact_phone' => Field::phone('Contact phone'),
                 'address' => Field::textarea('Postal address', 'Kampala, Uganda', 300),
+                'consultation_fee' => Field::text('Consultation fee', '', 120)
+                    ->hint('Shown on the booking form, for example "First call free, then USD 50 an hour". Leave empty to say the fee is quoted before anyone confirms.'),
                 'registration_open' => Field::bool('Let people create accounts', true)
                     ->hint('When off, the sign-up page is closed. Invitations and Google or X sign-in for existing accounts still work.'),
                 'announcement' => Field::text('Notice across the top of the site', '', 200)

@@ -139,7 +139,7 @@
                 @endif
                 <p class="text-sm text-muted-foreground">Geologists, metallurgists and lawyers our team has checked.</p>
                 <x-slot:footer>
-                    <x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">Book a geologist</x-ui.button>
+                    <x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">Book a consultation</x-ui.button>
                     <x-ui.button :href="route('experts')" size="sm" variant="ghost">All experts</x-ui.button>
                 </x-slot:footer>
             </x-ui.card>

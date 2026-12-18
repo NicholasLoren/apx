@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 0.2 |
-| Date | 14 December 2026 |
+| Version | 0.3 |
+| Date | 17 December 2026 |
 | Source | [02-functional-requirements.md §5](02-functional-requirements.md#5-domain-model-logical), decisions D-07 to D-11 |
 | Tracker | P0-15 |
 
@@ -150,7 +150,7 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `consultations` | id, user_id null, name, email, service, details, status, source, assigned_to null, timestamps, deleted_at | **built** (P1, FR-60) | `assigned_to` and `deleted_at` come with FR-61 |
+| `consultations` | id, user_id null, name, email, service, expert null, details, preferred_at null, mode (`virtual`/`physical`) null, district_id null, fee_shown null, status, source, assigned_to null, timestamps, deleted_at | **built** (P1, FR-60, FR-63) | `expert` is an `experts` list slug; `preferred_at` is the client's wish, `booked_for` the booking. `assigned_to` and `deleted_at` come with FR-61 |
 | `orders` | id, reference (unique), type, status, client_id → users, consultation_id null, service_id null, listing_id null, profile_id null, total_minor null, currency null, timestamps, deleted_at | P4 | Delivery spine |
 | `order_artefacts` | id, order_id, title, published_at null, timestamps | P4 | File in private media collection |
 | `reviews` | id, order_id (unique), rating, body, public_consent, timestamps | P4 | |
@@ -163,6 +163,26 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 |---|---|---|---|
 | `pages` | id, kind (`page`/`legal`/`help`), slug, section null (Help topic), title, summary, body (Markdown), draft (json) null, under_review, sort, published_at null, updated_by null, timestamps, deleted_at | **built** (P1) | FR-122, FR-03, FR-04. Live columns are what visitors see; `draft` holds unpublished edits; `published_at` null = not on the site (D-22) |
 | `audit_logs` | id, actor_id null → users, action, subject_type null, subject_id null, meta (JSON) null, ip null, user_agent null, created_at | **built** (P0-13) | Append-only. `action` is `resource.verb`, e.g. `listing.published` |
+
+### Planned from owner feedback (D-23 to D-27)
+
+Draft shapes, to settle when each is built.
+
+| Table | Columns | Phase | Notes |
+|---|---|---|---|
+| `kyc_submissions` (extends the row above) | + document_type, document_expires_on null, address_proof_type, status `pending` / `verified` / `rejected` / `more_info` | P3 | Selfie and documents in an encrypted private collection (FR-112) |
+| `expert_profile` | profile_id, expert (slug) | P4 | Replaces `profiles.disciplines`. The categories are the `experts` list in `list_options` (**built**, FR-54) |
+| `profiles` (extends) | + title, qualifications, experience_years, projects, fees, availability, contribution; kind `expert` / `supplier` | P4 | FR-50, FR-55 |
+| `service_categories`, `service_provider` | slug, name, sort; service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13, FR-14 |
+| `listing_checks` | listing_id, kind, checked_by, checked_on, expires_on null, note, withdrawn_at null | P3 | FR-46 |
+| `mines` | slug, name, district_id and finer units, operator null, coordinates null, consent_by, consent_on, consent_note, published_at null | P4 | FR-47 |
+| `price_feeds` (extends) | + symbol, source unit, stale_hours, max_change | P2 | FR-34 |
+| `price_ticks` | mineral_id, amount, unit, market_at, fetched_at, source | P2 | Intraday prices; the day's last one becomes the `prices` entry, which stays one per day |
+| `local_prices` | mineral_id, district_id null, amount_minor, currency, unit, recorded_on, source | P2 | FR-35 |
+| `news_items` | title, summary, url (unique), source, country, published_on, status, reviewed_by | P2 | FR-123 |
+| `commission_rules` | scope (`default` / category / provider), scope_id null, rate_bp, borne_by, due_on, refund_rule, starts_at, created_by | P5 | Basis points, 500 to 1000. Rows are added, never edited (FR-83) |
+| `orders` (extends) | + commission_rate_bp, commission_minor, net_minor, terms (JSON) | P5 | Copied when booked |
+| `payouts`, `disputes` | order_id, amount, status, provider reference; order_id, opened_by, reason, outcome, decided_by | P5 | FR-84, FR-72 |
 
 ## 4. Decided questions
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 0.1 |
-| Date | 14 December 2026 |
+| Version | 0.2 |
+| Date | 17 December 2026 |
 | Laws | Uganda Data Protection and Privacy Act 2019 (DPPA) and its 2021 Regulations; EU GDPR where we serve people in the EU |
 | Code | `config/privacy.php`, `App\Support\PersonalData`, `apx:prune-personal-data`, account page "Your data" |
 | Tracker | T-31 (notices), P3 (KYC) |
@@ -31,8 +31,8 @@ Lawful basis wording: GDPR article first, then the nearest DPPA ground. The DPPA
 | **Sign in with Google or X** (built, D-18) | Users who choose it | Name, provider email, provider user id, when last used. No tokens, no avatar | Create the account and sign in | GDPR 6(1)(b) contract. DPPA s.7(2) contract | With the account; removed when disconnected or the account is deleted | Google LLC or X Corp. as independent controllers of their own sign-in | Provider-side (US); no data sent by us beyond the OAuth exchange |
 | **Invitations** (built, T-14) | People invited by staff | Email, optional name, role, who invited them | Send the invitation and create the account | GDPR 6(1)(f) legitimate interest in staffing the platform. DPPA s.7(2) | Deleted 90 days after the invitation is used, revoked or expired | Email provider; staff with invitation permissions | TBD with hosting choice |
 | **Role requests** (built, FR-111) | Users asking for a role | Role, the note they write, the decision and reason | Decide who may work on the platform | GDPR 6(1)(b) contract. DPPA s.7(2) | With the account; erased when the account is | Staff with `roleRequests.decide` | TBD with hosting choice |
-| **Consultation requests** (built, FR-60) | Guests and users | Name, work email, service, free-text project details, link to account | Answer the request and run the consultation | GDPR 6(1)(b) steps before a contract at the person's request. DPPA s.7(2) contract | Anonymised 24 months after last update, or at once when the user deletes the account. Team notes, owner and booked time (FR-61) are kept with the request | Hosting; email provider; staff with consultation permissions | TBD with hosting choice |
-| **Listings and KYC** (planned, P3) | Listers, companies, professionals | Identity documents, company registration, licence numbers, contact details, listing content | Verify sellers and professionals, publish listings | GDPR 6(1)(b) contract; 6(1)(c) legal obligation where licensing law requires checks. DPPA s.7(2) contract / legal obligation | TBD before P3. Run a DPIA first | Hosting; object storage (TBD, P0-16); Meilisearch (self-hosted) for public listing text only, never KYC files | TBD |
+| **Consultation requests** (built, FR-60, FR-63) | Guests and users | Name, work email, service, professional wanted, free-text project details, preferred time, online or in person with the district, link to account | Answer the request and run the consultation | GDPR 6(1)(b) steps before a contract at the person's request. DPPA s.7(2) contract | Anonymised 24 months after last update, or at once when the user deletes the account. Team notes, owner and booked time (FR-61) are kept with the request | Hosting; email provider; staff with consultation permissions | TBD with hosting choice |
+| **KYC** (planned, P3, D-23) | Anyone who chooses to verify; required to sell or offer services | Selfie, identity document, proof of address (may be a bank statement), company registration, licence numbers. Compared by eye: no face recognition | Verify sellers and professionals, publish listings | GDPR 6(1)(b) contract; 6(1)(c) legal obligation where licensing law requires checks. DPPA s.7(2) contract / legal obligation | TBD before P3. Run a DPIA first | Hosting; object storage (TBD, P0-16); Meilisearch (self-hosted) for public listing text only, never KYC files | TBD |
 | **Listings** (built, FR-41) | Listers | Title, description, district, price, photos, video, PDF reports, link to account | Show the listing on the marketplace once approved | GDPR 6(1)(b) contract. DPPA s.7(2) contract | Until the lister deletes it (30-day trash, D-10), or at once when the account is deleted | Hosting; the public, once approved; staff with listing permissions | TBD with hosting choice |
 | **Enquiries** (built, FR-44) | Buyers, guests | Name, email, optional phone, message, listing, link to account | Pass an enquiry to the lister | GDPR 6(1)(b) steps before a contract. DPPA s.7(2) contract | Unconfirmed guest enquiries: 30 days. Confirmed: TBD (proposal: 24 months, as consultations). At once when the sender deletes their account | Hosting; email provider; the lister who receives it | TBD |
 | **Payments** (planned, P5) | Paying users | Billing name, amounts, order history, payment provider reference (no card numbers) | Take payment, keep accounts | GDPR 6(1)(b) contract; 6(1)(c) tax records. DPPA s.7(2) contract / legal obligation | As tax law requires (to confirm, usually several years) | Payment provider (TBD); hosting | TBD |
@@ -40,6 +40,8 @@ Lawful basis wording: GDPR article first, then the nearest DPPA ground. The DPPA
 | **Audit log** (built, NFR-06) | Users and staff who act | Actor id, action, subject, meta, IP address, user agent | Security, accountability for publishing, KYC, prices, payments and roles | GDPR 6(1)(f) legitimate interests (security, accountability) † | Rows kept. IP and user agent cleared after 90 days | Hosting | TBD |
 | **List exports** (built, T-15) | Staff and admins who export; the people in the exported list | Whatever columns the list holds (for example names, emails, roles, consultation details) | Let staff work on a list in a spreadsheet | GDPR 6(1)(f) legitimate interests (running the platform) † | Small exports download at once and are not kept. Big ones (over `exports.now` rows) are stored on the private disk for 7 days, then deleted with their row; only the person who asked can download, while they hold the export permission. Every export and download is in the audit log | Hosting | TBD |
 | **Server logs and sessions** (built) | All visitors | IP, user agent, URL, time; session id and CSRF token cookies | Run and secure the site | GDPR 6(1)(f) legitimate interests (security) † | Sessions: until expiry (`SESSION_LIFETIME`). Logs: TBD with hosting (proposal 14 days) | Hosting; Redis (self-hosted) | TBD |
+| **Mines register** (planned, P4) | Mine owners and operators | Name, place, operator, who consented and when | Show mines that agreed to be listed | Consent | Until consent is withdrawn | Hosting; the public, once published | TBD |
+| **Commission, payouts and disputes** (planned, P5) | Clients, providers | Amounts, commission, payout account reference, dispute reasons and files | Pay providers, settle disputes, keep accounts | GDPR 6(1)(b) contract; 6(1)(c) tax records. DPPA s.7(2) contract / legal obligation | As payments | Payment provider (TBD); hosting | TBD |
 
 Self-hosted components (Meilisearch, Redis, MySQL) run on our own servers and are not separate processors; the hosting company is. Fonts and images are self-hosted; the site makes no third-party requests from the browser.
 
@@ -61,7 +63,7 @@ Applied daily at 03:15 by `php artisan apx:prune-personal-data` (scheduled in `r
 
 | Data | Rule | Config key |
 |---|---|---|
-| Consultation requests | Anonymise (name → "Deleted user", email → `deleted-{id}@invalid`, details removed, account link cleared) when `updated_at` is older than 24 months | `consultations_months` = 24 |
+| Consultation requests | Anonymise (name → "Deleted user", email → `deleted-{id}@invalid`, details, preferred time and district removed, account link cleared) when `updated_at` is older than 24 months | `consultations_months` = 24 |
 | Audit log network details | Clear `ip` and `user_agent` on rows older than 90 days. The rows stay (NFR-06); this is the only change ever made to audit rows | `audit_network_days` = 90 |
 | Unverified accounts | Delete accounts whose email was never verified, 30 days after sign-up, anonymising their consultations first | `unverified_account_days` = 30 |
 | Deleted accounts | Removed at once on request (hard delete) | n/a |
@@ -101,6 +103,6 @@ The command is idempotent and prints what it changed.
 - [ ] Decide and document international transfers with the hosting choice (DPPA s.19 and GDPR Chapter V).
 - [ ] Counsel to confirm the DPPA lawful basis for the audit log and server logs († above), and the response timelines.
 - [ ] Legal review of the privacy notice, cookie notice and terms (T-31).
-- [ ] Data protection impact assessment (DPIA) before KYC is built (P3); set KYC document retention.
+- [ ] Data protection impact assessment (DPIA) before KYC is built (P3); set KYC document retention. Cover the selfie, bank statements used as proof of address, encryption, who may open files, and deletion after a decision or account closure.
 - [ ] Set server log retention with hosting (P0-18).
 - [ ] Reconcile D-10 (soft deletes, 30-day trash) with erasure: self-service account deletion is a hard delete by design; staff deletions through the trash must also purge personal data when the trash is emptied.

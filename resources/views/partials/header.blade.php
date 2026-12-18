@@ -60,7 +60,7 @@
         </nav>
 
         <span class="flex-1"></span>
-        <x-ui.button :href="route('book')" ping class="max-sm:hidden">Book a geologist</x-ui.button>
+        <x-ui.button :href="route('book')" ping class="max-sm:hidden">Book a consultation</x-ui.button>
         <button type="button" class="inline-flex h-11 items-center rounded border border-border px-3 lg:hidden"
                 @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-expanded="false">Menu</button>
     </div>

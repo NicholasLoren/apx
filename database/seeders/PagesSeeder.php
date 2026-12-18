@@ -141,7 +141,7 @@ APXTRACT, Kampala, Uganda, is the controller of the personal data described here
 |---|---|---|
 | You create an account | Name, email, password (stored only as a secure hash), roles, two-factor settings if you turn them on | To run your account and keep it secure. Basis: contract. |
 | You sign in with Google or X | Your name, the email the provider shares with us, and the provider's id for your account. We do not receive your provider password, and we keep no access tokens or profile photo. | To create your account and sign you in. Basis: contract. |
-| You request a consultation | Name, work email, the service you chose and your project details | To answer your request and prepare a quote. Basis: steps you asked for before a contract. |
+| You request a consultation | Name, work email, the service and professional you chose, your project details, the time you would like, and whether to meet online or in person (with the district) | To answer your request and prepare a quote. Basis: steps you asked for before a contract. |
 | You take certain actions | An audit record of what was done, when, by which account, with IP address and browser type | Security and accountability for publishing, verification, prices, payments and role changes. Basis: legitimate interests in running a secure, trustworthy marketplace. |
 | You use the site | A session cookie and a security token (see [cookies](/cookies)) | To keep you signed in and protect forms. Strictly necessary. |
 
@@ -301,7 +301,9 @@ You can ask for help from any [service page](/services) or from [Book a consulta
 
 1. Give your name and work email.
 2. Choose what you need. On a service page this is already chosen for you.
-3. Describe the project: the mineral, the district and what you want to achieve.
+3. Choose the kind of professional you need, if you know.
+4. Describe the project: the mineral, the district and what you want to achieve.
+5. Pick a date and time, and whether to meet online or in person. This is a request: your time is fixed once we confirm it.
 
 A coordinator in Kampala reads every request and calls or emails you within one working day. If you are signed in, you can follow the request in your dashboard under **My consultations**.
 MD, true],

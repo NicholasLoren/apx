@@ -18,7 +18,7 @@
         @if ($service->activities->isNotEmpty())
             <ul class="mt-3 grid gap-1 text-sm">
                 @foreach ($service->activities->take(3) as $activity)
-                    <li class="flex gap-2"><x-ui.icon name="check" class="mt-0.5 flex-none text-up" /> {{ $activity->title }}</li>
+                    <li class="flex gap-2"><x-ui.icon name="check" class="mt-0.5 size-4 flex-none text-up" /> {{ $activity->title }}</li>
                 @endforeach
             </ul>
         @endif

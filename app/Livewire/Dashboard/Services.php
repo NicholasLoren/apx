@@ -116,6 +116,7 @@ class Services extends Component
 
         $fields = [
             'family' => $data['family'],
+            'category' => $data['category'],
             'title' => $data['title'],
             'summary' => $data['summary'],
             'body' => $data['body'] ?: null,
@@ -216,6 +217,7 @@ class Services extends Component
             'position' => $service ? $this->position($service) : null,
             'minerals' => Mineral::orderBy('sort')->orderBy('name')->pluck('name', 'id')->all(),
             'bookAs' => Lists::options('services', $service?->consultation_service),
+            'categories' => Lists::options('service-categories', $service?->category),
             'currencies' => $this->currencies(),
             'can' => ['update' => $user->can('services.update'), 'create' => $user->can('services.create'), 'delete' => $user->can('services.delete')],
         ]);
@@ -245,6 +247,7 @@ class Services extends Component
 
         $this->form = [
             'family' => $s->family ?? 'core',
+            'category' => $s->category ?? '',
             'title' => $s->title ?? '',
             'summary' => $s->summary ?? '',
             'body' => $s->body ?? '',
@@ -270,7 +273,7 @@ class Services extends Component
         $service->load(['activities', 'packages', 'minerals:id,name']);
 
         return [
-            ...$service->only(['family', 'title', 'summary', 'body', 'icon', 'consultation_service', 'standards', 'published']),
+            ...$service->only(['family', 'category', 'title', 'summary', 'body', 'icon', 'consultation_service', 'standards', 'published']),
             'activities' => $service->activities->pluck('title')->all(),
             'packages' => $service->packages->map(fn ($p) => [$p->title, $p->scope, $p->duration, $p->price_minor, $p->currency])->all(),
             'minerals' => $service->minerals->pluck('name')->sort()->values()->all(),
@@ -288,6 +291,7 @@ class Services extends Component
     {
         return [
             'form.family' => ['required', Rule::in(array_keys(Service::FAMILIES))],
+            'form.category' => ['required', Rule::in(array_keys(Lists::options('service-categories', $service->category)))],
             'form.title' => ['required', 'string', 'max:120', Rule::unique('services', 'title')->ignore($service->id)],
             'form.summary' => ['required', 'string', 'max:300'],
             'form.body' => ['nullable', 'string', 'max:5000'],
@@ -311,6 +315,8 @@ class Services extends Component
     private function messages(): array
     {
         return [
+            'form.category.required' => 'Choose a category.',
+            'form.category.in' => 'Choose a category from the list.',
             'form.packages.*.title.required' => 'Give the package a name.',
             'form.packages.*.scope.required' => 'List what the package includes, one item per line.',
             'form.packages.*.amount.numeric' => 'Enter a price, or leave it empty to show “Quote”.',

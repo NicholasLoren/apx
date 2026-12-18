@@ -130,7 +130,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | FR-11 | Offering detail | Must | P1 | done | Description, ordered activities, related minerals (published ones, linked to the atlas), related standards, booking form preselecting the offering's consultation type (source `service:{slug}`). Staff add, remove and reorder activities, and reorder offerings in a family. "Start an order" waits for orders (FR-70). `ServicesTest.php` |
 | FR-12 | Packages and custom offers | Should | P1 | in progress | Packages done: name, scope bullets, indicative duration, price from or "Quote"; "Ask about this package" names it in the booking form. Custom offer is the booking form for now; becoming a Draft order with file uploads waits for FR-70 |
 | FR-13 | Services from providers | Should | P4 | todo | Proposed priority. Needs FR-112 |
-| FR-14 | Service categories (16) | Should | P4 | todo | Proposed priority.  |
+| FR-14 | Service categories (16) | Should | P4 | done | 18 Dec 2026. The `service-categories` dropdown list (Settings → Dropdown lists); each offering picks one in Dashboard → Services. /services shows only categories with a published offering, in the list's order, with jump links; offerings without a category, or whose category is hidden, come last under "Other services". The two families and their pages stay. Policy advisory is filed under Regulatory and legal for now. `ServicesTest.php` |
 
 ### MOD-03 Mineral atlas
 

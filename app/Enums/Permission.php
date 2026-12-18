@@ -54,7 +54,7 @@ enum Permission: string
             self::SettingsExports => 'Change export limits and spreadsheet headings',
             self::SettingsRetention => 'Change how long the trash and personal data are kept',
             self::SettingsPrices => 'Change price settings: when prices count as out of date, how long manual quotes last',
-            self::SettingsLists => 'Change dropdown lists: mineral groups, listing types, price units, services, reasons',
+            self::SettingsLists => 'Change dropdown lists: mineral groups, listing types, price units, services, service and expert categories, reasons',
         };
     }
 }

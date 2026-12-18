@@ -3,7 +3,7 @@
         <x-apx.breadcrumbs :items="['Services' => route('services.index'), $service->familyName() => route('services.family', $service->family), $service->title => null]" />
     </div>
 
-    <x-apx.page-header :title="$service->title" :eyebrow="$service->familyName()" :lead="$service->summary" class="!pt-5 !pb-6" />
+    <x-apx.page-header :title="$service->title" :eyebrow="$service->categoryName() ?? $service->familyName()" :lead="$service->summary" class="!pt-5 !pb-6" />
 
     <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div class="grid gap-6">
@@ -21,7 +21,7 @@
                 <x-ui.card title="What we do">
                     <ul class="grid gap-2.5 sm:grid-cols-2">
                         @foreach ($service->activities as $activity)
-                            <li class="flex gap-2.5"><x-ui.icon name="check" class="mt-1 flex-none text-up" /> {{ $activity->title }}</li>
+                            <li class="flex gap-2.5"><x-ui.icon name="check" class="mt-1 size-4 flex-none text-up" /> {{ $activity->title }}</li>
                         @endforeach
                     </ul>
                 </x-ui.card>
@@ -40,7 +40,7 @@
                                 </p>
                                 <ul class="mt-3 mb-4 grid gap-1.5 text-[15px]">
                                     @foreach ($package->scope as $item)
-                                        <li class="flex gap-2"><x-ui.icon name="check" class="mt-1 flex-none text-up" /> {{ $item }}</li>
+                                        <li class="flex gap-2"><x-ui.icon name="check" class="mt-1 size-4 flex-none text-up" /> {{ $item }}</li>
                                     @endforeach
                                 </ul>
                                 <x-ui.button variant="default" size="sm" class="mt-auto w-fit"
@@ -72,7 +72,7 @@
                         <x-ui.card title="Standards we work to">
                             <ul class="grid gap-2 text-[15px]">
                                 @foreach ($service->standards as $standard)
-                                    <li class="flex gap-2"><x-ui.icon name="shield-check" class="mt-1 flex-none text-primary" /> {{ $standard }}</li>
+                                    <li class="flex gap-2"><x-ui.icon name="shield-check" class="mt-1 size-4 flex-none text-primary" /> {{ $standard }}</li>
                                 @endforeach
                             </ul>
                         </x-ui.card>

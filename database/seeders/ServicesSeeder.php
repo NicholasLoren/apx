@@ -6,6 +6,7 @@ use App\Models\Mineral;
 use App\Models\Service;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Idempotent: the starting services catalogue (FR-10). The offering names come
@@ -16,6 +17,20 @@ use Illuminate\Support\Facades\DB;
  */
 class ServicesSeeder extends Seeder
 {
+    /** FR-14: the category each starting offering belongs to. */
+    public const CATEGORIES = [
+        'exploration-geology' => 'mineral-exploration',
+        'geological-modelling-and-reserve-estimation' => 'resource-evaluation',
+        'mineral-processing-and-beneficiation' => 'mineral-processing',
+        'field-assessment-and-report' => 'geological-services',
+        'supply-chain-traceability' => 'esg-and-community',
+        'regulatory-compliance-and-due-diligence' => 'regulatory-and-legal',
+        'esg' => 'esg-and-community',
+        'asm-formalisation-and-support' => 'asm-technical-support',
+        'financing-taxation-and-royalties' => 'project-development',
+        'policy-advisory-and-capacity-building' => 'regulatory-and-legal',
+    ];
+
     /** family => list of [slug, title, icon, summary, activities, standards, mineral slugs, packages [title, scope, duration]] */
     public const ROWS = [
         'core' => [
@@ -102,6 +117,9 @@ class ServicesSeeder extends Seeder
                         'standards' => $standards, 'sort' => ++$sort, 'published' => true,
                         'consultation_service' => $family === 'core' ? 'geology' : 'compliance',
                     ]);
+                    if (Schema::hasColumn('services', 'category')) { // added after the migration that first runs this seeder
+                        $service->update(['category' => self::CATEGORIES[$slug] ?? null]);
+                    }
                     foreach ($activities as $i => $activity) {
                         $service->activities()->create(['title' => $activity, 'sort' => $i]);
                     }

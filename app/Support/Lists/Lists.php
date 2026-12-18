@@ -10,6 +10,7 @@ use App\Models\ListOption;
 use App\Models\Mineral;
 use App\Models\MineralGroup;
 use App\Models\Price;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +29,7 @@ final class Lists
         'listing-types' => ['Listing types', 'What sellers can list. A type you add has the common fields only; the extra detail fields belong to the built-in types.', ListingType::class],
         'units' => ['Price units', 'Units for listing prices and mineral prices. The short form follows the price, as in $9,813 /t; the label is what the dropdown shows.', null],
         'services' => ['Consultation services', 'What visitors can ask for on the consultation form, and the filter on the consultations list.', null],
+        'service-categories' => ['Service categories', 'The sections of the services catalogue. A category with no published service is not shown.', null],
         'experts' => ['Expert categories', 'The kinds of professional visitors can ask for on the consultation form.', null],
         'reasons' => ['Reasons to send a listing back', 'Ready-made reasons moderators can add with one click when they ask for changes or take a listing down. They can still edit the text.', null],
     ];
@@ -92,6 +94,7 @@ final class Lists
                 ->mergeRecursive(Price::selectRaw('unit as u, count(*) as n')->groupBy('unit')->pluck('n', 'u'))
                 ->map(fn ($n) => array_sum((array) $n))->all()),
             'services' => $bySlug(Consultation::withTrashed()->selectRaw('service, count(*) as n')->groupBy('service')->pluck('n', 'service')->all()),
+            'service-categories' => $bySlug(Service::whereNotNull('category')->selectRaw('category, count(*) as n')->groupBy('category')->pluck('n', 'category')->all()),
             'experts' => $bySlug(Consultation::withTrashed()->whereNotNull('expert')->selectRaw('expert, count(*) as n')->groupBy('expert')->pluck('n', 'expert')->all()),
             default => [],
         };

@@ -5,12 +5,22 @@
         <x-slot:actions><x-ui.button :href="route('book')" ping>Book a consultation</x-ui.button></x-slot:actions>
     </x-apx.page-header>
 
-    @foreach (App\Models\Service::FAMILIES as $key => [$name, $lead])
-        @continue(! $families->has($key))
-        <x-apx.section :title="$name" :intro="$lead" class="!pt-2">
-            <x-slot:actions><a href="{{ route('services.family', $key) }}" class="font-semibold">All {{ Str::lower($name) }}</a></x-slot:actions>
+    @if (count($categories) > 1)
+        <nav aria-label="Service categories" class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pb-2">
+            <ul class="flex flex-wrap gap-2">
+                @foreach ($categories as $c)
+                    <li><a href="#{{ $c['slug'] }}" class="inline-flex items-center gap-1.5 rounded border border-border bg-card px-3 py-1.5 text-sm font-semibold text-foreground hover:border-link hover:no-underline">
+                        {{ $c['name'] }} <span class="font-normal text-muted-foreground">{{ $c['services']->count() }}</span>
+                    </a></li>
+                @endforeach
+            </ul>
+        </nav>
+    @endif
+
+    @foreach ($categories as $c)
+        <x-apx.section :id="$c['slug']" :title="$c['name']" class="scroll-mt-24 !pt-6">
             <div class="grid gap-4 md:grid-cols-2">
-                @foreach ($families[$key] as $service)
+                @foreach ($c['services'] as $service)
                     <x-apx.service-card :service="$service" />
                 @endforeach
             </div>

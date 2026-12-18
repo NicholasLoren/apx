@@ -89,7 +89,7 @@ erDiagram
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `services` | id, family (`core`/`governance`), slug, title, summary, body null, icon, consultation_service null, standards (json) null, sort, published, updated_by null, timestamps | **built** (P1) | FR-10, FR-11. `consultation_service` is the `list_options` services slug the booking form preselects. Slugs `core`, `governance`, `project-management`, `expert-sourcing` are reserved |
+| `services` | id, family (`core`/`governance`), category null, slug, title, summary, body null, icon, consultation_service null, standards (json) null, sort, published, updated_by null, timestamps | **built** (P1) | FR-10, FR-11, FR-14. `category` is a `service-categories` list slug (the owner's 16); `consultation_service` is the `list_options` services slug the booking form preselects. Slugs `core`, `governance`, `project-management`, `expert-sourcing` are reserved |
 | `service_activities` | id, service_id, title, sort | **built** | Ordered activities (FR-11) |
 | `service_packages` | id, service_id, title, scope (json bullets), duration null, price_minor null, currency null, sort, timestamps | **built** | Null price = "Quote" (FR-12) |
 | `mineral_service` | mineral_id, service_id | **built** | Related minerals (FR-11) |
@@ -173,7 +173,7 @@ Draft shapes, to settle when each is built.
 | `kyc_submissions` (extends the row above) | + document_type, document_expires_on null, address_proof_type, status `pending` / `verified` / `rejected` / `more_info` | P3 | Selfie and documents in an encrypted private collection (FR-112) |
 | `expert_profile` | profile_id, expert (slug) | P4 | Replaces `profiles.disciplines`. The categories are the `experts` list in `list_options` (**built**, FR-54) |
 | `profiles` (extends) | + title, qualifications, experience_years, projects, fees, availability, contribution; kind `expert` / `supplier` | P4 | FR-50, FR-55 |
-| `service_categories`, `service_provider` | slug, name, sort; service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13, FR-14 |
+| `service_provider` | service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13. The categories are the `service-categories` list (**built**, FR-14) |
 | `listing_checks` | listing_id, kind, checked_by, checked_on, expires_on null, note, withdrawn_at null | P3 | FR-46 |
 | `mines` | slug, name, district_id and finer units, operator null, coordinates null, consent_by, consent_on, consent_note, published_at null | P4 | FR-47 |
 | `price_feeds` (extends) | + symbol, source unit, stale_hours, max_change | P2 | FR-34 |

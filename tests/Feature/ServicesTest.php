@@ -5,9 +5,11 @@ use App\Livewire\Consultations\RequestForm;
 use App\Livewire\Dashboard\Services;
 use App\Models\AuditLog;
 use App\Models\Consultation;
+use App\Models\ListOption;
 use App\Models\Mineral;
 use App\Models\Page;
 use App\Models\Service;
+use Database\Seeders\ServicesSeeder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -17,7 +19,7 @@ it('loads the two families and their offerings from the mock-up (FR-10)', functi
     ]);
     expect(Service::where('family', 'governance')->count())->toBe(6);
 
-    $this->get('/services')->assertOk()->assertSeeInOrder(['Core services', 'Exploration geology', 'Corporate and governance', 'Supply-chain traceability', 'Project management']);
+    $this->get('/services')->assertOk()->assertSeeInOrder(['Exploration geology', 'Supply-chain traceability', 'Project management']);
     $this->get('/services/core')->assertOk()->assertSee('Field assessment and report')->assertDontSee('Supply-chain traceability');
     $this->get('/services/governance')->assertOk()->assertSee('Supply-chain traceability')->assertDontSee('Exploration geology');
 });
@@ -91,7 +93,7 @@ it('validates packages and keeps reserved addresses free', function () {
 
     Livewire::actingAs($admin)->test(Services::class)
         ->call('create')
-        ->set('form.title', 'Core')
+        ->set('form.title', 'Core')->set('form.category', 'geophysics')
         ->set('form.summary', 'A test offering.')
         ->call('addPackage')
         ->call('save')->assertHasErrors(['form.packages.0.title', 'form.packages.0.scope'])
@@ -166,4 +168,29 @@ it('applies the owner’s wording to seeded text and leaves staff edits alone (T
         ->and($privacy->fresh()->body)->toContain('the time you would like')
         ->and($privacy->fresh()->draft['body'])->toStartWith('Draft')->toContain('the time you would like')
         ->and($privacy->fresh()->draft['title'])->toBe('Mine');
+});
+
+it('groups the catalogue by category and hides empty ones (FR-14)', function () {
+    expect(Service::pluck('category', 'slug')->all())->toEqual(ServicesSeeder::CATEGORIES);
+
+    $this->get('/services')->assertOk()
+        ->assertSeeInOrder(['Geological services', 'Field assessment and report', 'Mineral exploration', 'Exploration geology', 'Resource evaluation'])
+        ->assertDontSee('Geophysics')->assertDontSee('Other services');
+
+    Service::where('slug', 'esg')->update(['category' => null]);
+    ListOption::where('list', 'service-categories')->where('slug', 'asm-technical-support')->first()->update(['hidden' => true]);
+    $this->get('/services')->assertSeeInOrder(['Other services', 'Environmental, social and governance', 'ASM formalisation and support']);
+    $this->get('/services/exploration-geology')->assertSee('Mineral exploration'); // the eyebrow
+    $this->get('/services/core')->assertOk(); // family pages stay
+});
+
+it('makes staff choose a category when they edit an offering', function () {
+    Service::where('slug', 'esg')->update(['category' => null]);
+
+    Livewire::actingAs(userWithRole(Role::Staff))->withQueryParams(['service' => 'esg'])->test(Services::class)
+        ->call('save')->assertHasErrors(['form.category' => 'required'])
+        ->set('form.category', 'geophysics')->call('save')->assertHasNoErrors();
+
+    expect(Service::where('slug', 'esg')->value('category'))->toBe('geophysics');
+    $this->get('/services')->assertSee('Geophysics');
 });

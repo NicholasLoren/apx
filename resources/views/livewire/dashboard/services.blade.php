@@ -61,11 +61,14 @@
                 <fieldset @disabled(! $editable) class="grid gap-5">
                     <legend class="sr-only">Service</legend>
 
-                    <div class="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                        <x-ui.field label="Name" for="sv-title" :error="$err('title')">
-                            <x-ui.input id="sv-title" wire:model="form.title" maxlength="120" :invalid="(bool) $err('title')" />
+                    <x-ui.field label="Name" for="sv-title" :error="$err('title')">
+                        <x-ui.input id="sv-title" wire:model="form.title" maxlength="120" :invalid="(bool) $err('title')" />
+                    </x-ui.field>
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <x-ui.field label="Category" for="sv-category" :error="$err('category')" hint="The section on the services page. Edit the categories in Settings → Dropdown lists.">
+                            <x-ui.select id="sv-category" wire:model="form.category" placeholder="Choose a category" :options="$categories" :invalid="(bool) $err('category')" />
                         </x-ui.field>
-                        <x-ui.field label="Family" for="sv-family" :error="$err('family')">
+                        <x-ui.field label="Family" for="sv-family" :error="$err('family')" hint="The wider group: its page and the home page.">
                             <x-ui.select id="sv-family" wire:model="form.family" :options="collect(App\Models\Service::FAMILIES)->map(fn ($f) => $f[0])->all()" />
                         </x-ui.field>
                     </div>

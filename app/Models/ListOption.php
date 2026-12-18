@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One value in a dropdown list kept in the database (Settings → Dropdown
- * lists): price units, consultation services, expert categories, reasons to send a listing back.
+ * lists): price units, consultation services, service categories, expert categories, reasons to send a listing back.
  * Records store the `slug`; `name` is what people see. Hidden values stay
  * valid on old records but leave the dropdowns.
  */

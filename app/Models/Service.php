@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Lists\Lists;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,11 +12,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An offering in the services catalogue (FR-10, FR-11), edited in Dashboard →
- * Services. It belongs to one of two families, lists its activities and
+ * Services. It belongs to one of two families and to a category (FR-14, the
+ * `service-categories` dropdown list), lists its activities and
  * packages (FR-12) in order, and links the minerals and standards it covers.
  * The booking form on its page preselects `consultation_service`.
  */
-#[Fillable(['family', 'slug', 'title', 'summary', 'body', 'icon', 'consultation_service', 'standards', 'sort', 'published', 'updated_by'])]
+#[Fillable(['family', 'category', 'slug', 'title', 'summary', 'body', 'icon', 'consultation_service', 'standards', 'sort', 'published', 'updated_by'])]
 class Service extends Model
 {
     /** The two families (FR-10): slug => [name, one-line description]. Each has its own page at /services/{family}. */
@@ -68,6 +70,12 @@ class Service extends Model
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /** The category's name, or null when it has none or the category was removed. */
+    public function categoryName(): ?string
+    {
+        return Lists::name('service-categories', $this->category);
     }
 
     public function familyName(): string

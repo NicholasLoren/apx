@@ -25,6 +25,25 @@ class ListOptionsSeeder extends Seeder
             'project-management' => 'Project management',
             'expert-sourcing' => 'Find an expert',
         ],
+        // FR-14: the owner's 16 service categories, grouping the catalogue on /services.
+        'service-categories' => [
+            'geological-services' => 'Geological services',
+            'mineral-exploration' => 'Mineral exploration',
+            'geophysics' => 'Geophysics',
+            'resource-evaluation' => 'Resource evaluation',
+            'mining-engineering' => 'Mining engineering',
+            'mineral-processing' => 'Mineral processing',
+            'extractive-metallurgy' => 'Extractive metallurgy',
+            'laboratory-services' => 'Laboratory services',
+            'drilling-services' => 'Drilling services',
+            'mine-infrastructure' => 'Mine infrastructure',
+            'environmental-services' => 'Environmental services',
+            'esg-and-community' => 'ESG and community services',
+            'regulatory-and-legal' => 'Regulatory and legal services',
+            'project-development' => 'Project development',
+            'procurement-and-technical-support' => 'Procurement and technical support',
+            'asm-technical-support' => 'ASM technical support',
+        ],
         // FR-54: the owner's expert categories, asked for on the consultation form (FR-63).
         'experts' => [
             'geologist' => 'Geologist',

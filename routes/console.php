@@ -17,3 +17,6 @@ Schedule::command('model:prune', ['--model' => [Export::class]])->dailyAt('03:30
 
 // FR-75: exchange orders whose inspection window ended without a dispute complete on their own.
 Schedule::command('apx:orders:complete-inspected')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+
+// FR-86: pay-by reminders on exchange orders.
+Schedule::command('apx:orders:payment-reminders')->hourly()->withoutOverlapping()->onOneServer();

@@ -393,3 +393,27 @@ test('closing an account after paying sends the order to the team instead of can
 test('mobile money is not a payment method', function () {
     expect(Lists::names('payment-methods'))->toBe(['bank-transfer' => 'Bank transfer', 'card' => 'Card', 'letter-of-credit' => 'Letter of credit']);
 });
+
+test('buyers are reminded before the pay-by date, and both sides told once it passes', function () {
+    Notification::fake();
+    [$order, $buyer, $seller] = agreedOrder();
+
+    // No payment details yet: nothing to remind about.
+    $this->travel(5)->days();
+    $this->artisan('apx:orders:payment-reminders')->assertSuccessful();
+    Notification::assertNotSentTo($buyer, OrderUpdated::class, fn ($n) => str_starts_with($n->event, 'payment_'));
+    $this->travelBack();
+
+    orders()->setPaymentDetails($seller, $order, 'Stanbic Bank, account 9030012345678');
+    $this->travelTo(now()->addDays(4)->addHours(2));
+    $this->artisan('apx:orders:payment-reminders')->assertSuccessful();
+    $this->artisan('apx:orders:payment-reminders')->assertSuccessful();
+    Notification::assertSentToTimes($buyer, OrderUpdated::class, 3); // agreed, payment details, one reminder
+    Notification::assertSentTo($buyer, OrderUpdated::class, fn ($n) => $n->event === 'payment_due');
+
+    $this->travel(1)->days();
+    $this->artisan('apx:orders:payment-reminders')->assertSuccessful();
+    $this->artisan('apx:orders:payment-reminders')->assertSuccessful();
+    Notification::assertSentTo($seller, OrderUpdated::class, fn ($n) => $n->event === 'payment_overdue');
+    expect($order->messages()->where('system', true)->where('body', 'like', '%has passed%')->count())->toBe(1);
+});

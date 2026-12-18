@@ -317,6 +317,35 @@ class Orders
         });
     }
 
+    /**
+     * FR-86: a day before the pay-by date the buyer is reminded; once it passes
+     * both sides are told, and the seller that they may cancel. Each once.
+     * Payment details the seller has not given yet are the seller's to chase,
+     * so an order without them is left alone. @return array{reminded: int, overdue: int}
+     */
+    public function paymentReminders(): array
+    {
+        $counts = ['reminded' => 0, 'overdue' => 0];
+        $waiting = fn () => Order::where('status', OrderStatus::AwaitingPayment)->whereNotNull('payment_details')->whereNotNull('pay_by');
+
+        $waiting()->whereNull('payment_reminded_at')->where('pay_by', '>', now())->where('pay_by', '<=', now()->addDay())
+            ->each(function (Order $order) use (&$counts) {
+                $order->update(['payment_reminded_at' => now()]);
+                $order->buyer?->notify(new OrderUpdated($order, 'payment_due'));
+                $counts['reminded']++;
+            });
+
+        $waiting()->whereNull('payment_overdue_at')->where('pay_by', '<=', now())
+            ->each(function (Order $order) use (&$counts) {
+                $order->update(['payment_overdue_at' => now()]);
+                $this->system($order, 'The date to pay by has passed without a payment recorded. The buyer can still pay and record it; the seller may now cancel the order, giving a reason.');
+                $this->tell($order, null, 'payment_overdue');
+                $counts['overdue']++;
+            });
+
+        return $counts;
+    }
+
     /** FR-75: completes orders whose inspection window ended without a dispute. @return int how many */
     public function completeInspected(): int
     {

@@ -33,6 +33,8 @@ class Order extends Model
             'agreed_at' => 'datetime',
             'pay_by' => 'datetime',
             'paid_at' => 'datetime',
+            'payment_reminded_at' => 'datetime',
+            'payment_overdue_at' => 'datetime',
             'payment_details_at' => 'datetime',
             'fulfilled_at' => 'datetime',
             'inspection_ends_at' => 'datetime',

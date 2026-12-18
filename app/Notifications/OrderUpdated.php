@@ -35,6 +35,8 @@ class OrderUpdated extends Notification
             'paid' => "{$who} recorded a payment",
             'payment_confirmed' => 'Payment received by the seller',
             'payment_not_received' => 'The seller has not received your payment',
+            'payment_due' => 'Payment due by '.$this->order->pay_by?->apxDate(),
+            'payment_overdue' => 'The date to pay by has passed',
             'cancelled' => 'Order cancelled',
             'fulfilled' => 'Order handed over: please inspect',
             'completed' => 'Order complete',
@@ -50,8 +52,8 @@ class OrderUpdated extends Notification
         return [
             'icon' => match ($this->event) {
                 'placed' => 'shopping-cart', 'agreed', 'completed', 'payment_confirmed' => 'circle-check', 'cancelled' => 'circle-x',
-                'disputed', 'reported', 'payment_details_changed', 'payment_not_received' => 'triangle-alert', 'fulfilled' => 'truck',
-                'payment_details', 'paid' => 'landmark', default => 'message-square',
+                'disputed', 'reported', 'payment_details_changed', 'payment_not_received', 'payment_overdue' => 'triangle-alert', 'fulfilled' => 'truck',
+                'payment_details', 'paid', 'payment_due' => 'landmark', default => 'message-square',
             },
             'title' => $this->headline(),
             'body' => $this->order->reference.' · '.$this->order->title,

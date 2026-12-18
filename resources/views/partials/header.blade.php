@@ -70,6 +70,14 @@
         </nav>
 
         <span class="flex-1"></span>
+        {{-- FR-02: search entry on every page --}}
+        <form method="get" action="{{ route('search') }}" role="search" class="relative hidden xl:block">
+            <label for="h-search" class="sr-only">Search the site</label>
+            <x-ui.icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input id="h-search" type="search" name="q" maxlength="100" placeholder="Search" value="{{ request()->routeIs('search') ? request('q') : '' }}"
+                   class="h-10 w-48 rounded border border-input bg-card pr-3 pl-9 text-[15px] focus:w-64 focus:outline-2 focus:outline-ring motion-safe:transition-[width]">
+        </form>
+        <a href="{{ route('search') }}" class="inline-grid size-11 place-items-center rounded text-foreground hover:bg-card-head xl:hidden" aria-label="Search"><x-ui.icon name="search" class="size-5" /></a>
         <x-ui.button :href="route('book')" ping class="max-sm:hidden">Book a consultation</x-ui.button>
         <button type="button" class="inline-flex h-11 items-center rounded border border-border px-3 lg:hidden"
                 @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-expanded="false">Menu</button>

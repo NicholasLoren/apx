@@ -14,6 +14,7 @@ use App\Http\Controllers\Site\ExpertController;
 use App\Http\Controllers\Site\MarketplaceController;
 use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\SearchController;
 use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
@@ -57,6 +58,7 @@ Route::get('/services/{family}', [ServiceController::class, 'family'])->whereIn(
 Route::permanentRedirect('/services/exploration-and-geology', '/services/core'); // sample pages before the catalogue (FR-10)
 Route::permanentRedirect('/services/licensing-and-compliance', '/services/governance');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
+Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::view('/experts', 'pages.experts')->name('experts');
 Route::get('/experts/{profile}', [ExpertController::class, 'show'])->name('experts.show');
 Route::view('/specimens', 'pages.specimens')->name('specimens');

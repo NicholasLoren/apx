@@ -1,18 +1,24 @@
 <?php
 
+use App\Enums\KycStatus;
 use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Livewire\Dashboard\OrderRecord;
 use App\Livewire\Dashboard\Orders as OrdersList;
 use App\Livewire\Exchange\StartOrder;
+use App\Models\KycCheck;
 use App\Models\Order;
+use App\Notifications\LargeOrderAlert;
 use App\Notifications\OrderUpdated;
 use App\Support\Dashboard\Queues;
 use App\Support\Exchange\Orders;
 use App\Support\Exchange\Reputation;
 use App\Support\Finance\Reconciliation;
+use App\Support\Identity\Levels;
 use App\Support\Lists\Lists;
 use App\Support\PersonalData;
+use App\Support\Reports\Reports;
+use App\Support\Settings\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -445,4 +451,38 @@ test('reconciliation lists unconfirmed and mismatched payments until finance res
     Livewire::actingAs($buyer)->test(App\Livewire\Dashboard\Reconciliation::class)->assertForbidden();
     $this->actingAs($buyer)->get(route('dashboard.money'))->assertOk()->assertSee($order->reference)->assertSee('Payments you made');
     $this->actingAs($seller)->get(route('dashboard.money'))->assertOk()->assertSee($order->reference);
+});
+
+test('verification levels name the badge, cap order values while checks are on, and flag large orders (FR-113)', function () {
+    app(Settings::class)->save(['kyc.open' => true, 'exchange.limit_unverified' => 1000, 'exchange.alert_over' => 5000]);
+    [$order, $buyer, $seller] = placedOrder(); // 10 t at 2,900 = 29,000 in the default currency
+    expect(Levels::of($buyer))->toBeNull();
+
+    // Neither side is verified: the order is over the limit.
+    expect(fn () => orders()->accept($seller, $order, $order->currentProposal()->id))->toThrow(ValidationException::class, 'verify their identity');
+
+    foreach ([$buyer, $seller] as $u) {
+        KycCheck::create(['user_id' => $u->id, 'kind' => 'company', 'status' => KycStatus::Verified, 'legal_name' => $u->name, 'id_type' => 'passport',
+            'address_type' => 'utility-bill', 'company_name' => 'Firm Ltd', 'registration_number' => '80020001', 'submitted_at' => now(), 'decided_at' => now()]);
+        $u->forceFill(['identity_verified_at' => now()])->save();
+    }
+    expect(Levels::label($buyer->fresh()))->toBe('Verified business');
+
+    Notification::fake();
+    $admin = userWithRole(Role::Admin);
+    orders()->accept($seller->fresh(), $order->fresh(), $order->currentProposal()->id);
+    expect($order->fresh()->status)->toBe(OrderStatus::AwaitingPayment);
+    Notification::assertSentTo($admin, LargeOrderAlert::class);
+});
+
+test('reports include the exchange: orders started, buyers and sellers, live offers and value by kind (FR-125)', function () {
+    [$order, $buyer, $seller] = paidOrder();
+    $order->forceFill(['status' => OrderStatus::Completed, 'completed_at' => now()])->save();
+    $admin = userWithRole(Role::Admin);
+
+    $report = app(Reports::class)->build('month', now()->startOfMonth()->toImmutable(), now()->toImmutable(), true);
+    expect($report['rows']['orders_started']['total'])->toBe(1)->and($report['rows']['buyers']['total'])->toBe(1)->and($report['rows']['sellers']['total'])->toBe(1)
+        ->and(collect($report['rows'])->keys()->contains(fn ($k) => str_starts_with($k, 'exchange_type_')))->toBeTrue()
+        ->and($report['live'])->toHaveKey('Live exchange offers');
+    Livewire::actingAs($admin)->test(App\Livewire\Dashboard\Reports::class)->assertSee('Buyers with an agreed order')->assertSee('Open exchange orders');
 });

@@ -20,6 +20,9 @@
                 @if ($latest->reason && $latest->status !== KycStatus::Verified)
                     <x-ui.alert variant="warning" class="mt-3" title="From our team">{{ $latest->reason }}</x-ui.alert>
                 @endif
+                @if ($level = App\Support\Identity\Levels::of(auth()->user()))
+                    <p class="mt-3 text-[15px]"><x-ui.icon name="badge-check" class="inline size-4 text-up" /> <b>{{ App\Support\Identity\Levels::LEVELS[$level] }}</b>: {{ App\Support\Identity\Levels::CHECKS[$level] }}. This is the badge others see on your offers and profile.</p>
+                @endif
                 @if ($latest->status === KycStatus::Verified && $latest->id_expires_on)
                     <p class="mt-3 text-sm text-muted-foreground">Your document is valid until {{ $latest->id_expires_on->apxDate() }}. We remind you before then.</p>
                 @endif

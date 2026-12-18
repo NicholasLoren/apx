@@ -4,6 +4,7 @@ namespace App\Support\Exchange;
 
 use App\Enums\OrderStatus;
 use App\Enums\Permission;
+use App\Models\Consultation;
 use App\Models\Listing;
 use App\Models\Order;
 use App\Models\OrderMessage;
@@ -11,8 +12,11 @@ use App\Models\OrderProposal;
 use App\Models\OrderRating;
 use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\LargeOrderAlert;
 use App\Notifications\OrderUpdated;
 use App\Support\Auditor;
+use App\Support\Identity\Kyc;
+use App\Support\Identity\Levels;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -116,6 +120,8 @@ class Orders
                 throw ValidationException::withMessages(['accept' => 'Wait for the other side to accept your proposal.']);
             }
 
+            $this->checkLevelLimits($order, $proposal->totalMinor()); // FR-113
+
             $listing = $order->listing_id ? Listing::whereKey($order->listing_id)->lockForUpdate()->first() : null;
             if ($listing && $listing->quantity !== null) {
                 if ($proposal->quantity > $listing->quantity + 0.0005) {
@@ -141,9 +147,48 @@ class Orders
                 ." Next, the seller adds their {$order->paymentMethodName()} details here. The buyer pays {$order->money($order->total_minor)} by {$order->pay_by->apxDate()} and records the payment with proof; the seller confirms the money arrived before handing over.");
             $this->auditor->record('order.agreed', $order, ['reference' => $order->reference, 'total_minor' => $order->total_minor, 'currency' => $order->currency]);
             $this->tell($order, $user, 'agreed');
+            $this->alertLarge($order);
 
             return $order;
         });
+    }
+
+    /**
+     * FR-113: while identity checks are on, an order in the default currency
+     * above a party's level limit waits until that party verifies further.
+     */
+    private function checkLevelLimits(Order $order, int $total): void
+    {
+        if (! Kyc::open() || $order->currency !== setting('formats.currency')) {
+            return;
+        }
+        $order->loadMissing('buyer', 'seller');
+        foreach (['buyer' => $order->buyer, 'seller' => $order->seller] as $side => $party) {
+            $limit = $party ? Levels::orderLimit($party) : null;
+            if ($limit !== null && $total > $limit) {
+                $what = $party->identity_verified_at ? 'verify as a business, producer, supplier or service provider' : 'verify their identity';
+                throw ValidationException::withMessages(['accept' => "Orders over {$order->money($limit)} need the {$side} to {$what} first (Dashboard → Verify your identity)."]);
+            }
+        }
+    }
+
+    /** FR-113: tell the people who settle disputes about an unusually large order. */
+    private function alertLarge(Order $order): void
+    {
+        $over = (float) setting('exchange.alert_over');
+        if ($over <= 0 || $order->currency !== setting('formats.currency')) {
+            return;
+        }
+        $limit = (int) round($over * 10 ** (Listing::CURRENCIES[$order->currency] ?? 2));
+        if ((int) $order->total_minor <= $limit) {
+            return;
+        }
+        foreach (Consultation::team() as $member) {
+            if ($member->can(Permission::OrdersResolve->value) && ! $order->involves($member)) {
+                $member->notify(new LargeOrderAlert($order));
+            }
+        }
+        $this->auditor->record('order.large_alert', $order, ['total_minor' => $order->total_minor, 'currency' => $order->currency]);
     }
 
     public function cancel(User $user, Order $order, ?string $reason): Order

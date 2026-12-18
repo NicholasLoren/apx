@@ -21,7 +21,7 @@ class Catalogue
         'notifications' => ['Notifications', 'Which emails are sent, and who they come from.', Permission::SettingsNotifications, 'bell'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
-        'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed.', Permission::SettingsExchange, 'arrow-left-right'],
+        'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
         'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
         'kyc' => ['Identity checks', 'Whether people can verify their identity, and whether publishing needs it (FR-112).', Permission::SettingsKyc, 'id-card'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
@@ -170,6 +170,13 @@ class Catalogue
             'exchange' => [
                 'payment_days' => Field::number('Buyers pay within', 5, 1, 60, 'days of agreeing terms')
                     ->hint('Shown on the order as the date to pay by. After it, the seller can cancel an unpaid order.'),
+                // FR-113: limits by verification level, in the default currency; 0 = no limit. They apply only while identity checks are on.
+                'limit_unverified' => Field::number('Largest order for people not verified', 0, 0, 100000000, null)
+                    ->hint('In the default currency. 0 = no limit. Applies only while identity checks are turned on; larger orders ask the buyer or seller to verify.'),
+                'limit_individual' => Field::number('Largest order for verified individuals', 0, 0, 100000000, null)
+                    ->hint('Businesses, producers, suppliers and service providers have no limit.'),
+                'alert_over' => Field::number('Tell the team about orders over', 0, 0, 100000000, null)
+                    ->hint('In the default currency. 0 = off. People who settle disputes get a note in the dashboard.'),
             ],
 
             'kyc' => [

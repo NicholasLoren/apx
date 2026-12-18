@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderRating;
 use App\Models\User;
+use App\Support\Identity\Levels;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -34,6 +35,7 @@ class Reputation
                 'stars' => ($count = (clone $ratings)->count()) ? round((float) $ratings->avg('stars'), 1) : null,
                 'ratings' => $count,
                 'since' => $user->created_at?->format('M Y'),
+                'level' => Levels::label($user), // FR-113
             ];
         });
     }

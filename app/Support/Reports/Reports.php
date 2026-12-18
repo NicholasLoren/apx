@@ -32,6 +32,10 @@ class Reports
         'bookings' => 'Consultations booked',
         'exchange' => 'Exchange orders completed',
         'services' => 'Service orders approved',
+        // FR-125: the exchange.
+        'orders_started' => 'Exchange orders started',
+        'buyers' => 'Buyers with an agreed order',
+        'sellers' => 'Sellers with an agreed order',
     ];
 
     public const MONEY = [
@@ -70,6 +74,14 @@ class Reports
         foreach ($sources as $key => $source) {
             $rows[$key] = ['label' => self::COUNTS[$key]] + $count($source());
         }
+        // FR-125: orders started, and distinct buyers and sellers who agreed an order, per period.
+        $rows['orders_started'] = ['label' => self::COUNTS['orders_started']] + $count($between(Order::query(), 'created_at')->pluck('created_at'));
+        $agreed = $between(Order::query(), 'agreed_at')->get(['agreed_at', 'buyer_id', 'seller_id']);
+        foreach (['buyers' => 'buyer_id', 'sellers' => 'seller_id'] as $key => $col) {
+            $by = $agreed->groupBy(fn ($o) => $bucket($o->agreed_at))->map(fn ($g) => $g->pluck($col)->unique()->count());
+            $values = array_map(fn ($p) => (int) ($by[$p] ?? 0), $periods);
+            $rows[$key] = ['label' => self::COUNTS[$key], 'values' => $values, 'total' => $agreed->pluck($col)->unique()->count()];
+        }
 
         if ($money) {
             $sum = function (Collection $records, string $atCol, string $amountCol, string $label) use ($periods, $bucket, &$rows) {
@@ -84,6 +96,19 @@ class Reports
                 }
             };
             $sum($between(Order::query(), 'completed_at')->whereNotNull('total_minor')->get(['completed_at', 'total_minor', 'currency']), 'completed_at', 'total_minor', 'exchange_value');
+            // FR-125: completed value by kind of offer (ore, tailings, equipment and any added types).
+            $completed = $between(Order::query(), 'completed_at')->whereNotNull('total_minor')->with('listing:id,listing_type_id', 'listing.type:id,name')->get(['id', 'listing_id', 'completed_at', 'total_minor', 'currency']);
+            foreach ($completed->groupBy(fn ($o) => $o->listing?->type?->name ?? 'Other') as $type => $group) {
+                foreach ($group->groupBy('currency') as $currency => $g) {
+                    $by = [];
+                    foreach ($g as $o) {
+                        $p = $bucket($o->completed_at);
+                        $by[$p] = ($by[$p] ?? 0) + (int) $o->total_minor;
+                    }
+                    $rows['exchange_type_'.$type.'_'.$currency] = ['label' => 'Completed '.mb_strtolower($type).' orders ('.$currency.')', 'values' => array_map(fn ($p) => Format::money((int) ($by[$p] ?? 0), $currency), $periods),
+                        'total' => Format::money((int) array_sum($by), $currency), 'money' => true];
+                }
+            }
             $sum($between(ServiceOrder::withTrashed(), 'approved_at')->whereNotNull('price_minor')->whereIn('status', [ServiceOrderStatus::Approved->value, ServiceOrderStatus::Closed->value])->get(['approved_at', 'price_minor', 'currency']), 'approved_at', 'price_minor', 'service_fees');
             $sum($between(Invoice::query(), 'paid_on')->where('status', 'paid')->get(['paid_on', 'total_minor', 'currency']), 'paid_on', 'total_minor', 'invoices_paid');
         }
@@ -96,6 +121,8 @@ class Reports
                 'Profiles live now' => Profile::published()->count(),
                 'People with an account' => User::count(),
                 'Verified identities' => User::whereNotNull('identity_verified_at')->count(),
+                'Live exchange offers' => Listing::published()->whereHas('type', fn ($q) => $q->whereIn('slug', Listing::ORDERABLE))->count(),
+                'Open exchange orders' => Order::whereNotIn('status', ['completed', 'cancelled', 'refunded'])->count(),
             ],
         ];
     }

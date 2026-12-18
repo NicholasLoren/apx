@@ -9,6 +9,7 @@ use App\Models\KycFile;
 use App\Models\User;
 use App\Notifications\KycUpdated;
 use App\Support\Auditor;
+use App\Support\Exchange\Reputation;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -130,6 +131,7 @@ class Kyc
             $user = $check->user;
             if ($status === KycStatus::Verified) {
                 $user->forceFill(['identity_verified_at' => now()])->save();
+                Reputation::forget($user); // the level badge (FR-113)
                 // An earlier verified check is replaced: its files go at the next prune.
                 $user->kycChecks()->where('id', '!=', $check->id)->where('status', KycStatus::Verified->value)
                     ->update(['status' => KycStatus::Expired->value, 'decided_at' => now(), 'reason' => 'Replaced by a newer check.']);
@@ -154,6 +156,7 @@ class Kyc
             if ($check->id_expires_on->isBefore(today())) {
                 $check->update(['status' => KycStatus::Expired, 'reason' => 'The identity document expired on '.$check->id_expires_on->apxDate().'.']);
                 $check->user?->forceFill(['identity_verified_at' => null])->save();
+                Reputation::forget($check->user);
                 $check->user?->notify(new KycUpdated($check, 'expired'));
                 $counts['expired']++;
             } elseif (! $check->expiry_reminded_at && $check->id_expires_on->isBefore(today()->addDays((int) setting('kyc.expiry_reminder_days', 30)))) {

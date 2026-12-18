@@ -8,6 +8,7 @@
 @php $response = \App\Support\Exchange\Reputation::responseLabel($record['response_minutes']); @endphp
 
 <p {{ $attributes->class('flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground') }}>
+    @if ($record['level'] ?? null) <span class="inline-flex items-center gap-1 font-semibold text-up"><x-ui.icon name="badge-check" class="size-3.5" /> {{ $record['level'] }}</span> @endif
     <span><b class="font-semibold text-foreground">{{ $record['completed'] }}</b> {{ Str::plural('order', $record['completed']) }} completed</span>
     @if ($record['rate'] !== null) <span><b class="font-semibold text-foreground">{{ $record['rate'] }}%</b> completion</span> @endif
     @if ($record['stars'] !== null) <span><b class="font-semibold text-foreground">{{ number_format($record['stars'], 1) }}★</b> from {{ $record['ratings'] }}</span> @endif

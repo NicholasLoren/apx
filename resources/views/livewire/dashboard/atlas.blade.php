@@ -91,10 +91,10 @@
                         <input type="search" x-model="q" placeholder="Filter districts" aria-label="Filter districts"
                                class="mb-2 h-9 w-full max-w-72 rounded border border-input bg-card px-2.5 text-[15px] focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20">
                         <ul class="grid max-h-64 gap-x-4 overflow-y-auto rounded border border-border px-3 py-1 sm:grid-cols-2 xl:grid-cols-3">
-                            @foreach (collect($districts)->sortBy(fn ($d) => in_array($d, $form['districts'], true) ? 0 : 1, SORT_REGULAR, false) as $d)
-                                <li wire:key="d-{{ Str::slug($d) }}" x-show="! q || @js(mb_strtolower($d)).includes(q.toLowerCase())">
+                            @foreach (collect($districts)->sortBy(fn ($name, $id) => (in_array((string) $id, $form['districts'], true) ? '0' : '1').$name) as $id => $d)
+                                <li wire:key="d-{{ $id }}" x-show="! q || @js(mb_strtolower($d)).includes(q.toLowerCase())">
                                     <label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]">
-                                        <input type="checkbox" value="{{ $d }}" wire:model="form.districts" class="size-[18px] accent-primary"> {{ $d }}
+                                        <input type="checkbox" value="{{ $id }}" wire:model="form.districts" class="size-[18px] accent-primary"> {{ $d }}
                                     </label>
                                 </li>
                             @endforeach

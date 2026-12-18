@@ -10,10 +10,13 @@ use App\Models\Mineral;
 use App\Notifications\ExportReady;
 use App\Support\HomeContent;
 use App\Support\PersonalData;
+use Database\Seeders\MineralsSeeder;
 use Livewire\Livewire;
 
 it('serves the public atlas from the database', function () {
     expect(Mineral::count())->toBe(14); // loaded by the migration
+    District::create(['slug' => 'kasese', 'name' => 'Kasese']);
+    app(MineralsSeeder::class)->run(); // links minerals once districts exist (FR-22)
 
     $this->get('/atlas')->assertOk()->assertSee('Copper')->assertSee('Energy-transition minerals');
     $this->get('/atlas/copper')->assertOk()->assertSee('6.5 Mt @ 1.77% Cu')->assertSee('Kasese');
@@ -25,8 +28,8 @@ it('serves the public atlas from the database', function () {
 });
 
 it('lets atlas editors change content, records it, and keeps everyone else out', function () {
-    District::firstOrCreate(['slug' => 'kasese'], ['name' => 'Kasese']);
-    District::firstOrCreate(['slug' => 'hoima'], ['name' => 'Hoima']);
+    $kasese = District::firstOrCreate(['slug' => 'kasese'], ['name' => 'Kasese']);
+    $hoima = District::firstOrCreate(['slug' => 'hoima'], ['name' => 'Hoima']);
     $analyst = userWithRole(Role::Analyst);
 
     $page = Livewire::actingAs($analyst)->withQueryParams(['mineral' => 'copper'])->test(Atlas::class)
@@ -34,17 +37,18 @@ it('lets atlas editors change content, records it, and keeps everyone else out',
         ->set('form.resource', '7.1 Mt @ 1.8% Cu')
         ->set('form.source', 'DGSM inventory, 2024')
         ->set('form.summary', "Mined at Kilembe.\n\nTailings remain.")
-        ->set('form.districts', ['Kasese', 'Hoima'])
+        ->set('form.districts', [(string) $kasese->id, (string) $hoima->id])
         ->call('save')->assertHasNoErrors();
 
     $copper = Mineral::where('slug', 'copper')->first();
-    expect($copper->resource)->toBe('7.1 Mt @ 1.8% Cu')->and($copper->districts)->toBe(['Kasese', 'Hoima'])
+    expect($copper->resource)->toBe('7.1 Mt @ 1.8% Cu')->and($copper->districts->pluck('name')->all())->toBe(['Hoima', 'Kasese'])
         ->and($copper->updated_by)->toBe($analyst->id)
-        ->and(AuditLog::where('action', 'mineral.updated')->sole()->meta['changes']['resource']['to'])->toBe('7.1 Mt @ 1.8% Cu');
+        ->and(AuditLog::where('action', 'mineral.updated')->sole()->meta['changes']['resource']['to'])->toBe('7.1 Mt @ 1.8% Cu')
+        ->and(AuditLog::where('action', 'mineral.updated')->sole()->meta['changes']['districts']['to'])->toBe(['Hoima', 'Kasese']);
     $this->get('/atlas/copper')->assertSee('7.1 Mt @ 1.8% Cu')->assertSee('DGSM inventory, 2024')->assertSee('Mined at Kilembe.');
 
     // Unknown districts and stages are refused.
-    $page->set('form.districts', ['Atlantis'])->set('form.stage', 'gossip')->call('save')
+    $page->set('form.districts', ['999999'])->set('form.stage', 'gossip')->call('save')
         ->assertHasErrors(['form.districts.0', 'form.stage']);
 
     // Adding one.

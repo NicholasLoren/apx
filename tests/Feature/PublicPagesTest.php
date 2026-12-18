@@ -1,7 +1,9 @@
 <?php
 
 use App\Livewire\Consultations\RequestForm;
+use App\Models\District;
 use App\Support\HomeContent;
+use Database\Seeders\MineralsSeeder;
 
 it('renders the home page server-side with SEO tags', function () {
     $this->get('/')
@@ -46,11 +48,16 @@ it('answers the health check', function () {
 });
 
 it('renders every home page section server-side', function () {
+    foreach (['Kasese', 'Kotido', 'Bushenyi', 'Mbarara'] as $name) {
+        District::create(['slug' => Str::slug($name), 'name' => $name]);
+    }
+    app(MineralsSeeder::class)->run(); // FR-22: districts are links, listed by name
+
     $this->get('/')
         ->assertOk()
         ->assertSee('Sample prices, not live')
         ->assertSee('Mineral atlas')
-        ->assertSee('Kasese, Kotido, Bushenyi, Mbarara')
+        ->assertSee('Bushenyi, Kasese, Kotido, Mbarara')
         ->assertSee('Latest in the marketplace')
         ->assertSee('Book a consultation')
         ->assertSee('Verified experts')

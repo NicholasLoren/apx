@@ -8,7 +8,10 @@ use App\Models\Listing;
 use App\Models\User;
 use App\Notifications\ListingDecided;
 use App\Support\Auditor;
+use App\Support\HomeContent;
+use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,6 +22,25 @@ use Illuminate\Validation\ValidationException;
 class Listings
 {
     public function __construct(private Auditor $auditor) {}
+
+    /**
+     * Cards for a page section (atlas, district): approved listings the query
+     * narrows, newest first. Until the first real listing is approved, the
+     * sample listings the filter keeps show instead, as on the marketplace.
+     *
+     * @param  Closure(Builder): mixed  $narrow
+     * @param  Closure(array): bool  $sample
+     * @return list<array<string, mixed>>
+     */
+    public static function cards(Closure $narrow, Closure $sample, int $limit = 6): array
+    {
+        if (! Listing::published()->exists()) {
+            return array_values(array_filter(HomeContent::listings(), $sample));
+        }
+
+        return Listing::published()->with('type', 'district', 'media')->tap($narrow)
+            ->latest('published_at')->limit($limit)->get()->map->card()->all();
+    }
 
     /** What a listing needs before moderators see it. @return list<string> */
     public static function missing(Listing $listing): array

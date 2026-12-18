@@ -5,12 +5,14 @@ use App\Livewire\Marketplace\Browse;
 use App\Models\County;
 use App\Models\District;
 use App\Support\HomeContent;
+use Database\Seeders\MineralsSeeder;
 use Livewire\Livewire;
 
 function kasese(): District
 {
     $district = District::create(['slug' => 'kasese', 'name' => 'Kasese']);
     County::create(['district_id' => $district->id, 'name' => 'Busongora County North']);
+    app(MineralsSeeder::class)->run(); // links the inventory minerals to it (FR-22)
 
     return $district;
 }
@@ -64,7 +66,7 @@ it('links each mineral to the districts that exist', function () {
 
     $this->get('/atlas/copper')
         ->assertSee('href="'.route('districts.show', 'kasese').'"', false)
-        ->assertSee('Kotido'); // named but not seeded: shown without a link
+        ->assertDontSee('Kotido'); // named in the inventory but not a district here: never shown as text (FR-22)
 });
 
 it('shows a district with its counties and recorded minerals', function () {

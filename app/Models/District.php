@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\Region;
+use App\Support\HomeContent;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
@@ -15,6 +17,13 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 #[Fillable(['source_id', 'slug', 'name', 'region', 'latitude', 'longitude'])]
 class District extends Model
 {
+    protected static function booted(): void
+    {
+        // The atlas cache holds district names and slugs (Mineral::toAtlas).
+        static::saved(fn (District $d) => $d->wasChanged(['name', 'slug']) ? HomeContent::forgetAtlas() : null);
+        static::deleted(fn () => HomeContent::forgetAtlas());
+    }
+
     protected function casts(): array
     {
         return [
@@ -32,6 +41,18 @@ class District extends Model
     public function subCounties(): HasManyThrough
     {
         return $this->hasManyThrough(SubCounty::class, County::class);
+    }
+
+    /** Minerals recorded here (FR-22). */
+    public function minerals(): BelongsToMany
+    {
+        return $this->belongsToMany(Mineral::class, 'mineral_district')->withPivot('note');
+    }
+
+    /** Listings located here (FR-22). */
+    public function listings(): HasMany
+    {
+        return $this->hasMany(Listing::class);
     }
 
     public function getRouteKeyName(): string

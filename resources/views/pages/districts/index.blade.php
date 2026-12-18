@@ -13,7 +13,7 @@
 
         <ul class="grid gap-px overflow-hidden rounded border border-border bg-border shadow-panel sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($districts as $d)
-                @php $here = $minerals[$d->name] ?? []; @endphp
+                @php $here = $minerals[$d->slug] ?? []; @endphp
                 <li class="bg-card" x-show="(! only || {{ $here ? 'true' : 'false' }}) && @js(mb_strtolower($d->name)).includes(q.trim().toLowerCase())">
                     <a href="{{ route('districts.show', $d->slug) }}" class="flex h-full flex-col gap-1 px-4 py-3 text-foreground hover:bg-card-head hover:no-underline">
                         <span class="flex items-baseline justify-between gap-2">
@@ -33,7 +33,7 @@
 
         <x-apx.sample-notice>
             {{ $districts->count() }} districts with their counties, sub-counties, parishes and villages (public administrative data, about 2018).
-            Districts created since then, such as Kassanda, are being added. Minerals per district are from the planning inventory.
+            Districts created since then, such as Terego, are added as they are confirmed. Minerals per district are kept in the atlas and start from the planning inventory.
         </x-apx.sample-notice>
     </div>
 </x-layouts::app>

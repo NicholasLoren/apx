@@ -38,19 +38,17 @@
                 </x-ui.card>
             @endif
 
-            <x-ui.card title="Where it occurs" description="Districts named in the national inventory.">
+            <x-ui.card title="Where it occurs" description="Districts where it has been recorded.">
                 <ul class="flex flex-wrap gap-2">
-                    @foreach ($districtNames as $name)
+                    @forelse ($districts as $slug => $name)
                         <li>
-                            @if ($d = $districts[$name] ?? null)
-                                <a href="{{ route('districts.show', $d->slug) }}" class="inline-flex h-9 items-center gap-1.5 rounded border border-border bg-card-head px-3 text-sm text-foreground hover:border-link hover:no-underline">
-                                    <x-ui.icon name="map-pin" class="size-3.5 text-muted-foreground" /> {{ $name }}
-                                </a>
-                            @else
-                                <span class="inline-flex h-9 items-center rounded border border-dashed border-border px-3 text-sm text-muted-foreground">{{ $name }}</span>
-                            @endif
+                            <a href="{{ route('districts.show', $slug) }}" class="inline-flex h-9 items-center gap-1.5 rounded border border-border bg-card-head px-3 text-sm text-foreground hover:border-link hover:no-underline">
+                                <x-ui.icon name="map-pin" class="size-3.5 text-muted-foreground" /> {{ $name }}
+                            </a>
                         </li>
-                    @endforeach
+                    @empty
+                        <li class="text-muted-foreground">No district has been recorded yet.</li>
+                    @endforelse
                 </ul>
             </x-ui.card>
 

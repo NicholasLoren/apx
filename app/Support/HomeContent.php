@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 class HomeContent
 {
     /** Cache key for the atlas; bump the version when toAtlas() changes shape, so old entries are never read. */
-    private const ATLAS_CACHE = 'apx.atlas.v2';
+    private const ATLAS_CACHE = 'apx.atlas.v3';
 
     /** Group tabs for the atlas: "All", then each group that has a published mineral, in the groups' order. */
     public static function mineralGroups(): array
@@ -35,11 +35,11 @@ class HomeContent
      * The published atlas minerals (Dashboard → Atlas content), cached until a mineral changes.
      * `price` is the latest recorded price (null = no market price); `history` feeds the trend line.
      *
-     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float, priceDate: ?string, priceSource: ?string, priceSample: bool, priceBasis: ?string, priceQuote: bool, quoteUntil: ?string, priceStale: bool, history: list<float>, demand: ?array}>
+     * @return list<array{slug: string, name: string, formula: string, group: string, groupName: string, districts: string, districtList: list<string>, districtSlugs: list<string>, resource: string, stage: string, summary: ?string, source: ?string, image: ?string, photo: ?string, price: ?float, unit: ?string, change: ?float, priceDate: ?string, priceSource: ?string, priceSample: bool, priceBasis: ?string, priceQuote: bool, quoteUntil: ?string, priceStale: bool, history: list<float>, demand: ?array}>
      */
     public static function minerals(): array
     {
-        $cached = Cache::rememberForever(self::ATLAS_CACHE, fn () => Mineral::with(['group', 'media', 'prices', 'quotes'])->where('published', true)
+        $cached = Cache::rememberForever(self::ATLAS_CACHE, fn () => Mineral::with(['group', 'media', 'prices', 'quotes', 'districts:id,slug,name'])->where('published', true)
             ->orderBy('sort')->orderBy('name')->get()->map->toAtlas()->all());
 
         return array_map(self::resolvePrice(...), $cached);
@@ -98,16 +98,10 @@ class HomeContent
         return collect(self::minerals())->firstWhere('slug', $slug);
     }
 
-    /** @return list<string> */
-    public static function districtNames(array $mineral): array
+    /** Published minerals linked to this district, by its slug. */
+    public static function mineralsIn(string $districtSlug): array
     {
-        return $mineral['districtList'];
-    }
-
-    /** Minerals whose district list names this district. */
-    public static function mineralsIn(string $district): array
-    {
-        return array_values(array_filter(self::minerals(), fn ($m) => in_array($district, $m['districtList'], true)));
+        return array_values(array_filter(self::minerals(), fn ($m) => in_array($districtSlug, $m['districtSlugs'], true)));
     }
 
     /** @return array{label: string, variant: string} */

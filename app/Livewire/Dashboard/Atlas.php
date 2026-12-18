@@ -79,7 +79,8 @@ class Atlas extends Component
         $this->authorize($this->creating ? 'minerals.create' : 'minerals.update');
 
         $data = $this->validate($this->rules($mineral), [], $this->attributes())['form'];
-        $data['districts'] = array_values(array_unique($data['districts'] ?? []));
+        $districtIds = array_values(array_unique(array_map('intval', $data['districts'] ?? [])));
+        unset($data['districts']);
         $data['specimen'] = $data['specimen'] ?: null;
         $data['updated_by'] = auth()->id();
 
@@ -87,15 +88,25 @@ class Atlas extends Component
             $data['slug'] = $this->uniqueSlug($data['name']);
             $data['sort'] = (int) Mineral::max('sort') + 1;
             $mineral = Mineral::create($data);
+            $mineral->districts()->sync($districtIds);
+            HomeContent::forgetAtlas();
             $auditor->record('mineral.created', $mineral, ['title' => $mineral->name]);
             $this->creating = false;
             $this->slug = $mineral->slug;
             $message = $mineral->name.' added to the atlas.';
         } else {
             $before = $mineral->only(array_keys($data));
+            $districtsBefore = $mineral->districts()->pluck('name')->all();
             $mineral->update($data);
             $changes = collect($mineral->getChanges())->except(['updated_at', 'updated_by'])
                 ->map(fn ($to, $key) => ['from' => $before[$key] ?? null, 'to' => $mineral->{$key}])->all();
+
+            // FR-22: districts are links to canonical districts, audited by name.
+            $synced = $mineral->districts()->sync($districtIds);
+            if (array_filter($synced)) {
+                $changes['districts'] = ['from' => $districtsBefore, 'to' => $mineral->districts()->pluck('name')->all()];
+                $mineral->forceFill(['updated_by' => auth()->id()])->touch();
+            }
             if ($changes) {
                 $auditor->record('mineral.updated', $mineral, ['title' => $mineral->name, 'changes' => $changes]);
             }
@@ -184,7 +195,7 @@ class Atlas extends Component
             'name' => $m->name ?? '',
             'formula' => $m->formula ?? '',
             'mineral_group_id' => $m?->mineral_group_id ? (string) $m->mineral_group_id : '',
-            'districts' => $m->districts ?? [],
+            'districts' => $m ? $m->districts()->pluck('districts.id')->map(fn ($id) => (string) $id)->all() : [],
             'resource' => $m->resource ?? '',
             'stage' => $m->stage ?? 'exploration',
             'summary' => $m->summary ?? '',
@@ -194,13 +205,10 @@ class Atlas extends Component
         ];
     }
 
-    /** District names to pick from: every district, plus any the mineral already had that is not a district any more. */
-    private function districtOptions(?Mineral $mineral = null): array
+    /** Districts to pick from, as id => name (FR-22: never free text). @return array<int, string> */
+    private function districtOptions(): array
     {
-        $mineral ??= $this->creating ? null : Mineral::where('slug', $this->slug)->first();
-        $names = District::orderBy('name')->pluck('name')->all();
-
-        return array_values(array_unique([...$names, ...($mineral->districts ?? [])]));
+        return District::orderBy('name')->pluck('name', 'id')->all();
     }
 
     private function rules(Mineral $mineral): array
@@ -210,7 +218,7 @@ class Atlas extends Component
             'form.formula' => ['nullable', 'string', 'max:60'],
             'form.mineral_group_id' => ['required', Rule::exists('mineral_groups', 'id')->where(fn ($q) => $q->where('hidden', false)->when($mineral->mineral_group_id, fn ($q, $id) => $q->orWhere('id', $id)))],
             'form.districts' => ['array', 'max:200'],
-            'form.districts.*' => ['string', Rule::in($this->districtOptions($mineral->exists ? $mineral : null))],
+            'form.districts.*' => ['integer', Rule::exists('districts', 'id')],
             'form.resource' => ['nullable', 'string', 'max:255'],
             'form.stage' => ['required', Rule::in(array_keys(Mineral::STAGES))],
             'form.summary' => ['nullable', 'string', 'max:5000'],

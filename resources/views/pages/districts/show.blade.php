@@ -63,7 +63,7 @@
                 <x-slot:footer><x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">Book a site visit</x-ui.button></x-slot:footer>
             </x-ui.card>
 
-            <x-apx.sample-notice>Counties and sub-counties are public administrative data. Minerals, listings and experts are sample content until their modules open.</x-apx.sample-notice>
+            <x-apx.sample-notice>Counties and sub-counties are public administrative data. Minerals come from the atlas, which starts from the planning inventory. Experts are sample content until profiles open{{ $sampleListings ? ', and so are listings until the first one is approved' : '' }}.</x-apx.sample-notice>
         </aside>
     </div>
 </x-layouts::app>

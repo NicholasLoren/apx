@@ -9,7 +9,7 @@ The single place to see what is built, what is in progress, and what is left. Up
 - Keep IDs stable. New work that has no FR gets a `T-` task ID in §3.
 - Decisions that change the plan go in §1 first, then the planning documents.
 
-Last updated: 17 Dec 2026
+Last updated: 18 Dec 2026
 
 ## Summary
 
@@ -17,7 +17,7 @@ Last updated: 17 Dec 2026
 |---|---|---|---|
 | P0 Foundation | 1–3 | in progress | 15 / 19 |
 | P1 Trust shop-front | 4–7 | in progress | 4 / 8 |
-| P2 Atlas and prices | 8–12 | todo | 0 / 7 |
+| P2 Atlas and prices | 8–12 | in progress | Atlas content, district links, prices, quotes, demand, local prices and news built; feed, map and taxonomy admin open |
 | P3 Marketplace | 13–18 | in progress | Listings, moderation, enquiries, browse built; KYC, scanning, payments open |
 | P4 Network, orders, MVP gate | 19–24 | todo | 0 / 10 |
 | P5 Money and delivery | 25–30 | todo | 0 / 5 |
@@ -136,10 +136,10 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-20 | Atlas index | Must | P2 | todo | Catalogue prototype: `docs/prototypes/mineral-catalogue.html` |
-| FR-21 | Mineral profile | Must | P2 | todo | |
-| FR-22 | District pages | Should | P2 | todo | |
-| FR-23 | Map of occurrences | Should | P2 | todo | Leaflet + Alpine, lazy-loaded |
+| FR-20 | Atlas index | Must | P2 | in progress | 18 Dec 2026. Minerals from the database (Dashboard → Atlas content), group tabs, price and 30-day trend, and a district filter (`?district=`, only districts with a mineral are offered; a plain GET form that works before scripts). 14 of the 33 inventory commodities are loaded; the rest wait for the content spreadsheet (P0-19). `DistrictLinksTest.php` |
+| FR-21 | Mineral profile | Must | P2 | in progress | 18 Dec 2026. Uses, linked districts, stated resource with source, exploration-required wording, global price, demand, local prices, related services, and approved listings tagged with the mineral (samples until the first listing is approved). Experts are samples until FR-50; the source field is not yet required |
+| FR-22 | District pages | Should | P2 | done | 18 Dec 2026. `mineral_district` links minerals to canonical districts; the old list of names was converted by migration (a name matching no district is logged and dropped; "Kassanda" maps to the table's "Kasanda"). Staff tick districts in Dashboard → Atlas content (audited by name). District pages list linked minerals, approved listings located there, counties and sub-counties. The seeder links inventory districts only to minerals staff have never edited. Experts wait for FR-50. `DistrictLinksTest.php` |
+| FR-23 | Map of occurrences | Should | P2 | todo | Leaflet + Alpine, lazy-loaded. Needs district centroids (T-23 left them empty) |
 | FR-24 | DGSM geological map | Should | P4 | blocked | Proposed priority. Blocked on DGSM data and permission |
 | FR-25 | Cadastre link | Should | P1 | blocked | Proposed priority. Blocked on the official address |
 

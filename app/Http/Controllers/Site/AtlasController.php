@@ -6,33 +6,41 @@ use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\LocalPrice;
 use App\Support\HomeContent;
+use App\Support\Marketplace\Listings;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Atlas (FR-20, FR-21) and prices (FR-31), on sample content until P2. */
+/** Atlas (FR-20, FR-21) and prices (FR-31). Experts are samples until profiles (FR-50) exist. */
 class AtlasController extends Controller
 {
     public function index(Request $request): View
     {
         $groups = HomeContent::mineralGroups();
+        $minerals = HomeContent::minerals();
+
+        // FR-20: the district filter narrows the set; only districts with a mineral are offered.
+        $districts = District::whereIn('slug', collect($minerals)->pluck('districtSlugs')->flatten()->unique())
+            ->orderBy('name')->pluck('name', 'slug')->all();
+        $district = array_key_exists((string) $request->query('district'), $districts) ? (string) $request->query('district') : null;
 
         return view('pages.atlas.index', [
-            'minerals' => HomeContent::minerals(),
+            'minerals' => $district ? array_values(array_filter($minerals, fn ($m) => in_array($district, $m['districtSlugs'], true))) : $minerals,
+            'total' => count($minerals),
             'groups' => $groups,
-            'group' => array_key_exists($request->query('group'), $groups) ? $request->query('group') : 'all',
+            'group' => array_key_exists((string) $request->query('group'), $groups) ? $request->query('group') : 'all',
+            'districts' => $districts,
+            'district' => $district,
         ]);
     }
 
     public function show(string $slug): View
     {
         $mineral = HomeContent::mineral($slug) ?? abort(404);
-        $names = HomeContent::districtNames($mineral);
 
         return view('pages.atlas.show', [
             'mineral' => $mineral,
-            'districts' => District::whereIn('name', $names)->get(['slug', 'name'])->keyBy('name'),
-            'districtNames' => $names,
-            'listings' => array_values(array_filter(HomeContent::listings(), fn ($l) => $l['mineral'] === $slug)),
+            'districts' => array_combine($mineral['districtSlugs'], $mineral['districtList']),
+            'listings' => Listings::cards(fn ($q) => $q->whereHas('minerals', fn ($q) => $q->where('slug', $slug)), fn ($l) => $l['mineral'] === $slug),
             'localPrices' => $this->localPrices($slug),
             'experts' => array_values(array_filter(HomeContent::experts(), fn ($x) => in_array($slug, $x['minerals'], true))),
         ]);

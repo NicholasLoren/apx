@@ -114,7 +114,7 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 |---|---|---|---|
 | `mineral_groups` | id, slug, name, sort, timestamps | **built** (P0-14) | Metals, energy-transition, industrial, dimension stone, geothermal |
 | `minerals` | id, mineral_group_id, slug, name, symbol null, commodity_code null, one_line_use, products, exploration_required (bool), is_published, timestamps | **partly built** | Built now: id, slug, name, formula, mineral_group_id, sort, seeded from the atlas samples for listing tags (`MineralsSeeder`). The other columns come with the atlas CMS (P2). FULLTEXT (name, products) |
-| `mineral_district` | mineral_id, district_id, note null; PK (mineral_id, district_id) | P2 | Occurrences by district (atlas filter) |
+| `mineral_district` | mineral_id, district_id, note null; PK (mineral_id, district_id) | **built** (P2) | FR-20, FR-22. Replaced the `minerals.districts` JSON list of names. Occurrences by district: atlas filter and district pages |
 | `occurrences` | id, mineral_id, district_id, county_id … village_id null, name (e.g. "Sukulu", "Kikagati"), latitude null, longitude null, source, timestamps | P2 | Named deposits and sites, linked to the finest unit known |
 | `reserve_statements` | id, mineral_id, occurrence_id null, district_id null, text, grade null, source, as_of null, sort, timestamps | P2 | `source` required |
 | `minerals.demand_*` | demand_value decimal(18,3), demand_unit, demand_year, demand_source (all null or all set) | **built** | "Reported global demand" (FR-32); replaces the planned `demand_statements` table: one current figure per mineral |

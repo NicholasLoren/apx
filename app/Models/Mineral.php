@@ -16,7 +16,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * Atlas content, and the tag listings carry (FR-40). Hidden minerals stay
  * usable as tags but leave the public atlas.
  */
-#[Fillable(['slug', 'name', 'formula', 'mineral_group_id', 'districts', 'resource', 'stage', 'summary', 'source', 'specimen', 'published', 'sort', 'updated_by',
+#[Fillable(['slug', 'name', 'formula', 'mineral_group_id', 'resource', 'stage', 'summary', 'source', 'specimen', 'published', 'sort', 'updated_by',
     'demand_value', 'demand_unit', 'demand_year', 'demand_source'])]
 class Mineral extends Model implements HasMedia
 {
@@ -46,6 +46,12 @@ class Mineral extends Model implements HasMedia
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    /** Districts where it occurs (FR-22), in the canonical district table. */
+    public function districts(): BelongsToMany
+    {
+        return $this->belongsToMany(District::class, 'mineral_district')->withPivot('note')->orderBy('districts.name');
+    }
+
     public function listings(): BelongsToMany
     {
         return $this->belongsToMany(Listing::class);
@@ -57,7 +63,6 @@ class Mineral extends Model implements HasMedia
         return $this->belongsToMany(Service::class);
     }
 
-    /** Prices by day (Dashboard → Prices), oldest first. */
     /** News items about this mineral (FR-123). */
     public function news(): BelongsToMany
     {
@@ -70,6 +75,7 @@ class Mineral extends Model implements HasMedia
         return $this->hasMany(LocalPrice::class)->orderByDesc('recorded_on')->orderByDesc('id');
     }
 
+    /** Prices by day (Dashboard → Prices), oldest first. */
     public function prices(): HasMany
     {
         return $this->hasMany(Price::class)->orderBy('recorded_on');
@@ -139,7 +145,7 @@ class Mineral extends Model implements HasMedia
     /** The array the public pages read (see HomeContent::minerals()). */
     public function toAtlas(): array
     {
-        $districts = $this->districts ?? [];
+        $districts = $this->relationLoaded('districts') ? $this->districts : $this->districts()->get(['districts.id', 'slug', 'name']);
         [$price, $change, $history] = $this->priceSummary();
 
         return [
@@ -149,8 +155,9 @@ class Mineral extends Model implements HasMedia
             'group' => $this->group?->slug ?? 'other',
             'groupName' => $this->group?->name ?? 'Other',
             'groupSort' => $this->group?->sort ?? 999,
-            'districts' => implode(', ', $districts),
-            'districtList' => $districts,
+            'districts' => $districts->pluck('name')->implode(', '),
+            'districtList' => $districts->pluck('name')->all(),
+            'districtSlugs' => $districts->pluck('slug')->all(),
             'resource' => $this->resource ?: ($this->stage === 'exploration' ? 'Exploration required' : 'Not yet sourced'),
             'stage' => $this->stage,
             'summary' => $this->summary,
@@ -176,6 +183,6 @@ class Mineral extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['districts' => 'array', 'published' => 'boolean'];
+        return ['published' => 'boolean'];
     }
 }

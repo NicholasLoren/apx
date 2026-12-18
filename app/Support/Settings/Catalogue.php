@@ -128,6 +128,8 @@ class Catalogue
                 'profile_inquiry' => Field::bool('Email professionals and companies about a new enquiry or hire request', true),
                 'service_order_updated' => Field::bool('Email clients and whoever delivers when a service order moves on', true)
                     ->hint('Submitted, accepted, delivered, revision asked, approved, closed and cancelled. Messages show in the bell only.'),
+                'offer_alerts' => Field::bool('Email offer alerts', true)
+                    ->hint('A followed seller lists a new offer, or a saved offer gets cheaper or takes orders again (FR-77). They always show in the bell.'),
                 'order_updated' => Field::bool('Email buyers and sellers when an exchange order moves on', true)
                     ->hint('New orders, proposals, agreement, payment details, payments sent and confirmed, handover, completion, cancellation and disputes. Chat messages show in the bell only.'),
                 'export_ready' => Field::bool('Email people when a big export is ready', true)

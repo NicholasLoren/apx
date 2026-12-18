@@ -167,6 +167,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             fclose($out);
         }, 'apxtract-report-'.$from->toDateString().'-to-'.$to->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     })->middleware(['can:reports.view', 'throttle:20,1'])->name('dashboard.reports.export');
+    Route::view('/dashboard/saved', 'dashboard.saved')->name('dashboard.saved'); // FR-77
     Route::view('/dashboard/money', 'dashboard.money')->name('dashboard.money'); // FR-84: everyone, their own
     Route::view('/dashboard/reconciliation', 'dashboard.reconciliation')->middleware('can:finance.view')->name('dashboard.reconciliation');
     Route::view('/dashboard/invoices', 'dashboard.invoices.index')->name('dashboard.invoices'); // FR-81: finance sees all, a client their own

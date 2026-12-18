@@ -1,14 +1,17 @@
 <?php
 
 use App\Enums\KycStatus;
+use App\Enums\ListingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Livewire\Dashboard\OrderRecord;
 use App\Livewire\Dashboard\Orders as OrdersList;
+use App\Livewire\Exchange\SaveOffer;
 use App\Livewire\Exchange\StartOrder;
 use App\Models\KycCheck;
 use App\Models\Order;
 use App\Notifications\LargeOrderAlert;
+use App\Notifications\OfferAlert;
 use App\Notifications\OrderUpdated;
 use App\Support\Dashboard\Queues;
 use App\Support\Exchange\Orders;
@@ -16,6 +19,7 @@ use App\Support\Exchange\Reputation;
 use App\Support\Finance\Reconciliation;
 use App\Support\Identity\Levels;
 use App\Support\Lists\Lists;
+use App\Support\Marketplace\Listings;
 use App\Support\PersonalData;
 use App\Support\Reports\Reports;
 use App\Support\Settings\Settings;
@@ -485,4 +489,25 @@ test('reports include the exchange: orders started, buyers and sellers, live off
         ->and(collect($report['rows'])->keys()->contains(fn ($k) => str_starts_with($k, 'exchange_type_')))->toBeTrue()
         ->and($report['live'])->toHaveKey('Live exchange offers');
     Livewire::actingAs($admin)->test(App\Livewire\Dashboard\Reports::class)->assertSee('Buyers with an agreed order')->assertSee('Open exchange orders');
+});
+
+test('people save offers and follow sellers, and hear about new offers and lower prices (FR-77)', function () {
+    Notification::fake();
+    $offer = exchangeOffer();
+    $buyer = userWithRole(Role::Client);
+
+    Livewire::actingAs($buyer)->test(SaveOffer::class, ['listing' => $offer])
+        ->call('toggleSave')->assertSee('Saved')->call('toggleFollow')->assertSee('Following the seller');
+
+    $offer->update(['price_minor' => $offer->price_minor - 10000]);
+    Notification::assertSentTo($buyer, OfferAlert::class, fn ($n) => $n->event === 'cheaper');
+
+    $new = $offer->replicate(['slug', 'published_at']);
+    $new->forceFill(['status' => ListingStatus::Pending, 'title' => 'Second copper lot from the same pit'])->save();
+    app(Listings::class)->approve(userWithRole(Role::Staff), $new);
+    Notification::assertSentTo($buyer, OfferAlert::class, fn ($n) => $n->event === 'new');
+
+    $this->actingAs($buyer)->get(route('dashboard.saved'))->assertOk()->assertSee($offer->title)->assertSee($offer->owner->name);
+    auth()->forgetGuards();
+    $this->get(route('marketplace.show', $offer->slug))->assertSee('Sign in to save this offer');
 });

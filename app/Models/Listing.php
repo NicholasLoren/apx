@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ListingIntent;
 use App\Enums\ListingStatus;
+use App\Support\Exchange\Alerts;
 use App\Support\Format;
 use App\Support\Lists\Lists;
 use Carbon\Carbon;
@@ -125,6 +126,7 @@ class Listing extends Model implements HasMedia
 
     protected static function booted(): void
     {
+        static::updated(fn (Listing $l) => Alerts::changed($l)); // FR-77: saved offers
         static::creating(function (Listing $listing) {
             $listing->slug ??= static::uniqueSlug($listing->title);
         });

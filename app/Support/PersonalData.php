@@ -58,6 +58,9 @@ class PersonalData
             // Service orders (FR-70) the person asked for or delivered, with their timeline and any review.
             // Identity checks (FR-112): what was sent and decided. The files themselves are not exported back.
             'identity_checks' => $user->kycChecks()->get()->map->only(['kind', 'status', 'legal_name', 'id_type', 'id_expires_on', 'address_type', 'address_dated', 'company_name', 'registration_number', 'licence_number', 'submitted_at', 'decided_at', 'reason'])->all(),
+            // Saved offers and followed sellers (FR-77).
+            'saved_offers' => DB::table('saved_offers')->where('user_id', $user->id)->join('listings', 'listings.id', '=', 'saved_offers.listing_id')->pluck('listings.title')->all(),
+            'followed_sellers' => DB::table('followed_sellers')->where('user_id', $user->id)->join('users', 'users.id', '=', 'followed_sellers.seller_id')->pluck('users.name')->all(),
             // Invoices and receipts (FR-81). Kept after erasure for the tax records.
             'invoices' => Invoice::where('client_id', $user->id)->orderBy('id')->get()->map->only(['number', 'client_name', 'client_details', 'currency', 'lines', 'subtotal_minor', 'vat_rate', 'vat_minor', 'total_minor', 'issued_on', 'due_on', 'status', 'paid_on', 'paid_method', 'paid_ref', 'void_reason'])->all(),
             // Sourcing briefs (FR-101) shared with the person, with their answers.

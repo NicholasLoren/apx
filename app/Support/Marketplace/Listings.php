@@ -8,6 +8,7 @@ use App\Models\Listing;
 use App\Models\User;
 use App\Notifications\ListingDecided;
 use App\Support\Auditor;
+use App\Support\Exchange\Alerts;
 use App\Support\HomeContent;
 use App\Support\Identity\Kyc;
 use App\Support\Lists\Lists;
@@ -115,6 +116,7 @@ class Listings
             'rejection_reason' => null, 'moderated_by' => $moderator->id,
         ])->save();
         $this->decided($moderator, $listing, 'listing.approved');
+        Alerts::published($listing); // FR-77
     }
 
     public function reject(User $moderator, Listing $listing, string $reason): void

@@ -78,6 +78,7 @@
                 </p>
                 <h1 class="mt-3 text-3xl font-extrabold sm:text-4xl">{{ $listing->title }}</h1>
                 <p class="mt-3 font-mono text-2xl font-semibold">{{ $listing->priceLabel() }}</p>
+                @unless ($preview) <div class="mt-3"><livewire:exchange.save-offer :listing="$listing" /></div> @endunless
             </div>
 
             <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 rounded border border-border bg-card p-[15px] text-[15px] shadow-panel">

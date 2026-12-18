@@ -48,6 +48,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $this->hasMany(KycCheck::class);
     }
 
+    /** Listings the person owns. */
+    public function listings(): HasMany
+    {
+        return $this->hasMany(Listing::class, 'owner_id');
+    }
+
     public function profiles(): HasMany
     {
         return $this->hasMany(Profile::class);

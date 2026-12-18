@@ -58,6 +58,7 @@ class Menu
                 ['roles', 'Roles and permissions', 'shield', 'dashboard.roles', $user->can('roles.browse')],
             ]],
             ['Platform', [
+                ['reports', 'Reports', 'chart-column', 'dashboard.reports', $user->can(Permission::ReportsView->value)],
                 ['audit', 'Audit log', 'history', 'dashboard.audit', $user->can('audit.browse')],
                 ['settings', 'Settings', 'settings', Settings::visibleGroups($user) === [] ? 'dashboard.settings.lists' : 'dashboard.settings', Settings::visibleGroups($user) !== [] || Lists::visibleTo($user)],
                 ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings', 'pages'])->contains(fn ($r) => $user->grant("{$r}.restore"))],

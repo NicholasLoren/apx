@@ -94,13 +94,13 @@ enum Role: string
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
-                    Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc, Permission::SettingsInvoices, Permission::InvoicesIssue, Permission::FinanceView),
+                    Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc, Permission::SettingsInvoices, Permission::InvoicesIssue, Permission::FinanceView, Permission::ReportsView),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V]) + $grant(Resource::ServiceOrders, [$B, $V, $C, $U]) + $grant(Resource::Profiles, [$B, $V])
                 + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U]) + $grant(Resource::Mines, [$B, $V, $C, $U])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::RoleRequestsDecide),
             self::KycOfficer => $every(Resource::Kyc) + $grant(Resource::Users, [$B, $V]) + $self + $special(Permission::TeamMember, Permission::KycDecide),
             self::FinanceOfficer => $grant(Resource::Orders, [$B, $V, $E]) + $grant(Resource::ServiceOrders, [$B, $V, $E]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Audit, [$B, $V]) + $self
-                + $special(Permission::TeamMember, Permission::OrdersResolve, Permission::InvoicesIssue, Permission::FinanceView),
+                + $special(Permission::TeamMember, Permission::OrdersResolve, Permission::InvoicesIssue, Permission::FinanceView, Permission::ReportsView),
             self::Analyst => $every(Resource::Prices) + $grant(Resource::Minerals, [$B, $V, $C, $U, $E]) + $every(Resource::News)
                 + $grant(Resource::Listings, [$B, $V]) + $self
                 + $special(Permission::TeamMember, Permission::PricesOverride, Permission::NewsPublish),

@@ -38,6 +38,7 @@ enum Permission: string
     case SettingsInvoices = 'settings.invoices';
     case InvoicesIssue = 'invoices.issue';
     case FinanceView = 'finance.view';
+    case ReportsView = 'reports.view';
 
     public function label(): string
     {
@@ -69,6 +70,7 @@ enum Permission: string
             self::SettingsKyc => 'Change identity check settings: whether checks are offered and required',
             self::SettingsInvoices => 'Change invoice settings: seller details, tax, numbering, payment terms',
             self::InvoicesIssue => 'Issue invoices, record their payment and void them',
+            self::ReportsView => 'See reports: sign-ups, listings, experts, bookings and completed work by period',
             self::FinanceView => 'See payments, reconciliation and money figures in reports',
             self::SettingsLists => 'Change dropdown lists: mineral groups, listing types, price units, services, service and expert categories, reasons',
         };

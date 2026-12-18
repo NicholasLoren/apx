@@ -26,8 +26,10 @@ use App\Models\Service;
 use App\Models\ServiceOrder;
 use App\Models\SourcingBrief;
 use App\Models\User;
+use App\Support\Auditor;
 use App\Support\Finance\Invoices;
 use App\Support\Lists\Lists;
+use App\Support\Reports\Reports;
 use App\Support\Settings\Catalogue as SettingsCatalogue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -150,6 +152,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
+    Route::view('/dashboard/reports', 'dashboard.reports')->middleware('can:reports.view')->name('dashboard.reports'); // FR-124
+    Route::get('/dashboard/reports/export', function (Request $request, Reports $reports, Auditor $auditor) {
+        [$from, $to] = App\Livewire\Dashboard\Reports::range((string) $request->query('from'), (string) $request->query('to'));
+        $money = $request->user()->can('finance.view');
+        $rows = $reports->table($reports->build((string) $request->query('grain', 'month'), $from, $to, $money));
+        $auditor->record('reports.exported', null, ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'money' => $money]);
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v, $row));
+            }
+            fclose($out);
+        }, 'apxtract-report-'.$from->toDateString().'-to-'.$to->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    })->middleware(['can:reports.view', 'throttle:20,1'])->name('dashboard.reports.export');
     Route::view('/dashboard/money', 'dashboard.money')->name('dashboard.money'); // FR-84: everyone, their own
     Route::view('/dashboard/reconciliation', 'dashboard.reconciliation')->middleware('can:finance.view')->name('dashboard.reconciliation');
     Route::view('/dashboard/invoices', 'dashboard.invoices.index')->name('dashboard.invoices'); // FR-81: finance sees all, a client their own

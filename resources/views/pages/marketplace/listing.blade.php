@@ -92,6 +92,10 @@
                 <dd>{{ ($listing->published_at ?? $listing->created_at)->apxDate() }}</dd>
             </dl>
 
+            @if ($listing->mine?->isPublic())
+                <p class="text-[15px]"><x-ui.icon name="pickaxe" class="size-4 text-muted-foreground" /> From <a href="{{ route('mines.show', $listing->mine) }}">{{ $listing->mine->name }}</a>, in the mines register</p>
+            @endif
+
             <x-ui.card title="Checks on this listing">
                 @include('partials.listing-checks', ['rows' => App\Support\Marketplace\Vetting::summary($listing)])
             </x-ui.card>

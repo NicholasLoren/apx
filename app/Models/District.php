@@ -65,4 +65,10 @@ class District extends Model
     {
         return $this->belongsToMany(Profile::class, 'district_profile');
     }
+
+    /** FR-47 */
+    public function mines(): HasMany
+    {
+        return $this->hasMany(Mine::class);
+    }
 }

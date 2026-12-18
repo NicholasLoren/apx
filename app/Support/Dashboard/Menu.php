@@ -44,6 +44,7 @@ class Menu
                 ['services', 'Services', 'briefcase', 'dashboard.services', $user->can('services.browse')],
                 ['pages', 'Pages and Help', 'file-text', 'dashboard.pages', $user->can('pages.browse')],
                 ['news', 'Mineral news', 'newspaper', 'dashboard.news', $user->can('news.browse')],
+                ['mines', 'Mines register', 'pickaxe', 'dashboard.mines', $user->can('mines.browse')],
             ]],
             ['People', [
                 ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],

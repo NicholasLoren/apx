@@ -185,7 +185,7 @@ Draft shapes, to settle when each is built.
 | `profiles` (extends) | kind `supplier`: `disciplines` hold equipment-category slugs | **built** | FR-55 |
 | `service_provider` | service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13. The categories are the `service-categories` list (**built**, FR-14) |
 | `listing_checks` | listing_id, kind, checked_by, checked_on, expires_on null, note, withdrawn_at null | P3 | FR-46 |
-| `mines` | slug, name, district_id and finer units, operator null, coordinates null, consent_by, consent_on, consent_note, published_at null | P4 | FR-47 |
+| `mines` | slug, name, district_id, locality, summary, operator + show_operator, latitude/longitude + show_coordinates, consent_by, consent_role, consent_on, consent_method, consent_note, consent_withdrawn_at, published_at, created_by, updated_by, timestamps, deleted_at; pivot `mine_mineral`; `listings.mine_id` | **built** | FR-47 |
 | `price_feeds` (extends) | + symbol, source unit, stale_hours, max_change | P2 | FR-34 |
 | `price_ticks` | mineral_id, amount, unit, market_at, fetched_at, source | P2 | Intraday prices; the day's last one becomes the `prices` entry, which stays one per day |
 | `local_prices` | mineral_id, price_minor, currency, unit, district_id, place null, recorded_on, source, created_by, updated_by | **built** (P2) | FR-35. Never joined with `prices`: the atlas shows the latest entry per place in the last 12 months in its own card |

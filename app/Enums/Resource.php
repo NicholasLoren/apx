@@ -25,6 +25,7 @@ enum Resource: string
     case Services = 'services';
     case Pages = 'pages';
     case News = 'news';
+    case Mines = 'mines';
     case Audit = 'audit';
 
     public function label(): string
@@ -35,6 +36,7 @@ enum Resource: string
             self::Services => 'Services catalogue',
             self::Pages => 'Pages and Help',
             self::News => 'Mineral news',
+            self::Mines => 'Mines register',
             self::Audit => 'Audit log',
             self::Orders => 'Exchange orders',
             self::ServiceOrders => 'Service orders',
@@ -62,6 +64,7 @@ enum Resource: string
             // Own: orders the user asked for or is assigned to deliver. Updating means taking part.
             self::ServiceOrders => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Restore, Ability::Export],
             self::News => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete], // publishing needs news.publish
+            self::Mines => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete], // FR-47: publishing needs recorded consent
             self::Profiles => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Export], // publishing needs profiles.moderate
             default => $all,
         };

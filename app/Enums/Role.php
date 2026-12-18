@@ -89,14 +89,14 @@ enum Role: string
             self::SuperAdmin => [],
             self::Admin => $grant(Resource::Users, [$B, $V, $U, $D, $R, $E]) + $every(Resource::Invitations)
                 + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings) + $grant(Resource::Orders, [$B, $V, $E]) + $every(Resource::ServiceOrders) + $grant(Resource::Profiles, [$B, $V, $U, $D, $E])
-                + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Services) + $every(Resource::Pages) + $every(Resource::News) + $every(Resource::Audit)
+                + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Services) + $every(Resource::Pages) + $every(Resource::News) + $every(Resource::Mines) + $every(Resource::Audit)
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::KycDecide, Permission::PricesOverride, Permission::PagesPublish, Permission::NewsPublish,
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
                     Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V]) + $grant(Resource::ServiceOrders, [$B, $V, $C, $U]) + $grant(Resource::Profiles, [$B, $V])
-                + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U])
+                + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U]) + $grant(Resource::Mines, [$B, $V, $C, $U])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::RoleRequestsDecide),
             self::KycOfficer => $every(Resource::Kyc) + $grant(Resource::Users, [$B, $V]) + $self + $special(Permission::TeamMember, Permission::KycDecide),
             self::FinanceOfficer => $grant(Resource::Orders, [$B, $V, $E]) + $grant(Resource::ServiceOrders, [$B, $V, $E]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Audit, [$B, $V]) + $self

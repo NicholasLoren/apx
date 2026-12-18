@@ -146,6 +146,12 @@ class Listing extends Model implements HasMedia
         return $this->belongsTo(User::class, 'owner_id')->withTrashed();
     }
 
+    /** FR-47: the registered mine this listing comes from. */
+    public function mine(): BelongsTo
+    {
+        return $this->belongsTo(Mine::class);
+    }
+
     /** FR-46: checks recorded on this listing. */
     public function checks(): HasMany
     {

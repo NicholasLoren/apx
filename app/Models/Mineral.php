@@ -191,4 +191,10 @@ class Mineral extends Model implements HasMedia
     {
         return $this->belongsToMany(Profile::class, 'mineral_profile');
     }
+
+    /** FR-47 */
+    public function mines(): BelongsToMany
+    {
+        return $this->belongsToMany(Mine::class);
+    }
 }

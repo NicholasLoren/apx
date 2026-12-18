@@ -19,6 +19,7 @@ use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
 use App\Models\Listing;
+use App\Models\Mine;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\ServiceOrder;
@@ -61,6 +62,13 @@ Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('servic
 Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::view('/experts', 'pages.experts')->name('experts');
 Route::view('/suppliers', 'pages.suppliers')->name('suppliers');
+Route::view('/mines', 'pages.mines.index')->name('mines.index');
+Route::get('/mines/{mine:slug}', function (Mine $mine) { // FR-47: public only with recorded consent
+    abort_unless($mine->isPublic(), 404);
+    $mine->load('district', 'minerals');
+
+    return view('pages.mines.show', ['mine' => $mine, 'listings' => $mine->listings()->published()->with('type', 'district', 'media')->latest('published_at')->limit(12)->get()]);
+})->name('mines.show');
 Route::get('/experts/{profile}', [ExpertController::class, 'show'])->name('experts.show');
 Route::get('/experts/{profile}/services/{slug}', [ExpertController::class, 'service'])->name('experts.service');
 Route::view('/specimens', 'pages.specimens')->name('specimens');
@@ -139,6 +147,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
+    Route::view('/dashboard/mines', 'dashboard.mines')->name('dashboard.mines'); // mines.browse: checked inside
     Route::view('/dashboard/settings/vetting', 'dashboard.vetting-rules')->middleware('can:settings.lists')->name('dashboard.settings.vetting'); // FR-46
     Route::get('/dashboard/settings/lists', function (Request $request) {
         abort_unless(Lists::visibleTo(auth()->user()), 403);

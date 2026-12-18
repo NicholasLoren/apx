@@ -267,7 +267,7 @@ test('unread messages count in the menu and clear on opening the order', functio
     Livewire::actingAs($buyer)->test(OrdersList::class)->assertSee($order->reference);
 });
 
-test('erasing an account keeps the order for the other side without the person\'s words', function () {
+test('erasing an account cancels open orders but keeps the chat as the trail of the trade', function () {
     [$order, $buyer, $seller, $offer] = agreedOrder();
     orders()->post($buyer, $order, 'My phone is 0772 123456.');
 
@@ -280,6 +280,6 @@ test('erasing an account keeps the order for the other side without the person\'
     expect($order->status)->toBe(OrderStatus::Cancelled)
         ->and($order->buyer_id)->toBeNull()
         ->and($offer->fresh()->quantity)->toEqual(100.0)
-        ->and($order->messages()->pluck('body')->implode(' '))->not->toContain('0772');
-    $this->actingAs($seller)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('Deleted account');
+        ->and($order->messages()->where('party', 'buyer')->value('body'))->toBe('My phone is 0772 123456.');
+    $this->actingAs($seller)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('Deleted account (buyer)')->assertSee('0772 123456');
 });

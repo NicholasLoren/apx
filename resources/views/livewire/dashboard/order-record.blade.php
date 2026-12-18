@@ -55,7 +55,7 @@
                             </p>
                         @else
                             <div @class(['max-w-[85%] rounded px-3 py-2 text-[15px]', 'bg-link/10' => $mine, 'border border-border-soft bg-card-head' => ! $mine])>
-                                <p class="text-[13px] font-semibold">{{ $mine ? 'You' : ($m->user?->name ?? 'Deleted account') }}
+                                <p class="text-[13px] font-semibold">{{ $mine ? 'You' : ($m->user?->name ?? 'Deleted account'.($m->party ? ' ('.$m->party.')' : '')) }}
                                     @if ($m->user_id && ! in_array($m->user_id, [$order->buyer_id, $order->seller_id], true)) <x-ui.badge variant="outline">{{ config('app.name') }}</x-ui.badge> @endif
                                     <span class="font-normal text-muted-foreground">· {{ $m->created_at->apxDateTime() }}</span>
                                 </p>

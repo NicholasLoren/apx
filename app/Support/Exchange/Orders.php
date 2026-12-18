@@ -12,7 +12,6 @@ use App\Models\OrderRating;
 use App\Models\User;
 use App\Notifications\OrderUpdated;
 use App\Support\Auditor;
-use App\Support\PersonalData;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -317,7 +316,7 @@ class Orders
     private function write(User $user, Order $order, string $body, array $files = []): OrderMessage
     {
         $body = trim($body);
-        $message = $order->messages()->create(['user_id' => $user->id, 'body' => Str::limit($body, 4000, ''), 'flags' => self::contactFlags($body) ?: null]);
+        $message = $order->messages()->create(['user_id' => $user->id, 'party' => $order->role($user) ?? 'staff', 'body' => Str::limit($body, 4000, ''), 'flags' => self::contactFlags($body) ?: null]);
         foreach ($files as $file) {
             $message->addMedia($file->getRealPath())->usingFileName(Str::random(40).'.'.strtolower($file->guessExtension() ?: $file->getClientOriginalExtension()))
                 ->usingName(Str::limit(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 120, ''))->toMediaCollection('files');
@@ -434,9 +433,10 @@ class Orders
     }
 
     /**
-     * Erasure (docs/06-privacy.md): the other side keeps the order and its
-     * terms, but not the erased person's words or files. Open orders are
-     * cancelled. Ids go when the account row goes (the keys null on delete).
+     * Erasure (docs/06-privacy.md): open orders are cancelled and their stock
+     * returned. Orders, messages, files and ratings are kept for good as the
+     * trail of each trade (D-30); each message keeps which side wrote it, and
+     * the account's id goes when the account row goes (keys null on delete).
      */
     public function forgetParty(User $user): void
     {
@@ -448,11 +448,6 @@ class Orders
                 $this->tell($order, null, 'cancelled');
             });
 
-        OrderMessage::where('user_id', $user->id)->with('media')->each(function (OrderMessage $m) {
-            $m->media->each->delete();
-            $m->update(['body' => PersonalData::REMOVED_DETAILS, 'flags' => null]);
-        });
-        OrderRating::where('rater_id', $user->id)->update(['comment' => null]);
         Reputation::forget($user);
     }
 

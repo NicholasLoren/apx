@@ -9,7 +9,7 @@
     $usd = fn ($amount, $unit) => HomeContent::price((float) $amount, '/'.$unit);
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
     {{-- The minerals, with their latest price. --}}
     <nav aria-label="Minerals" class="grid gap-3">
         <x-ui.search id="prices-search" label="Find a mineral" wire:model.live.debounce.300ms="search" />

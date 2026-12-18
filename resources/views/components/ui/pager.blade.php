@@ -16,7 +16,7 @@
             $pages[] = '…';
         }
     }
-    $btn = 'grid h-8 min-w-8 cursor-pointer place-items-center rounded border border-transparent px-2 font-mono text-[13px] hover:border-border hover:bg-card disabled:pointer-events-none disabled:opacity-40';
+    $btn = 'grid h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 cursor-pointer place-items-center rounded border border-transparent px-2 font-mono text-[13px] hover:border-border hover:bg-card disabled:pointer-events-none disabled:opacity-40';
 @endphp
 
 <div {{ $attributes->class('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-b border-t border-border px-3 py-2 text-sm text-muted-foreground') }}>

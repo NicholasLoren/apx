@@ -6,6 +6,7 @@ use App\Livewire\Dashboard\Trash;
 use App\Models\AuditLog;
 use App\Models\Page;
 use App\Support\Content\Markdown;
+use App\Support\Settings\Settings;
 use Livewire\Livewire;
 
 it('serves About, the standards and the legal notices from the CMS (FR-04, FR-122)', function () {
@@ -151,4 +152,9 @@ it('keeps the pages editor to people with the permission', function () {
     $this->actingAs(userWithRole(Role::Staff))->get('/dashboard/pages')->assertOk()->assertSee('Privacy notice');
 
     Livewire::actingAs(userWithRole(Role::Analyst))->withQueryParams(['page' => 'terms'])->test(Pages::class)->assertForbidden();
+});
+
+it('states the current upload limits in Help, read from Settings (FR-42)', function () {
+    app(Settings::class)->save(['uploads.photo_mb' => 7, 'uploads.model_mb' => 33]);
+    $this->get('/help/listing-media')->assertOk()->assertSee('up to 7 MB')->assertSee('up to 33 MB')->assertDontSee('{uploads.');
 });

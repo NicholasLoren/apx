@@ -104,6 +104,12 @@
                 </figure>
             @endif
 
+            @if ($mineral['model'] ?? null)
+                <x-ui.card title="3D model">
+                    <x-ui.model-viewer :src="$mineral['model']['url']" :label="$mineral['name']" :size="$mineral['model']['size']" :poster="$mineral['photo']" />
+                </x-ui.card>
+            @endif
+
             <x-ui.card title="Global price">
                 @if ($mineral['price'] !== null)
                     <p class="font-mono text-3xl font-semibold">{{ HomeContent::price($mineral['price'], $mineral['unit']) }}</p>

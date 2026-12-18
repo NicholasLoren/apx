@@ -3,7 +3,7 @@
         <div class="flex flex-wrap gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Show">
             @foreach ($tabs as $key => $label)
                 <button type="button" wire:click="$set('show', '{{ $key }}')" aria-pressed="{{ $show === $key ? 'true' : 'false' }}"
-                        class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
+                        class="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
                     {{ $label }} @if (($counts[$key] ?? null) !== null) <span class="font-mono text-xs">{{ $counts[$key] }}</span> @endif
                 </button>
             @endforeach

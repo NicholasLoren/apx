@@ -161,6 +161,40 @@
     [x-cloak], [hidden] {
         display: none !important;
     }
+
+    /*
+     * NFR-01: 44px touch targets where the pointer is a finger. Desktop keeps
+     * its density. :where() keeps these at zero specificity; min-height wins
+     * over a smaller height utility, and flex buttons stay centred.
+     */
+    @media (pointer: coarse) {
+        :where(button, [role='button'], select, summary, a:is(.flex, .inline-flex, .block, .inline-block),
+            input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'], [type='color'])) {
+            min-height: 44px;
+        }
+        :where(button, [role='button']) {
+            min-width: 44px;
+        }
+        :where(summary) {
+            padding-block: 12px;
+        }
+        :where(label:has(> input[type='checkbox']), label:has(> input[type='radio'])) {
+            min-height: 44px;
+        }
+        :where(input[type='checkbox'], input[type='radio']) {
+            min-width: 20px;
+            min-height: 20px;
+        }
+        :where(input[type='file']) {
+            min-height: 44px;
+        }
+        /* A text link laid out as a flex or grid item: a taller hit area, same layout. */
+        /* Links that set their own padding or margin keep it. */
+        :where(.flex, .inline-flex, .grid) > a:where(:not(.flex, .inline-flex, .block, .inline-block, .grid, [class^='p-'], [class*=' p-'], [class*='py-'], [class*='pt-'], [class*='pb-'], [class*='my-'], [class*='mt-'], [class*='mb-'], [class^='m-'], [class*=' m-'])) {
+            padding-block: 12px;
+            margin-block: -12px;
+        }
+    }
 }
 
 @layer components {

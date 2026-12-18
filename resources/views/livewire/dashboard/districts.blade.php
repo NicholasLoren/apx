@@ -1,5 +1,5 @@
 @php $err = fn ($k) => $errors->first('form.'.$k); @endphp
-<div class="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
     <nav aria-label="Districts" class="grid gap-3">
         <x-ui.search id="dist-search" label="Find a district" wire:model.live.debounce.300ms="search" />
         <div class="max-h-[70dvh] overflow-y-auto rounded border border-border bg-card shadow-panel max-lg:max-h-72">

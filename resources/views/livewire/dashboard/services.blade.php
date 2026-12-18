@@ -3,7 +3,7 @@
     $err = fn ($k) => $errors->first('form.'.$k);
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
     {{-- The offerings, by family: pick one to edit. --}}
     <nav aria-label="Services" class="grid gap-3">
         <div class="flex gap-2">
@@ -15,7 +15,7 @@
         <div class="max-h-[70dvh] overflow-y-auto rounded border border-border bg-card shadow-panel max-lg:max-h-72">
             @foreach (App\Models\Service::FAMILIES as $key => [$familyName])
                 @continue(! $services->has($key))
-                <h3 class="border-b border-border-soft bg-card-head px-3.5 py-2 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{{ $familyName }}</h3>
+                <h2 class="border-b border-border-soft bg-card-head px-3.5 py-2 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{{ $familyName }}</h2>
                 <ul>
                     @foreach ($services[$key] as $s)
                         <li wire:key="s-{{ $s->id }}" class="border-b border-border-soft last:border-0">
@@ -165,7 +165,7 @@
                         <span id="sv-std-label" class="mb-1.5 block font-semibold">Related standards</span>
                         <ul class="grid gap-x-4 rounded border border-border px-3 py-1 sm:grid-cols-2">
                             @foreach ($standardNames as $i => $name)
-                                <li wire:key="std-{{ $i }}"><label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]"><input type="checkbox" value="{{ $name }}" wire:model="form.standards" class="size-[18px] accent-primary"> {{ $name }}</label></li>
+                                <li wire:key="std-{{ $i }}"><label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]"><input type="checkbox" value="{{ $name }}" wire:model="form.standards" class="size-[18px] accent-primary"> {{ $name }}</label></li>
                             @endforeach
                         </ul>
                         <p class="mt-1.5 text-sm text-muted-foreground">Shown on the service page. Add or rename standards in Settings → Dropdown lists → Standards.</p>
@@ -183,7 +183,7 @@
                         <ul class="grid max-h-56 gap-x-4 overflow-y-auto rounded border border-border px-3 py-1 sm:grid-cols-2 xl:grid-cols-3">
                             @foreach ($minerals as $id => $name)
                                 <li wire:key="mn-{{ $id }}" x-show="! q || @js(mb_strtolower($name)).includes(q.toLowerCase())">
-                                    <label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]">
+                                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
                                         <input type="checkbox" value="{{ $id }}" wire:model="form.minerals" class="size-[18px] accent-primary"> {{ $name }}
                                     </label>
                                 </li>

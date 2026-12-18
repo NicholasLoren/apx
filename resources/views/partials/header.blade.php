@@ -73,7 +73,7 @@
 
         <span class="flex-1"></span>
         {{-- FR-02: search entry on every page --}}
-        <form method="get" action="{{ route('search') }}" role="search" class="relative hidden xl:block">
+        <form method="get" action="{{ route('search') }}" role="search" aria-label="Search the site" class="relative hidden xl:block">
             <label for="h-search" class="sr-only">Search the site</label>
             <x-ui.icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <input id="h-search" type="search" name="q" maxlength="100" placeholder="Search" value="{{ request()->routeIs('search') ? request('q') : '' }}"

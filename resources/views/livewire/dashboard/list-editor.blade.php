@@ -1,4 +1,4 @@
-<div class="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
     <div class="grid gap-4">@include('livewire.dashboard.partials.settings-nav', ['lists' => true, 'group' => null])</div>
 
     <x-ui.card wire:key="list-{{ $list }}">

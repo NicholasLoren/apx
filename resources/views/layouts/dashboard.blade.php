@@ -159,7 +159,7 @@
                     <button type="button" x-ref="who" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu"
                             class="flex cursor-pointer items-center gap-2.5 rounded py-1 pr-1.5 pl-1 hover:bg-card-head">
                         <x-ui.avatar :user="$user" class="size-9 text-sm" />
-                        <span class="hidden text-left leading-tight sm:block">
+                        <span class="sr-only text-left leading-tight sm:not-sr-only sm:block">
                             <span class="block text-sm font-semibold">{{ $user->name }}</span>
                             <span class="block text-xs text-muted-foreground">{{ $mainRole }}</span>
                         </span>

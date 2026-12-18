@@ -33,6 +33,15 @@ final class Markdown
             'session.minutes' => (string) config('session.lifetime'),
             'consent.cookie' => (string) config('privacy.consent.cookie'),
             'consent.months' => (string) round(config('privacy.consent.days') / 30),
+            // FR-42: upload limits from Settings → Uploads, so Help never goes out of date.
+            'uploads.photos_max' => (string) setting('uploads.photos_max'),
+            'uploads.photo_mb' => (string) setting('uploads.photo_mb'),
+            'uploads.photo_min_width' => (string) setting('uploads.photo_min_width'),
+            'uploads.photo_min_height' => (string) setting('uploads.photo_min_height'),
+            'uploads.video_mb' => (string) setting('uploads.video_mb'),
+            'uploads.document_mb' => (string) setting('uploads.document_mb'),
+            'uploads.model_mb' => (string) setting('uploads.model_mb'),
+            'uploads.avatar_mb' => (string) setting('uploads.avatar_mb'),
         ];
     }
 

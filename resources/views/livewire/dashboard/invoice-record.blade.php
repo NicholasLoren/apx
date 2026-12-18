@@ -1,4 +1,4 @@
-<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,760px)_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,760px)_minmax(0,1fr)]">
     <div class="grid gap-3">
         @include('partials.invoice-document')
         <p><x-ui.button variant="default" :href="route('dashboard.invoices.print', $invoice)" target="_blank"><x-ui.icon name="printer" /> Print or save as PDF</x-ui.button></p>

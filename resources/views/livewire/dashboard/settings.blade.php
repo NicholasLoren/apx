@@ -3,7 +3,7 @@
     $changedFromDefault = fn ($name) => ($saved[$name] ?? null) !== ($defaults[$name] ?? null) && $fields[$name]->type !== 'image';
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
     {{-- Sections: a list on wide screens, a select on phones. --}}
     <div class="grid gap-4">@include('livewire.dashboard.partials.settings-nav', ['lists' => $showLists])</div>
 

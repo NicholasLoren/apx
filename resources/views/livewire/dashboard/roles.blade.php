@@ -6,7 +6,7 @@
     use App\Enums\Scope;
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
     <x-ui.card title="Roles" flush>
         <ul>
             @foreach ($roles as $role)
@@ -108,10 +108,12 @@
             <ul class="pb-2">
                 @foreach (array_filter(Permission::cases(), $in) as $permission)
                     @php $on = isset($grants[$permission->value]); @endphp
-                    <li class="flex items-center gap-3 border-t border-border-soft px-[15px] py-2.5">
-                        <input type="checkbox" id="perm-{{ $permission->value }}" @checked($on) @disabled(! $canEdit)
-                               wire:click="toggle('{{ $permission->value }}')" class="size-[18px] accent-link">
-                        <label for="perm-{{ $permission->value }}" class="flex-1 text-[15px]">{{ $permission->label() }}</label>
+                    <li class="flex items-center gap-3 border-t border-border-soft px-[15px] py-0.5">
+                        <label for="perm-{{ $permission->value }}" class="flex min-h-11 flex-1 cursor-pointer items-center gap-3 text-[15px]">
+                            <input type="checkbox" id="perm-{{ $permission->value }}" @checked($on) @disabled(! $canEdit)
+                                   wire:click="toggle('{{ $permission->value }}')" class="size-[18px] accent-link">
+                            {{ $permission->label() }}
+                        </label>
                         <code class="font-mono text-sm text-muted-foreground max-sm:hidden">{{ $permission->value }}</code>
                     </li>
                 @endforeach

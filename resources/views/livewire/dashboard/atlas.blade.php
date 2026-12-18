@@ -3,7 +3,7 @@
     $err = fn ($k) => $errors->first('form.'.$k);
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
     {{-- The minerals: pick one to edit. --}}
     <nav aria-label="Minerals" class="grid gap-3">
         <div class="flex gap-2">
@@ -93,7 +93,7 @@
                         <ul class="grid max-h-64 gap-x-4 overflow-y-auto rounded border border-border px-3 py-1 sm:grid-cols-2 xl:grid-cols-3">
                             @foreach (collect($districts)->sortBy(fn ($name, $id) => (in_array((string) $id, $form['districts'], true) ? '0' : '1').$name) as $id => $d)
                                 <li wire:key="d-{{ $id }}" x-show="! q || @js(mb_strtolower($d)).includes(q.toLowerCase())">
-                                    <label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]">
+                                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
                                         <input type="checkbox" value="{{ $id }}" wire:model="form.districts" class="size-[18px] accent-primary"> {{ $d }}
                                     </label>
                                 </li>
@@ -147,6 +147,25 @@
                         <x-ui.image-upload model="photo" :multiple="false" aspect="1:1" :max="1600" :min="[400, 400]" id="at-photo"
                                            :label="$photoUrl ? 'Replace photo' : 'Add a photo'" hint="Or drop it here. You can crop it first." />
                         @error('photo') <p class="text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
+                    @endif
+                </section>
+
+                @php $model = $mineral->modelFile(); @endphp
+                <section class="mt-6 grid gap-3 border-t border-border pt-5" aria-labelledby="at-model-h">
+                    <div>
+                        <h3 id="at-model-h" class="font-semibold">3D model</h3>
+                        <p class="text-sm text-muted-foreground">Optional. Visitors can turn it on the mineral page; it downloads only when they press "View in 3D".</p>
+                    </div>
+                    @if ($model)
+                        <x-ui.model-viewer wire:key="mm-{{ $mineral->id }}-{{ md5($model['url']) }}" :src="$model['url']" :label="$mineral->name" :size="$model['size']" class="max-w-[480px]" />
+                        @if ($can['update']) <div><x-ui.button size="sm" variant="ghost-danger" wire:click="removeModel" wire:confirm="Remove the 3D model of {{ $mineral->name }}?">Remove 3D model</x-ui.button></div> @endif
+                    @endif
+                    @if ($can['update'])
+                        <x-ui.field :label="$model ? 'Replace the 3D model' : 'Add a 3D model'" for="at-model" :error="$errors->first('model3d')"
+                                    :hint="'One .glb file (binary glTF 2.0) up to '.setting('uploads.model_mb').' MB, with textures included. Compressed (Draco) files do not work yet.'">
+                            <input id="at-model" type="file" wire:model="model3d" accept=".glb,model/gltf-binary" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
+                        </x-ui.field>
+                        <p wire:loading wire:target="model3d" class="text-sm text-muted-foreground" role="status">Uploading and checking the model…</p>
                     @endif
                 </section>
             @endif

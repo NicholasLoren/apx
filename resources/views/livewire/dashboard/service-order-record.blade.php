@@ -38,7 +38,7 @@
         @error('status') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
     </header>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div class="grid min-w-0 gap-5">
             <x-ui.card title="What is asked">
                 <p class="whitespace-pre-line">{{ $order->requirements ?: 'No details yet.' }}</p>

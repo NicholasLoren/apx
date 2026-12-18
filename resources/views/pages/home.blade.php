@@ -61,7 +61,7 @@
         <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div>
                 <div class="mb-4">
-                    <a href="{{ route('marketplace.index') }}" class="float-right mt-2 font-semibold">All listings</a>
+                    <a href="{{ route('marketplace.index') }}" class="float-right mt-2 inline-block font-semibold">All listings</a>
                     <h2 data-reveal class="text-[clamp(24px,2.6vw,32px)] font-extrabold">Latest in the marketplace</h2>
                     <p class="mt-1.5 max-w-[64ch] text-muted-foreground">Every listing is checked by our moderators before it goes live.</p>
                 </div>

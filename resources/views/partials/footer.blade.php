@@ -28,7 +28,7 @@
                     <h2 class="mb-2.5 text-[15px] font-bold text-white [font-stretch:100%]">{{ $heading }}</h2>
                     <ul class="grid gap-1.5">
                         @foreach ($links as [$text, $href])
-                            <li><a href="{{ $href }}" class="text-zinc-300">{{ $text }}</a></li>
+                            <li><a href="{{ $href }}" class="inline-flex items-center text-zinc-300">{{ $text }}</a></li>
                         @endforeach
                     </ul>
                 </div>

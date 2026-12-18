@@ -12,7 +12,7 @@
         @endforeach
     </div>
 
-    <div class="overflow-x-auto rounded border border-border bg-card shadow-panel">
+    <div class="overflow-x-auto rounded border border-border bg-card shadow-panel" tabindex="0" role="region" aria-label="Report figures">
         <table class="w-full text-[15px]">
             <thead><tr class="border-b border-border text-sm text-muted-foreground">
                 <th scope="col" class="sticky left-0 bg-card px-[15px] py-2 text-left font-semibold">{{ $rangeFrom->apxDate() }} to {{ $rangeTo->apxDate() }}</th>

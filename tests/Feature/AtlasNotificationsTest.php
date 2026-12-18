@@ -8,9 +8,12 @@ use App\Models\District;
 use App\Models\Export;
 use App\Models\Mineral;
 use App\Notifications\ExportReady;
+use App\Support\GlbFile;
 use App\Support\HomeContent;
 use App\Support\PersonalData;
 use Database\Seeders\MineralsSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 it('serves the public atlas from the database', function () {
@@ -98,4 +101,20 @@ it('keeps notifications for the bell and the Notifications page, each person onl
 
     app(PersonalData::class)->erase($user);
     expect(DB::table('notifications')->count())->toBe(0);
+});
+
+it('takes a checked 3D model for a mineral and shows it on the mineral page (T-21)', function () {
+    Storage::fake('public');
+    $analyst = userWithRole(Role::Analyst);
+
+    $page = Livewire::actingAs($analyst)->withQueryParams(['mineral' => 'copper'])->test(Atlas::class)
+        ->set('model3d', UploadedFile::fake()->createWithContent('copper.glb', 'not really a model'))->assertHasErrors('model3d')
+        ->set('model3d', UploadedFile::fake()->createWithContent('copper.glb', GlbFile::sample()))->assertHasNoErrors();
+    expect(Mineral::where('slug', 'copper')->first()->modelFile())->not->toBeNull()
+        ->and(AuditLog::where('action', 'mineral.model_changed')->count())->toBe(1);
+    $this->get('/atlas/copper')->assertOk()->assertSee('View in 3D');
+
+    $page->call('removeModel');
+    expect(Mineral::where('slug', 'copper')->first()->modelFile())->toBeNull();
+    $this->get('/atlas/copper')->assertDontSee('View in 3D');
 });

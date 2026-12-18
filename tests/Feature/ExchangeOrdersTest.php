@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Livewire\Dashboard\OrderRecord;
 use App\Livewire\Dashboard\Orders as OrdersList;
+use App\Livewire\Dashboard\Saved;
 use App\Livewire\Exchange\SaveOffer;
 use App\Livewire\Exchange\StartOrder;
 use App\Models\KycCheck;
@@ -25,6 +26,7 @@ use App\Support\Reports\Reports;
 use App\Support\Settings\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -510,4 +512,25 @@ test('people save offers and follow sellers, and hear about new offers and lower
     $this->actingAs($buyer)->get(route('dashboard.saved'))->assertOk()->assertSee($offer->title)->assertSee($offer->owner->name);
     auth()->forgetGuards();
     $this->get(route('marketplace.show', $offer->slug))->assertSee('Sign in to save this offer');
+});
+
+test('people see only their own money, saved offers and followed sellers (NFR-02)', function () {
+    [$order, $buyer, $seller] = paidOrder();
+    $offer = exchangeOffer();
+    Livewire::actingAs($buyer)->test(SaveOffer::class, ['listing' => $offer])->call('toggleSave')->call('toggleFollow');
+    $other = userWithRole(Role::Client);
+
+    $this->actingAs($other)->get(route('dashboard.money'))->assertOk()->assertDontSee($order->reference);
+    $this->actingAs($other)->get(route('dashboard.saved'))->assertOk()->assertDontSee($offer->title)->assertDontSee($offer->owner->name);
+    // Removing by id only touches your own rows.
+    Livewire::actingAs($other)->test(Saved::class)->call('unsave', $offer->id)->call('unfollow', $offer->owner_id);
+    expect(DB::table('saved_offers')->where('user_id', $buyer->id)->count())->toBe(1)
+        ->and(DB::table('followed_sellers')->where('user_id', $buyer->id)->count())->toBe(1);
+
+    $this->actingAs($other)->get(route('dashboard.reconciliation'))->assertForbidden();
+    $this->actingAs($other)->get(route('dashboard.reports'))->assertForbidden();
+
+    // An offer that is not live cannot be saved.
+    $offer->forceFill(['status' => ListingStatus::Draft])->save();
+    Livewire::actingAs($other)->test(SaveOffer::class, ['listing' => $offer])->assertNotFound();
 });

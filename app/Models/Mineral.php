@@ -132,6 +132,16 @@ class Mineral extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('photo')->singleFile()->useDisk('public')->acceptsMimeTypes(['image/webp']);
+        // T-21: one 3D model (.glb), checked first by App\Support\GlbFile.
+        $this->addMediaCollection('model')->singleFile()->useDisk('public')->acceptsMimeTypes(['model/gltf-binary', 'application/octet-stream']);
+    }
+
+    /** The 3D model as [url, size], or null. */
+    public function modelFile(): ?array
+    {
+        $media = $this->relationLoaded('media') ? $this->media->firstWhere('collection_name', 'model') : $this->getFirstMedia('model');
+
+        return $media ? ['url' => $media->getUrl(), 'size' => $media->human_readable_size] : null;
     }
 
     /** The uploaded photo, or null (the built-in specimen photo is used instead). */
@@ -164,6 +174,7 @@ class Mineral extends Model implements HasMedia
             'source' => $this->source,
             'image' => $this->specimen && isset(HomeContent::photos()[$this->specimen]) ? $this->specimen : null,
             'photo' => $this->photoUrl(),
+            'model' => $this->modelFile(), // T-21
             'price' => $price?->amount,
             'unit' => $price ? '/'.$price->unit : null,
             'change' => $change,

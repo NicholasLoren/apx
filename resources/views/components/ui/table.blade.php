@@ -5,7 +5,7 @@
 --}}
 @props(['caption', 'min' => '640px'])
 
-<div {{ $attributes->class('overflow-x-auto') }}>
+<div {{ $attributes->class('relative overflow-x-auto') }}>
     <table class="w-full text-[15px]" style="min-width: {{ $min }}">
         <caption class="sr-only">{{ $caption }}</caption>
         <thead>

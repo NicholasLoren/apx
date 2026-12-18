@@ -349,12 +349,12 @@ The reason is shown on the listing in your dashboard. Edit the draft, then submi
 MD, true],
             ['listing', 'listing-media', 'Photos, videos and reports on a listing',
                 'The files a listing can carry, the size limits, and who can see sensitive reports.', <<<'MD'
-- **Photos**: JPEG, PNG or WebP. You can crop and adjust each one as you add it. The first photo is the cover.
-- **Video**: one MP4.
-- **3D model**: one .glb file, shown in a viewer visitors can turn.
-- **Reports**: PDF, such as assay certificates or a geologist's report.
+- **Photos**: JPEG, PNG or WebP, up to {uploads.photos_max} per listing, each up to {uploads.photo_mb} MB and at least {uploads.photo_min_width} × {uploads.photo_min_height} pixels. You can crop and adjust each one as you add it. The first photo is the cover.
+- **Video**: one MP4, up to {uploads.video_mb} MB.
+- **3D model**: one .glb file (binary glTF 2.0, textures included) up to {uploads.model_mb} MB, shown in a viewer visitors can turn.
+- **Reports**: PDF, such as assay certificates or a geologist's report, up to {uploads.document_mb} MB each (add up to 5 at a time).
 
-The listing form shows the current limits on size, number and minimum photo dimensions.
+Larger files are refused when you add them, with the reason. A profile photo can be up to {uploads.avatar_mb} MB.
 
 Photos and video are public once the listing is live. You can mark a report as sensitive: then only signed-in visitors who accept the terms can download it, and every download is recorded.
 MD, true],

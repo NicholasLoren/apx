@@ -14,14 +14,14 @@
             <span x-text="dark ? 'Light' : 'Dark'">Dark</span>
         </button>
         @auth
-            <a href="{{ route('dashboard') }}" class="text-white">Dashboard</a>
+            <a href="{{ route('dashboard') }}" class="inline-flex items-center text-white">Dashboard</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="text-white">Log out</button>
             </form>
         @else
-            <a href="{{ route('login') }}" class="text-white">Log in</a>
-            @if (setting('general.registration_open')) <a href="{{ route('register') }}" class="text-white max-sm:hidden">Create account</a> @endif
+            <a href="{{ route('login') }}" class="inline-flex items-center text-white">Log in</a>
+            @if (setting('general.registration_open')) <a href="{{ route('register') }}" class="inline-flex items-center text-white max-sm:hidden">Create account</a> @endif
         @endauth
     </div>
 </section>

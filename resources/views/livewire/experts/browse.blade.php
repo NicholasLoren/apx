@@ -10,7 +10,7 @@
         <div class="flex gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Show">
             @foreach (['' => 'Everyone', 'individual' => 'Professionals', 'company' => 'Companies'] as $key => $label)
                 <button type="button" wire:click="$set('kind', '{{ $key }}')" aria-pressed="{{ $kind === $key ? 'true' : 'false' }}"
-                        class="min-h-9 cursor-pointer rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">{{ $label }}</button>
+                        class="min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">{{ $label }}</button>
             @endforeach
         </div>
         <x-ui.checkbox id="ex-avail" wire:model.live="available" label="Taking new work now" />

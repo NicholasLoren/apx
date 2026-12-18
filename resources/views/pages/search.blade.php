@@ -7,7 +7,7 @@
     <x-apx.page-header title="Search" eyebrow="{{ config('app.name') }}" />
 
     <div class="mx-auto grid max-w-[1240px] gap-5 px-[max(16px,3vw)] pb-12">
-        <form method="get" action="{{ route('search') }}" role="search" class="flex max-w-2xl gap-2">
+        <form method="get" action="{{ route('search') }}" role="search" aria-label="Search again" class="flex max-w-2xl gap-2">
             <label for="s-q" class="sr-only">Search</label>
             <x-ui.input id="s-q" type="search" name="q" :value="$q" maxlength="100" placeholder="Copper, coltan, Kasese, geologist…" autofocus />
             @if ($type) <input type="hidden" name="type" value="{{ $type }}"> @endif
@@ -17,11 +17,11 @@
         @if ($q !== '' && mb_strlen($q) >= 2)
             <nav aria-label="Result types" class="flex flex-wrap gap-2">
                 <a href="{{ route('search', ['q' => $q]) }}" @if (! $type) aria-current="page" @endif
-                   class="rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:no-underline aria-[current=page]:border-link aria-[current=page]:bg-link/10">All <span class="font-mono text-xs">{{ $counts->sum() }}</span></a>
+                   class="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:no-underline aria-[current=page]:border-link aria-[current=page]:bg-link/10">All <span class="font-mono text-xs">{{ $counts->sum() }}</span></a>
                 @foreach (App\Support\Search\SiteSearch::TYPES as $key => $label)
                     @if ($counts->get($key) || $type === $key)
                         <a href="{{ route('search', ['q' => $q, 'type' => $key]) }}" @if ($type === $key) aria-current="page" @endif
-                           class="rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:no-underline aria-[current=page]:border-link aria-[current=page]:bg-link/10">{{ $label }} <span class="font-mono text-xs">{{ $counts->get($key, 0) }}</span></a>
+                           class="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:no-underline aria-[current=page]:border-link aria-[current=page]:bg-link/10">{{ $label }} <span class="font-mono text-xs">{{ $counts->get($key, 0) }}</span></a>
                     @endif
                 @endforeach
             </nav>

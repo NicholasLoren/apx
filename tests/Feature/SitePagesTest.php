@@ -46,6 +46,14 @@ it('serves every public page server-side with its own title and canonical URL', 
     ['/privacy', 'Privacy notice'],
     ['/cookies', 'Cookies'],
     ['/terms', 'Terms of use'],
+    // NFR-11: the pages added since.
+    ['/suppliers', 'Equipment suppliers'],
+    ['/mines', 'Mines register'],
+    ['/news', 'Mineral news'],
+    ['/help', 'Help Center'],
+    ['/help/listing-media', 'Photos, videos and reports on a listing'],
+    ['/standards', 'Standards we follow'],
+    ['/search?q=copper', 'Search'],
 ]);
 
 it('returns 404 for unknown slugs', function (string $path) {

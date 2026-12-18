@@ -35,7 +35,7 @@
         @endif
     </header>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {{-- Order chat (FR-74) --}}
         <section aria-labelledby="chat-h" class="rounded border border-border bg-card shadow-panel" wire:poll.5s.visible="poll">
             <div class="flex items-center justify-between gap-3 rounded-t border-b border-border bg-card-head px-[15px] py-2.5">

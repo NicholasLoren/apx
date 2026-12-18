@@ -3,7 +3,7 @@
     $err = fn ($k) => $errors->first('form.'.$k);
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
     <nav aria-label="Mines" class="grid gap-3">
         <div class="flex gap-2">
             <div class="min-w-0 flex-1"><x-ui.search id="mine-search" label="Find a mine" wire:model.live.debounce.300ms="search" /></div>

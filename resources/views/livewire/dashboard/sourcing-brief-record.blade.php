@@ -1,5 +1,5 @@
 @php $closed = $b->status === 'closed'; @endphp
-<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
     <div class="grid gap-5">
         @error('brief') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
         @error('candidate') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror

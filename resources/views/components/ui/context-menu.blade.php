@@ -18,7 +18,7 @@
             <div role="none">
                 <hr x-show="it.sep" class="my-1.5 border-border-soft">
                 <button x-show="! it.sep" type="button" role="menuitem" :disabled="it.disabled" @click="run(it.i)"
-                        class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 px-3.5 text-left text-[15px] hover:bg-card-head focus:bg-card-head focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+                        class="flex min-h-9 pointer-coarse:min-h-11 w-full cursor-pointer items-center gap-2.5 px-3.5 text-left text-[15px] hover:bg-card-head focus:bg-card-head focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
                         :class="it.danger ? 'text-destructive' : 'text-foreground'">
                     <span x-html="it.icon" class="grid size-4 flex-none place-items-center [&>svg]:size-4"></span>
                     <span x-text="it.label" class="flex-1"></span>

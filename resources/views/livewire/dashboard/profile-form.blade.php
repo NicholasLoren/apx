@@ -50,9 +50,9 @@
                     @foreach ($kinds as $k => $label)
                         @if (in_array($k, $mine, true))
                             <button type="button" wire:click="switchKind('{{ $k }}')" aria-pressed="{{ $kind === $k ? 'true' : 'false' }}"
-                                    class="min-h-9 cursor-pointer rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">{{ $label }}</button>
+                                    class="min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">{{ $label }}</button>
                         @elseif ($canCreate)
-                            <button type="button" wire:click="create('{{ $k }}')" class="min-h-9 cursor-pointer rounded-[3px] px-3 text-sm text-muted-foreground hover:text-foreground"><x-ui.icon name="plus" class="inline size-3.5" /> {{ $label }}</button>
+                            <button type="button" wire:click="create('{{ $k }}')" class="min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-[3px] px-3 text-sm text-muted-foreground hover:text-foreground"><x-ui.icon name="plus" class="inline size-3.5" /> {{ $label }}</button>
                         @endif
                     @endforeach
                 </div>
@@ -60,7 +60,7 @@
             <div class="flex gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Section">
                 @foreach (['profile' => 'Profile', 'services' => 'Services', 'enquiries' => 'Enquiries', 'team' => $company ? 'People' : 'Companies'] as $t => $label)
                     <button type="button" wire:click="$set('tab', '{{ $t }}')" aria-pressed="{{ $tab === $t ? 'true' : 'false' }}"
-                            class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
+                            class="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
                         {{ $label }}
                         @if ($t === 'enquiries' && $inquiries->isNotEmpty()) <span class="font-mono text-xs">{{ $inquiries->count() }}</span> @endif
                         @if ($t === 'team' && ! $company && $companies->whereNull('pivot.accepted_at')->isNotEmpty()) <x-ui.badge variant="primary">{{ $companies->whereNull('pivot.accepted_at')->count() }} new</x-ui.badge> @endif
@@ -72,7 +72,7 @@
             </x-ui.button>
         </div>
 
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="grid min-w-0 gap-5">
                 @if ($tab === 'services')
                     <x-ui.card title="Services you offer" flush>

@@ -1,5 +1,5 @@
 @php use App\Models\KycCheck; @endphp
-<div class="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
     <nav aria-label="Checks" class="grid gap-3">
         <div class="grid grid-cols-2 gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Show">
             @foreach (App\Livewire\Dashboard\KycReview::QUEUES as $key => $label)

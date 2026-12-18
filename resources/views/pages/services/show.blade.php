@@ -83,7 +83,7 @@
                         <x-ui.card title="Related minerals">
                             <ul class="flex flex-wrap gap-2">
                                 @foreach ($service->minerals as $mineral)
-                                    <li><a href="{{ route('atlas.show', $mineral->slug) }}" class="inline-flex min-h-9 items-center rounded border border-border bg-card-head px-3 text-[15px] text-foreground hover:border-link hover:no-underline">{{ $mineral->name }}</a></li>
+                                    <li><a href="{{ route('atlas.show', $mineral->slug) }}" class="inline-flex min-h-9 pointer-coarse:min-h-11 items-center rounded border border-border bg-card-head px-3 text-[15px] text-foreground hover:border-link hover:no-underline">{{ $mineral->name }}</a></li>
                                 @endforeach
                             </ul>
                         </x-ui.card>

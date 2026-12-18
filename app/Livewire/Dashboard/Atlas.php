@@ -6,6 +6,7 @@ use App\Models\District;
 use App\Models\Mineral;
 use App\Models\MineralGroup;
 use App\Support\Auditor;
+use App\Support\GlbFile;
 use App\Support\HomeContent;
 use App\Support\WebpImage;
 use Illuminate\Support\Str;
@@ -39,6 +40,9 @@ class Atlas extends Component
     public array $form = [];
 
     public $photo = null;
+
+    /** T-21: a 3D model (.glb), checked by App\Support\GlbFile. */
+    public $model3d = null;
 
     public function mount(): void
     {
@@ -135,6 +139,39 @@ class Atlas extends Component
         $this->dispatch('toast', message: 'Photo saved. It shows on the '.$mineral->name.' page.');
     }
 
+    /** T-21: check and store a 3D model as soon as it arrives. */
+    public function updatedModel3d(Auditor $auditor): void
+    {
+        $this->authorize('minerals.update');
+        $mineral = $this->mineral();
+        $mb = (int) setting('uploads.model_mb');
+        $this->validate(
+            ['model3d' => ['required', 'file', 'extensions:glb', 'max:'.$mb * 1024, function (string $attribute, $value, \Closure $fail) {
+                if ($value && ($problem = GlbFile::problem($value->getRealPath()))) {
+                    $fail($problem);
+                }
+            }]],
+            ['model3d.extensions' => 'Upload the 3D model as a .glb file (binary glTF).', 'model3d.max' => "The 3D model can be up to $mb MB."],
+        );
+
+        $mineral->addMedia($this->model3d->getRealPath())->usingFileName(Str::random(40).'.glb')
+            ->usingName(pathinfo($this->model3d->getClientOriginalName(), PATHINFO_FILENAME))->toMediaCollection('model');
+        $mineral->touch();
+        $auditor->record('mineral.model_changed', $mineral, ['title' => $mineral->name]);
+        $this->reset('model3d');
+        $this->dispatch('toast', message: '3D model saved. It shows on the '.$mineral->name.' page.');
+    }
+
+    public function removeModel(Auditor $auditor): void
+    {
+        $this->authorize('minerals.update');
+        $mineral = $this->mineral();
+        $mineral->clearMediaCollection('model');
+        $mineral->touch();
+        $auditor->record('mineral.model_changed', $mineral, ['title' => $mineral->name, 'removed' => true]);
+        $this->dispatch('toast', message: '3D model removed.');
+    }
+
     public function removePhoto(Auditor $auditor): void
     {
         $this->authorize('minerals.update');
@@ -158,6 +195,7 @@ class Atlas extends Component
 
         $auditor->record('mineral.deleted', $mineral, ['title' => $mineral->name]);
         $mineral->clearMediaCollection('photo');
+        $mineral->clearMediaCollection('model');
         $mineral->delete();
         $this->slug = '';
         $this->mount();

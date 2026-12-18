@@ -13,7 +13,7 @@
         ->unique('label')->values();
 @endphp
 
-<form role="search" autocomplete="off" class="relative"
+<form role="search" aria-label="Find a mineral" autocomplete="off" class="relative"
       x-data="{
           q: '', open: false, active: -1, index: @js($index),
           get hits() { const v = this.q.trim().toLowerCase(); return v ? this.index.filter(i => i.label.toLowerCase().includes(v)).slice(0, 8) : [] },

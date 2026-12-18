@@ -4,7 +4,7 @@
     $help = $creating || $page?->kind === 'help';
 @endphp
 
-<div class="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
     {{-- The pages, by kind and Help topic: pick one to edit. --}}
     <nav aria-label="Pages" class="grid gap-3">
         <div class="flex gap-2">
@@ -16,7 +16,7 @@
         <div class="max-h-[70dvh] overflow-y-auto rounded border border-border bg-card shadow-panel max-lg:max-h-72">
             @foreach ($groups as $group => $rows)
                 @continue($rows->isEmpty())
-                <h3 class="border-b border-border-soft bg-card-head px-3.5 py-2 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{{ $group }}</h3>
+                <h2 class="border-b border-border-soft bg-card-head px-3.5 py-2 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{{ $group }}</h2>
                 <ul>
                     @foreach ($rows as $p)
                         <li wire:key="p-{{ $p->id }}" class="border-b border-border-soft last:border-0">

@@ -36,7 +36,7 @@
                     <div class="grid gap-2">
                         <x-ui.button :href="route('dashboard.listings.create')" ping><x-ui.icon name="plus" /> Post an offer</x-ui.button>
                         <x-ui.button variant="default" :href="route('dashboard.listings')">My listings</x-ui.button>
-                        <x-ui.button variant="default" :href="route('dashboard.orders')">My orders</x-ui.button>
+                        <x-ui.button variant="default" :href="route('dashboard.orders')">My trades</x-ui.button>
                     </div>
                 @elseif ($user)
                     <p class="text-[15px]">Selling needs the Lister role. Ask for it from your dashboard; our team usually decides within one working day.</p>

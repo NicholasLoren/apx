@@ -17,6 +17,7 @@ enum Resource: string
     case Consultations = 'consultations';
     case Listings = 'listings';
     case Orders = 'orders';
+    case ServiceOrders = 'service-orders';
     case Profiles = 'profiles';
     case Kyc = 'kyc';
     case Prices = 'prices';
@@ -36,6 +37,7 @@ enum Resource: string
             self::News => 'Mineral news',
             self::Audit => 'Audit log',
             self::Orders => 'Exchange orders',
+            self::ServiceOrders => 'Service orders',
             self::Profiles => 'Expert and company profiles',
             default => ucfirst($this->value),
         };
@@ -57,6 +59,8 @@ enum Resource: string
             self::Audit => [Ability::Browse, Ability::View, Ability::Export],
             // Own: orders the user buys or sells in. Updating means taking part (proposing, accepting, messaging).
             self::Orders => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Export],
+            // Own: orders the user asked for or is assigned to deliver. Updating means taking part.
+            self::ServiceOrders => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Restore, Ability::Export],
             self::News => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete], // publishing needs news.publish
             self::Profiles => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Export], // publishing needs profiles.moderate
             default => $all,
@@ -66,7 +70,7 @@ enum Resource: string
     /** Whether a grant can be limited to the user's own records. */
     public function ownable(): bool
     {
-        return in_array($this, [self::Users, self::Consultations, self::Listings, self::Orders, self::Profiles], true);
+        return in_array($this, [self::Users, self::Consultations, self::Listings, self::Orders, self::ServiceOrders, self::Profiles], true);
     }
 
     public function supports(Ability $ability): bool

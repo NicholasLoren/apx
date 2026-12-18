@@ -43,10 +43,13 @@
                                         <li class="flex gap-2"><x-ui.icon name="check" class="mt-1 size-4 flex-none text-up" /> {{ $item }}</li>
                                     @endforeach
                                 </ul>
-                                <x-ui.button variant="default" size="sm" class="mt-auto w-fit"
+                                <div class="mt-auto flex flex-wrap gap-2">
+                                <x-ui.button size="sm" :href="route('dashboard.service-orders.create', ['package' => $package->id])">Order this package</x-ui.button>
+                                <x-ui.button variant="default" size="sm" class="w-fit"
                                              x-data x-on:click="Livewire.dispatch('choose-package', { name: {{ Js::from($package->title) }} }); document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => document.getElementById('c-name')?.focus({ preventScroll: true }), 400)">
                                     Ask about this package
                                 </x-ui.button>
+                                </div>
                             </li>
                         @endforeach
                     </ul>

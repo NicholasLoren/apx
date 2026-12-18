@@ -26,7 +26,8 @@ class Menu
                 ['overview', 'Overview', 'layout-dashboard', 'dashboard', true],
             ]],
             ['Work', [
-                ['orders', $own('orders.browse', 'Orders', 'My orders'), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],
+                ['service-orders', $own('service-orders.browse', 'Service orders', 'My service orders'), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
+                ['orders', $own('orders.browse', 'Exchange orders', 'My trades'), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],
                 ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
                 ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
                 ['moderation', 'Listing moderation', 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
@@ -77,7 +78,7 @@ class Menu
                     'phase' => $later ? $route : null,
                     'active' => $route !== null && ! $later && ($key === 'overview' ? Route::is($route) : (Route::is($route) || Route::is("{$route}.*"))),
                     'count' => $counts[$key] ?? null,
-                    'hot' => in_array($key, ['orders', 'profile-review', 'consultations', 'role-requests', 'moderation', 'kyc'], true),
+                    'hot' => in_array($key, ['service-orders', 'orders', 'profile-review', 'consultations', 'role-requests', 'moderation', 'kyc'], true),
                 ];
             }
             if ($visible) {

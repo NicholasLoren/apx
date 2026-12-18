@@ -10,10 +10,12 @@ use App\Models\District;
 use App\Models\Inquiry;
 use App\Models\Mineral;
 use App\Models\Profile;
+use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Notifications\CompanyInvitation;
 use App\Notifications\InquiryReceived;
 use App\Notifications\ProfileDecided;
+use App\Notifications\ServiceOrderUpdated;
 use App\Support\Marketplace\Inquiries;
 use App\Support\Network\Profiles;
 use App\Support\PersonalData;
@@ -135,25 +137,36 @@ test('the experts page, home and districts show samples until the first profile 
     $this->get(route('districts.show', 'kasese'))->assertSee(route('experts.show', $profile));
 });
 
-test('a signed-in client asks a question or sends a hire request, and the owner is told', function () {
+test('a signed-in client asks a question, or hires, which opens a service order for the expert', function () {
     Notification::fake();
     $profile = liveProfile();
     $client = userWithRole(Role::Client);
 
+    Livewire::actingAs($client)->test(Contact::class, ['profile' => $profile])
+        ->set('body', 'Do you also review resource estimates for tin licences?')
+        ->call('send')->assertHasNoErrors()->assertSet('sent', fn ($s) => str_contains($s, 'Sent.'));
+    expect(Inquiry::sole()->verified_at)->not->toBeNull();
+    Notification::assertSentTo($profile->owner, InquiryReceived::class);
+
     Livewire::actingAs($client)->test(Contact::class, ['profile' => $profile, 'intent' => 'hire'])
         ->assertSet('intent', 'hire')
+        ->set('title', 'Mapping near Kilembe')
         ->set('body', 'A two-week mapping programme near Kilembe in March, budget about $9,000.')
-        ->call('send')->assertHasNoErrors()->assertSet('sent', fn ($s) => str_contains($s, 'Sent.'));
+        ->call('send')->assertHasNoErrors()->assertRedirect();
 
-    $inquiry = Inquiry::sole();
-    expect($inquiry->intent)->toBe('hire')->and($inquiry->verified_at)->not->toBeNull()->and($inquiry->subject->is($profile))->toBeTrue();
-    Notification::assertSentTo($profile->owner, InquiryReceived::class, fn ($n) => $n->toArray($profile->owner)['title'] === 'New hire request from '.$client->name);
+    $order = ServiceOrder::sole();
+    expect($order->type)->toBe('expert-hire')->and($order->assignee_id)->toBe($profile->user_id)->and($order->client_id)->toBe($client->id);
+    Notification::assertSentTo($profile->owner, ServiceOrderUpdated::class, fn ($n) => $n->toArray($profile->owner)['title'] === "{$client->name} wants to hire you");
+
+    // Guests are asked to sign in to hire.
+    auth()->forgetGuards();
+    Livewire::test(Contact::class, ['profile' => $profile, 'intent' => 'hire'])->assertSee('Sign in to hire');
 
     // No hire path while they are not taking work.
     $profile->update(['availability' => 'unavailable']);
     Livewire::actingAs($client)->test(Contact::class, ['profile' => $profile->fresh(), 'intent' => 'hire'])->assertSet('intent', 'enquiry')->assertDontSee('Ask a question');
 
-    Livewire::actingAs($profile->owner)->test(ProfileForm::class, ['kind' => 'individual'])->set('tab', 'enquiries')->assertSee('Kilembe')->assertSee('Hire request');
+    Livewire::actingAs($profile->owner)->test(ProfileForm::class, ['kind' => 'individual'])->set('tab', 'enquiries')->assertSee('tin licences');
 });
 
 test('a guest confirms their email before the enquiry reaches the expert', function () {

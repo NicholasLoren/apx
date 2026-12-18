@@ -244,7 +244,7 @@ test('only the parties and staff see an order', function () {
     $this->actingAs($stranger)->get(route('dashboard.orders.show', $order))->assertForbidden();
 
     $this->actingAs($stranger)->get(route('dashboard.orders'))->assertOk()->assertDontSee($order->reference);
-    $this->actingAs($buyer)->get(route('dashboard.orders'))->assertOk()->assertSee($order->reference)->assertSee('My orders');
+    $this->actingAs($buyer)->get(route('dashboard.orders'))->assertOk()->assertSee($order->reference)->assertSee('My trades');
     $this->actingAs($staff)->get(route('dashboard.orders'))->assertOk()->assertSee($order->reference)->assertSee('Disputed');
 });
 

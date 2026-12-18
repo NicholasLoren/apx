@@ -21,7 +21,7 @@
             ['Minerals', null, route('exchange.index', ['category' => 'ore'])],
             ['Tailings', null, route('exchange.index', ['category' => 'tailings'])],
             ['Equipment', null, route('exchange.index', ['category' => 'equipment'])],
-            ['My orders', 'Your orders and their chats', route('dashboard.orders')],
+            ['My trades', 'Your exchange orders and their chats', route('dashboard.orders')],
         ]],
     ];
     $links = [['Experts', route('experts'), 'experts'], ['Services', route('services.index'), 'services.*'], ['About', route('about'), 'about']];

@@ -8,6 +8,8 @@ use App\Livewire\Concerns\WorksOnConsultations;
 use App\Models\Consultation;
 use App\Models\User;
 use App\Support\Auditor;
+use App\Support\Work\ServiceOrders;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -20,11 +22,28 @@ class ConsultationRecord extends Component
     #[Locked]
     public int $consultationId;
 
+    public string $orderType = 'custom';
+
+    public string $orderTitle = '';
+
+    public string $orderRequirements = '';
+
     public function mount(Consultation $consultation): void
     {
         abort_unless(auth()->user()->mayOn('consultations.view', $consultation), 403);
         $this->consultationId = $consultation->id;
         $this->fillForm($consultation);
+        $this->orderTitle = Str::limit($consultation->serviceLabel(), 160, '');
+        $this->orderRequirements = (string) $consultation->details;
+    }
+
+    /** FR-62: turn the consultation into a service order for its client. */
+    public function convert(ServiceOrders $orders)
+    {
+        $order = $orders->convert(auth()->user(), Consultation::findOrFail($this->consultationId), ['type' => $this->orderType, 'title' => $this->orderTitle, 'requirements' => $this->orderRequirements]);
+        session()->flash('toast', "Order {$order->reference} opened. The client has been told.");
+
+        return $this->redirectRoute('dashboard.service-orders.show', $order, navigate: true);
     }
 
     public function save(Auditor $auditor): void
@@ -62,7 +81,7 @@ class ConsultationRecord extends Component
     public function render()
     {
         $me = auth()->user();
-        $c = Consultation::with('assignee:id,name', 'user:id,name,email', 'district:id,name')->findOrFail($this->consultationId);
+        $c = Consultation::with('serviceOrder:id,reference,status', 'assignee:id,name', 'user:id,name,email', 'district:id,name')->findOrFail($this->consultationId);
         abort_unless($me->mayOn('consultations.view', $c), 403);
         $team = $me->isTeamMember() && $me->grant('consultations.browse') === Scope::All;
 

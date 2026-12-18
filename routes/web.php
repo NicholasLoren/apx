@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Dashboard\ExportDownloadController;
 use App\Http\Controllers\Dashboard\OrderFileController;
 use App\Http\Controllers\Dashboard\OverviewController;
+use App\Http\Controllers\Dashboard\ServiceOrderFileController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
@@ -18,6 +19,7 @@ use App\Models\Consultation;
 use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Service;
+use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Support\Lists\Lists;
 use App\Support\Settings\Catalogue as SettingsCatalogue;
@@ -107,6 +109,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // The professional network (FR-50 to FR-53): your own profile; staff review. Checked inside.
     Route::view('/dashboard/profile', 'dashboard.profile')->name('dashboard.profile');
     Route::view('/dashboard/profile-review', 'dashboard.profile-review')->middleware('can:profiles.moderate')->name('dashboard.profile-review');
+    // Service orders (FR-62, FR-70, FR-71): clients, whoever delivers and the team; checked inside.
+    Route::view('/dashboard/service-orders', 'dashboard.service-orders')->name('dashboard.service-orders');
+    Route::view('/dashboard/service-orders/new', 'dashboard.new-service-order')->name('dashboard.service-orders.create');
+    Route::get('/dashboard/service-orders/{order}', fn (ServiceOrder $order) => view('dashboard.service-order', ['order' => $order]))->name('dashboard.service-orders.show');
+    Route::get('/dashboard/service-orders/{order}/files/{uuid}', ServiceOrderFileController::class)->middleware('throttle:120,1')->name('dashboard.service-orders.file');
     // Exchange orders (FR-73 to FR-76): parties see their own, staff with the all grant every one; checked inside.
     Route::view('/dashboard/orders', 'dashboard.orders')->name('dashboard.orders');
     Route::get('/dashboard/orders/{order}', fn (Order $order) => view('dashboard.order', ['order' => $order]))->name('dashboard.orders.show');

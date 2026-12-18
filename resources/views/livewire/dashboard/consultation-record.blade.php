@@ -93,6 +93,28 @@
                     </div>
                 </x-ui.card>
             @endif
+            @if ($c->serviceOrder)
+                <x-ui.card title="Service order">
+                    <a href="{{ route('dashboard.service-orders.show', $c->serviceOrder) }}" class="font-mono font-semibold">{{ $c->serviceOrder->reference }}</a>
+                    <x-ui.badge :variant="$c->serviceOrder->status->badge()" class="ml-2">{{ $c->serviceOrder->status->label() }}</x-ui.badge>
+                </x-ui.card>
+            @elseif ($team && auth()->user()->grant('service-orders.update') === App\Enums\Scope::All && in_array($c->status, [App\Enums\ConsultationStatus::Qualified, App\Enums\ConsultationStatus::Booked, App\Enums\ConsultationStatus::Completed], true))
+                <x-ui.card title="Turn into an order">
+                    <form wire:submit="convert" class="grid gap-3">
+                        @error('convert') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
+                        <x-ui.field label="Kind" for="cv-type" :error="$errors->first('type')">
+                            <x-ui.select id="cv-type" wire:model="orderType" :options="App\Models\ServiceOrder::TYPES" />
+                        </x-ui.field>
+                        <x-ui.field label="Title" for="cv-title" :error="$errors->first('title')">
+                            <x-ui.input id="cv-title" wire:model="orderTitle" maxlength="160" />
+                        </x-ui.field>
+                        <x-ui.field label="What is asked" for="cv-req" hint="The client sees this." :error="$errors->first('requirements')">
+                            <x-ui.textarea id="cv-req" wire:model="orderRequirements" rows="4" maxlength="10000" />
+                        </x-ui.field>
+                        <x-ui.button type="submit"><x-ui.icon name="briefcase" /> Open the order</x-ui.button>
+                    </form>
+                </x-ui.card>
+            @endif
             <x-ui.card title="Record">
                 <dl class="grid grid-cols-[90px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">
                     <dt>Created</dt><dd>{{ $c->created_at->apxDate() }}</dd>

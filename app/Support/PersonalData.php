@@ -10,8 +10,10 @@ use App\Models\OrderMessage;
 use App\Models\OrderRating;
 use App\Models\Payment;
 use App\Models\Profile;
+use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Support\Exchange\Orders;
+use App\Support\Work\ServiceOrders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -50,6 +52,12 @@ class PersonalData
             'enquiries_sent' => Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->orderBy('id')
                 ->get(['id', 'subject_type', 'subject_id', 'name', 'email', 'phone', 'body', 'created_at'])->toArray(),
             // Exchange orders: the terms both sides agreed, with the person's own messages and ratings.
+            // Service orders (FR-70) the person asked for or delivered, with their timeline and any review.
+            'service_orders' => ServiceOrder::withTrashed()->involving($user)->with('events', 'review')->orderBy('id')->get()
+                ->map(fn (ServiceOrder $o) => $o->attributesToArray() + [
+                    'timeline' => $o->events->map(fn ($e) => $e->only(['kind', 'body', 'created_at']) + ['mine' => $e->user_id === $user->id, 'files' => $e->getMedia('files')->pluck('file_name')->all()])->all(),
+                    'review' => $o->review?->only(['rating', 'body', 'public_consent', 'created_at']),
+                ])->all(),
             'orders' => Order::withTrashed()->involving($user)->with('proposals')->orderBy('id')->get()
                 ->map(fn (Order $o) => $o->attributesToArray() + ['role' => $o->role($user), 'proposals' => $o->proposals->toArray()])->all(),
             'order_messages' => OrderMessage::where('user_id', $user->id)->with('media')->orderBy('id')->get()
@@ -115,6 +123,8 @@ class PersonalData
             });
             // Orders stay for the other side, without the person's words or files (docs/06-privacy.md).
             app(Orders::class)->forgetParty($user);
+            // Service orders stay with the other side as the record of the work; open requests are cancelled.
+            app(ServiceOrders::class)->forgetParty($user);
 
             $user->syncRoles([]);
             $user->syncPermissions([]);

@@ -72,27 +72,29 @@ enum Role: string
         // FR-73: everyone who signs up can buy and sell on the exchange, in their own orders.
         $trade = $grant(Resource::Orders, [$B, $V, $U], Scope::Own) + $grant(Resource::Orders, [$C]);
         // FR-50, FR-51: professionals and companies keep their own profile.
+        // FR-70: clients order work; professionals deliver work assigned to them. Both see only their own.
+        $work = $grant(Resource::ServiceOrders, [$B, $V, $U], Scope::Own) + $grant(Resource::ServiceOrders, [$C]);
         $profile = $grant(Resource::Profiles, [$B, $V, $U, $D], Scope::Own) + $grant(Resource::Profiles, [$C]);
 
         return match ($this) {
             self::SuperAdmin => [],
             self::Admin => $grant(Resource::Users, [$B, $V, $U, $D, $R, $E]) + $every(Resource::Invitations)
-                + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings) + $grant(Resource::Orders, [$B, $V, $E]) + $grant(Resource::Profiles, [$B, $V, $U, $D, $E])
+                + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings) + $grant(Resource::Orders, [$B, $V, $E]) + $every(Resource::ServiceOrders) + $grant(Resource::Profiles, [$B, $V, $U, $D, $E])
                 + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Services) + $every(Resource::Pages) + $every(Resource::News) + $every(Resource::Audit)
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::KycDecide, Permission::PricesOverride, Permission::PagesPublish, Permission::NewsPublish,
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
                     Permission::SettingsPrices, Permission::SettingsExchange),
-            self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V]) + $grant(Resource::Profiles, [$B, $V])
+            self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V]) + $grant(Resource::ServiceOrders, [$B, $V, $C, $U]) + $grant(Resource::Profiles, [$B, $V])
                 + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::KycDecide, Permission::RoleRequestsDecide),
             self::Analyst => $every(Resource::Prices) + $grant(Resource::Minerals, [$B, $V, $C, $U, $E]) + $every(Resource::News)
                 + $grant(Resource::Listings, [$B, $V]) + $self
                 + $special(Permission::TeamMember, Permission::PricesOverride, Permission::NewsPublish),
-            self::Lister => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $self,
-            self::Professional, self::Company => $enquire + $trade + $profile + $self,
-            self::Client => $enquire + $trade + $self,
+            self::Lister => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $work + $self,
+            self::Professional, self::Company => $enquire + $trade + $work + $profile + $self,
+            self::Client => $enquire + $trade + $work + $self,
         };
     }
 }

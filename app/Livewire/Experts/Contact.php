@@ -4,16 +4,18 @@ namespace App\Livewire\Experts;
 
 use App\Models\Profile;
 use App\Support\Marketplace\Inquiries;
+use App\Support\Work\ServiceOrders;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Propaganistas\LaravelPhone\PhoneNumber;
 
 /**
- * Contact or hire on an expert or company profile (FR-53). Both are stored
- * as enquiries and notify the profile's owner; "hire" shows only while the
- * profile takes new work. Throttled per IP and per profile; a guest confirms
- * their email first, as on listings.
+ * Contact or hire on an expert or company profile (FR-53). A question is an
+ * enquiry (a guest confirms their email first, as on listings). Hiring needs
+ * an account and opens a service order (FR-70) that goes to the profile's
+ * owner to accept; it shows only while the profile takes new work.
+ * Throttled per IP and per profile.
  */
 class Contact extends Component
 {
@@ -29,6 +31,8 @@ class Contact extends Component
     public string $phone = '';
 
     public string $body = '';
+
+    public string $title = '';
 
     /** Honeypot: people never see this field. */
     public string $website = '';
@@ -99,6 +103,12 @@ class Contact extends Component
             return;
         }
 
+        if ($this->intent === 'hire') {
+            $this->hire($profile, $keys);
+
+            return;
+        }
+
         $data = $this->validate();
         RateLimiter::hit($keys[0], 3600);
         RateLimiter::hit($keys[1], 3600);
@@ -116,6 +126,21 @@ class Contact extends Component
             ? "Sent. {$who} have your message and reply to {$data['email']}."
             : 'Almost done: we emailed '.$data['email'].' a link. Open it to send your message.';
         $this->reset('body');
+    }
+
+    /** Hiring opens a service order for the profile's owner to accept. */
+    private function hire(Profile $profile, array $keys)
+    {
+        $user = auth()->user();
+        abort_unless($user && $user->can('service-orders.create'), 403);
+        $this->validate(['title' => ['required', 'string', 'min:5', 'max:160'], 'body' => ['required', 'string', 'min:20', 'max:10000']],
+            ['title.required' => 'Give the work a short title.', 'title.min' => 'Give the work a short title (at least 5 characters).'] + $this->messages());
+        RateLimiter::hit($keys[0], 3600);
+        RateLimiter::hit($keys[1], 3600);
+        $order = app(ServiceOrders::class)->hire($user, $profile, $this->title, $this->body);
+        session()->flash('toast', "Hire request {$order->reference} sent to {$profile->name}. You are told when they accept.");
+
+        return $this->redirectRoute('dashboard.service-orders.show', $order);
     }
 
     public function render()

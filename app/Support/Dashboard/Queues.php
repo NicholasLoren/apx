@@ -3,6 +3,7 @@
 namespace App\Support\Dashboard;
 
 use App\Enums\Permission;
+use App\Enums\Scope;
 use App\Models\Consultation;
 use App\Models\Invitation;
 use App\Models\Listing;
@@ -10,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\Profile;
 use App\Models\RoleRequest;
+use App\Models\ServiceOrder;
 use App\Models\User;
 
 /** Counts shown in the menu and on the overview. Only what the user may see. */
@@ -29,6 +31,15 @@ class Queues
             )->count();
             if ($user->can(Permission::OrdersResolve->value)) {
                 $counts['orders'] += Order::where('status', 'disputed')->count();
+            }
+        }
+        // Service orders waiting for this user: a delivery to review, or work to accept or deliver; the team also sees unassigned ones.
+        if ($user->grant('service-orders.browse') !== null) {
+            $counts['service-orders'] = ServiceOrder::where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('client_id', $user->id)->where('status', 'delivered'))
+                ->orWhere(fn ($q) => $q->where('assignee_id', $user->id)->whereIn('status', ['submitted', 'in_review', 'in_revision'])))->count();
+            if ($user->grant('service-orders.update') === Scope::All) {
+                $counts['service-orders'] += ServiceOrder::whereNull('assignee_id')->whereIn('status', ['submitted', 'in_review'])->count();
             }
         }
         if ($user->isTeamMember() && $user->can('consultations.browse')) {

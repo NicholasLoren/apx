@@ -125,7 +125,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | FR-01 | Marketing home | Must | P1 | in progress | Approved design built in Blade (`pages/home`, `components/apx/*`, content in `App\Support\HomeContent`). Prices, listings and experts are labelled samples until their modules exist |
-| FR-02 | Global navigation and search entry | Must | P1 | in progress | Header and footer link to real pages with current-section state (D-15). Global search entry still todo |
+| FR-02 | Global navigation and search entry | Must | P1 | done | Header and footer link to real pages with current-section state (D-15). 19 Dec 2026: a search field in the header (an icon on smaller screens) goes to `/search` with type filters in the URL (FR-131) |
 | FR-03 | About and Help Center | Must | P1–P4 | in progress | About and `/help` (topics, article pages) served from Dashboard → Pages; staff edit without a deploy. 11 articles seeded: 9 published (accounts, consultations, listing, enquiries); KYC and payments articles wait unpublished until those modules open. Copy is a first draft to review before launch. `PagesTest.php` |
 | FR-04 | Footer legal and standards | Should | P1 | done | Privacy, cookies, terms and `/standards` (OECD DDG, ICGLR, CRAFT, planetGOLD, national law) in the footer, all CMS pages. Legal notices keep the "Draft for legal review" banner until it is unticked (T-31). `PagesTest.php` |
 
@@ -256,7 +256,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
 | FR-130 | Transactional email (SMS later) | Must | P1 | in progress | Verification and reset emails work; provider not chosen |
-| FR-131 | Full-text search | Should | P5 | todo | See T-22 |
+| FR-131 | Full-text search | Should | P5 | done | 19 Dec 2026. `App\Support\Search\SiteSearch`: minerals, services, marketplace listings, experts, districts and Help, each labelled; only published records. Plain SQL matching (MySQL and SQLite), trade names map to minerals (coltan, wolfram, cassiterite and others), and a one-word near miss is corrected ("casiterite"). Meilisearch stays the scale path (T-22) |
 
 ## 5. Non-functional requirements
 

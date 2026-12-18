@@ -66,6 +66,8 @@ FR-13, FR-46, FR-55, FR-70, FR-72, FR-80, FR-81, FR-83 and FR-84 stay and are wi
 | B | Verification levels and badges (FR-113), required documents (FR-49), checks on offers (FR-46), provider services (FR-13), equipment suppliers (FR-55), limits by level | Step 2 of [08-owner-feedback.md](08-owner-feedback.md): DPIA, retention, private storage |
 | C | Protected payment (FR-85), commission by trade type (FR-83), receipts (FR-81), payments view, refunds and disputes that hold funds (FR-72), payouts (FR-84), exchange reports (FR-125) | Decisions §2.1 to §2.4, payment partner (T-30), counsel |
 
+**Status, 18 Dec 2026:** step A is built (FR-48, FR-73 to FR-76 done; FR-49 without required documents). Public pages `/exchange` (Buy) and `/exchange/sell`, the "Exchange" menu in the header, orders under Work → My orders in the dashboard. The chat retention period is still open (§5); until it is decided, order chats are kept with the order and erased with an account as [06-privacy.md](06-privacy.md) says.
+
 Step A gives the full order flow from offer to rating without money moving through APXTRACT, so it is useful on its own and every later step adds to it rather than replacing it.
 
 ## 5. Questions for the owner

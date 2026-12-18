@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Dashboard\ExportDownloadController;
+use App\Http\Controllers\Dashboard\OrderFileController;
 use App\Http\Controllers\Dashboard\OverviewController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
+use App\Http\Controllers\Site\ExchangeController;
 use App\Http\Controllers\Site\MarketplaceController;
 use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\PageController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Site\ServiceController;
 use App\Livewire\Dashboard\Settings;
 use App\Models\Consultation;
 use App\Models\Listing;
+use App\Models\Order;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Lists\Lists;
@@ -42,6 +45,9 @@ Route::match(['get', 'post'], '/marketplace/{slug}/documents/{uuid}', [Marketpla
 Route::get('/enquiries/{inquiry}/confirm', [MarketplaceController::class, 'confirmInquiry'])
     ->middleware(['signed', 'throttle:10,1'])->name('inquiries.confirm');
 Route::get('/news', NewsController::class)->name('news');
+// P2P exchange (docs/09-p2p-exchange.md, step A): offers to buy from, and how to sell.
+Route::get('/exchange', [ExchangeController::class, 'index'])->name('exchange.index');
+Route::get('/exchange/sell', [ExchangeController::class, 'sell'])->name('exchange.sell');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 Route::get('/services/{family}', [ServiceController::class, 'family'])->whereIn('family', array_keys(Service::FAMILIES))->name('services.family');
 Route::permanentRedirect('/services/exploration-and-geology', '/services/core'); // sample pages before the catalogue (FR-10)
@@ -96,6 +102,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->to($url && str_starts_with($url, url('/')) ? $url : route('dashboard.notifications'));
     })->name('dashboard.notifications.open');
+    // Exchange orders (FR-73 to FR-76): parties see their own, staff with the all grant every one; checked inside.
+    Route::view('/dashboard/orders', 'dashboard.orders')->name('dashboard.orders');
+    Route::get('/dashboard/orders/{order}', fn (Order $order) => view('dashboard.order', ['order' => $order]))->name('dashboard.orders.show');
+    Route::get('/dashboard/orders/{order}/agreement', [OrderFileController::class, 'agreement'])->name('dashboard.orders.agreement');
+    Route::get('/dashboard/orders/{order}/files/{uuid}', [OrderFileController::class, 'file'])->middleware('throttle:120,1')->name('dashboard.orders.file');
     Route::view('/dashboard/atlas', 'dashboard.atlas')->name('dashboard.atlas'); // minerals.browse: checked inside
     // Settings: each section and each dropdown list has its own page. The bare addresses (and old ?tab= / ?list= links) open the first one the person may see.
     Route::get('/dashboard/settings', function (Request $request) {

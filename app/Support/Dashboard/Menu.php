@@ -26,6 +26,7 @@ class Menu
                 ['overview', 'Overview', 'layout-dashboard', 'dashboard', true],
             ]],
             ['Work', [
+                ['orders', $own('orders.browse', 'Orders', 'My orders'), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],
                 ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
                 ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
                 ['moderation', 'Listing moderation', 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
@@ -54,7 +55,6 @@ class Menu
             // Screens not built yet, with the phase that brings them (docs/IMPLEMENTATION.md).
             ['Coming later', [
                 ['kyc', 'KYC checks', 'id-card', 'P3', $user->can(Permission::KycDecide->value)],
-                ['orders', 'Orders', 'clipboard-list', 'P4', $user->isTeamMember()],
                 ['payments', 'Payments', 'wallet', 'P5', $user->isTeamMember()],
             ]],
         ];
@@ -75,7 +75,7 @@ class Menu
                     'phase' => $later ? $route : null,
                     'active' => $route !== null && ! $later && ($key === 'overview' ? Route::is($route) : (Route::is($route) || Route::is("{$route}.*"))),
                     'count' => $counts[$key] ?? null,
-                    'hot' => in_array($key, ['consultations', 'role-requests', 'moderation', 'kyc'], true),
+                    'hot' => in_array($key, ['orders', 'consultations', 'role-requests', 'moderation', 'kyc'], true),
                 ];
             }
             if ($visible) {

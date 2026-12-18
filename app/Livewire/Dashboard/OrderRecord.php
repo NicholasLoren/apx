@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Livewire\Dashboard;
+
+use App\Enums\OrderStatus;
+use App\Enums\Permission;
+use App\Models\Listing;
+use App\Models\Order;
+use App\Models\OrderMessage;
+use App\Support\Exchange\Orders;
+use App\Support\Exchange\Reputation;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+/**
+ * An exchange order's page (FR-73 to FR-76): the terms on the table and their
+ * history, the next step for each side, and the order chat. The chat polls
+ * every few seconds while the page is visible (real time comes later, D-29).
+ * Every action goes through App\Support\Exchange\Orders, which checks who may
+ * do what.
+ */
+class OrderRecord extends Component
+{
+    use WithFileUploads;
+
+    #[Locked]
+    public int $orderId;
+
+    public string $body = '';
+
+    public array $files = [];
+
+    public bool $countering = false;
+
+    /** @var array{quantity: string, price: string, payment_method: string, handover: string, inspection_days: string, terms: string} */
+    public array $counter = [];
+
+    public string $reason = '';
+
+    public string $handoverNote = '';
+
+    public array $handoverFiles = [];
+
+    public int $stars = 0;
+
+    public string $comment = '';
+
+    public string $outcome = '';
+
+    public string $resolution = '';
+
+    public string $reportReason = '';
+
+    public function mount(Order $order, Orders $orders): void
+    {
+        abort_unless($order->visibleTo(auth()->user()), 403);
+        $this->orderId = $order->id;
+        $orders->markRead(auth()->user(), $order);
+        $this->resetCounter($order);
+    }
+
+    private function order(): Order
+    {
+        $order = Order::with('listing', 'buyer', 'seller', 'proposals.user')->findOrFail($this->orderId);
+        abort_unless($order->visibleTo(auth()->user()), 403);
+
+        return $order;
+    }
+
+    private function resetCounter(Order $order): void
+    {
+        $p = $order->currentProposal();
+        $decimals = Listing::CURRENCIES[$order->currency] ?? 2;
+        $this->counter = [
+            'quantity' => $p ? rtrim(rtrim(sprintf('%.3f', $p->quantity), '0'), '.') : '',
+            'price' => $p ? (string) ($p->price_minor / (10 ** $decimals)) : '',
+            'payment_method' => (string) $p?->payment_method,
+            'handover' => (string) $p?->handover,
+            'inspection_days' => (string) ($p->inspection_days ?? 0),
+            'terms' => (string) $p?->terms,
+        ];
+    }
+
+    /** Polled while the page is open: keeps the chat current and marks it read. */
+    public function poll(Orders $orders): void
+    {
+        $orders->markRead(auth()->user(), $this->order());
+    }
+
+    public function send(Orders $orders): void
+    {
+        $this->validate($this->fileRules('files'), $this->fileMessages('files'));
+        $orders->post(auth()->user(), $this->order(), $this->body, $this->files);
+        $this->reset('body', 'files');
+    }
+
+    public function removeFile(int $index): void
+    {
+        unset($this->files[$index]);
+        $this->files = array_values($this->files);
+    }
+
+    public function propose(Orders $orders): void
+    {
+        $orders->propose(auth()->user(), $this->order(), $this->counter);
+        $this->countering = false;
+        $this->toast('Your proposal is with the other side.');
+    }
+
+    public function accept(Orders $orders, int $proposalId): void
+    {
+        $order = $orders->accept(auth()->user(), $this->order(), $proposalId);
+        $this->toast("Terms agreed. Reference {$order->reference}.");
+    }
+
+    public function cancel(Orders $orders): void
+    {
+        $orders->cancel(auth()->user(), $this->order(), $this->reason);
+        $this->reset('reason');
+        $this->toast('Order cancelled.');
+    }
+
+    public function fulfil(Orders $orders): void
+    {
+        $this->validate($this->fileRules('handoverFiles') + ['handoverNote' => ['nullable', 'string', 'max:2000']], $this->fileMessages('handoverFiles'));
+        $orders->fulfil(auth()->user(), $this->order(), $this->handoverNote, $this->handoverFiles);
+        $this->reset('handoverNote', 'handoverFiles');
+        $this->toast('Marked as handed over. The buyer has been told.');
+    }
+
+    public function confirmReceipt(Orders $orders): void
+    {
+        $orders->confirmReceipt(auth()->user(), $this->order());
+        $this->toast('Order complete. Thank you.');
+    }
+
+    public function dispute(Orders $orders): void
+    {
+        $orders->dispute(auth()->user(), $this->order(), $this->reason);
+        $this->reset('reason');
+        $this->toast('Dispute opened. Our team has been told.');
+    }
+
+    public function resolve(Orders $orders): void
+    {
+        $orders->resolve(auth()->user(), $this->order(), $this->outcome, $this->resolution);
+        $this->reset('outcome', 'resolution');
+        $this->toast('Dispute settled. Both sides have been told.');
+    }
+
+    public function rate(Orders $orders): void
+    {
+        $orders->rate(auth()->user(), $this->order(), $this->stars, $this->comment);
+        $this->toast('Thank you for rating.');
+    }
+
+    public function report(Orders $orders, int $messageId): void
+    {
+        $message = OrderMessage::where('order_id', $this->orderId)->findOrFail($messageId);
+        $orders->report(auth()->user(), $message, $this->reportReason);
+        $this->reset('reportReason');
+        $this->toast('Reported. Our team will look at it.');
+    }
+
+    public function block(Orders $orders, bool $block = true): void
+    {
+        $order = $this->order();
+        abort_unless($order->involves(auth()->user()) && $order->counterpart(auth()->user()), 403);
+        $orders->block(auth()->user(), $order->counterpart(auth()->user()), $block);
+        $this->toast($block ? 'Blocked. Neither of you can start a new order with the other. This order stays on record.' : 'Unblocked.');
+    }
+
+    private function fileRules(string $key): array
+    {
+        return [$key => ['array', 'max:5'], "$key.*" => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.setting('uploads.document_mb') * 1024]];
+    }
+
+    private function fileMessages(string $key): array
+    {
+        return ["$key.max" => 'Attach up to 5 files at a time.', "$key.*.mimes" => 'Attach photos (JPEG, PNG, WebP) or PDFs.', "$key.*.max" => 'Each file can be up to '.setting('uploads.document_mb').' MB.'];
+    }
+
+    private function toast(string $message): void
+    {
+        $this->dispatch('toast', message: $message);
+    }
+
+    public function render()
+    {
+        $order = $this->order();
+        $user = auth()->user();
+        $role = $order->role($user);
+        $current = $order->currentProposal();
+        $other = $role ? $order->counterpart($user) : null;
+        $party = $role !== null && $user->grant('orders.update') !== null;
+
+        return view('livewire.dashboard.order-record', [
+            'order' => $order,
+            'role' => $role,
+            'party' => $party,
+            'other' => $other,
+            'current' => $current,
+            'canAccept' => $party && $order->status === OrderStatus::PendingConfirmation && $current && $current->user_id !== $user->id,
+            'messages' => $order->messages()->with('user:id,name', 'media')->reorder('id', 'desc')->limit(200)->get()->reverse()->values(),
+            'staff' => $user->can(Permission::OrdersResolve->value) && ! $order->involves($user),
+            'reputation' => collect(['seller' => $order->seller, 'buyer' => $order->buyer])->filter()->map(fn ($u) => Reputation::for($u)),
+            'blocked' => $other ? Orders::blocked($user, $other) : false,
+            'myRating' => $role ? $order->ratings()->where('rater_id', $user->id)->first() : null,
+            'theirRating' => $role && $other ? $order->ratings()->where('rater_id', $other->id)->first() : null,
+            'listing' => $order->listing,
+        ]);
+    }
+}

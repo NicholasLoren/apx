@@ -168,6 +168,8 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | FR-45 | Listing search and filters | Must | P3 | done | `Livewire\Marketplace\Browse`: keyword, type, intent, mineral, district, has report or video; AND, in the URL |
 | FR-46 | Vetting levels | Should | P3 | todo | Proposed priority.  |
 | FR-47 | Mines register | Should | P4 | todo | Proposed priority.  |
+| FR-48 | Offer trading terms | Should | P3 | done | Proposed in [09](09-p2p-exchange.md) (D-29), built in step A. Ore, tailings and equipment listings carry quantity, smallest and largest order, negotiable price, payment methods (`payment-methods` dropdown list) and handover (collection, delivery, inspection first). Sellers pause and resume new orders. Shown on the offer page and the exchange table |
+| FR-49 | Specification sheets | Should | P3 | in progress | Typed spec fields per listing type (text, number, date, select from a dropdown list); gold fields for ore tagged gold. Required documents per type wait for step B |
 
 ### MOD-06 Professionals and companies
 
@@ -195,7 +197,11 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 |---|---|---|---|---|---|
 | FR-70 | Order object | Must | P4 | todo | |
 | FR-71 | Review and approve | Must | P4 | todo | |
-| FR-72 | Complaints and disputes | Should | P5 | todo | Proposed priority.  |
+| FR-72 | Complaints and disputes | Should | P5 | in progress | Exchange orders can be disputed during inspection; staff with `orders.resolve` who are not a party settle them as completed or cancelled (FR-73). Disputes that hold money wait for FR-85 |
+| FR-73 | Exchange orders and agreement | Should | P4 | done | Proposed in [09](09-p2p-exchange.md), step A. `App\Support\Exchange\Orders`: "Buy now" on an offer (`Livewire\Exchange\StartOrder`) within the seller's terms, counteroffers (`order_proposals`), agreement by the other side sets stock aside. `/dashboard/orders` (own or all, `orders.*`) and the order page (`Dashboard\OrderRecord`), printable agreement. Payment is arranged between the parties. Every step audited; parties told by bell and email (`OrderUpdated`, Settings → Notifications) |
+| FR-74 | Order chat | Should | P4 | done | On the order page, polled every 5 s while visible. Photos and PDFs on the private disk, served only to those who see the order. Messages with phone numbers, emails or links are flagged for staff; parties can report a message and block the other side. 30 messages a minute, 10 new orders an hour |
+| FR-75 | Fulfilment and completion | Should | P4 | done | Seller marks handover with a note and files; the buyer's inspection window (0–30 days, agreed in the terms) starts. Completes on the buyer's confirmation, or by `apx:orders:complete-inspected` (every 15 minutes) when the window ends without a dispute |
+| FR-76 | Ratings and trader record | Should | P4 | done | One 1–5 star rating each after completion. `App\Support\Exchange\Reputation`: completed orders, completion rate of agreed orders, median first response, average stars, member since; shown on the exchange table and order page (`x-apx.trader-record`) |
 
 ### MOD-09 Payments
 

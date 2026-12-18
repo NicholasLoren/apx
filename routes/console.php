@@ -14,3 +14,6 @@ Schedule::command('apx:prune-personal-data')->dailyAt('03:15')->withoutOverlappi
 
 // Background exports (T-15): delete files and rows once they expire.
 Schedule::command('model:prune', ['--model' => [Export::class]])->dailyAt('03:30')->withoutOverlapping()->onOneServer();
+
+// FR-75: exchange orders whose inspection window ended without a dispute complete on their own.
+Schedule::command('apx:orders:complete-inspected')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

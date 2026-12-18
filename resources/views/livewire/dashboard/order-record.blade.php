@@ -1,0 +1,319 @@
+@php
+    use App\Enums\OrderStatus;
+    use App\Support\Exchange\Reputation;
+    $status = $order->status;
+    $err = fn ($k) => $errors->first($k);
+    $me = auth()->id();
+    $priceFixed = $listing && $listing->price_minor !== null && ! $listing->negotiable;
+    $step = array_search($status, OrderStatus::path(), true);
+@endphp
+
+<div class="grid gap-5">
+    {{-- Heading, steps and who is who --}}
+    <header class="grid gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl font-extrabold sm:text-3xl">{{ $order->title }}</h1>
+            <x-ui.badge :variant="$status->badge()">{{ $status->label() }}</x-ui.badge>
+        </div>
+        <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span>Order <b class="font-mono text-foreground">{{ $order->reference }}</b></span>
+            <span>Placed {{ $order->created_at->apxDate() }}</span>
+            @if ($listing && ! $listing->trashed()) <a href="{{ route('marketplace.show', $listing->slug) }}">View the offer</a> @endif
+            @if ($order->agreed_at) <a href="{{ route('dashboard.orders.agreement', $order) }}" target="_blank">Print the agreement</a> @endif
+        </p>
+        @if ($step !== false)
+            <ol class="flex flex-wrap gap-x-1 gap-y-2 text-[13px]" aria-label="Steps">
+                @foreach (OrderStatus::path() as $i => $s)
+                    <li class="flex items-center gap-1" @if ($i === $step) aria-current="step" @endif>
+                        <span @class(['inline-flex h-7 items-center gap-1.5 rounded-full border px-3', 'border-link bg-link/10 font-semibold text-foreground' => $i === $step, 'border-border-soft text-muted-foreground' => $i !== $step])>
+                            @if ($i < $step) <x-ui.icon name="check" class="size-3.5 text-up" /> @endif {{ $s->label() }}
+                        </span>
+                        @unless ($loop->last) <x-ui.icon name="chevron-right" class="size-3.5 text-muted-foreground" /> @endunless
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </header>
+
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {{-- Order chat (FR-74) --}}
+        <section aria-labelledby="chat-h" class="rounded border border-border bg-card shadow-panel" wire:poll.5s.visible="poll">
+            <div class="flex items-center justify-between gap-3 rounded-t border-b border-border bg-card-head px-[15px] py-2.5">
+                <h2 id="chat-h" class="font-bold">Order chat</h2>
+                <span class="text-[13px] text-muted-foreground">Seen by {{ $order->buyer?->name ?? 'the buyer' }}, {{ $order->seller?->name ?? 'the seller' }} and {{ config('app.name') }} staff</span>
+            </div>
+            <ol class="grid max-h-[60dvh] gap-3 overflow-y-auto px-[15px] py-4" aria-live="polite" aria-relevant="additions"
+                x-data="{ stick: true }" @scroll="stick = $el.scrollHeight - $el.scrollTop - $el.clientHeight < 80"
+                x-init="$el.scrollTop = $el.scrollHeight; new MutationObserver(() => stick && ($el.scrollTop = $el.scrollHeight)).observe($el, { childList: true, subtree: true })">
+                @foreach ($messages as $m)
+                    @php $mine = $m->user_id === $me; @endphp
+                    <li wire:key="m-{{ $m->id }}" @class(['flex', 'justify-end' => $mine, 'justify-center' => $m->system])>
+                        @if ($m->system)
+                            <p class="max-w-[90%] rounded border border-border-soft bg-card-head px-3 py-2 text-center text-[13px] text-muted-foreground">
+                                <x-ui.icon name="info" class="mr-1 inline size-3.5" /> {{ $m->body }}
+                                <span class="mt-0.5 block text-xs">{{ $m->created_at->apxDateTime() }}</span>
+                            </p>
+                        @else
+                            <div @class(['max-w-[85%] rounded px-3 py-2 text-[15px]', 'bg-link/10' => $mine, 'border border-border-soft bg-card-head' => ! $mine])>
+                                <p class="text-[13px] font-semibold">{{ $mine ? 'You' : ($m->user?->name ?? 'Deleted account') }}
+                                    @if ($m->user_id && ! in_array($m->user_id, [$order->buyer_id, $order->seller_id], true)) <x-ui.badge variant="outline">{{ config('app.name') }}</x-ui.badge> @endif
+                                    <span class="font-normal text-muted-foreground">· {{ $m->created_at->apxDateTime() }}</span>
+                                </p>
+                                <p class="mt-1 whitespace-pre-line break-words">{{ $m->body }}</p>
+                                @foreach ($m->media as $file)
+                                    @php $url = route('dashboard.orders.file', [$order, $file->uuid]); @endphp
+                                    @if (str_starts_with($file->mime_type, 'image/'))
+                                        <a href="{{ $url }}" target="_blank" class="mt-2 block"><img src="{{ $url }}" alt="{{ $file->name }}" loading="lazy" class="max-h-48 rounded border border-border-soft"></a>
+                                    @else
+                                        <a href="{{ $url }}" class="mt-2 flex items-center gap-2 text-sm"><x-ui.icon name="file-text" /> {{ $file->name }}.pdf <span class="text-muted-foreground">{{ $file->human_readable_size }}</span></a>
+                                    @endif
+                                @endforeach
+                                @if ($staff && ($m->flags || $m->reported_at))
+                                    <p class="mt-2 flex flex-wrap gap-1.5 text-xs">
+                                        @foreach ($m->flags ?? [] as $f) <x-ui.badge variant="claim">Contains {{ $f }}</x-ui.badge> @endforeach
+                                        @if ($m->reported_at) <x-ui.badge variant="danger">Reported: {{ $m->report_reason }}</x-ui.badge> @endif
+                                    </p>
+                                @endif
+                                @if ($party && ! $mine && $m->user_id && ! $m->reported_at)
+                                    <details class="mt-1 text-xs">
+                                        <summary class="cursor-pointer text-muted-foreground">Report</summary>
+                                        <div class="mt-2 grid gap-2">
+                                            <x-ui.input wire:model="reportReason" placeholder="What is wrong with this message?" aria-label="Why you are reporting it" />
+                                            <x-ui.button size="sm" variant="default" wire:click="report({{ $m->id }})">Report to {{ config('app.name') }}</x-ui.button>
+                                        </div>
+                                    </details>
+                                @endif
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+
+            @if ($party || $staff)
+                <form wire:submit="send" class="grid gap-2 border-t border-border p-[15px]">
+                    <x-ui.field label="Message" for="chat-body" :error="$err('body')">
+                        <x-ui.textarea id="chat-body" wire:model="body" rows="3" maxlength="4000" placeholder="Write to {{ $other?->name ?? 'both sides' }}. Lab reports and photos can be attached." />
+                    </x-ui.field>
+                    @if ($files)
+                        <ul class="flex flex-wrap gap-2 text-sm">
+                            @foreach ($files as $i => $f)
+                                <li class="flex items-center gap-1.5 rounded border border-border-soft px-2 py-1">{{ Str::limit($f->getClientOriginalName(), 30) }}
+                                    <button type="button" wire:click="removeFile({{ $i }})" class="cursor-pointer text-muted-foreground" aria-label="Remove {{ $f->getClientOriginalName() }}"><x-ui.icon name="x" /></button></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @foreach ($errors->get('files*') as $messages) <p class="text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded border border-border px-3 text-sm font-semibold hover:bg-card-head">
+                            <x-ui.icon name="paperclip" /> Attach
+                            <input type="file" wire:model="files" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only">
+                        </label>
+                        <x-ui.button type="submit" class="ml-auto" wire:loading.attr="disabled" wire:target="send,files"><x-ui.icon name="send" /> Send</x-ui.button>
+                    </div>
+                    <p class="text-xs text-muted-foreground">Keep the conversation here: it is the record if anything goes wrong. Never pay anyone who asks you to move off {{ config('app.name') }}.</p>
+                </form>
+            @endif
+        </section>
+
+        <aside class="grid gap-4">
+            @error('status') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
+            @error('accept') <x-ui.alert variant="danger">{{ $message }}</x-ui.alert> @enderror
+
+            {{-- Terms: on the table, or agreed (FR-73) --}}
+            <x-ui.card :title="$order->agreed_at ? 'Agreed terms' : 'Terms on the table'">
+                @php $t = $order->agreed_at ? $order : $current; @endphp
+                @if ($t)
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[15px]">
+                        <dt class="text-muted-foreground">Quantity</dt><dd>{{ $order->quantityLabel($t->quantity) }}</dd>
+                        <dt class="text-muted-foreground">Price</dt><dd class="font-mono">{{ $order->money($t->price_minor) }} /{{ $order->unit }}</dd>
+                        <dt class="text-muted-foreground">Total</dt><dd class="font-mono font-semibold">{{ $order->money($order->agreed_at ? $order->total_minor : $current->totalMinor()) }}</dd>
+                        <dt class="text-muted-foreground">Payment</dt><dd>{{ $order->paymentMethodName($t->payment_method) }}</dd>
+                        <dt class="text-muted-foreground">Handover</dt><dd>{{ $order->handoverName($t->handover) }}</dd>
+                        <dt class="text-muted-foreground">Inspection</dt><dd>{{ $t->inspection_days ? $t->inspection_days.' '.Str::plural('day', $t->inspection_days).' after handover' : 'None' }}</dd>
+                        @if ($t->terms) <dt class="text-muted-foreground">Other</dt><dd class="whitespace-pre-line">{{ $t->terms }}</dd> @endif
+                    </dl>
+                    @unless ($order->agreed_at)
+                        <p class="mt-3 text-sm text-muted-foreground">Proposed by {{ $current->user_id === $me ? 'you' : ($current->user?->name ?? 'a deleted account') }}, {{ $current->created_at->apxDateTime() }}.</p>
+                    @endunless
+                @endif
+
+                @if ($canAccept)
+                    <div class="mt-4 grid gap-2">
+                        <x-ui.button wire:click="accept({{ $current->id }})" wire:confirm="Accept these terms? You both agree to them and the order moves on to handover.">
+                            <x-ui.icon name="handshake" /> Accept these terms
+                        </x-ui.button>
+                    </div>
+                @elseif ($party && $status === OrderStatus::PendingConfirmation)
+                    <p class="mt-3 text-sm text-muted-foreground">Waiting for {{ $other?->name ?? 'the other side' }} to accept or counter.</p>
+                @endif
+
+                @if ($party && $status === OrderStatus::PendingConfirmation && $listing)
+                    <div class="mt-3">
+                        <x-ui.button variant="default" size="sm" wire:click="$toggle('countering')" :aria-expanded="$countering ? 'true' : 'false'">
+                            <x-ui.icon name="arrow-left-right" /> {{ $countering ? 'Close' : 'Propose different terms' }}
+                        </x-ui.button>
+                    </div>
+                    @if ($countering)
+                        <form wire:submit="propose" class="mt-4 grid gap-3" novalidate>
+                            <x-ui.field label="Quantity ({{ $order->unit }})" for="c-qty" :error="$err('quantity')">
+                                <x-ui.number-input id="c-qty" wire:model="counter.quantity" :decimals="3" :invalid="(bool) $err('quantity')" />
+                            </x-ui.field>
+                            @unless ($priceFixed)
+                                <x-ui.field label="Price per {{ $order->unit }} ({{ $order->currency }})" for="c-price" :error="$err('price')">
+                                    <x-ui.money-input id="c-price" wire:model="counter.price" :currency="$order->currency" :invalid="(bool) $err('price')" />
+                                </x-ui.field>
+                            @endunless
+                            <x-ui.field label="Payment method" for="c-pay" :error="$err('payment_method')">
+                                <x-ui.select id="c-pay" wire:model="counter.payment_method" :options="array_intersect_key(App\Support\Lists\Lists::names('payment-methods'), array_flip($listing->payment_methods ?? []))" />
+                            </x-ui.field>
+                            <x-ui.field label="Handover" for="c-handover" :error="$err('handover')">
+                                <x-ui.select id="c-handover" wire:model="counter.handover" :options="array_intersect_key(App\Models\Listing::FULFILMENT, array_flip($listing->fulfilment ?? []))" />
+                            </x-ui.field>
+                            <x-ui.field label="Days to inspect" for="c-days" :error="$err('inspection_days')">
+                                <x-ui.number-input id="c-days" wire:model="counter.inspection_days" :decimals="0" :grouping="false" />
+                            </x-ui.field>
+                            <x-ui.field label="Other conditions" for="c-terms" hint="Delivery point, sampling, timing, who pays transport." :error="$err('terms')">
+                                <x-ui.textarea id="c-terms" wire:model="counter.terms" rows="3" maxlength="2000" />
+                            </x-ui.field>
+                            <x-ui.button type="submit">Send proposal</x-ui.button>
+                        </form>
+                    @endif
+                @endif
+
+                @if ($order->proposals->count() > 1)
+                    <details class="mt-4 text-sm">
+                        <summary class="cursor-pointer font-semibold">All proposals ({{ $order->proposals->count() }})</summary>
+                        <ol class="mt-2 grid gap-1.5 text-muted-foreground">
+                            @foreach ($order->proposals as $p)
+                                <li>{{ $p->created_at->apxDateTime() }}, {{ $p->user_id === $me ? 'you' : ($p->user?->name ?? 'deleted account') }}: {{ $p->summary($order) }}@if ($p->accepted_at) <x-ui.badge variant="success">Accepted</x-ui.badge>@endif</li>
+                            @endforeach
+                        </ol>
+                    </details>
+                @endif
+
+                @if ($order->agreed_at)
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Agreed {{ $order->agreed_at->apxDateTime() }}. Pay by {{ $order->paymentMethodName() }} as agreed between you. {{ config('app.name') }} does not hold or confirm payments yet.</span></x-slot:footer>
+                @endif
+            </x-ui.card>
+
+            {{-- Next step for each side (FR-75) --}}
+            @if ($party && $role === 'seller' && $status === OrderStatus::AwaitingDelivery)
+                <x-ui.card title="Hand over">
+                    <form wire:submit="fulfil" class="grid gap-3">
+                        <x-ui.field label="Note for the buyer" for="h-note" hint="Optional. Waybill, collection details, what was done." :error="$err('handoverNote')">
+                            <x-ui.textarea id="h-note" wire:model="handoverNote" rows="3" maxlength="2000" />
+                        </x-ui.field>
+                        <label class="text-sm">Documents (optional)
+                            <input type="file" wire:model="handoverFiles" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="mt-1 block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
+                        </label>
+                        @foreach ($errors->get('handoverFiles*') as $messages) <p class="text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
+                        <x-ui.button type="submit" wire:confirm="Mark the order as handed over? The buyer's inspection time starts now."><x-ui.icon name="truck" /> Mark as handed over</x-ui.button>
+                    </form>
+                </x-ui.card>
+            @endif
+
+            @if ($party && $role === 'buyer' && in_array($status, [OrderStatus::AwaitingDelivery, OrderStatus::UnderInspection], true))
+                <x-ui.card title="{{ $status === OrderStatus::UnderInspection ? 'Inspect and confirm' : 'When it arrives' }}">
+                    @if ($status === OrderStatus::UnderInspection && $order->inspection_ends_at)
+                        <p class="mb-3 text-sm">The seller handed over on {{ $order->fulfilled_at->apxDate() }}. Confirm receipt, or open a dispute before <b>{{ $order->inspection_ends_at->apxDateTime() }}</b>; after that the order completes on its own.</p>
+                    @endif
+                    <x-ui.button wire:click="confirmReceipt" wire:confirm="Confirm you received what you agreed? The order will be complete." class="w-full"><x-ui.icon name="circle-check" /> Confirm receipt</x-ui.button>
+                </x-ui.card>
+            @endif
+
+            @if ($party && in_array($status, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingDelivery, OrderStatus::UnderInspection], true))
+                <details class="rounded border border-border bg-card p-[15px] shadow-panel">
+                    <summary class="cursor-pointer font-semibold">{{ $status === OrderStatus::UnderInspection ? 'Something is wrong' : 'Cancel or dispute' }}</summary>
+                    <div class="mt-3 grid gap-3">
+                        <x-ui.field label="Reason" for="o-reason" :error="$err('reason')"
+                            :hint="$status === OrderStatus::PendingConfirmation ? 'Optional before terms are agreed.' : 'Both sides and our team will see it.'">
+                            <x-ui.textarea id="o-reason" wire:model="reason" rows="3" maxlength="2000" />
+                        </x-ui.field>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($status !== OrderStatus::UnderInspection)
+                                <x-ui.button size="sm" variant="default" wire:click="cancel" wire:confirm="Cancel this order?">Cancel the order</x-ui.button>
+                            @endif
+                            @if ($status !== OrderStatus::PendingConfirmation)
+                                <x-ui.button size="sm" variant="destructive" wire:click="dispute" wire:confirm="Open a dispute? Our team will step in.">Open a dispute</x-ui.button>
+                            @endif
+                        </div>
+                    </div>
+                </details>
+            @endif
+
+            @if ($status === OrderStatus::Disputed)
+                <x-ui.card title="Dispute">
+                    <p class="text-sm">Opened {{ $order->disputed_at->apxDateTime() }}. {{ $order->dispute_reason }}</p>
+                    @if ($staff)
+                        <form wire:submit="resolve" class="mt-4 grid gap-3">
+                            <x-ui.field label="Outcome" for="r-outcome" :error="$err('resolution')">
+                                <x-ui.select id="r-outcome" wire:model="outcome" placeholder="Choose" :options="['completed' => 'Complete the order', 'cancelled' => 'Cancel the order']" />
+                            </x-ui.field>
+                            <x-ui.field label="What you decided and why" for="r-note">
+                                <x-ui.textarea id="r-note" wire:model="resolution" rows="3" maxlength="2000" />
+                            </x-ui.field>
+                            <x-ui.button type="submit">Settle the dispute</x-ui.button>
+                        </form>
+                    @else
+                        <p class="mt-2 text-sm text-muted-foreground">Our team is looking at it and may ask for evidence in the chat.</p>
+                    @endif
+                </x-ui.card>
+            @elseif ($order->resolution)
+                <x-ui.card title="Dispute settled"><p class="text-sm">{{ $order->resolution }}</p></x-ui.card>
+            @endif
+
+            {{-- Ratings (FR-76) --}}
+            @if ($role && $status === OrderStatus::Completed)
+                <x-ui.card title="Rating">
+                    @if ($myRating)
+                        <p class="text-sm">You gave {{ $myRating->stars }} {{ Str::plural('star', $myRating->stars) }}.{{ $myRating->comment ? ' “'.$myRating->comment.'”' : '' }}</p>
+                    @elseif ($party)
+                        <form wire:submit="rate" class="grid gap-3">
+                            <fieldset>
+                                <legend class="text-sm font-semibold">How was trading with {{ $other?->name ?? 'them' }}?</legend>
+                                <div class="mt-2 flex gap-1">
+                                    @foreach (range(1, 5) as $n)
+                                        <label class="cursor-pointer">
+                                            <input type="radio" wire:model="stars" value="{{ $n }}" class="peer sr-only">
+                                            <span class="grid size-11 place-items-center rounded border border-border text-lg peer-checked:border-link peer-checked:bg-link/10 peer-focus-visible:outline-2 peer-focus-visible:outline-ring" aria-label="{{ $n }} {{ Str::plural('star', $n) }}">{{ $n }}★</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('stars') <p class="mt-1 text-sm font-semibold text-destructive">{{ $message }}</p> @enderror
+                            </fieldset>
+                            <x-ui.field label="Comment" for="rt-comment" hint="Optional. The other side and our team see it.">
+                                <x-ui.textarea id="rt-comment" wire:model="comment" rows="2" maxlength="1000" />
+                            </x-ui.field>
+                            <x-ui.button type="submit">Send rating</x-ui.button>
+                        </form>
+                    @endif
+                    @if ($theirRating)
+                        <p class="mt-3 text-sm text-muted-foreground">{{ $other?->name }} gave you {{ $theirRating->stars }} {{ Str::plural('star', $theirRating->stars) }}.</p>
+                    @endif
+                </x-ui.card>
+            @endif
+
+            {{-- The two sides and their record --}}
+            <x-ui.card title="Buyer and seller" flush>
+                @foreach (['seller' => $order->seller, 'buyer' => $order->buyer] as $side => $u)
+                    <div class="border-b border-border-soft px-[15px] py-3 last:border-0">
+                        <p class="text-[13px] text-muted-foreground">{{ ucfirst($side) }}{{ $u?->id === $me ? ' (you)' : '' }}</p>
+                        <p class="font-semibold">{{ $u?->name ?? 'Deleted account' }}</p>
+                        @if ($u && ($r = $reputation[$side] ?? null))
+                            <x-apx.trader-record :record="$r" class="mt-1" />
+                        @endif
+                    </div>
+                @endforeach
+                @if ($party && $other)
+                    <div class="px-[15px] py-3">
+                        @if ($blocked)
+                            <x-ui.button size="sm" variant="ghost" wire:click="block(false)">Unblock {{ $other->name }}</x-ui.button>
+                        @else
+                            <x-ui.button size="sm" variant="ghost" wire:click="block" wire:confirm="Block {{ $other->name }}? Neither of you can start a new order with the other. This order and its chat stay on record.">Block {{ $other->name }}</x-ui.button>
+                        @endif
+                    </div>
+                @endif
+            </x-ui.card>
+        </aside>
+    </div>
+</div>

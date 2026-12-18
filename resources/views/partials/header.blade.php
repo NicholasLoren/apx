@@ -14,6 +14,15 @@
             ['Mines and claims', null, route('marketplace.index', ['type' => 'claim'])],
             ['Equipment', null, route('marketplace.index', ['type' => 'equipment'])],
         ]],
+        // The P2P exchange (docs/09-p2p-exchange.md): order on an offer, agree terms in the order chat.
+        'Exchange' => ['match' => ['exchange.*'], 'items' => [
+            ['Buy', 'Offers you can order now', route('exchange.index')],
+            ['Sell', 'Post an offer with your terms', route('exchange.sell')],
+            ['Minerals', null, route('exchange.index', ['category' => 'ore'])],
+            ['Tailings', null, route('exchange.index', ['category' => 'tailings'])],
+            ['Equipment', null, route('exchange.index', ['category' => 'equipment'])],
+            ['My orders', 'Your orders and their chats', route('dashboard.orders')],
+        ]],
     ];
     $links = [['Experts', route('experts'), 'experts'], ['Services', route('services.index'), 'services.*'], ['About', route('about'), 'about']];
 @endphp

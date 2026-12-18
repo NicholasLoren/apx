@@ -121,6 +121,8 @@ class Catalogue
                 'consultation_booked' => Field::bool('Email clients when a consultation is booked or its time moves', true),
                 'inquiry_received' => Field::bool('Email sellers about a new enquiry', true),
                 'listing_decided' => Field::bool('Email sellers when a listing is approved or sent back', true),
+                'order_updated' => Field::bool('Email buyers and sellers when an exchange order moves on', true)
+                    ->hint('New orders, proposals, agreement, handover, completion, cancellation and disputes. Chat messages show in the bell only.'),
                 'export_ready' => Field::bool('Email people when a big export is ready', true)
                     ->hint('Exports are always listed under My exports as well. Emails that confirm an address, reset a password or invite someone are always sent.'),
             ],

@@ -117,6 +117,12 @@
                 </x-ui.card>
             @endif
 
+            @if (! $preview && $listing->isOrderableType() && $listing->payment_methods)
+                <x-ui.card title="Order" id="order">
+                    <livewire:exchange.start-order :listing="$listing" />
+                </x-ui.card>
+            @endif
+
             <x-ui.card title="Contact the seller">
                 @if ($preview)
                     <p class="text-sm text-muted-foreground">Enquiries open once the listing is approved.</p>

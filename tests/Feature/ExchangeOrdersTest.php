@@ -1,0 +1,285 @@
+<?php
+
+use App\Enums\OrderStatus;
+use App\Enums\Role;
+use App\Livewire\Dashboard\OrderRecord;
+use App\Livewire\Dashboard\Orders as OrdersList;
+use App\Livewire\Exchange\StartOrder;
+use App\Models\Order;
+use App\Notifications\OrderUpdated;
+use App\Support\Dashboard\Queues;
+use App\Support\Exchange\Orders;
+use App\Support\Exchange\Reputation;
+use App\Support\PersonalData;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+
+function orders(): Orders
+{
+    return app(Orders::class);
+}
+
+/** An order for 10 t at the asking price, placed by a new client. */
+function placedOrder(array $terms = []): array
+{
+    $offer = exchangeOffer();
+    $buyer = userWithRole(Role::Client);
+    $order = orders()->start($buyer, $offer, $terms + ['quantity' => '10', 'price' => '2900', 'payment_method' => 'bank-transfer', 'handover' => 'inspection', 'inspection_days' => '3']);
+
+    return [$order->fresh(), $buyer, $offer->owner, $offer];
+}
+
+function agreedOrder(): array
+{
+    [$order, $buyer, $seller, $offer] = placedOrder();
+    orders()->accept($seller, $order, $order->currentProposal()->id);
+
+    return [$order->fresh(), $buyer, $seller, $offer->fresh()];
+}
+
+test('a buyer places an order from the offer page and the seller is told', function () {
+    Notification::fake();
+    $offer = exchangeOffer();
+    $buyer = userWithRole(Role::Client);
+
+    Livewire::actingAs($buyer)->test(StartOrder::class, ['listing' => $offer])
+        ->assertSet('quantity', '5')->assertSet('paymentMethod', 'bank-transfer')
+        ->set('quantity', '12')->set('price', '2800')->set('note', 'Can you load on Tuesday?')
+        ->call('place')->assertHasNoErrors()->assertRedirect();
+
+    $order = Order::sole();
+    expect($order->status)->toBe(OrderStatus::PendingConfirmation)
+        ->and($order->reference)->toStartWith('APX-')
+        ->and($order->currentProposal()->quantity)->toEqual(12.0)
+        ->and($order->currentProposal()->price_minor)->toBe(280000)
+        ->and($order->messages()->where('system', false)->value('body'))->toBe('Can you load on Tuesday?');
+    Notification::assertSentTo($offer->owner, OrderUpdated::class, fn ($n) => $n->event === 'placed');
+    Notification::assertNotSentTo($buyer, OrderUpdated::class);
+});
+
+test('orders must stay within the seller\'s terms', function () {
+    $offer = exchangeOffer(attrs: ['negotiable' => false]);
+    $buyer = userWithRole(Role::Client);
+    $terms = ['quantity' => '10', 'payment_method' => 'bank-transfer', 'handover' => 'collection', 'inspection_days' => '0'];
+
+    foreach ([
+        ['quantity' => '2'], ['quantity' => '41'], ['payment_method' => 'card'], ['handover' => 'delivery'], ['inspection_days' => '31'],
+    ] as $bad) {
+        expect(fn () => orders()->start($buyer, $offer, $bad + $terms))->toThrow(ValidationException::class);
+    }
+
+    // A fixed price is the seller's price, whatever the buyer sends.
+    $order = orders()->start($buyer, $offer, ['price' => '1'] + $terms);
+    expect($order->currentProposal()->price_minor)->toBe(290000);
+});
+
+test('sellers cannot order their own offer, nor anyone a paused one, nor a blocked buyer', function () {
+    $offer = exchangeOffer();
+    $buyer = userWithRole(Role::Client);
+    $terms = ['quantity' => '10', 'payment_method' => 'bank-transfer', 'handover' => 'collection'];
+
+    expect(fn () => orders()->start($offer->owner, $offer, $terms))->toThrow(ValidationException::class);
+
+    orders()->block($offer->owner, $buyer);
+    expect(fn () => orders()->start($buyer, $offer, $terms))->toThrow(ValidationException::class);
+    orders()->block($offer->owner, $buyer, false);
+
+    $offer->forceFill(['paused_at' => now()])->save();
+    expect(fn () => orders()->start($buyer, $offer->fresh(), $terms))->toThrow(ValidationException::class);
+
+    $guestLike = userWithRole(Role::Analyst); // no orders.create grant by default
+    $offer->forceFill(['paused_at' => null])->save();
+    expect($guestLike->can('orders.create'))->toBeFalse()
+        ->and(fn () => orders()->start($guestLike, $offer->fresh(), $terms))->toThrow(AuthorizationException::class);
+});
+
+test('a counteroffer replaces the terms and only the other side can accept; accepting sets stock aside', function () {
+    Notification::fake();
+    [$order, $buyer, $seller, $offer] = placedOrder();
+
+    $counter = orders()->propose($seller, $order, ['quantity' => '20', 'price' => '2950', 'payment_method' => 'mtn-momo', 'handover' => 'inspection', 'inspection_days' => '5']);
+    Notification::assertSentTo($buyer, OrderUpdated::class, fn ($n) => $n->event === 'proposed');
+
+    expect(fn () => orders()->accept($seller, $order, $counter->id))->toThrow(ValidationException::class)
+        ->and(fn () => orders()->accept($buyer, $order, $order->proposals()->oldest('id')->value('id')))->toThrow(ValidationException::class);
+
+    orders()->accept($buyer, $order, $counter->id);
+    $order->refresh();
+
+    expect($order->status)->toBe(OrderStatus::AwaitingDelivery)
+        ->and($order->total_minor)->toBe(5900000)
+        ->and($order->payment_method)->toBe('mtn-momo')
+        ->and($offer->fresh()->quantity)->toEqual(80.0)
+        ->and($order->messages()->where('system', true)->reorder('id', 'desc')->value('body'))->toContain('as agreed between you');
+
+    expect(fn () => orders()->propose($buyer, $order, ['quantity' => '5', 'payment_method' => 'mtn-momo', 'handover' => 'inspection']))->toThrow(ValidationException::class);
+});
+
+test('accepting more than is left is refused', function () {
+    [$order, $buyer, $seller, $offer] = placedOrder(['quantity' => '30']);
+    $offer->forceFill(['quantity' => 25])->save();
+
+    expect(fn () => orders()->accept($seller, $order, $order->currentProposal()->id))->toThrow(ValidationException::class);
+    expect($order->fresh()->status)->toBe(OrderStatus::PendingConfirmation);
+});
+
+test('cancelling an agreed order needs a reason and puts the stock back', function () {
+    [$order, $buyer, $seller, $offer] = agreedOrder();
+    expect($offer->quantity)->toEqual(90.0);
+
+    expect(fn () => orders()->cancel($buyer, $order, ''))->toThrow(ValidationException::class);
+    orders()->cancel($buyer, $order, 'Our plant is down for repairs.');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and($offer->fresh()->quantity)->toEqual(100.0);
+});
+
+test('handover, inspection, confirmation and ratings feed the seller\'s record', function () {
+    Storage::fake('local');
+    [$order, $buyer, $seller] = agreedOrder();
+
+    expect(fn () => orders()->fulfil($buyer, $order, null))->toThrow(AuthorizationException::class);
+    orders()->fulfil($seller, $order, 'Waybill attached.', [UploadedFile::fake()->createWithContent('waybill.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF")]);
+    $order->refresh();
+    expect($order->status)->toBe(OrderStatus::UnderInspection)
+        ->and($order->inspection_ends_at->isSameDay(now()->addDays(3)))->toBeTrue()
+        ->and($order->messages()->where('user_id', $seller->id)->sole()->getMedia('files'))->toHaveCount(1);
+
+    expect(fn () => orders()->rate($buyer, $order, 5, null))->toThrow(ValidationException::class);
+    orders()->confirmReceipt($buyer, $order);
+    expect($order->fresh()->status)->toBe(OrderStatus::Completed);
+
+    orders()->rate($buyer, $order->fresh(), 4, 'Good grade, as described.');
+    expect(fn () => orders()->rate($buyer, $order->fresh(), 5, null))->toThrow(ValidationException::class);
+
+    $record = Reputation::for($seller);
+    expect($record['completed'])->toBe(1)->and($record['rate'])->toBe(100)->and($record['stars'])->toBe(4.0)->and($record['ratings'])->toBe(1);
+});
+
+test('orders complete on their own when the inspection time passes', function () {
+    [$order, $buyer, $seller] = agreedOrder();
+    orders()->fulfil($seller, $order, null);
+
+    $this->artisan('apx:orders:complete-inspected')->assertSuccessful();
+    expect($order->fresh()->status)->toBe(OrderStatus::UnderInspection);
+
+    $this->travel(4)->days();
+    $this->artisan('apx:orders:complete-inspected')->assertSuccessful();
+    expect($order->fresh()->status)->toBe(OrderStatus::Completed);
+});
+
+test('a dispute goes to the team, and only staff who are not a party settle it', function () {
+    Notification::fake();
+    [$order, $buyer, $seller] = agreedOrder();
+    $staff = userWithRole(Role::Staff);
+    orders()->fulfil($seller, $order, null);
+
+    expect(fn () => orders()->dispute($buyer, $order->fresh(), 'Too short'))->toThrow(ValidationException::class);
+    orders()->dispute($buyer, $order->fresh(), 'The copper grade is far below the assay on the offer.');
+    Notification::assertSentTo($staff, OrderUpdated::class, fn ($n) => $n->event === 'disputed' && $n->forTeam);
+
+    // A dispute stops the clock.
+    $this->travel(10)->days();
+    orders()->completeInspected();
+    expect($order->fresh()->status)->toBe(OrderStatus::Disputed);
+
+    expect(fn () => orders()->resolve($seller, $order->fresh(), 'completed', 'Mine.'))->toThrow(AuthorizationException::class);
+    orders()->resolve($staff, $order->fresh(), 'cancelled', 'Assay confirmed a lower grade; order cancelled and stock returned.');
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)->and($order->fresh()->resolved_by)->toBe($staff->id);
+});
+
+test('chat messages notify once per burst, flag contact details, and can be reported', function () {
+    Notification::fake();
+    [$order, $buyer, $seller] = placedOrder();
+
+    orders()->post($buyer, $order, 'Hello, is the ore bagged?');
+    orders()->post($buyer, $order, 'Call me on +256 772 123456 or pay to my account direct');
+    Notification::assertSentToTimes($seller, OrderUpdated::class, 2); // placed + first message only
+
+    $flagged = $order->messages()->reorder('id', 'desc')->first();
+    expect($flagged->flags)->toContain('phone');
+
+    orders()->report($seller, $flagged, 'Asking to pay off the platform.');
+    expect($flagged->fresh()->reported_at)->not->toBeNull()->and($flagged->fresh()->reported_by)->toBe($seller->id);
+
+    $stranger = userWithRole(Role::Client);
+    expect(fn () => orders()->post($stranger, $order, 'Hi'))->toThrow(AuthorizationException::class);
+});
+
+test('only the parties and staff see an order', function () {
+    [$order, $buyer, $seller] = placedOrder();
+    $stranger = userWithRole(Role::Client);
+    $staff = userWithRole(Role::Staff);
+
+    $this->actingAs($buyer)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee($order->reference)->assertSee('Terms on the table');
+    $this->actingAs($seller)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('Accept these terms');
+    $this->actingAs($staff)->get(route('dashboard.orders.show', $order))->assertOk();
+    $this->actingAs($stranger)->get(route('dashboard.orders.show', $order))->assertForbidden();
+
+    $this->actingAs($stranger)->get(route('dashboard.orders'))->assertOk()->assertDontSee($order->reference);
+    $this->actingAs($buyer)->get(route('dashboard.orders'))->assertOk()->assertSee($order->reference)->assertSee('My orders');
+    $this->actingAs($staff)->get(route('dashboard.orders'))->assertOk()->assertSee($order->reference)->assertSee('Disputed');
+});
+
+test('chat files download only for those who see the order', function () {
+    Storage::fake('local');
+    [$order, $buyer, $seller] = placedOrder();
+    $message = orders()->post($buyer, $order, 'Our assay.', [UploadedFile::fake()->image('assay.jpg')]);
+    $uuid = $message->getFirstMedia('files')->uuid;
+
+    $this->actingAs($seller)->get(route('dashboard.orders.file', [$order, $uuid]))->assertOk();
+    $this->actingAs(userWithRole(Role::Client))->get(route('dashboard.orders.file', [$order, $uuid]))->assertNotFound();
+});
+
+test('the order page runs the whole flow', function () {
+    Storage::fake('local');
+    [$order, $buyer, $seller] = placedOrder();
+
+    Livewire::actingAs($seller)->test(OrderRecord::class, ['order' => $order])
+        ->set('body', 'Ready when you are.')->call('send')->assertHasNoErrors()
+        ->call('accept', $order->currentProposal()->id)->assertHasNoErrors()
+        ->call('fulfil')->assertHasNoErrors();
+
+    Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order])
+        ->assertSee('Ready when you are.')
+        ->call('confirmReceipt')
+        ->set('stars', 5)->call('rate')->assertHasNoErrors()
+        ->assertSee('You gave 5 stars');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Completed);
+    $this->actingAs($buyer)->get(route('dashboard.orders.agreement', $order))->assertOk()->assertSee('Order agreement')->assertSee('29,000');
+});
+
+test('unread messages count in the menu and clear on opening the order', function () {
+    [$order, $buyer, $seller] = placedOrder();
+    $this->travel(1)->seconds(); // timestamps are to the second
+    orders()->post($seller, $order, 'Yes, it is bagged.');
+
+    expect(Queues::counts($buyer)['orders'] ?? 0)->toBe(1);
+    Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order]);
+    $this->travel(1)->seconds();
+    expect(Queues::counts($buyer)['orders'] ?? 0)->toBe(0);
+
+    Livewire::actingAs($buyer)->test(OrdersList::class)->assertSee($order->reference);
+});
+
+test('erasing an account keeps the order for the other side without the person\'s words', function () {
+    [$order, $buyer, $seller, $offer] = agreedOrder();
+    orders()->post($buyer, $order, 'My phone is 0772 123456.');
+
+    $export = app(PersonalData::class)->export($buyer);
+    expect($export['orders'])->toHaveCount(1)->and($export['order_messages'][0]['body'])->toContain('0772');
+
+    app(PersonalData::class)->erase($buyer);
+    $order->refresh();
+
+    expect($order->status)->toBe(OrderStatus::Cancelled)
+        ->and($order->buyer_id)->toBeNull()
+        ->and($offer->fresh()->quantity)->toEqual(100.0)
+        ->and($order->messages()->pluck('body')->implode(' '))->not->toContain('0772');
+    $this->actingAs($seller)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('Deleted account');
+});

@@ -5,7 +5,11 @@ namespace App\Support;
 use App\Models\Consultation;
 use App\Models\Inquiry;
 use App\Models\Listing;
+use App\Models\Order;
+use App\Models\OrderMessage;
+use App\Models\OrderRating;
 use App\Models\User;
+use App\Support\Exchange\Orders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -43,6 +47,13 @@ class PersonalData
                 ])->all(),
             'enquiries_sent' => Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->orderBy('id')
                 ->get(['id', 'subject_type', 'subject_id', 'name', 'email', 'phone', 'body', 'created_at'])->toArray(),
+            // Exchange orders: the terms both sides agreed, with the person's own messages and ratings.
+            'orders' => Order::withTrashed()->involving($user)->with('proposals')->orderBy('id')->get()
+                ->map(fn (Order $o) => $o->attributesToArray() + ['role' => $o->role($user), 'proposals' => $o->proposals->toArray()])->all(),
+            'order_messages' => OrderMessage::where('user_id', $user->id)->with('media')->orderBy('id')->get()
+                ->map(fn (OrderMessage $m) => ['order_id' => $m->order_id, 'body' => $m->body, 'created_at' => $m->created_at, 'files' => $m->media->pluck('file_name')->all()])->all(),
+            'order_ratings_given' => OrderRating::where('rater_id', $user->id)->get(['order_id', 'stars', 'comment', 'created_at'])->toArray(),
+            'blocked_users' => DB::table('user_blocks')->where('blocker_id', $user->id)->pluck('blocked_id')->all(),
             'notifications' => $user->notifications()->get(['type', 'data', 'read_at', 'created_at'])->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($row) => ['meta' => json_decode((string) $row->meta, true)] + (array) $row)
@@ -86,6 +97,8 @@ class PersonalData
             // Listings go with their photos and reports; enquiries the person sent go too.
             Listing::withTrashed()->where('owner_id', $user->id)->each(fn (Listing $l) => $l->forceDelete());
             Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->forceDelete();
+            // Orders stay for the other side, without the person's words or files (docs/06-privacy.md).
+            app(Orders::class)->forgetParty($user);
 
             $user->syncRoles([]);
             $user->syncPermissions([]);

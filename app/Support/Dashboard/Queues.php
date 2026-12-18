@@ -6,6 +6,8 @@ use App\Enums\Permission;
 use App\Models\Consultation;
 use App\Models\Invitation;
 use App\Models\Listing;
+use App\Models\Order;
+use App\Models\OrderMessage;
 use App\Models\RoleRequest;
 use App\Models\User;
 
@@ -17,6 +19,17 @@ class Queues
     {
         $counts = [];
 
+        // Orders: the user's orders with messages they have not seen; for those who settle disputes, open disputes too.
+        if ($user->grant('orders.browse') !== null) {
+            $counts['orders'] = Order::involving($user)->whereExists(fn ($q) => $q->selectRaw('1')->from((new OrderMessage)->getTable().' as m')
+                ->whereColumn('m.order_id', 'orders.id')
+                ->where(fn ($q) => $q->whereNull('m.user_id')->orWhere('m.user_id', '!=', $user->id))
+                ->whereRaw('m.created_at > coalesce(case when orders.buyer_id = ? then orders.buyer_read_at else orders.seller_read_at end, ?)', [$user->id, '1970-01-01 00:00:01'])
+            )->count();
+            if ($user->can(Permission::OrdersResolve->value)) {
+                $counts['orders'] += Order::where('status', 'disputed')->count();
+            }
+        }
         if ($user->isTeamMember() && $user->can('consultations.browse')) {
             $counts['consultations'] = Consultation::where('status', 'new')->count();
         }

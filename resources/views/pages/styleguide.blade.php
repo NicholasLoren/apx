@@ -232,4 +232,11 @@
             </x-ui.card>
         </div>
     </x-apx.section>
+
+    <x-apx.section title="Trader record" intro="x-apx.trader-record shows a trader's exchange record (FR-76) from App\Support\Exchange\Reputation::for($user): completed orders, completion rate, rating, how fast they reply and when they joined. Pass compact in tables.">
+        <div class="grid gap-3">
+            <x-apx.trader-record :record="['completed' => 14, 'rate' => 93, 'response_minutes' => 95, 'stars' => 4.6, 'ratings' => 11, 'since' => 'Mar 2026']" />
+            <x-apx.trader-record compact :record="['completed' => 0, 'rate' => null, 'response_minutes' => null, 'stars' => null, 'ratings' => 0, 'since' => 'Dec 2026']" />
+        </div>
+    </x-apx.section>
 </x-layouts::app>

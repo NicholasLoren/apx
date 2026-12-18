@@ -85,8 +85,10 @@ it('counts work in and out per day from the audit log', function () {
 it('puts screens that are not built yet under Coming later with their phase', function () {
     $menu = collect(Menu::for(userWithRole(Role::Admin)))->keyBy('group');
 
-    expect(collect($menu['Coming later']['items'])->pluck('phase', 'key')->all())->toMatchArray(['kyc' => 'P3', 'orders' => 'P4', 'payments' => 'P5'])
-        ->and(collect($menu['Coming later']['items'])->pluck('url')->filter())->toBeEmpty();
+    expect(collect($menu['Coming later']['items'])->pluck('phase', 'key')->all())->toMatchArray(['kyc' => 'P3', 'payments' => 'P5'])
+        ->and(collect($menu['Coming later']['items'])->pluck('url')->filter())->toBeEmpty()
+        // Orders are built (FR-73): they sit under Work.
+        ->and(collect($menu['Work']['items'])->pluck('url', 'key')->get('orders'))->toBe(route('dashboard.orders'));
 });
 
 it('searches only the records a person may see from the palette', function () {

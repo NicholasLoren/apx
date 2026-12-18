@@ -16,6 +16,7 @@ enum Resource: string
     case Roles = 'roles';
     case Consultations = 'consultations';
     case Listings = 'listings';
+    case Orders = 'orders';
     case Kyc = 'kyc';
     case Prices = 'prices';
     case Minerals = 'minerals';
@@ -33,6 +34,7 @@ enum Resource: string
             self::Pages => 'Pages and Help',
             self::News => 'Mineral news',
             self::Audit => 'Audit log',
+            self::Orders => 'Exchange orders',
             default => ucfirst($this->value),
         };
     }
@@ -51,6 +53,8 @@ enum Resource: string
             self::Services => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete],
             self::Pages => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete, Ability::Restore, Ability::ForceDelete],
             self::Audit => [Ability::Browse, Ability::View, Ability::Export],
+            // Own: orders the user buys or sells in. Updating means taking part (proposing, accepting, messaging).
+            self::Orders => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Export],
             self::News => [Ability::Browse, Ability::View, Ability::Create, Ability::Update, Ability::Delete], // publishing needs news.publish
             default => $all,
         };
@@ -59,7 +63,7 @@ enum Resource: string
     /** Whether a grant can be limited to the user's own records. */
     public function ownable(): bool
     {
-        return in_array($this, [self::Users, self::Consultations, self::Listings], true);
+        return in_array($this, [self::Users, self::Consultations, self::Listings, self::Orders], true);
     }
 
     public function supports(Ability $ability): bool

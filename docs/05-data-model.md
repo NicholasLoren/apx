@@ -151,9 +151,13 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
 | `consultations` | id, user_id null, name, email, service, expert null, details, preferred_at null, mode (`virtual`/`physical`) null, district_id null, fee_shown null, status, source, assigned_to null, timestamps, deleted_at | **built** (P1, FR-60, FR-63) | `expert` is an `experts` list slug; `preferred_at` is the client's wish, `booked_for` the booking. `assigned_to` and `deleted_at` come with FR-61 |
-| `orders` | id, reference (unique), type, status, client_id → users, consultation_id null, service_id null, listing_id null, profile_id null, total_minor null, currency null, timestamps, deleted_at | P4 | Delivery spine |
+| `orders` | id, reference (unique, `APX-` + 8), type (`exchange`), status (`OrderStatus`), buyer_id null, seller_id null, listing_id null, title, unit, currency (snapshots), agreed quantity, price_minor, total_minor, payment_method, handover, inspection_days, terms; agreed_at, fulfilled_at, inspection_ends_at, completed_at, cancelled_at/by/reason, disputed_at/by/reason, resolved_at/by, resolution; buyer_read_at, seller_read_at, timestamps, deleted_at | **built** (step A, FR-73) | Exchange orders. Party and listing keys null on delete so the other side keeps the order. Consultation and service orders (FR-62, FR-70) will add their own types |
+| `order_proposals` | id, order_id, user_id null, quantity, price_minor, payment_method, handover, inspection_days, terms, accepted_at null, timestamps | **built** (FR-73) | The latest is the terms on the table |
+| `order_messages` | id, order_id, user_id null, system, body, flags (JSON) null, reported_at, reported_by, report_reason, timestamps | **built** (FR-74) | Files in the private `files` media collection. `user_id` null and `system` true: a step note |
+| `order_ratings` | id, order_id, rater_id null, ratee_id null, stars, comment null, timestamps; unique (order_id, rater_id) | **built** (FR-76) | |
+| `user_blocks` | blocker_id, blocked_id, created_at | **built** (FR-74) | Either side's block stops new orders between them |
 | `order_artefacts` | id, order_id, title, published_at null, timestamps | P4 | File in private media collection |
-| `reviews` | id, order_id (unique), rating, body, public_consent, timestamps | P4 | |
+| `reviews` | id, order_id (unique), rating, body, public_consent, timestamps | P4 | For consultation and service orders; exchange orders use `order_ratings` |
 | `payments` | id, payable_type, payable_id, psp, method, amount_minor, currency, status, psp_ref (unique per psp), raw (JSON), timestamps | P5 | Order or consultation; state changes audited |
 | `shortlists` | id, order_id, profile_id, client_decision null, note, timestamps | P4 | Expert sourcing |
 

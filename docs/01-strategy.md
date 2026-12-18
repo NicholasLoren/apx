@@ -96,7 +96,7 @@ Launch Uganda-only. Do not generalize to DRC or Tanzania until the atlas is cite
 - **Flagship services:** Field assessment & investment-grade reporting, OECD due diligence, ASM formalization. They convert faster than plant-installation.
 - **Supply side seeding:** personally onboard 15–25 professionals and 8–12 listings before opening public upload. Empty marketplaces die.
 - **Institutional:** DGSM publications as citations (never scraped as if they were APXTRACT's numbers). ICGLR / planetGOLD language on governance pages.
-- **Channel:** LinkedIn and sector WhatsApp for professionals; consultation form and phone for clients; mobile money for deposits.
+- **Channel:** LinkedIn and sector WhatsApp for professionals; consultation form and phone for clients; bank transfer and card for deposits (D-31).
 
 ### Positioning versus alternatives
 
@@ -156,7 +156,7 @@ Both engineers work in one language and one codebase, so either can cover the ot
 | Empty marketplace | High | Seed listings and experts before public upload; concierge onboarding |
 | Incorrect reserve or price data | High | Citations, SME review, stale-price UI, never interpolate missing tonnes |
 | Illegal or disputed claims listed | Medium | KYC, licence fields, moderation, takedown SLA, geo-block if required |
-| Payment failure (mobile money) | Medium | Use a Uganda-capable PSP; deposits for consultations only in v1 |
+| Payment failure (bank or card) | Medium | Use a Uganda-capable PSP; deposits for consultations only in v1 |
 | Commodity API licence / downtime | Medium | Two sources, cache in MySQL, admin override |
 | Scope collapse (building ERP + GIS + LMS) | High | FRD MoSCoW; PM and sourcing stay as funnels until Phase 5 |
 

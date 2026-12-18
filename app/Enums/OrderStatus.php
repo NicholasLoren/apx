@@ -3,9 +3,11 @@
 namespace App\Enums;
 
 /**
- * Exchange order statuses (FR-73, docs/09-p2p-exchange.md). Step A moves an
- * agreed order straight to Awaiting delivery: payment is arranged between the
- * parties. The payment statuses are used once protected payment (FR-85) exists.
+ * Exchange order statuses (FR-73, docs/09-p2p-exchange.md). Once terms are
+ * agreed the buyer pays the seller by bank or card and records it (Awaiting
+ * payment → Payment sent); the seller confirms the money arrived (→ Awaiting
+ * delivery). Payment confirmed is kept for a payment partner (FR-85), which
+ * will confirm payments itself.
  */
 enum OrderStatus: string
 {
@@ -22,7 +24,10 @@ enum OrderStatus: string
 
     public function label(): string
     {
-        return ucfirst(str_replace('_', ' ', $this->value));
+        return match ($this) {
+            self::PaymentProcessing => 'Payment sent',
+            default => ucfirst(str_replace('_', ' ', $this->value)),
+        };
     }
 
     public function badge(): string
@@ -45,6 +50,6 @@ enum OrderStatus: string
     /** The steps shown on the order page, in order. @return list<self> */
     public static function path(): array
     {
-        return [self::PendingConfirmation, self::AwaitingDelivery, self::UnderInspection, self::Completed];
+        return [self::PendingConfirmation, self::AwaitingPayment, self::PaymentProcessing, self::AwaitingDelivery, self::UnderInspection, self::Completed];
     }
 }

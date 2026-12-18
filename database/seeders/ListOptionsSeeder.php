@@ -18,10 +18,8 @@ class ListOptionsSeeder extends Seeder
             't' => 'per tonne', 'kg' => 'per kg', 'mtu' => 'per mtu', 'oz' => 'per troy ounce', 't LCE' => 'per tonne LCE',
             'ha' => 'per hectare', 'lot' => 'for the lot', 'month' => 'per month',
         ],
-        // FR-48: how a buyer may pay a seller. Cash is left out on purpose (anti-money-laundering).
+        // FR-48: how a buyer may pay a seller. Banks and cards only (D-31): no cash (anti-money-laundering), no mobile money.
         'payment-methods' => [
-            'mtn-momo' => 'MTN Mobile Money',
-            'airtel-money' => 'Airtel Money',
             'bank-transfer' => 'Bank transfer',
             'card' => 'Card',
             'letter-of-credit' => 'Letter of credit',

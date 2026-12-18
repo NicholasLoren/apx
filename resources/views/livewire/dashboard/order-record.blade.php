@@ -50,7 +50,7 @@
                     <li wire:key="m-{{ $m->id }}" @class(['flex', 'justify-end' => $mine, 'justify-center' => $m->system])>
                         @if ($m->system)
                             <p class="max-w-[90%] rounded border border-border-soft bg-card-head px-3 py-2 text-center text-[13px] text-muted-foreground">
-                                <x-ui.icon name="info" class="mr-1 inline size-3.5" /> {{ $m->body }}
+                                <x-ui.icon name="info" class="mr-1 inline size-3.5" /> <span class="whitespace-pre-line">{{ $m->body }}</span>
                                 <span class="mt-0.5 block text-xs">{{ $m->created_at->apxDateTime() }}</span>
                             </p>
                         @else
@@ -192,9 +192,112 @@
                 @endif
 
                 @if ($order->agreed_at)
-                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Agreed {{ $order->agreed_at->apxDateTime() }}. Pay by {{ $order->paymentMethodName() }} as agreed between you. {{ config('app.name') }} does not hold or confirm payments yet.</span></x-slot:footer>
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Agreed {{ $order->agreed_at->apxDateTime() }}. The buyer pays the seller by {{ $order->paymentMethodName() }}; {{ config('app.name') }} records the payment but does not hold it.</span></x-slot:footer>
                 @endif
             </x-ui.card>
+
+            {{-- Payment (FR-86): bank or card, paid outside APXTRACT and recorded here --}}
+            @if ($order->agreed_at)
+                <x-ui.card title="Payment" id="payment">
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[15px]">
+                        <dt class="text-muted-foreground">Amount</dt><dd class="font-mono font-semibold">{{ $order->money($order->total_minor) }}</dd>
+                        <dt class="text-muted-foreground">Method</dt><dd>{{ $order->paymentMethodName() }}</dd>
+                        @if ($order->pay_by && ! $order->paid_at)
+                            <dt class="text-muted-foreground">Pay by</dt><dd @class(['font-semibold text-destructive' => $order->pay_by->isPast() && $status === OrderStatus::AwaitingPayment])>{{ $order->pay_by->apxDate() }}</dd>
+                        @endif
+                        @if ($order->paid_at)
+                            <dt class="text-muted-foreground">Received</dt><dd>{{ $order->paid_at->apxDateTime() }}, confirmed by the seller</dd>
+                        @endif
+                    </dl>
+
+                    {{-- The seller's payment details, shown to the buyer and staff --}}
+                    @if ($order->payment_details && $role !== 'seller')
+                        <div class="mt-4 rounded border border-border-soft bg-card-head p-3">
+                            <p class="text-[13px] font-semibold text-muted-foreground">Pay to (from the seller, {{ $order->payment_details_at->apxDateTime() }})</p>
+                            <p class="mt-1 whitespace-pre-line break-words font-mono text-sm">{{ $order->payment_details }}</p>
+                        </div>
+                    @endif
+
+                    @if ($party && $role === 'seller' && $status === OrderStatus::AwaitingPayment)
+                        <form wire:submit="savePaymentDetails" class="mt-4 grid gap-3">
+                            <x-ui.field label="Your payment details" for="p-details" :error="$err('paymentDetails')"
+                                hint="Account name, bank, account number, branch and SWIFT code; or how to pay by card. The buyer is warned if you change them later.">
+                                <x-ui.textarea id="p-details" wire:model="paymentDetails" rows="5" maxlength="1000" class="font-mono text-sm" />
+                            </x-ui.field>
+                            <x-ui.button type="submit" :variant="$order->payment_details ? 'default' : 'primary'">{{ $order->payment_details ? 'Change the payment details' : 'Send the payment details' }}</x-ui.button>
+                        </form>
+                    @endif
+
+                    @if ($party && $role === 'buyer' && $status === OrderStatus::AwaitingPayment)
+                        @if (! $order->payment_details)
+                            <p class="mt-4 text-sm text-muted-foreground">Waiting for the seller's payment details. You will be told when they arrive.</p>
+                        @else
+                            <x-ui.alert variant="warning" class="mt-4">Pay only to the details above. If they change, or someone asks you to pay elsewhere, call the seller on a number you already know before paying.</x-ui.alert>
+                            <form wire:submit="recordPayment" class="mt-4 grid gap-3" novalidate>
+                                <p class="font-semibold">When you have paid</p>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <x-ui.field label="Date paid" for="p-date" :error="$err('paidOn')">
+                                        <x-ui.input type="date" id="p-date" wire:model="paidOn" :max="now()->toDateString()" :invalid="(bool) $err('paidOn')" />
+                                    </x-ui.field>
+                                    <x-ui.field label="Bank or card reference" for="p-ref" :error="$err('paymentReference')">
+                                        <x-ui.input id="p-ref" wire:model="paymentReference" maxlength="120" :invalid="(bool) $err('paymentReference')" />
+                                    </x-ui.field>
+                                </div>
+                                <label class="text-sm font-semibold">Proof of payment
+                                    <input type="file" wire:model="proofFiles" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="mt-1 block w-full text-sm font-normal file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
+                                    <span class="mt-1 block font-normal text-muted-foreground">The transfer confirmation from your bank, or the card receipt.</span>
+                                </label>
+                                @foreach ($errors->get('proofFiles*') as $messages) <p class="text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
+                                <x-ui.field label="Note" for="p-note" hint="Optional.">
+                                    <x-ui.textarea id="p-note" wire:model="paymentNote" rows="2" maxlength="1000" />
+                                </x-ui.field>
+                                <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="recordPayment,proofFiles"
+                                    wire:confirm="Record a payment of {{ $order->money($order->total_minor) }}? The seller will check it arrived before handing over.">
+                                    <x-ui.icon name="landmark" /> I have paid
+                                </x-ui.button>
+                            </form>
+                        @endif
+                    @endif
+
+                    @if ($party && $role === 'seller' && $status === OrderStatus::PaymentProcessing)
+                        <x-ui.alert variant="warning" class="mt-4">Check that the money is in your account, on your bank statement or app. A receipt or screenshot alone is not proof that it arrived.</x-ui.alert>
+                        <div class="mt-3 grid gap-2">
+                            <x-ui.button wire:click="confirmPayment" wire:confirm="Confirm {{ $order->money($order->total_minor) }} is in your account? The buyer can then expect the handover.">
+                                <x-ui.icon name="circle-check" /> The money has arrived
+                            </x-ui.button>
+                            <details class="text-sm">
+                                <summary class="cursor-pointer font-semibold">It has not arrived</summary>
+                                <div class="mt-2 grid gap-2">
+                                    <x-ui.field label="What you see in your account" for="p-nr" :error="$err('notReceivedReason')">
+                                        <x-ui.textarea id="p-nr" wire:model="notReceivedReason" rows="2" maxlength="1000" />
+                                    </x-ui.field>
+                                    <x-ui.button size="sm" variant="default" wire:click="paymentNotReceived">Tell the buyer</x-ui.button>
+                                </div>
+                            </details>
+                        </div>
+                    @elseif ($role === 'buyer' && $status === OrderStatus::PaymentProcessing)
+                        <p class="mt-4 text-sm text-muted-foreground">Waiting for the seller to confirm the money arrived. Bank transfers can take a few working days.</p>
+                    @endif
+
+                    @if ($payments->isNotEmpty())
+                        <ol class="mt-4 grid gap-3 border-t border-border-soft pt-3 text-sm">
+                            @foreach ($payments as $pay)
+                                <li wire:key="pay-{{ $pay->id }}">
+                                    <p class="flex flex-wrap items-center gap-2">
+                                        <b class="font-mono">{{ $pay->amount() }}</b> {{ $pay->methodName() }}, {{ $pay->paid_on?->apxDate() }}
+                                        <x-ui.badge :variant="match ($pay->status) { 'confirmed' => 'success', 'not_received' => 'danger', 'refunded' => 'outline', default => 'claim' }">{{ $pay->statusLabel() }}</x-ui.badge>
+                                    </p>
+                                    <p class="text-muted-foreground">Reference <span class="font-mono">{{ $pay->psp_ref }}</span>@if ($pay->note) · {{ $pay->note }}@endif</p>
+                                    @if ($pay->reject_reason) <p class="text-muted-foreground">Seller: {{ $pay->reject_reason }}</p> @endif
+                                    @foreach ($pay->media as $file)
+                                        <a href="{{ route('dashboard.orders.file', [$order, $file->uuid]) }}" target="_blank" class="mt-1 flex items-center gap-2"><x-ui.icon name="file-text" /> {{ $file->name }}</a>
+                                    @endforeach
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+                </x-ui.card>
+            @endif
 
             {{-- Next step for each side (FR-75) --}}
             @if ($party && $role === 'seller' && $status === OrderStatus::AwaitingDelivery)
@@ -221,16 +324,16 @@
                 </x-ui.card>
             @endif
 
-            @if ($party && in_array($status, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingDelivery, OrderStatus::UnderInspection], true))
+            @if ($party && in_array($status, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingPayment, OrderStatus::PaymentProcessing, OrderStatus::AwaitingDelivery, OrderStatus::UnderInspection], true))
                 <details class="rounded border border-border bg-card p-[15px] shadow-panel">
-                    <summary class="cursor-pointer font-semibold">{{ $status === OrderStatus::UnderInspection ? 'Something is wrong' : 'Cancel or dispute' }}</summary>
+                    <summary class="cursor-pointer font-semibold">{{ in_array($status, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingPayment], true) ? 'Cancel or dispute' : 'Something is wrong' }}</summary>
                     <div class="mt-3 grid gap-3">
                         <x-ui.field label="Reason" for="o-reason" :error="$err('reason')"
                             :hint="$status === OrderStatus::PendingConfirmation ? 'Optional before terms are agreed.' : 'Both sides and our team will see it.'">
                             <x-ui.textarea id="o-reason" wire:model="reason" rows="3" maxlength="2000" />
                         </x-ui.field>
                         <div class="flex flex-wrap gap-2">
-                            @if ($status !== OrderStatus::UnderInspection)
+                            @if (in_array($status, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingPayment], true))
                                 <x-ui.button size="sm" variant="default" wire:click="cancel" wire:confirm="Cancel this order?">Cancel the order</x-ui.button>
                             @endif
                             @if ($status !== OrderStatus::PendingConfirmation)
@@ -247,7 +350,7 @@
                     @if ($staff)
                         <form wire:submit="resolve" class="mt-4 grid gap-3">
                             <x-ui.field label="Outcome" for="r-outcome" :error="$err('resolution')">
-                                <x-ui.select id="r-outcome" wire:model="outcome" placeholder="Choose" :options="['completed' => 'Complete the order', 'cancelled' => 'Cancel the order']" />
+                                <x-ui.select id="r-outcome" wire:model="outcome" placeholder="Choose" :options="['completed' => 'Complete the order', 'cancelled' => 'Cancel the order (no money moved)', 'refunded' => 'Refunded: the seller paid the buyer back']" />
                             </x-ui.field>
                             <x-ui.field label="What you decided and why" for="r-note">
                                 <x-ui.textarea id="r-note" wire:model="resolution" rows="3" maxlength="2000" />

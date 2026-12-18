@@ -63,7 +63,7 @@ function exchangeOffer(?User $seller = null, array $attrs = []): Listing
         'district_id' => $district->id, 'title' => 'Copper sulphide ore, 100 t stockpile', 'body' => str_repeat('Chalcopyrite ore stockpiled at the portal. ', 3),
         'price_minor' => 290000, 'currency' => 'USD', 'price_unit' => 't',
         'quantity' => 100, 'min_order' => 5, 'max_order' => 40, 'negotiable' => true,
-        'payment_methods' => ['bank-transfer', 'mtn-momo'], 'fulfilment' => ['collection', 'inspection'],
+        'payment_methods' => ['bank-transfer', 'card'], 'fulfilment' => ['collection', 'inspection'],
     ]);
     $listing->syncIntents(['sale']);
     $listing->minerals()->sync(Mineral::where('slug', 'copper')->pluck('id'));

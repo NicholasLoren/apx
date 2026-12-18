@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderMessage;
+use App\Models\Payment;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -20,8 +21,11 @@ class OrderFileController extends Controller
     public function file(Order $order, string $uuid): Response
     {
         abort_unless($order->visibleTo(auth()->user()), 404);
-        $media = Media::where('uuid', $uuid)->where('model_type', (new OrderMessage)->getMorphClass())
-            ->whereIn('model_id', $order->messages()->select('id'))->firstOrFail();
+        // Chat files, and payment proof (FR-86).
+        $media = Media::where('uuid', $uuid)->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('model_type', (new OrderMessage)->getMorphClass())->whereIn('model_id', $order->messages()->select('id')))
+            ->orWhere(fn ($q) => $q->where('model_type', (new Payment)->getMorphClass())->whereIn('model_id', $order->payments()->select('id')))
+        )->firstOrFail();
 
         $image = str_starts_with((string) $media->mime_type, 'image/');
 
@@ -36,6 +40,6 @@ class OrderFileController extends Controller
     {
         abort_unless($order->visibleTo(auth()->user()) && $order->agreed_at, 404);
 
-        return view('dashboard.order-agreement', ['order' => $order->load('buyer', 'seller', 'listing')]);
+        return view('dashboard.order-agreement', ['order' => $order->load('buyer', 'seller', 'listing', 'payments')]);
     }
 }

@@ -190,7 +190,7 @@ Risks:
 **Outcome:** Deposits can be taken; sourcing and PM are operable, not just landing pages.
 
 Scope:
-- PSP integration: MTN, Airtel, card (FR-80, FR-81)
+- PSP integration: bank transfer and card (FR-80, FR-81; D-31)
 - Pricing summary + Pay on consultation deposits and packages
 - Sourcing brief + shortlist (FR-101)
 - Optional PM workspace (FR-91) if not slipping Pay

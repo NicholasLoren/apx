@@ -67,7 +67,7 @@ To settle before paying:
 
 1. Policy advisory: remove "Training for regulators and inspectors" and "Workshops for district local governments", or keep them?
 2. LME display rights (§3).
-3. Can the payment provider split MTN and Airtel payments, and hold money until work is done? Flutterwave documents Uganda bank subaccounts and a commission per transaction; neither of these is confirmed.
+3. Can the payment provider split bank and card payments, and hold money until work is done? (Mobile money is out: D-31.) Flutterwave documents Uganda bank subaccounts and a commission per transaction; neither of these is confirmed.
 4. Legal advice before APXTRACT holds money for others.
 5. DGSM: map data and permission to publish it.
 6. Address of the official cadastre portal, confirmed with the Ministry.

@@ -10,6 +10,7 @@ use App\Notifications\OrderUpdated;
 use App\Support\Dashboard\Queues;
 use App\Support\Exchange\Orders;
 use App\Support\Exchange\Reputation;
+use App\Support\Lists\Lists;
 use App\Support\PersonalData;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -41,6 +42,22 @@ function agreedOrder(): array
     return [$order->fresh(), $buyer, $seller, $offer->fresh()];
 }
 
+function proof(): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent('transfer.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+}
+
+/** Agreed, paid by bank transfer and confirmed by the seller: ready for handover. */
+function paidOrder(): array
+{
+    [$order, $buyer, $seller, $offer] = agreedOrder();
+    orders()->setPaymentDetails($seller, $order, "Ruwenzori Ores Ltd\nStanbic Bank Uganda, Kasese branch\nAccount 9030012345678");
+    orders()->recordPayment($buyer, $order->fresh(), ['paid_on' => now()->toDateString(), 'reference' => 'FT2612180042'], [proof()]);
+    orders()->confirmPayment($seller, $order->fresh());
+
+    return [$order->fresh(), $buyer, $seller, $offer->fresh()];
+}
+
 test('a buyer places an order from the offer page and the seller is told', function () {
     Notification::fake();
     $offer = exchangeOffer();
@@ -67,7 +84,7 @@ test('orders must stay within the seller\'s terms', function () {
     $terms = ['quantity' => '10', 'payment_method' => 'bank-transfer', 'handover' => 'collection', 'inspection_days' => '0'];
 
     foreach ([
-        ['quantity' => '2'], ['quantity' => '41'], ['payment_method' => 'card'], ['handover' => 'delivery'], ['inspection_days' => '31'],
+        ['quantity' => '2'], ['quantity' => '41'], ['payment_method' => 'letter-of-credit'], ['handover' => 'delivery'], ['inspection_days' => '31'],
     ] as $bad) {
         expect(fn () => orders()->start($buyer, $offer, $bad + $terms))->toThrow(ValidationException::class);
     }
@@ -101,7 +118,7 @@ test('a counteroffer replaces the terms and only the other side can accept; acce
     Notification::fake();
     [$order, $buyer, $seller, $offer] = placedOrder();
 
-    $counter = orders()->propose($seller, $order, ['quantity' => '20', 'price' => '2950', 'payment_method' => 'mtn-momo', 'handover' => 'inspection', 'inspection_days' => '5']);
+    $counter = orders()->propose($seller, $order, ['quantity' => '20', 'price' => '2950', 'payment_method' => 'card', 'handover' => 'inspection', 'inspection_days' => '5']);
     Notification::assertSentTo($buyer, OrderUpdated::class, fn ($n) => $n->event === 'proposed');
 
     expect(fn () => orders()->accept($seller, $order, $counter->id))->toThrow(ValidationException::class)
@@ -110,13 +127,14 @@ test('a counteroffer replaces the terms and only the other side can accept; acce
     orders()->accept($buyer, $order, $counter->id);
     $order->refresh();
 
-    expect($order->status)->toBe(OrderStatus::AwaitingDelivery)
+    expect($order->status)->toBe(OrderStatus::AwaitingPayment)
         ->and($order->total_minor)->toBe(5900000)
-        ->and($order->payment_method)->toBe('mtn-momo')
+        ->and($order->payment_method)->toBe('card')
+        ->and($order->pay_by->isSameDay(now()->addDays(5)))->toBeTrue()
         ->and($offer->fresh()->quantity)->toEqual(80.0)
-        ->and($order->messages()->where('system', true)->reorder('id', 'desc')->value('body'))->toContain('as agreed between you');
+        ->and($order->messages()->where('system', true)->reorder('id', 'desc')->value('body'))->toContain('records the payment with proof');
 
-    expect(fn () => orders()->propose($buyer, $order, ['quantity' => '5', 'payment_method' => 'mtn-momo', 'handover' => 'inspection']))->toThrow(ValidationException::class);
+    expect(fn () => orders()->propose($buyer, $order, ['quantity' => '5', 'payment_method' => 'card', 'handover' => 'inspection']))->toThrow(ValidationException::class);
 });
 
 test('accepting more than is left is refused', function () {
@@ -140,7 +158,7 @@ test('cancelling an agreed order needs a reason and puts the stock back', functi
 
 test('handover, inspection, confirmation and ratings feed the seller\'s record', function () {
     Storage::fake('local');
-    [$order, $buyer, $seller] = agreedOrder();
+    [$order, $buyer, $seller] = paidOrder();
 
     expect(fn () => orders()->fulfil($buyer, $order, null))->toThrow(AuthorizationException::class);
     orders()->fulfil($seller, $order, 'Waybill attached.', [UploadedFile::fake()->createWithContent('waybill.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF")]);
@@ -161,7 +179,8 @@ test('handover, inspection, confirmation and ratings feed the seller\'s record',
 });
 
 test('orders complete on their own when the inspection time passes', function () {
-    [$order, $buyer, $seller] = agreedOrder();
+    Storage::fake('local');
+    [$order, $buyer, $seller] = paidOrder();
     orders()->fulfil($seller, $order, null);
 
     $this->artisan('apx:orders:complete-inspected')->assertSuccessful();
@@ -174,7 +193,8 @@ test('orders complete on their own when the inspection time passes', function ()
 
 test('a dispute goes to the team, and only staff who are not a party settle it', function () {
     Notification::fake();
-    [$order, $buyer, $seller] = agreedOrder();
+    Storage::fake('local');
+    [$order, $buyer, $seller, $offer] = paidOrder();
     $staff = userWithRole(Role::Staff);
     orders()->fulfil($seller, $order, null);
 
@@ -188,8 +208,11 @@ test('a dispute goes to the team, and only staff who are not a party settle it',
     expect($order->fresh()->status)->toBe(OrderStatus::Disputed);
 
     expect(fn () => orders()->resolve($seller, $order->fresh(), 'completed', 'Mine.'))->toThrow(AuthorizationException::class);
-    orders()->resolve($staff, $order->fresh(), 'cancelled', 'Assay confirmed a lower grade; order cancelled and stock returned.');
-    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)->and($order->fresh()->resolved_by)->toBe($staff->id);
+    orders()->resolve($staff, $order->fresh(), 'refunded', 'Assay confirmed a lower grade; the seller refunded the buyer in full.');
+    expect($order->fresh()->status)->toBe(OrderStatus::Refunded)
+        ->and($order->fresh()->resolved_by)->toBe($staff->id)
+        ->and($order->latestPayment()->status)->toBe('refunded')
+        ->and($offer->fresh()->quantity)->toEqual(100.0);
 });
 
 test('chat messages notify once per burst, flag contact details, and can be reported', function () {
@@ -242,6 +265,15 @@ test('the order page runs the whole flow', function () {
     Livewire::actingAs($seller)->test(OrderRecord::class, ['order' => $order])
         ->set('body', 'Ready when you are.')->call('send')->assertHasNoErrors()
         ->call('accept', $order->currentProposal()->id)->assertHasNoErrors()
+        ->set('paymentDetails', "Ruwenzori Ores Ltd\nStanbic Bank, account 9030012345678")->call('savePaymentDetails')->assertHasNoErrors();
+
+    Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order])
+        ->assertSee('Stanbic Bank, account 9030012345678')
+        ->set('paymentReference', 'FT2612180042')->set('proofFiles', [proof()])->call('recordPayment')->assertHasNoErrors();
+
+    Livewire::actingAs($seller)->test(OrderRecord::class, ['order' => $order])
+        ->assertSee('FT2612180042')->assertSee('The money has arrived')
+        ->call('confirmPayment')->assertHasNoErrors()
         ->call('fulfil')->assertHasNoErrors();
 
     Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order])
@@ -282,4 +314,82 @@ test('erasing an account cancels open orders but keeps the chat as the trail of 
         ->and($offer->fresh()->quantity)->toEqual(100.0)
         ->and($order->messages()->where('party', 'buyer')->value('body'))->toBe('My phone is 0772 123456.');
     $this->actingAs($seller)->get(route('dashboard.orders.show', $order))->assertOk()->assertSee('Deleted account (buyer)')->assertSee('0772 123456');
+});
+
+test('the seller gives payment details, and changing them warns the buyer', function () {
+    Notification::fake();
+    [$order, $buyer, $seller] = agreedOrder();
+
+    expect(fn () => orders()->setPaymentDetails($buyer, $order, 'Pay me instead, account 123456789'))->toThrow(AuthorizationException::class)
+        ->and(fn () => orders()->setPaymentDetails($seller, $order, 'short'))->toThrow(ValidationException::class);
+
+    orders()->setPaymentDetails($seller, $order, 'Stanbic Bank, account 9030012345678');
+    Notification::assertSentTo($buyer, OrderUpdated::class, fn ($n) => $n->event === 'payment_details');
+
+    orders()->setPaymentDetails($seller, $order->fresh(), 'Equity Bank, account 1000200030004');
+    Notification::assertSentTo($buyer, OrderUpdated::class, fn ($n) => $n->event === 'payment_details_changed');
+    expect($order->messages()->reorder('id', 'desc')->value('body'))->toStartWith('Warning:')->toContain('1000200030004');
+});
+
+test('a payment needs the seller\'s details, a reference, a real date and proof', function () {
+    Storage::fake('local');
+    [$order, $buyer, $seller] = agreedOrder();
+    $paid = ['paid_on' => now()->toDateString(), 'reference' => 'FT2612180042'];
+
+    expect(fn () => orders()->recordPayment($buyer, $order, $paid, [proof()]))->toThrow(ValidationException::class); // no details yet
+    orders()->setPaymentDetails($seller, $order, 'Stanbic Bank, account 9030012345678');
+    $order->refresh();
+
+    foreach ([[['reference' => ''] + $paid, [proof()]], [['paid_on' => now()->addDay()->toDateString()] + $paid, [proof()]], [['paid_on' => ''] + $paid, [proof()]], [$paid, []]] as [$data, $files]) {
+        expect(fn () => orders()->recordPayment($buyer, $order, $data, $files))->toThrow(ValidationException::class);
+    }
+    expect(fn () => orders()->recordPayment($seller, $order, $paid, [proof()]))->toThrow(AuthorizationException::class);
+
+    $payment = orders()->recordPayment($buyer, $order, $paid, [proof()]);
+    expect($payment->amount_minor)->toBe(2900000)->and($payment->status)->toBe('sent')->and($payment->getMedia('proof'))->toHaveCount(1)
+        ->and($order->fresh()->status)->toBe(OrderStatus::PaymentProcessing);
+
+    // Money may have moved: no more cancelling, and no handover before the seller confirms.
+    expect(fn () => orders()->cancel($buyer, $order->fresh(), 'Changed my mind about it'))->toThrow(ValidationException::class)
+        ->and(fn () => orders()->fulfil($seller, $order->fresh(), null))->toThrow(ValidationException::class);
+
+    // Proof downloads for the parties only.
+    $uuid = $payment->getFirstMedia('proof')->uuid;
+    $this->actingAs($seller)->get(route('dashboard.orders.file', [$order, $uuid]))->assertOk();
+    $this->actingAs(userWithRole(Role::Client))->get(route('dashboard.orders.file', [$order, $uuid]))->assertNotFound();
+});
+
+test('a payment the seller has not received sends the order back to awaiting payment', function () {
+    Storage::fake('local');
+    [$order, $buyer, $seller] = agreedOrder();
+    orders()->setPaymentDetails($seller, $order, 'Stanbic Bank, account 9030012345678');
+    orders()->recordPayment($buyer, $order->fresh(), ['paid_on' => now()->toDateString(), 'reference' => 'FT1'], [proof()]);
+
+    expect(fn () => orders()->paymentNotReceived($seller, $order->fresh(), 'No'))->toThrow(ValidationException::class);
+    orders()->paymentNotReceived($seller, $order->fresh(), 'Nothing on our statement for FT1 as of today.');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::AwaitingPayment)
+        ->and($order->latestPayment()->status)->toBe('not_received');
+
+    orders()->recordPayment($buyer, $order->fresh(), ['paid_on' => now()->toDateString(), 'reference' => 'FT2'], [proof()]);
+    orders()->confirmPayment($seller, $order->fresh());
+    expect($order->fresh()->status)->toBe(OrderStatus::AwaitingDelivery)->and($order->fresh()->paid_at)->not->toBeNull()
+        ->and($order->payments()->pluck('status')->all())->toBe(['not_received', 'confirmed']);
+});
+
+test('closing an account after paying sends the order to the team instead of cancelling it', function () {
+    Notification::fake();
+    Storage::fake('local');
+    [$order, $buyer, $seller] = paidOrder();
+    $staff = userWithRole(Role::Staff);
+
+    app(PersonalData::class)->erase($seller);
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Disputed)
+        ->and($order->payments()->count())->toBe(1);
+    Notification::assertSentTo($staff, OrderUpdated::class, fn ($n) => $n->event === 'disputed');
+});
+
+test('mobile money is not a payment method', function () {
+    expect(Lists::names('payment-methods'))->toBe(['bank-transfer' => 'Bank transfer', 'card' => 'Card', 'letter-of-credit' => 'Letter of credit']);
 });

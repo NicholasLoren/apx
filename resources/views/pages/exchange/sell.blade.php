@@ -18,7 +18,8 @@
                     ['package-plus', 'Post an offer', 'Ore, tailings or equipment, with the specification, photos and reports, your price (or invite offers), the quantity available, the smallest and largest order, the payment methods you accept and how it changes hands.'],
                     ['shield-check', 'We check it', 'Moderators review every offer before it goes live, usually within one working day.'],
                     ['messages-square', 'Agree the terms', 'A buyer orders within your terms. You accept, or propose different terms, in the order chat. Nothing is binding until you both accept the same terms.'],
-                    ['truck', 'Hand over', 'Deliver, or let the buyer collect or inspect. Mark the order as handed over and attach the documents.'],
+                    ['landmark', 'Get paid', 'Give your bank details, or how to pay by card, on the order. The buyer pays and records it with proof; you confirm the money is in your account.'],
+                    ['truck', 'Hand over', 'Only once you have the money: deliver, or let the buyer collect or inspect. Mark the order as handed over and attach the documents.'],
                     ['circle-check', 'Complete and rate', 'The order completes when the buyer confirms receipt, or when the inspection time passes without a dispute. You rate each other.'],
                 ] as $i => [$icon, $title, $text])
                     <li class="grid grid-cols-[40px_1fr] gap-3">
@@ -47,7 +48,7 @@
                 @endif
             </x-ui.card>
             <x-apx.sample-notice>
-                Mines, claims and joint ventures are listed on the <a href="{{ route('marketplace.index') }}">marketplace</a> and agreed offline with our team. Payment through {{ config('app.name') }}, with the money held until delivery, comes later: for now you and the buyer arrange it between you.
+                Mines, claims and joint ventures are listed on the <a href="{{ route('marketplace.index') }}">marketplace</a> and agreed offline with our team. Payments are by bank transfer or card, straight to you; {{ config('app.name') }} records them. Payment held by a licensed partner until delivery comes later.
             </x-apx.sample-notice>
         </aside>
     </div>

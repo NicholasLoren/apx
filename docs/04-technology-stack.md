@@ -80,7 +80,7 @@ Do not introduce a second backend (Nest, Django), a JavaScript SPA framework (Re
 |---|---|
 | Laravel scheduler + queues | Price snapshots, stale flags, email |
 | Commodity price API (Metals-API, MetalpriceAPI, or licensed equivalent) | Live global prices; never called from the browser |
-| PSP: Flutterwave or Pesapal (evaluate both) | MTN MoMo, Airtel Money, card in Uganda; hosted checkout + webhooks |
+| PSP: Flutterwave or Pesapal (evaluate both) | Bank transfer and card in Uganda (D-31: no mobile money); hosted checkout + webhooks |
 | Transactional email (SES, Postmark, or Mailgun) | Consultations, moderation, receipts |
 | ClamAV or vendor scanning on upload | NFR-05 |
 

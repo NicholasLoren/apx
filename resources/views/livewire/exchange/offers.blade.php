@@ -95,6 +95,6 @@
     @if ($offers->hasPages()) <x-ui.pager :rows="$offers" :sizes="false" /> @endif
 
     <x-apx.sample-notice>
-        Offers are checked by our moderators before they go live. Global prices are references, not the offer's price. For now buyer and seller arrange payment between them; {{ config('app.name') }} does not hold or confirm payments yet.
+        Offers are checked by our moderators before they go live. Global prices are references, not the offer's price. Buyers pay sellers by bank transfer or card and record the payment on the order; the seller confirms it arrived before handing over. {{ config('app.name') }} does not hold the money.
     </x-apx.sample-notice>
 </div>

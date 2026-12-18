@@ -49,7 +49,7 @@
             @else
                 <x-ui.button :href="route('login')"><x-ui.icon name="log-in" /> Sign in to order</x-ui.button>
             @endauth
-            <p class="text-[13px] text-muted-foreground">Placing an order asks the seller to agree these terms. Nothing is binding until you both accept the same terms. You arrange payment with the seller; {{ config('app.name') }} does not hold or confirm payments yet.</p>
+            <p class="text-[13px] text-muted-foreground">Placing an order asks the seller to agree these terms. Nothing is binding until you both accept the same terms. Then you pay the seller by bank transfer or card to the details they give on the order, and record the payment there; the seller confirms it arrived before handing over.</p>
         </form>
     @endif
 </div>

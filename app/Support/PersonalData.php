@@ -8,6 +8,7 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\OrderRating;
+use App\Models\Payment;
 use App\Models\User;
 use App\Support\Exchange\Orders;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,8 @@ class PersonalData
                 ->map(fn (Order $o) => $o->attributesToArray() + ['role' => $o->role($user), 'proposals' => $o->proposals->toArray()])->all(),
             'order_messages' => OrderMessage::where('user_id', $user->id)->with('media')->orderBy('id')->get()
                 ->map(fn (OrderMessage $m) => ['order_id' => $m->order_id, 'body' => $m->body, 'created_at' => $m->created_at, 'files' => $m->media->pluck('file_name')->all()])->all(),
+            'payments_recorded' => Payment::where('user_id', $user->id)->with('media')->orderBy('id')->get()
+                ->map(fn (Payment $p) => $p->only(['payable_id', 'method', 'amount_minor', 'currency', 'status', 'psp_ref', 'paid_on', 'note', 'created_at']) + ['files' => $p->media->pluck('file_name')->all()])->all(),
             'order_ratings_given' => OrderRating::where('rater_id', $user->id)->get(['order_id', 'stars', 'comment', 'created_at'])->toArray(),
             'blocked_users' => DB::table('user_blocks')->where('blocker_id', $user->id)->pluck('blocked_id')->all(),
             'notifications' => $user->notifications()->get(['type', 'data', 'read_at', 'created_at'])->toArray(),

@@ -113,7 +113,7 @@
                     </dl>
                     @if ($listing->fulfilment_note) <p class="mt-3 text-sm text-muted-foreground whitespace-pre-line">{{ $listing->fulfilment_note }}</p> @endif
                     @if ($listing->paused_at) <x-ui.alert variant="warning" class="mt-3">The seller has paused new orders for now. You can still send an enquiry.</x-ui.alert> @endif
-                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Buyer and seller arrange payment between them for now. {{ config('app.name') }} does not hold or confirm payments yet.</span></x-slot:footer>
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">Buyers pay the seller by bank transfer or card and record it on the order. {{ config('app.name') }} does not hold the money.</span></x-slot:footer>
                 </x-ui.card>
             @endif
 

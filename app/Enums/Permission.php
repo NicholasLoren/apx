@@ -31,6 +31,7 @@ enum Permission: string
     case SettingsExports = 'settings.exports';
     case SettingsRetention = 'settings.retention';
     case SettingsPrices = 'settings.prices';
+    case SettingsExchange = 'settings.exchange';
     case SettingsLists = 'settings.lists';
 
     public function label(): string
@@ -58,6 +59,7 @@ enum Permission: string
             self::SettingsExports => 'Change export limits and spreadsheet headings',
             self::SettingsRetention => 'Change how long the trash and personal data are kept',
             self::SettingsPrices => 'Change price settings: when prices count as out of date, how long manual quotes last',
+            self::SettingsExchange => 'Change exchange settings: how long buyers have to pay',
             self::SettingsLists => 'Change dropdown lists: mineral groups, listing types, price units, services, service and expert categories, reasons',
         };
     }

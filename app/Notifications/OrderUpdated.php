@@ -29,7 +29,12 @@ class OrderUpdated extends Notification
         return match ($this->event) {
             'placed' => "New order from {$who}",
             'proposed' => "{$who} proposed new terms",
-            'agreed' => 'Terms agreed',
+            'agreed' => 'Terms agreed: next, payment',
+            'payment_details' => 'Payment details added',
+            'payment_details_changed' => 'Warning: payment details changed',
+            'paid' => "{$who} recorded a payment",
+            'payment_confirmed' => 'Payment received by the seller',
+            'payment_not_received' => 'The seller has not received your payment',
             'cancelled' => 'Order cancelled',
             'fulfilled' => 'Order handed over: please inspect',
             'completed' => 'Order complete',
@@ -44,8 +49,9 @@ class OrderUpdated extends Notification
     {
         return [
             'icon' => match ($this->event) {
-                'placed' => 'shopping-cart', 'agreed', 'completed' => 'circle-check', 'cancelled' => 'circle-x',
-                'disputed', 'reported' => 'triangle-alert', 'fulfilled' => 'truck', default => 'message-square',
+                'placed' => 'shopping-cart', 'agreed', 'completed', 'payment_confirmed' => 'circle-check', 'cancelled' => 'circle-x',
+                'disputed', 'reported', 'payment_details_changed', 'payment_not_received' => 'triangle-alert', 'fulfilled' => 'truck',
+                'payment_details', 'paid' => 'landmark', default => 'message-square',
             },
             'title' => $this->headline(),
             'body' => $this->order->reference.' · '.$this->order->title,
@@ -60,7 +66,9 @@ class OrderUpdated extends Notification
         return Mail::make()->subject($this->headline().": {$o->reference}")
             ->greeting("Hello {$notifiable->name},")
             ->line($this->headline().' on order '.$o->reference.', '.Mail::text($o->title).'.')
-            ->line('Open the order to see the details and reply. Keep the conversation in the order chat, so it stays on record if anything goes wrong.')
+            ->line($this->event === 'payment_details_changed'
+                ? 'If you have not paid yet, confirm the new details with the seller by a phone number you already know before you pay. Changed bank details are the most common way payments are stolen.'
+                : 'Open the order to see the details and reply. Keep the conversation in the order chat, so it stays on record if anything goes wrong.')
             ->action('Open the order', route('dashboard.orders.show', $o));
     }
 }

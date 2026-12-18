@@ -21,6 +21,7 @@ class Catalogue
         'notifications' => ['Notifications', 'Which emails are sent, and who they come from.', Permission::SettingsNotifications, 'bell'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
+        'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed.', Permission::SettingsExchange, 'arrow-left-right'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
         'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
     ];
@@ -122,7 +123,7 @@ class Catalogue
                 'inquiry_received' => Field::bool('Email sellers about a new enquiry', true),
                 'listing_decided' => Field::bool('Email sellers when a listing is approved or sent back', true),
                 'order_updated' => Field::bool('Email buyers and sellers when an exchange order moves on', true)
-                    ->hint('New orders, proposals, agreement, handover, completion, cancellation and disputes. Chat messages show in the bell only.'),
+                    ->hint('New orders, proposals, agreement, payment details, payments sent and confirmed, handover, completion, cancellation and disputes. Chat messages show in the bell only.'),
                 'export_ready' => Field::bool('Email people when a big export is ready', true)
                     ->hint('Exports are always listed under My exports as well. Emails that confirm an address, reset a password or invite someone are always sent.'),
             ],
@@ -158,6 +159,11 @@ class Catalogue
                 'organisation' => Field::text('Organisation in the heading', 'APXTRACT', 120),
                 'note' => Field::text('Note under the heading', 'Confidential: for the named recipient only.', 200),
                 'date_in_name' => Field::bool('Put the date in file names', true)->hint('listings-2026-12-15.csv instead of listings.csv'),
+            ],
+
+            'exchange' => [
+                'payment_days' => Field::number('Buyers pay within', 5, 1, 60, 'days of agreeing terms')
+                    ->hint('Shown on the order as the date to pay by. After it, the seller can cancel an unpaid order.'),
             ],
 
             'retention' => [

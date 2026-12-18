@@ -362,10 +362,10 @@ Acceptance:
 
 ### MOD-09 - Payments
 
-**Purpose:** Airtel / MTN and card, with a pricing summary, as specified.
+**Purpose:** bank transfer and card, with a pricing summary. No mobile money (D-31).
 
 **FR-80 Payment methods - Should - Client**
-The system shall collect payment via a Uganda-capable PSP supporting MTN MoMo, Airtel Money, and card. v1 payments are for consultation deposits, published package prices and service orders with an agreed price (FR-83). Mineral and mine sales stay outside (FR-82).
+The system shall collect payment via a Uganda-capable PSP supporting bank transfer and card (D-31: no mobile money). v1 payments are for consultation deposits, published package prices and service orders with an agreed price (FR-83). Mineral and mine sales stay outside (FR-82).
 Acceptance:
 - Method choice is explicit
 - Pricing summary shown before Pay

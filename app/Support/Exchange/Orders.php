@@ -9,11 +9,13 @@ use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\OrderProposal;
 use App\Models\OrderRating;
+use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\OrderUpdated;
 use App\Support\Auditor;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,11 +24,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The exchange order flow (FR-73 to FR-76, docs/09-p2p-exchange.md step A):
- * start an order from an offer, propose and accept terms, hand over, confirm
- * receipt or dispute, rate. Every step writes a system message in the order
- * chat, is audited, and tells the other side. Payment is arranged between the
- * parties until protected payment (FR-85) exists, so an agreed order goes
- * straight to Awaiting delivery.
+ * start an order from an offer, propose and accept terms, pay (FR-86: the
+ * buyer pays the seller by bank or card and records it, the seller confirms
+ * it arrived), hand over, confirm receipt or dispute, rate. Every step writes
+ * a system message in the order chat, is audited, and tells the other side.
+ * APXTRACT never holds the money until protected payment (FR-85) exists.
  *
  * Terms (`$terms`): quantity, price (major units, e.g. 2850.5), payment_method,
  * handover, inspection_days, terms (free text).
@@ -124,7 +126,7 @@ class Orders
 
             $proposal->update(['accepted_at' => now()]);
             $order->update([
-                'status' => OrderStatus::AwaitingDelivery,
+                'status' => OrderStatus::AwaitingPayment,
                 'quantity' => $proposal->quantity,
                 'price_minor' => $proposal->price_minor,
                 'total_minor' => $proposal->totalMinor(),
@@ -133,9 +135,10 @@ class Orders
                 'inspection_days' => $proposal->inspection_days,
                 'terms' => $proposal->terms,
                 'agreed_at' => now(),
+                'pay_by' => now()->addDays((int) setting('exchange.payment_days')),
             ]);
-            $this->system($order, "{$user->name} accepted. Terms agreed: ".$proposal->summary($order)
-                .". Reference {$order->reference}. Pay by {$order->paymentMethodName()} as agreed between you: ".config('app.name').' does not hold or confirm payments yet.');
+            $this->system($order, "{$user->name} accepted. Terms agreed: ".$proposal->summary($order).". Reference {$order->reference}."
+                ." Next, the seller adds their {$order->paymentMethodName()} details here. The buyer pays {$order->money($order->total_minor)} by {$order->pay_by->apxDate()} and records the payment with proof; the seller confirms the money arrived before handing over.");
             $this->auditor->record('order.agreed', $order, ['reference' => $order->reference, 'total_minor' => $order->total_minor, 'currency' => $order->currency]);
             $this->tell($order, $user, 'agreed');
 
@@ -146,8 +149,8 @@ class Orders
     public function cancel(User $user, Order $order, ?string $reason): Order
     {
         $this->allowParty($user, $order);
-        $this->expect($order, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingDelivery], 'This order can no longer be cancelled here. Open a dispute instead.');
-        if ($order->status === OrderStatus::AwaitingDelivery && blank($reason)) {
+        $this->expect($order, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingPayment], 'Money may have changed hands, so this order can no longer be cancelled here. Open a dispute instead.');
+        if ($order->status === OrderStatus::AwaitingPayment && blank($reason)) {
             throw ValidationException::withMessages(['reason' => 'Say why you are cancelling an agreed order.']);
         }
 
@@ -157,6 +160,123 @@ class Orders
             $this->system($order, "{$user->name} cancelled the order.".($reason ? ' Reason: '.trim($reason) : ''));
             $this->auditor->record('order.cancelled', $order, ['reason' => $reason]);
             $this->tell($order, $user, 'cancelled');
+
+            return $order;
+        });
+    }
+
+    /**
+     * FR-86: the seller gives the buyer their bank or card payment details.
+     * Changing them afterwards warns the buyer: a changed account number is
+     * the usual way payments are stolen.
+     */
+    public function setPaymentDetails(User $seller, Order $order, string $details): Order
+    {
+        $this->allow($order->seller_id === $seller->id && $seller->grant('orders.update') !== null);
+        $this->expect($order, [OrderStatus::AwaitingPayment], 'Payment details can only change while the order waits for payment.');
+        $details = trim($details);
+        if (mb_strlen($details) < 10 || mb_strlen($details) > 1000) {
+            throw ValidationException::withMessages(['paymentDetails' => 'Give the account name, bank, account number and branch or SWIFT code, or how to pay by card (10 to 1,000 characters).']);
+        }
+        if ($details === $order->payment_details) {
+            return $order;
+        }
+
+        return DB::transaction(function () use ($seller, $order, $details) {
+            $changed = filled($order->payment_details);
+            $order->update(['payment_details' => $details, 'payment_details_at' => now()]);
+            $this->system($order, $changed
+                ? "Warning: {$seller->name} changed the payment details. Before paying, confirm the new details with the seller by a phone number you already know, not one given in this chat. New details:\n{$details}"
+                : "{$seller->name} added the payment details:\n{$details}");
+            $this->auditor->record('order.payment_details', $order, ['changed' => $changed]);
+            $this->tell($order, $seller, $changed ? 'payment_details_changed' : 'payment_details');
+
+            return $order;
+        });
+    }
+
+    /**
+     * FR-86: the buyer records that they paid, with the bank or card reference
+     * and proof. The seller must confirm the money arrived; proof alone never
+     * moves the order to handover.
+     *
+     * @param  array{paid_on?: ?string, reference?: ?string, note?: ?string}  $data
+     * @param  list<UploadedFile>  $proof
+     */
+    public function recordPayment(User $buyer, Order $order, array $data, array $proof): Payment
+    {
+        $this->allow($order->buyer_id === $buyer->id && $buyer->grant('orders.update') !== null);
+        $this->expect($order, [OrderStatus::AwaitingPayment], 'The order is not waiting for payment.');
+        if (blank($order->payment_details)) {
+            throw ValidationException::withMessages(['paymentReference' => 'Wait for the seller to add their payment details.']);
+        }
+        $reference = trim((string) ($data['reference'] ?? ''));
+        $paidOn = filled($data['paid_on'] ?? null) ? rescue(fn () => Carbon::parse((string) $data['paid_on']), null, false) : null;
+        $errors = [];
+        if ($reference === '' || mb_strlen($reference) > 120) {
+            $errors['paymentReference'] = 'Give the reference on your bank transfer or card receipt.';
+        }
+        if (! $paidOn || $paidOn->isFuture() || $paidOn->lt($order->agreed_at->copy()->startOfDay())) {
+            $errors['paidOn'] = 'Give the date you paid: not before the terms were agreed, and not in the future.';
+        }
+        if (! $proof) {
+            $errors['proofFiles'] = 'Attach the transfer confirmation or card receipt (photo or PDF).';
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return DB::transaction(function () use ($buyer, $order, $reference, $paidOn, $data, $proof) {
+            $payment = $order->payments()->create([
+                'psp' => 'manual', 'method' => $order->payment_method, 'amount_minor' => $order->total_minor, 'currency' => $order->currency,
+                'status' => 'sent', 'psp_ref' => $reference, 'paid_on' => $paidOn->toDateString(),
+                'note' => filled($data['note'] ?? null) ? Str::limit(trim($data['note']), 1000, '') : null, 'user_id' => $buyer->id,
+            ]);
+            foreach ($proof as $file) {
+                $payment->addMedia($file->getRealPath())->usingFileName(Str::random(40).'.'.strtolower($file->guessExtension() ?: $file->getClientOriginalExtension()))
+                    ->usingName(Str::limit(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 120, ''))->toMediaCollection('proof');
+            }
+            $order->update(['status' => OrderStatus::PaymentProcessing]);
+            $this->system($order, "{$buyer->name} recorded a payment of {$payment->amount()} by {$payment->methodName()} on {$paidOn->apxDate()}, reference {$reference}. The seller checks that it arrived in their account before handing over.");
+            $this->auditor->record('order.payment_sent', $order, ['payment' => $payment->id, 'amount_minor' => $payment->amount_minor]);
+            $this->tell($order, $buyer, 'paid');
+
+            return $payment;
+        });
+    }
+
+    /** FR-86: the seller confirms the money is in their account. Handover can start. */
+    public function confirmPayment(User $seller, Order $order): Order
+    {
+        $this->allow($order->seller_id === $seller->id && $seller->grant('orders.update') !== null);
+        $this->expect($order, [OrderStatus::PaymentProcessing], 'There is no payment waiting for your confirmation.');
+
+        return DB::transaction(function () use ($seller, $order) {
+            $order->latestPayment()?->update(['status' => 'confirmed', 'confirmed_by' => $seller->id, 'confirmed_at' => now()]);
+            $order->update(['status' => OrderStatus::AwaitingDelivery, 'paid_at' => now()]);
+            $this->system($order, "{$seller->name} confirmed the payment arrived. Next: the handover ({$order->handoverName($order->handover)}).");
+            $this->auditor->record('order.payment_confirmed', $order);
+            $this->tell($order, $seller, 'payment_confirmed');
+
+            return $order;
+        });
+    }
+
+    /** FR-86: the money has not arrived. The order goes back to waiting for payment. */
+    public function paymentNotReceived(User $seller, Order $order, string $reason): Order
+    {
+        $this->allow($order->seller_id === $seller->id && $seller->grant('orders.update') !== null);
+        $this->expect($order, [OrderStatus::PaymentProcessing], 'There is no payment waiting for your confirmation.');
+        if (mb_strlen(trim($reason)) < 10) {
+            throw ValidationException::withMessages(['notReceivedReason' => 'Say what you see in your account (at least 10 characters).']);
+        }
+
+        return DB::transaction(function () use ($seller, $order, $reason) {
+            $order->latestPayment()?->update(['status' => 'not_received', 'rejected_at' => now(), 'reject_reason' => Str::limit(trim($reason), 1000, '')]);
+            $order->update(['status' => OrderStatus::AwaitingPayment]);
+            $this->system($order, "{$seller->name} has not received the payment: ".trim($reason).' Bank transfers can take a few days. The buyer can record the payment again, or either side can open a dispute.');
+            $this->auditor->record('order.payment_not_received', $order, ['reason' => trim($reason)]);
+            $this->tell($order, $seller, 'payment_not_received');
 
             return $order;
         });
@@ -217,7 +337,7 @@ class Orders
     public function dispute(User $user, Order $order, string $reason): Order
     {
         $this->allowParty($user, $order);
-        $this->expect($order, [OrderStatus::AwaitingDelivery, OrderStatus::UnderInspection], 'Only an agreed order that is not finished can be disputed.');
+        $this->expect($order, [OrderStatus::AwaitingPayment, OrderStatus::PaymentProcessing, OrderStatus::AwaitingDelivery, OrderStatus::UnderInspection], 'Only an agreed order that is not finished can be disputed.');
         if (mb_strlen(trim($reason)) < 20) {
             throw ValidationException::withMessages(['reason' => 'Describe the problem in at least 20 characters.']);
         }
@@ -233,22 +353,36 @@ class Orders
         });
     }
 
-    /** Staff settle a dispute (FR-72, kept simple until payments exist): completed, or cancelled. */
+    /**
+     * Staff settle a dispute (FR-72): completed, cancelled (no money moved), or
+     * refunded (the seller paid the buyer back, which staff record here). A
+     * cancelled or refunded order puts its stock back on the offer.
+     */
     public function resolve(User $staff, Order $order, string $outcome, string $note): Order
     {
         $this->allow($staff->can(Permission::OrdersResolve->value) && ! $order->involves($staff));
         $this->expect($order, [OrderStatus::Disputed], 'The order is not in dispute.');
-        if (! in_array($outcome, ['completed', 'cancelled'], true) || mb_strlen(trim($note)) < 10) {
+        if (! in_array($outcome, ['completed', 'cancelled', 'refunded'], true) || mb_strlen(trim($note)) < 10) {
             throw ValidationException::withMessages(['resolution' => 'Choose an outcome and explain it in at least 10 characters.']);
         }
 
         return DB::transaction(function () use ($staff, $order, $outcome, $note) {
+            if ($outcome !== 'completed') {
+                $this->release($order);
+            }
+            if ($outcome === 'refunded') {
+                $order->payments()->whereIn('status', ['sent', 'confirmed'])->update(['status' => 'refunded']);
+            }
             $order->update([
-                'status' => $outcome === 'completed' ? OrderStatus::Completed : OrderStatus::Cancelled,
+                'status' => match ($outcome) {
+                    'completed' => OrderStatus::Completed, 'refunded' => OrderStatus::Refunded, default => OrderStatus::Cancelled
+                },
                 $outcome === 'completed' ? 'completed_at' : 'cancelled_at' => now(),
                 'resolution' => trim($note), 'resolved_by' => $staff->id, 'resolved_at' => now(),
             ]);
-            $this->system($order, config('app.name').' settled the dispute: the order is '.($outcome === 'completed' ? 'complete' : 'cancelled').'. '.trim($note));
+            $this->system($order, config('app.name').' settled the dispute: the order is '.match ($outcome) {
+                'completed' => 'complete', 'refunded' => 'refunded', default => 'cancelled'
+            }.'. '.trim($note));
             $this->auditor->record('order.resolved', $order, ['outcome' => $outcome, 'note' => trim($note)]);
             $this->tell($order, $staff, 'resolved');
 
@@ -442,10 +576,17 @@ class Orders
     {
         Order::involving($user)->whereIn('status', collect(OrderStatus::cases())->filter->open()->map->value->all())
             ->each(function (Order $order) {
-                $this->release($order);
-                $order->update(['status' => OrderStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => 'Account closed']);
-                $this->system($order, 'One side closed their account, so the order was cancelled.');
-                $this->tell($order, null, 'cancelled');
+                if (in_array($order->status, [OrderStatus::PendingConfirmation, OrderStatus::AwaitingPayment], true)) {
+                    $this->release($order);
+                    $order->update(['status' => OrderStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => 'Account closed']);
+                    $this->system($order, 'One side closed their account, so the order was cancelled.');
+                    $this->tell($order, null, 'cancelled');
+                } elseif ($order->status !== OrderStatus::Disputed) {
+                    // Money may have moved: the team settles it rather than a silent cancel.
+                    $order->update(['status' => OrderStatus::Disputed, 'disputed_at' => now(), 'dispute_reason' => 'One side closed their account after paying or being paid.']);
+                    $this->system($order, 'One side closed their account while the order was under way. Our team will settle it with the other side.');
+                    Notification::send(self::resolvers(), new OrderUpdated($order, 'disputed', forTeam: true));
+                }
             });
 
         Reputation::forget($user);

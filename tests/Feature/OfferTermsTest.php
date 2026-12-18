@@ -35,13 +35,13 @@ it('saves trading terms and keeps orders within the quantity available', functio
     $form->set('minOrder', '5')->set('maxOrder', '150')->call('save')->assertHasErrors(['maxOrder']);
     $form->set('maxOrder', '40')->set('paymentMethods', ['cash'])->call('save')->assertHasErrors(['paymentMethods.0']);
 
-    $form->set('paymentMethods', ['bank-transfer', 'mtn-momo'])->set('fulfilmentNote', 'Collect at Kilembe portal, weekdays.')
+    $form->set('paymentMethods', ['card', 'bank-transfer'])->set('fulfilmentNote', 'Collect at Kilembe portal, weekdays.')
         ->call('save')->assertHasNoErrors();
 
     $listing = Listing::sole();
     expect($listing->quantity)->toBe(100.0)->and($listing->orderLimits())->toBe([5.0, 40.0])
         ->and($listing->negotiable)->toBeTrue()
-        ->and($listing->paymentMethodNames())->toBe(['MTN Mobile Money', 'Bank transfer'])
+        ->and($listing->paymentMethodNames())->toBe(['Bank transfer', 'Card'])
         ->and($listing->fulfilment)->toBe(['collection', 'inspection']);
 });
 

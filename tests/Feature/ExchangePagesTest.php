@@ -22,7 +22,7 @@ test('the buy view filters by category, mineral and payment method in the URL', 
 
     Livewire::test(Offers::class)->set('mineral', 'copper')->assertSee('Copper sulphide ore')
         ->set('sort', 'price-desc')->assertSee('Copper sulphide ore')
-        ->set('payment', 'card')->assertSee('No offers match')
+        ->set('payment', 'letter-of-credit')->assertSee('No offers match')
         ->call('clear')->set('category', 'equipment')->assertSee('No offers match');
     // Query parameters stick for later tests in the same case, so this one goes last.
     Livewire::withQueryParams(['category' => 'ore', 'mineral' => 'gold'])->test(Offers::class)->assertSee('No offers match');

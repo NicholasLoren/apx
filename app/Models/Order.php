@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,9 @@ class Order extends Model
             'status' => OrderStatus::class,
             'quantity' => 'float',
             'agreed_at' => 'datetime',
+            'pay_by' => 'datetime',
+            'paid_at' => 'datetime',
+            'payment_details_at' => 'datetime',
             'fulfilled_at' => 'datetime',
             'inspection_ends_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -149,6 +153,17 @@ class Order extends Model
 
         return $this->messages()->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', '!=', $user->id))
             ->when($seen, fn ($q) => $q->where('created_at', '>', $seen))->count();
+    }
+
+    /** Payments recorded against the order (FR-86), oldest first. */
+    public function payments(): MorphMany
+    {
+        return $this->morphMany(Payment::class, 'payable')->orderBy('id');
+    }
+
+    public function latestPayment(): ?Payment
+    {
+        return $this->payments()->reorder('id', 'desc')->first();
     }
 
     public function money(?int $minor): ?string

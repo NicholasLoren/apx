@@ -52,12 +52,28 @@ class OrderRecord extends Component
 
     public string $reportReason = '';
 
+    public string $paymentDetails = '';
+
+    public string $paidOn = '';
+
+    public string $paymentReference = '';
+
+    public string $paymentNote = '';
+
+    public array $proofFiles = [];
+
+    public string $notReceivedReason = '';
+
     public function mount(Order $order, Orders $orders): void
     {
         abort_unless($order->visibleTo(auth()->user()), 403);
         $this->orderId = $order->id;
         $orders->markRead(auth()->user(), $order);
         $this->resetCounter($order);
+        // The seller's details from this order, or from their last one, to save typing.
+        $this->paymentDetails = (string) ($order->payment_details ?? ($order->seller_id === auth()->id()
+            ? Order::where('seller_id', $order->seller_id)->whereNotNull('payment_details')->latest('payment_details_at')->value('payment_details') : ''));
+        $this->paidOn = now()->toDateString();
     }
 
     private function order(): Order
@@ -119,6 +135,33 @@ class OrderRecord extends Component
         $orders->cancel(auth()->user(), $this->order(), $this->reason);
         $this->reset('reason');
         $this->toast('Order cancelled.');
+    }
+
+    public function savePaymentDetails(Orders $orders): void
+    {
+        $order = $orders->setPaymentDetails(auth()->user(), $this->order(), $this->paymentDetails);
+        $this->toast($order->wasChanged('payment_details') ? 'Payment details sent to the buyer.' : 'No change.');
+    }
+
+    public function recordPayment(Orders $orders): void
+    {
+        $this->validate($this->fileRules('proofFiles'), $this->fileMessages('proofFiles'));
+        $orders->recordPayment(auth()->user(), $this->order(), ['paid_on' => $this->paidOn, 'reference' => $this->paymentReference, 'note' => $this->paymentNote], $this->proofFiles);
+        $this->reset('paymentReference', 'paymentNote', 'proofFiles');
+        $this->toast('Payment recorded. The seller will confirm when it arrives.');
+    }
+
+    public function confirmPayment(Orders $orders): void
+    {
+        $orders->confirmPayment(auth()->user(), $this->order());
+        $this->toast('Payment confirmed. Next: the handover.');
+    }
+
+    public function paymentNotReceived(Orders $orders): void
+    {
+        $orders->paymentNotReceived(auth()->user(), $this->order(), $this->notReceivedReason);
+        $this->reset('notReceivedReason');
+        $this->toast('The buyer has been told the payment has not arrived.');
     }
 
     public function fulfil(Orders $orders): void
@@ -209,6 +252,7 @@ class OrderRecord extends Component
             'myRating' => $role ? $order->ratings()->where('rater_id', $user->id)->first() : null,
             'theirRating' => $role && $other ? $order->ratings()->where('rater_id', $other->id)->first() : null,
             'listing' => $order->listing,
+            'payments' => $order->payments()->with('media', 'user:id,name')->get(),
         ]);
     }
 }

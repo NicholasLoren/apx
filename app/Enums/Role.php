@@ -81,7 +81,7 @@ enum Role: string
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
-                    Permission::SettingsPrices),
+                    Permission::SettingsPrices, Permission::SettingsExchange),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V])
                 + $grant(Resource::Kyc, [$B, $V]) + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::OrdersResolve, Permission::KycDecide, Permission::RoleRequestsDecide),

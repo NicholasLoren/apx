@@ -94,9 +94,46 @@
                     <span class="min-w-0">
                         @if ($can['seller']) <a href="{{ route('dashboard.users.show', $listing->owner) }}" wire:navigate class="block truncate font-semibold">{{ $listing->owner->name }}</a>
                         @else <b class="block truncate font-semibold">{{ $listing->owner?->name ?? 'Removed user' }}</b> @endif
-                        <small class="block truncate text-[13px] text-muted-foreground">{{ $listing->owner?->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }} · KYC comes in P3</small>
+                        <small class="block truncate text-[13px] text-muted-foreground">{{ $listing->owner?->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }} · {{ $listing->owner?->identity_verified_at ? 'identity verified' : 'identity not verified' }}</small>
                     </span>
                 </div>
+            </x-ui.card>
+            <x-ui.card title="Checks">
+                @include('partials.listing-checks', ['rows' => $vetting])
+                @if ($can['moderate'])
+                    @foreach ($checks as $c)
+                        <div class="mt-2 border-t border-border-soft pt-2 text-sm" wire:key="lc-{{ $c->id }}">
+                            <p><b>{{ App\Models\ListingCheck::KINDS[$c->kind] }}</b> {{ $c->byLine() }}@if ($c->reference) · ref {{ $c->reference }}@endif
+                                @if ($c->withdrawn_at) <x-ui.badge variant="outline">Withdrawn</x-ui.badge> @elseif ($c->expired()) <x-ui.badge variant="outline">Expired</x-ui.badge> @endif</p>
+                            <p class="text-muted-foreground">Recorded by {{ $c->recorder?->name ?? 'someone' }}@if ($c->note) · {{ $c->note }}@endif @if ($c->withdrawn_reason) · withdrawn: {{ $c->withdrawn_reason }}@endif</p>
+                            @if (! $c->withdrawn_at)
+                                <details class="mt-1"><summary class="cursor-pointer text-muted-foreground">Withdraw</summary>
+                                    <div class="mt-2 grid gap-2">
+                                        <x-ui.field label="Why" for="wr-{{ $c->id }}" :error="$errors->first('withdrawReason')"><x-ui.input id="wr-{{ $c->id }}" wire:model="withdrawReason" maxlength="1000" /></x-ui.field>
+                                        <x-ui.button size="sm" variant="ghost-danger" wire:click="withdrawCheck({{ $c->id }})">Withdraw the check</x-ui.button>
+                                    </div>
+                                </details>
+                            @endif
+                        </div>
+                    @endforeach
+                    <details class="mt-3 border-t border-border-soft pt-3">
+                        <summary class="cursor-pointer font-semibold">Record a check</summary>
+                        <form wire:submit="recordCheck" class="mt-3 grid gap-3">
+                            <x-ui.field label="Check" for="lc-kind" :error="$errors->first('checkKind')"><x-ui.select id="lc-kind" wire:model="checkKind" :options="array_intersect_key(App\Models\ListingCheck::KINDS, array_flip(App\Models\ListingCheck::RECORDED))" /></x-ui.field>
+                            <x-ui.field label="Made by" for="lc-by"><x-ui.select id="lc-by" wire:model.live="checkedBy" :options="App\Models\ListingCheck::BY" /></x-ui.field>
+                            @if ($checkedBy !== 'apxtract')
+                                <x-ui.field label="Name" for="lc-name" :error="$errors->first('checkerName')"><x-ui.input id="lc-name" wire:model="checkerName" maxlength="160" placeholder="SGS Kampala" /></x-ui.field>
+                            @endif
+                            <x-ui.field label="Reference" for="lc-ref"><x-ui.input id="lc-ref" wire:model="reference" maxlength="120" placeholder="Certificate or licence number" /></x-ui.field>
+                            <div class="grid grid-cols-2 gap-2">
+                                <x-ui.field label="Date" for="lc-on" :error="$errors->first('checkedOn')"><x-ui.input id="lc-on" type="date" wire:model="checkedOn" max="{{ today()->toDateString() }}" /></x-ui.field>
+                                <x-ui.field label="Expires" for="lc-exp" :error="$errors->first('expiresOn')"><x-ui.input id="lc-exp" type="date" wire:model="expiresOn" /></x-ui.field>
+                            </div>
+                            <x-ui.field label="Note" for="lc-note"><x-ui.input id="lc-note" wire:model="note" maxlength="1000" /></x-ui.field>
+                            <x-ui.button type="submit" size="sm">Record</x-ui.button>
+                        </form>
+                    </details>
+                @endif
             </x-ui.card>
             <x-ui.card title="Record">
                 <dl class="grid grid-cols-[100px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">

@@ -1,0 +1,4 @@
+<x-layouts::dashboard title="Listing checks" :crumbs="['Settings' => route('dashboard.settings'), 'Listing checks' => null]"
+    lead="Which checks each kind of listing needs before buyers see it as fully checked. Every change is recorded in the audit log.">
+    <livewire:dashboard.vetting-rules />
+</x-layouts::dashboard>

@@ -139,6 +139,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
+    Route::view('/dashboard/settings/vetting', 'dashboard.vetting-rules')->middleware('can:settings.lists')->name('dashboard.settings.vetting'); // FR-46
     Route::get('/dashboard/settings/lists', function (Request $request) {
         abort_unless(Lists::visibleTo(auth()->user()), 403);
 

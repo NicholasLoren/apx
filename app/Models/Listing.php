@@ -146,6 +146,12 @@ class Listing extends Model implements HasMedia
         return $this->belongsTo(User::class, 'owner_id')->withTrashed();
     }
 
+    /** FR-46: checks recorded on this listing. */
+    public function checks(): HasMany
+    {
+        return $this->hasMany(ListingCheck::class);
+    }
+
     public function type(): BelongsTo
     {
         return $this->belongsTo(ListingType::class, 'listing_type_id');

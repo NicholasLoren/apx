@@ -92,6 +92,10 @@
                 <dd>{{ ($listing->published_at ?? $listing->created_at)->apxDate() }}</dd>
             </dl>
 
+            <x-ui.card title="Checks on this listing">
+                @include('partials.listing-checks', ['rows' => App\Support\Marketplace\Vetting::summary($listing)])
+            </x-ui.card>
+
             @if ($listing->isOrderableType() && $listing->payment_methods)
                 @php [$min, $max] = $listing->orderLimits(); @endphp
                 <x-ui.card title="Trading terms">

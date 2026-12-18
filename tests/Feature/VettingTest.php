@@ -4,8 +4,10 @@ use App\Enums\Role;
 use App\Livewire\Dashboard\ListingRecord;
 use App\Livewire\Dashboard\VettingRules;
 use App\Models\AuditLog;
+use App\Support\Marketplace\Listings;
 use App\Support\Marketplace\Vetting;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -47,4 +49,20 @@ test('seller identity shows from the seller identity check', function () {
     $listing = settingsListing();
     $listing->owner->forceFill(['identity_verified_at' => now()])->save();
     $this->get(route('marketplace.show', $listing->slug))->assertSee('Seller identity')->assertSee('by '.config('app.name'));
+});
+
+test('admins set the documents a listing type needs; a listing without them cannot be submitted (FR-49)', function () {
+    $listing = settingsListing();
+    $type = $listing->type->slug;
+    Livewire::actingAs(userWithRole(Role::Admin))->test(VettingRules::class)->set("documents.$type", ['assay-certificate'])->call('save')->assertHasNoErrors();
+
+    expect(Listings::missing($listing->fresh()))->toContain('a PDF of the assay certificate');
+
+    $pdf = UploadedFile::fake()->createWithContent('assay.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    $listing->addMedia($pdf->getRealPath())->usingFileName('assay.pdf')->withCustomProperties(['kind' => 'other'])->toMediaCollection('documents');
+    expect(Listings::missing($listing->fresh()))->toContain('a PDF of the assay certificate');
+
+    $media = $listing->fresh()->getMedia('documents')->first();
+    $media->setCustomProperty('kind', 'assay-certificate')->save();
+    expect(Listings::missing($listing->fresh()))->not->toContain('a PDF of the assay certificate');
 });

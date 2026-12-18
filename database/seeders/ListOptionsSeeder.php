@@ -19,6 +19,12 @@ class ListOptionsSeeder extends Seeder
             'ha' => 'per hectare', 'lot' => 'for the lot', 'month' => 'per month',
         ],
         // FR-48: how a buyer may pay a seller. Banks and cards only (D-31): no cash (anti-money-laundering), no mobile money.
+        // FR-49: what a listing document is.
+        'document-kinds' => [
+            'assay-certificate' => 'Assay certificate', 'licence' => 'Mineral licence or permit', 'proof-of-ownership' => 'Proof of ownership',
+            'export-permit' => 'Export permit', 'test-work' => 'Test-work or metallurgical report', 'survey-report' => 'Survey or geological report',
+            'purchase-invoice' => 'Purchase invoice', 'other' => 'Other document',
+        ],
         // FR-120: tags for the services catalogue.
         'standards' => [
             'jorc-2012' => 'JORC Code (2012)', 'ni-43-101' => 'NI 43-101', 'samrec' => 'SAMREC Code', 'perc' => 'PERC Reporting Standard',

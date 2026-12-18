@@ -222,7 +222,7 @@ class Atlas extends Component
             'form.resource' => ['nullable', 'string', 'max:255'],
             'form.stage' => ['required', Rule::in(array_keys(Mineral::STAGES))],
             'form.summary' => ['nullable', 'string', 'max:5000'],
-            'form.source' => ['nullable', 'string', 'max:500'],
+            'form.source' => ['nullable', 'required_with:form.resource', 'string', 'max:500'], // FR-21: a stated resource always says where it comes from
             'form.specimen' => ['nullable', Rule::in(array_keys(HomeContent::photos()))],
             'form.published' => ['boolean'],
         ];

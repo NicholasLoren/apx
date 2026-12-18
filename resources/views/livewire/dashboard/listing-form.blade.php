@@ -247,6 +247,9 @@
 
             <x-ui.card title="Reports">
                 <p class="text-sm text-muted-foreground">Assay results, survey reports, licences: PDF, up to {{ setting('uploads.document_mb') }} MB each. Reports marked sensitive are shown only to signed-in visitors who accept your terms.</p>
+                @if ($requiredDocuments)
+                    <p class="mt-2 text-sm"><b>Needed before you can submit:</b> {{ collect($requiredDocuments)->map(fn ($k) => $documentKinds[$k] ?? $k)->join(', ', ' and ') }}.</p>
+                @endif
                 @php $docs = $listing?->getMedia('documents') ?? collect(); @endphp
                 @if ($docs->isNotEmpty())
                     <ul class="mt-4 divide-y divide-border-soft rounded border border-border">
@@ -254,6 +257,9 @@
                             <li wire:key="doc-{{ $doc->id }}" class="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[15px]">
                                 <x-ui.icon name="file-text" class="text-muted-foreground" />
                                 <span class="min-w-0 flex-1 truncate">{{ $doc->name }}.pdf <span class="text-sm text-muted-foreground">{{ $doc->human_readable_size }}</span></span>
+                                <select aria-label="What {{ $doc->name }} is" @disabled(! $editable) wire:change="setDocumentKind({{ $doc->id }}, $event.target.value)" class="h-9 rounded border border-input bg-card px-2 text-sm">
+                                    @foreach ($documentKinds as $k => $n) <option value="{{ $k }}" @selected($doc->getCustomProperty('kind', 'other') === $k)>{{ $n }}</option> @endforeach
+                                </select>
                                 <label class="flex items-center gap-2 text-sm"><input type="checkbox" @checked($doc->getCustomProperty('sensitive')) @disabled(! $editable) wire:click="toggleSensitive({{ $doc->id }})" class="size-4 accent-link"> Sensitive</label>
                                 @if ($editable) <x-ui.button size="sm" variant="ghost-danger" wire:click="removeMedia({{ $doc->id }})">Remove</x-ui.button> @endif
                             </li>
@@ -262,6 +268,7 @@
                 @endif
                 @if ($editable)
                     <div class="mt-4 grid gap-3">
+                        <x-ui.field label="What you are adding" for="doc-kind"><x-ui.select id="doc-kind" wire:model="documentKind" :options="$documentKinds" /></x-ui.field>
                         <input type="file" wire:model="documents" multiple accept="application/pdf" aria-label="Add PDF reports" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:border-border file:bg-card file:px-3 file:py-2 file:font-semibold">
                         <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="documentsSensitive" class="size-4 accent-link"> Mark these reports sensitive</label>
                         @foreach ($errors->get('documents*') as $messages) <p class="text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach

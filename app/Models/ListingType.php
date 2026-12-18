@@ -26,6 +26,6 @@ class ListingType extends Model
 
     protected function casts(): array
     {
-        return ['hidden' => 'boolean', 'required_checks' => 'array'];
+        return ['hidden' => 'boolean', 'required_checks' => 'array', 'required_documents' => 'array'];
     }
 }

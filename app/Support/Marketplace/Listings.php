@@ -10,6 +10,7 @@ use App\Notifications\ListingDecided;
 use App\Support\Auditor;
 use App\Support\HomeContent;
 use App\Support\Identity\Kyc;
+use App\Support\Lists\Lists;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -58,7 +59,18 @@ class Listings
             // FR-48: an offer that can be ordered needs its trading terms.
             $listing->isOrderableType() && ! $listing->payment_methods ? 'how buyers can pay' : null,
             $listing->isOrderableType() && ! $listing->fulfilment ? 'how the goods change hands' : null,
+            ...self::missingDocuments($listing),
         ]));
+    }
+
+    /** FR-49: the documents this listing's type needs, by name, that are not uploaded yet. @return list<string> */
+    public static function missingDocuments(Listing $listing): array
+    {
+        $have = $listing->getMedia('documents')->map(fn ($m) => $m->getCustomProperty('kind', 'other'))->all();
+        $names = Lists::names('document-kinds');
+
+        return array_values(array_map(fn ($k) => 'a PDF of the '.mb_strtolower($names[$k] ?? $k),
+            array_diff($listing->type?->required_documents ?? [], $have)));
     }
 
     public function submit(User $owner, Listing $listing): void

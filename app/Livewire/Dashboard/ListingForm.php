@@ -85,6 +85,9 @@ class ListingForm extends Component
 
     public bool $documentsSensitive = false;
 
+    /** FR-49: what the files being added are. */
+    public string $documentKind = 'other';
+
     public ?string $notice = null;
 
     public function mount(?Listing $listing = null): void
@@ -296,6 +299,15 @@ class ListingForm extends Component
         $media->setCustomProperty('sensitive', ! $media->getCustomProperty('sensitive', false))->save();
     }
 
+    public function setDocumentKind(int $mediaId, string $kind): void
+    {
+        $listing = $this->listing();
+        abort_unless($listing && $listing->status->editable(), 403);
+        abort_unless(array_key_exists($kind, Lists::names('document-kinds')), 422);
+        $media = $listing->getMedia('documents')->firstWhere('id', $mediaId) ?? abort(404);
+        $media->setCustomProperty('kind', $kind)->save();
+    }
+
     public function makeCover(int $mediaId): void
     {
         $listing = $this->listing();
@@ -372,7 +384,7 @@ class ListingForm extends Component
         foreach ($this->documents as $doc) {
             $listing->addMedia($doc->getRealPath())->usingFileName($doc->hashName())
                 ->usingName(pathinfo($doc->getClientOriginalName(), PATHINFO_FILENAME))
-                ->withCustomProperties(['sensitive' => $this->documentsSensitive])->toMediaCollection('documents');
+                ->withCustomProperties(['sensitive' => $this->documentsSensitive, 'kind' => array_key_exists($this->documentKind, Lists::names('document-kinds')) ? $this->documentKind : 'other'])->toMediaCollection('documents');
         }
         $this->reset('photos', 'video', 'model3d', 'documents');
 
@@ -385,6 +397,8 @@ class ListingForm extends Component
 
         return view('livewire.dashboard.listing-form', [
             'listing' => $listing,
+            'documentKinds' => Lists::options('document-kinds', 'other'),
+            'requiredDocuments' => $this->type !== '' ? (ListingType::where('slug', $this->type)->first()?->required_documents ?? []) : [],
             'types' => collect(Lists::options('listing-types', $this->listing()?->type?->slug)),
             'units' => Lists::options('units', $this->listing()?->price_unit),
             'allMinerals' => Mineral::orderBy('sort')->get(['slug', 'name']),

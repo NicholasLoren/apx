@@ -34,6 +34,7 @@ final class Lists
         'services' => ['Consultation services', 'What visitors can ask for on the consultation form, and the filter on the consultations list.', null],
         'service-categories' => ['Service categories', 'The sections of the services catalogue. A category with no published service is not shown.', null],
         'experts' => ['Expert categories', 'The kinds of professional visitors can ask for on the consultation form, and the disciplines on expert profiles (FR-54).', null],
+        'document-kinds' => ['Document kinds', 'What a listing document is: sellers pick one for each PDF, and Settings → Listing checks says which a listing type needs (FR-49).', null],
         'standards' => ['Standards', 'Reporting codes and standards a catalogue service can be tagged with. Shown on the service page (FR-120).', null],
         'reasons' => ['Reasons to send a listing back', 'Ready-made reasons moderators can add with one click when they ask for changes or take a listing down. They can still edit the text.', null],
     ];

@@ -9,6 +9,7 @@ use App\Models\ListingType;
 use App\Models\MineralGroup;
 use App\Models\User;
 use App\Support\Auditor;
+use App\Support\Lists\Lists;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -105,20 +106,24 @@ class Vetting
         $this->auditor->record('listing.check_withdrawn', $check->listing, ['check' => $check->id, 'kind' => $check->kind, 'reason' => trim($reason)]);
     }
 
-    /** @param array<string, list<string>> $types slug => kinds; $groups likewise */
-    public function saveRules(User $user, array $types, array $groups): void
+    /** @param array<string, list<string>> $types slug => kinds; $groups likewise; $documents slug => document kinds (FR-49) */
+    public function saveRules(User $user, array $types, array $groups, ?array $documents = null): void
     {
         if (! $user->can(Permission::SettingsLists->value)) {
             throw new AuthorizationException;
         }
         $clean = fn (array $kinds) => array_values(array_intersect(array_keys(ListingCheck::KINDS), $kinds)) ?: null;
+        $docKinds = array_keys(Lists::names('document-kinds'));
         foreach (ListingType::all() as $t) {
             $t->forceFill(['required_checks' => $clean($types[$t->slug] ?? [])])->save();
+            if ($documents !== null) {
+                $t->forceFill(['required_documents' => array_values(array_intersect($docKinds, $documents[$t->slug] ?? [])) ?: null])->save();
+            }
         }
         foreach (MineralGroup::all() as $g) {
             $g->forceFill(['required_checks' => $clean($groups[$g->slug] ?? [])])->save();
         }
-        $this->auditor->record('vetting.rules_changed', null, ['types' => $types, 'groups' => $groups]);
+        $this->auditor->record('vetting.rules_changed', null, ['types' => $types, 'groups' => $groups, 'documents' => $documents]);
     }
 
     private function allow(User $user, Listing $listing): void

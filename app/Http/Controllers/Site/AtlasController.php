@@ -10,7 +10,7 @@ use App\Support\Marketplace\Listings;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Atlas (FR-20, FR-21) and prices (FR-31). Experts are samples until profiles (FR-50) exist. */
+/** Atlas (FR-20, FR-21) and prices (FR-31). Experts are live profiles once any is published (FR-50), samples before. */
 class AtlasController extends Controller
 {
     public function index(Request $request): View

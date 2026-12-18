@@ -34,7 +34,7 @@ it('lets atlas editors change content, records it, and keeps everyone else out',
 
     $page = Livewire::actingAs($analyst)->withQueryParams(['mineral' => 'copper'])->test(Atlas::class)
         ->assertSet('form.name', 'Copper')
-        ->set('form.resource', '7.1 Mt @ 1.8% Cu')
+        ->set('form.resource', '7.1 Mt @ 1.8% Cu')->set('form.source', '')->call('save')->assertHasErrors('form.source') // FR-21: a stated resource needs its source
         ->set('form.source', 'DGSM inventory, 2024')
         ->set('form.summary', "Mined at Kilembe.\n\nTailings remain.")
         ->set('form.districts', [(string) $kasese->id, (string) $hoima->id])

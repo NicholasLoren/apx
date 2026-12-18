@@ -9,6 +9,8 @@
 | Stack constraint | Laravel + Livewire (server-rendered), MySQL |
 | Source | APXTRACT mock-up (services, minerals, marketplace, professionals, client journey, solutions, payments) |
 
+> **Proposed, not yet in this document:** the P2P exchange brief ([09-p2p-exchange.md](09-p2p-exchange.md), D-29) proposes FR-48, FR-49, FR-73 to FR-77, FR-85, FR-113 and FR-125, and changes to FR-82 and FR-83. They are added here once the product owner approves them.
+>
 > **Changes in 1.2:** owner feedback ([08-owner-feedback.md](08-owner-feedback.md), D-23 to D-27). Amended: §2 roles, FR-50, FR-52, FR-80, FR-112. New: FR-13, FR-14, FR-24, FR-25, FR-34, FR-35, FR-46, FR-47, FR-54, FR-55, FR-63, FR-72, FR-83, FR-84, FR-123, FR-124. Priorities of the new ones are proposed until the product owner approves them in writing.
 >
 > **Changes in 1.1:** §2 authorization note now covers Livewire component state. NFR-02 and NFR-08 rewritten for session auth and server rendering. New NFR-11 (search-engine-readable pages) and NFR-12 (slow mobile networks). FR-30 and FR-110 no longer refer to React or the SPA. Domain model `users` row updated. No requirement priorities changed.

@@ -21,6 +21,7 @@ This pack turns the APXTRACT mock-up into documents a product and engineering te
 | 06 | [06-privacy.md](06-privacy.md) | Privacy and data protection: record of processing, retention, rights, breaches (GDPR, Uganda DPPA 2019) |
 | 07 | [07-deployment.md](07-deployment.md) | Deploying to Hostinger with `deploy.sh`: layout under one app folder, zero-downtime releases, database backups, rollback, demo data, cron |
 | 08 | [08-owner-feedback.md](08-owner-feedback.md) | Owner's remarks of December 2026: review, answers, price provider, open questions, build order |
+| 09 | [09-p2p-exchange.md](09-p2p-exchange.md) | P2P exchange brief of December 2026: review against what exists, changes to earlier decisions, proposed requirements, build order, questions (awaiting review) |
 
 ## Recommended first commercial cut
 

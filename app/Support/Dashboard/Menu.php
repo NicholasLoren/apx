@@ -30,6 +30,8 @@ class Menu
             ]],
             ['Work', [
                 ['service-orders', $own('service-orders.browse', 'Service orders', 'My service orders'), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
+                ['reconciliation', 'Reconciliation', 'scale', 'dashboard.reconciliation', $user->can(Permission::FinanceView->value)],
+                ['money', 'My money', 'wallet', 'dashboard.money', ! $user->isTeamMember()],
                 ['invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) ? 'Invoices' : 'My invoices', 'receipt', 'dashboard.invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) || Invoice::where('client_id', $user->id)->exists()],
                 ['sourcing', 'Sourcing briefs', 'list-checks', 'dashboard.sourcing', $user->grant('service-orders.update') === Scope::All || SourcingBrief::where('client_id', $user->id)->whereNotNull('shared_at')->exists()],
                 ['orders', $own('orders.browse', 'Exchange orders', 'My trades'), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],

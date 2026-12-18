@@ -10,6 +10,7 @@ use App\Notifications\OrderUpdated;
 use App\Support\Dashboard\Queues;
 use App\Support\Exchange\Orders;
 use App\Support\Exchange\Reputation;
+use App\Support\Finance\Reconciliation;
 use App\Support\Lists\Lists;
 use App\Support\PersonalData;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -416,4 +417,32 @@ test('buyers are reminded before the pay-by date, and both sides told once it pa
     $this->artisan('apx:orders:payment-reminders')->assertSuccessful();
     Notification::assertSentTo($seller, OrderUpdated::class, fn ($n) => $n->event === 'payment_overdue');
     expect($order->messages()->where('system', true)->where('body', 'like', '%has passed%')->count())->toBe(1);
+});
+
+test('reconciliation lists unconfirmed and mismatched payments until finance resolves them; people see their own money (FR-84)', function () {
+    [$order, $buyer, $seller] = paidOrder();
+    $finance = userWithRole(Role::FinanceOfficer);
+    $payment = $order->payments()->sole();
+
+    // A confirmed payment that matches the total is not listed.
+    expect(app(Reconciliation::class)->differences())->toBeEmpty();
+
+    $payment->update(['amount_minor' => $order->total_minor - 100]);
+    [$late] = agreedOrder();
+    $late->payments()->create(['psp' => 'manual', 'method' => 'bank-transfer', 'amount_minor' => 1000, 'currency' => $late->currency, 'status' => 'sent', 'user_id' => $late->buyer_id])
+        ->forceFill(['created_at' => now()->subDays(10)])->save();
+
+    $rows = app(Reconciliation::class)->differences();
+    expect($rows->pluck('issue')->sort()->values()->all())->toBe(['payment_amount', 'payment_unconfirmed']);
+
+    $key = $order->getMorphClass().'#'.$order->id.'#payment_amount';
+    Livewire::actingAs($finance)->test(App\Livewire\Dashboard\Reconciliation::class)
+        ->assertSee('Confirmed payments differ from the order total')
+        ->call('open', $key)->set('note', 'short')->call('resolve')->assertHasErrors('note')
+        ->set('note', 'Buyer paid the bank charge separately; balance settled.')->call('resolve')->assertHasNoErrors();
+    expect(app(Reconciliation::class)->differences()->pluck('issue')->all())->toBe(['payment_unconfirmed']);
+
+    Livewire::actingAs($buyer)->test(App\Livewire\Dashboard\Reconciliation::class)->assertForbidden();
+    $this->actingAs($buyer)->get(route('dashboard.money'))->assertOk()->assertSee($order->reference)->assertSee('Payments you made');
+    $this->actingAs($seller)->get(route('dashboard.money'))->assertOk()->assertSee($order->reference);
 });

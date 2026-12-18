@@ -150,6 +150,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
+    Route::view('/dashboard/money', 'dashboard.money')->name('dashboard.money'); // FR-84: everyone, their own
+    Route::view('/dashboard/reconciliation', 'dashboard.reconciliation')->middleware('can:finance.view')->name('dashboard.reconciliation');
     Route::view('/dashboard/invoices', 'dashboard.invoices.index')->name('dashboard.invoices'); // FR-81: finance sees all, a client their own
     Route::get('/dashboard/invoices/{invoice:number}', fn (Invoice $invoice) => view('dashboard.invoices.show', ['invoice' => $invoice]))->name('dashboard.invoices.show');
     Route::get('/dashboard/invoices/{invoice:number}/print', function (Invoice $invoice) {

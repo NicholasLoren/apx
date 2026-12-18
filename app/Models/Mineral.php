@@ -185,4 +185,10 @@ class Mineral extends Model implements HasMedia
     {
         return ['published' => 'boolean'];
     }
+
+    /** Expert and company profiles that work on this commodity (FR-50). */
+    public function profiles(): BelongsToMany
+    {
+        return $this->belongsToMany(Profile::class, 'mineral_profile');
+    }
 }

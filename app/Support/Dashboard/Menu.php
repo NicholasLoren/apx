@@ -30,9 +30,11 @@ class Menu
                 ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
                 ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
                 ['moderation', 'Listing moderation', 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
+                ['profile-review', 'Profile review', 'badge-check', 'dashboard.profile-review', $user->can(Permission::ProfilesModerate->value)],
             ]],
             ['Records', [
                 ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
+                ['profile', 'My profile', 'user-round-pen', 'dashboard.profile', $user->can('profiles.create') || $user->profiles()->exists()],
                 ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
                 ['prices', 'Prices', 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
                 ['services', 'Services', 'briefcase', 'dashboard.services', $user->can('services.browse')],
@@ -75,7 +77,7 @@ class Menu
                     'phase' => $later ? $route : null,
                     'active' => $route !== null && ! $later && ($key === 'overview' ? Route::is($route) : (Route::is($route) || Route::is("{$route}.*"))),
                     'count' => $counts[$key] ?? null,
-                    'hot' => in_array($key, ['orders', 'consultations', 'role-requests', 'moderation', 'kyc'], true),
+                    'hot' => in_array($key, ['orders', 'profile-review', 'consultations', 'role-requests', 'moderation', 'kyc'], true),
                 ];
             }
             if ($visible) {

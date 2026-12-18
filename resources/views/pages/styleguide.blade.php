@@ -239,4 +239,17 @@
             <x-apx.trader-record compact :record="['completed' => 0, 'rate' => null, 'response_minutes' => null, 'stars' => null, 'ratings' => 0, 'since' => 'Dec 2026']" />
         </div>
     </x-apx.section>
+
+    <x-apx.section title="Expert card" intro="x-apx.expert-card shows a live profile in the experts directory (FR-52): photo or company logo, title, headline, where, experience, disciplines and availability. It takes an App\Models\Profile. These examples are unsaved, so their links lead nowhere.">
+        @php
+            $demo = fn (array $a) => tap(new App\Models\Profile($a + ['availability' => 'available']), function ($p) use ($a) {
+                $p->slug = Illuminate\Support\Str::slug($a['name']);
+                $p->setRelation('districts', collect())->setRelation('owner', null)->setRelation('media', collect());
+            });
+        @endphp
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <x-apx.expert-card :profile="$demo(['name' => 'Grace Atim', 'kind' => 'individual', 'title' => 'Exploration geologist', 'headline' => 'Copper and cobalt exploration in the Rwenzori belt', 'years_experience' => 12])" />
+            <x-apx.expert-card :profile="$demo(['name' => 'Rwenzori Geoscience Ltd', 'kind' => 'company', 'title' => 'Geological consultancy', 'years_experience' => 9, 'availability' => 'limited'])" />
+        </div>
+    </x-apx.section>
 </x-layouts::app>

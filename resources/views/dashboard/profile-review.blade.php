@@ -1,0 +1,4 @@
+<x-layouts::dashboard title="Profile review" :crumbs="['Work' => null, 'Profile review' => null]"
+    lead="Expert and company profiles waiting for review, and live ones changed since. Every decision is recorded in the audit log and its owner is told.">
+    <livewire:dashboard.profile-review />
+</x-layouts::dashboard>

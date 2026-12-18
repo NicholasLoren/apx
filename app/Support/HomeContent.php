@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Mineral;
+use App\Models\Profile;
 use App\Models\Service;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -160,15 +161,50 @@ class HomeContent
         return collect(self::listings())->firstWhere('slug', $slug);
     }
 
-    /** @return list<array{name: string, role: string, place: string, skills: list<string>, minerals: list<string>}> */
-    public static function experts(): array
+    /**
+     * Experts for the home, district and mineral pages (FR-52): live profiles,
+     * newest first, or the four samples until the first profile is approved.
+     * $narrow limits the live query; $sample filters the samples the same way.
+     *
+     * @return list<array{name: string, role: string, place: string, districts: list<string>, skills: list<string>, minerals: list<string>, url: ?string, photo: ?string, availability: ?string, sample: bool}>
+     */
+    public static function experts(int $limit = 12, ?\Closure $narrow = null, ?\Closure $sample = null): array
     {
-        return [
+        if (self::expertsAreSamples()) {
+            return array_values(array_filter(self::sampleExperts(), $sample ?? fn () => true));
+        }
+
+        $live = Profile::published()->when($narrow, $narrow)->with('districts', 'minerals:id,slug', 'owner.media', 'media')
+            ->orderByRaw("availability = 'unavailable'")->latest('published_at')->limit($limit)->get();
+
+        return $live->map(fn (Profile $p) => [
+            'name' => $p->name,
+            'role' => $p->title ?: $p->headline,
+            'place' => $p->placeLabel() ?? 'Uganda',
+            'districts' => $p->districts->pluck('name')->all(),
+            'skills' => array_slice($p->disciplineNames(), 0, 3),
+            'minerals' => $p->minerals->pluck('slug')->all(),
+            'url' => route('experts.show', $p),
+            'photo' => $p->photoUrl(),
+            'availability' => $p->availabilityLabel(),
+            'sample' => false,
+        ])->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function sampleExperts(): array
+    {
+        return array_map(fn ($x) => $x + ['districts' => [$x['place']], 'url' => null, 'photo' => null, 'availability' => null, 'sample' => true], [
             ['name' => 'Grace Atim', 'role' => 'Exploration geologist', 'place' => 'Kasese', 'skills' => ['Mapping', 'Sampling plans', 'Resource reviews'], 'minerals' => ['copper', 'cobalt']],
             ['name' => 'Daniel Ssempijja', 'role' => 'Mining lawyer', 'place' => 'Kampala', 'skills' => ['Licences', 'Joint ventures', 'Due diligence'], 'minerals' => []],
             ['name' => 'Esther Namubiru', 'role' => 'ESG and resettlement specialist', 'place' => 'Tororo', 'skills' => ['ESIA', 'Community agreements', 'Resettlement'], 'minerals' => ['phosphates', 'rare-earths']],
             ['name' => 'Moses Okello', 'role' => 'Metallurgist', 'place' => 'Kabale', 'skills' => ['Test work', 'Process design', 'Concentrate quality'], 'minerals' => ['tungsten', 'tin', 'iron-ore']],
-        ];
+        ]);
+    }
+
+    public static function expertsAreSamples(): bool
+    {
+        return ! Profile::published()->exists();
     }
 
     /**

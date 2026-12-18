@@ -44,7 +44,7 @@ class AtlasController extends Controller
             'listings' => Listings::cards(fn ($q) => $q->whereHas('minerals', fn ($q) => $q->where('slug', $slug)), fn ($l) => $l['mineral'] === $slug),
             'localPrices' => $this->localPrices($slug),
             'points' => $this->mapPoints([$mineral]),
-            'experts' => array_values(array_filter(HomeContent::experts(), fn ($x) => in_array($slug, $x['minerals'], true))),
+            'experts' => HomeContent::experts(6, fn ($q) => $q->whereHas('minerals', fn ($q) => $q->where('slug', $slug)), fn ($x) => in_array($slug, $x['minerals'], true)),
         ]);
     }
 

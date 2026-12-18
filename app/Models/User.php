@@ -41,6 +41,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     }
 
     /** The profile photo at 160 × 160, or null (initials are shown instead). */
+    /** Expert and company profiles the user keeps (FR-50, FR-51): at most one of each kind. */
+    public function profiles(): HasMany
+    {
+        return $this->hasMany(Profile::class);
+    }
+
     public function avatarUrl(): ?string
     {
         $media = $this->relationLoaded('media') ? $this->media->firstWhere('collection_name', 'avatar') : $this->getFirstMedia('avatar');

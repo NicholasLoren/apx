@@ -56,14 +56,14 @@
 
             <x-ui.card title="Experts based here">
                 @forelse ($experts as $x)
-                    <p class="py-1"><b>{{ $x['name'] }}</b> <span class="text-sm text-muted-foreground">· {{ $x['role'] }}</span></p>
+                    <p class="py-1">@if ($x['url'])<a href="{{ $x['url'] }}" class="font-bold">{{ $x['name'] }}</a>@else<b>{{ $x['name'] }}</b>@endif <span class="text-sm text-muted-foreground">· {{ $x['role'] }}</span></p>
                 @empty
                     <p class="text-sm text-muted-foreground">We can send a checked geologist to {{ $district->name }}.</p>
                 @endforelse
                 <x-slot:footer><x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">Book a site visit</x-ui.button></x-slot:footer>
             </x-ui.card>
 
-            <x-apx.sample-notice>Counties and sub-counties are public administrative data. Minerals come from the atlas, which starts from the planning inventory. Experts are sample content until profiles open{{ $sampleListings ? ', and so are listings until the first one is approved' : '' }}.</x-apx.sample-notice>
+            <x-apx.sample-notice>Counties and sub-counties are public administrative data. Minerals come from the atlas, which starts from the planning inventory. {{ $sampleExperts ? 'Experts are sample content until the first profile is approved' : 'Experts are profiles our team reviewed' }}{{ $sampleListings ? ', and listings are samples until the first one is approved' : '' }}.</x-apx.sample-notice>
         </aside>
     </div>
 </x-layouts::app>

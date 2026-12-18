@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\OrderRating;
 use App\Models\Payment;
+use App\Models\Profile;
 use App\Models\User;
 use App\Support\Exchange\Orders;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,6 +58,13 @@ class PersonalData
                 ->map(fn (Payment $p) => $p->only(['payable_id', 'method', 'amount_minor', 'currency', 'status', 'psp_ref', 'paid_on', 'note', 'created_at']) + ['files' => $p->media->pluck('file_name')->all()])->all(),
             'order_ratings_given' => OrderRating::where('rater_id', $user->id)->get(['order_id', 'stars', 'comment', 'created_at'])->toArray(),
             'blocked_users' => DB::table('user_blocks')->where('blocker_id', $user->id)->pluck('blocked_id')->all(),
+            // Expert and company profiles (FR-50, FR-51), with the enquiries they received.
+            'profiles' => $user->profiles()->withTrashed()->with('minerals:id,slug', 'districts:id,slug', 'inquiries')->get()
+                ->map(fn (Profile $p) => $p->attributesToArray() + [
+                    'minerals' => $p->minerals->pluck('slug')->all(), 'districts' => $p->districts->pluck('slug')->all(),
+                    'files' => $p->media->map(fn ($m) => ['collection' => $m->collection_name, 'name' => $m->file_name])->all(),
+                    'enquiries_received' => $p->inquiries->map->only(['name', 'email', 'phone', 'body', 'intent', 'created_at'])->all(),
+                ])->all(),
             'notifications' => $user->notifications()->get(['type', 'data', 'read_at', 'created_at'])->toArray(),
             'audit_log' => DB::table('audit_logs')->where('actor_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($row) => ['meta' => json_decode((string) $row->meta, true)] + (array) $row)
@@ -100,6 +108,11 @@ class PersonalData
             // Listings go with their photos and reports; enquiries the person sent go too.
             Listing::withTrashed()->where('owner_id', $user->id)->each(fn (Listing $l) => $l->forceDelete());
             Inquiry::withTrashed()->where('user_id', $user->id)->orWhere('email', $user->email)->forceDelete();
+            // Profiles go with their logo, files, enquiries and memberships.
+            $user->profiles()->withTrashed()->each(function (Profile $p) {
+                $p->inquiries()->withTrashed()->forceDelete();
+                $p->forceDelete();
+            });
             // Orders stay for the other side, without the person's words or files (docs/06-privacy.md).
             app(Orders::class)->forgetParty($user);
 

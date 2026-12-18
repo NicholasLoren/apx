@@ -37,7 +37,8 @@ class DistrictController extends Controller
             'minerals' => HomeContent::mineralsIn($district->slug),
             'listings' => Listings::cards(fn ($q) => $q->where('district_id', $district->id), fn ($l) => $l['district'] === $district->name),
             'sampleListings' => ! Listing::published()->exists(),
-            'experts' => array_values(array_filter(HomeContent::experts(), fn ($x) => $x['place'] === $district->name)),
+            'experts' => HomeContent::experts(6, fn ($q) => $q->whereHas('districts', fn ($q) => $q->whereKey($district->id)), fn ($x) => $x['place'] === $district->name),
+            'sampleExperts' => HomeContent::expertsAreSamples(),
         ]);
     }
 }

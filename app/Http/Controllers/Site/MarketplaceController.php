@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
 use App\Models\Listing;
+use App\Models\Profile;
 use App\Support\Auditor;
 use App\Support\HomeContent;
 use App\Support\Marketplace\Inquiries;
@@ -85,12 +86,14 @@ class MarketplaceController extends Controller
     /** The link a guest gets by email (FR-44): confirms the address, then the seller sees the enquiry. */
     public function confirmInquiry(Inquiry $inquiry, Inquiries $inquiries): RedirectResponse
     {
-        $listing = $inquiry->subject;
-        abort_unless($listing instanceof Listing, 404);
+        $subject = $inquiry->subject;
+        abort_unless($subject instanceof Listing || $subject instanceof Profile, 404);
         $inquiries->deliver($inquiry);
 
-        return $listing->isPublic()
-            ? redirect()->route('marketplace.show', $listing->slug)->with('status', 'Thanks, your enquiry is with the seller. They reply to '.$inquiry->email.'.')
-            : redirect()->route('marketplace.index')->with('status', 'Thanks, your enquiry is confirmed.');
+        $fallback = $subject instanceof Profile ? route('experts') : route('marketplace.index');
+
+        return $subject->isPublic()
+            ? redirect()->to($inquiry->publicUrl())->with('status', 'Thanks, your '.($inquiry->isHire() ? 'request' : 'enquiry').' is with '.$inquiry->recipientLabel().'. They reply to '.$inquiry->email.'.')
+            : redirect()->to($fallback)->with('status', 'Thanks, your enquiry is confirmed.');
     }
 }

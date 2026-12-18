@@ -152,7 +152,7 @@
                 @if ($experts)
                     <ul class="mb-4 grid gap-2">
                         @foreach ($experts as $x)
-                            <li><b>{{ $x['name'] }}</b> <span class="text-sm text-muted-foreground">· {{ $x['role'] }}, {{ $x['place'] }}</span></li>
+                            <li>@if ($x['url'])<a href="{{ $x['url'] }}" class="font-bold">{{ $x['name'] }}</a>@else<b>{{ $x['name'] }}</b>@endif <span class="text-sm text-muted-foreground">· {{ $x['role'] }}, {{ $x['place'] }}</span></li>
                         @endforeach
                     </ul>
                 @endif

@@ -79,19 +79,25 @@
                     <livewire:consultations.request-form source="home" />
                 </x-ui.card>
 
-                <x-ui.card id="experts" title="Verified experts" flush>
+                @php $homeExperts = HomeContent::experts(4); @endphp
+                <x-ui.card id="experts" :title="($homeExperts[0]['sample'] ?? true) ? 'Verified experts' : 'Experts'" flush>
                     <ul class="m-0 list-none p-0">
-                        @foreach (HomeContent::experts() as $i => $x)
-                            <li class="flex items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0">
-                                <span class="grid size-10 flex-none place-items-center rounded-full text-sm font-bold text-fill-foreground {{ ['bg-ore', 'bg-claim', 'bg-ind', 'bg-muted-foreground'][$i % 4] }}" aria-hidden="true">
-                                    {{ collect(explode(' ', $x['name']))->map(fn ($w) => $w[0])->join('') }}
+                        @foreach ($homeExperts as $i => $x)
+                            <li class="relative flex items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0 hover:bg-card-head">
+                                <x-ui.avatar :name="$x['name']" :src="$x['photo']" class="size-10 flex-none text-sm" />
+                                <span class="min-w-0 flex-1">
+                                    @if ($x['url'])
+                                        <a href="{{ $x['url'] }}" class="block font-bold text-foreground after:absolute after:inset-0 hover:no-underline">{{ $x['name'] }}</a>
+                                    @else
+                                        <b class="block">{{ $x['name'] }}</b>
+                                    @endif
+                                    <span class="text-sm text-muted-foreground">{{ $x['role'] }} · {{ $x['place'] }}</span>
                                 </span>
-                                <span class="flex-1"><b class="block">{{ $x['name'] }}</b><span class="text-sm text-muted-foreground">{{ $x['role'] }} · {{ $x['place'] }}</span></span>
-                                <x-ui.badge variant="success">Verified</x-ui.badge>
+                                @if ($x['sample']) <x-ui.badge variant="success">Verified</x-ui.badge> @endif
                             </li>
                         @endforeach
                     </ul>
-                    <x-slot:footer><span class="flex w-full items-center justify-between gap-2 text-[13px] text-muted-foreground">Sample profiles until the expert network opens. <a href="{{ route('experts') }}" class="font-semibold">All experts</a></span></x-slot:footer>
+                    <x-slot:footer><span class="flex w-full items-center justify-between gap-2 text-[13px] text-muted-foreground">{{ ($homeExperts[0]['sample'] ?? true) ? 'Sample profiles until the expert network opens.' : 'Profiles reviewed by our team.' }} <a href="{{ route('experts') }}" class="font-semibold">All experts</a></span></x-slot:footer>
                 </x-ui.card>
             </aside>
         </div>

@@ -8,6 +8,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\ExchangeController;
+use App\Http\Controllers\Site\ExpertController;
 use App\Http\Controllers\Site\MarketplaceController;
 use App\Http\Controllers\Site\NewsController;
 use App\Http\Controllers\Site\PageController;
@@ -54,6 +55,7 @@ Route::permanentRedirect('/services/exploration-and-geology', '/services/core');
 Route::permanentRedirect('/services/licensing-and-compliance', '/services/governance');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
 Route::view('/experts', 'pages.experts')->name('experts');
+Route::get('/experts/{profile}', [ExpertController::class, 'show'])->name('experts.show');
 Route::view('/specimens', 'pages.specimens')->name('specimens');
 Route::view('/book', 'pages.book')->name('book');
 Route::get('/about', [PageController::class, 'about'])->name('about');
@@ -102,6 +104,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return redirect()->to($url && str_starts_with($url, url('/')) ? $url : route('dashboard.notifications'));
     })->name('dashboard.notifications.open');
+    // The professional network (FR-50 to FR-53): your own profile; staff review. Checked inside.
+    Route::view('/dashboard/profile', 'dashboard.profile')->name('dashboard.profile');
+    Route::view('/dashboard/profile-review', 'dashboard.profile-review')->middleware('can:profiles.moderate')->name('dashboard.profile-review');
     // Exchange orders (FR-73 to FR-76): parties see their own, staff with the all grant every one; checked inside.
     Route::view('/dashboard/orders', 'dashboard.orders')->name('dashboard.orders');
     Route::get('/dashboard/orders/{order}', fn (Order $order) => view('dashboard.order', ['order' => $order]))->name('dashboard.orders.show');

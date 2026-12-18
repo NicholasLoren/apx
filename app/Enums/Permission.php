@@ -11,6 +11,7 @@ enum Permission: string
 {
     case TeamMember = 'team.member';
     case ListingsModerate = 'listings.moderate';
+    case ProfilesModerate = 'profiles.moderate';
     case OrdersResolve = 'orders.resolve';
     case KycDecide = 'kyc.decide';
     case PricesOverride = 'prices.override';
@@ -39,6 +40,7 @@ enum Permission: string
         return match ($this) {
             self::TeamMember => 'Team member: sees the team\'s work, signs in with a password only',
             self::ListingsModerate => 'Approve or reject listings',
+            self::ProfilesModerate => 'Approve, send back or take down expert and company profiles',
             self::OrdersResolve => 'Settle disputed exchange orders, and see reported messages',
             self::KycDecide => 'Approve or reject KYC checks',
             self::PagesPublish => 'Publish pages and Help articles, or take Help articles off the site',

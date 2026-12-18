@@ -10,6 +10,7 @@ use App\Models\ListOption;
 use App\Models\Mineral;
 use App\Models\MineralGroup;
 use App\Models\Price;
+use App\Models\Profile;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,7 +33,7 @@ final class Lists
         'equipment-categories' => ['Equipment categories', 'The kinds of equipment sellers choose from on an equipment listing.', null],
         'services' => ['Consultation services', 'What visitors can ask for on the consultation form, and the filter on the consultations list.', null],
         'service-categories' => ['Service categories', 'The sections of the services catalogue. A category with no published service is not shown.', null],
-        'experts' => ['Expert categories', 'The kinds of professional visitors can ask for on the consultation form.', null],
+        'experts' => ['Expert categories', 'The kinds of professional visitors can ask for on the consultation form, and the disciplines on expert profiles (FR-54).', null],
         'reasons' => ['Reasons to send a listing back', 'Ready-made reasons moderators can add with one click when they ask for changes or take a listing down. They can still edit the text.', null],
     ];
 
@@ -99,7 +100,9 @@ final class Lists
             'service-categories' => $bySlug(Service::whereNotNull('category')->selectRaw('category, count(*) as n')->groupBy('category')->pluck('n', 'category')->all()),
             'payment-methods' => $bySlug(Listing::withTrashed()->whereNotNull('payment_methods')->pluck('payment_methods')->flatten()->countBy()->all()),
             'equipment-categories' => $bySlug(Listing::withTrashed()->whereNotNull('specs->category')->pluck('specs')->pluck('category')->filter()->countBy()->all()),
-            'experts' => $bySlug(Consultation::withTrashed()->whereNotNull('expert')->selectRaw('expert, count(*) as n')->groupBy('expert')->pluck('n', 'expert')->all()),
+            'experts' => $bySlug(collect(Consultation::withTrashed()->whereNotNull('expert')->selectRaw('expert, count(*) as n')->groupBy('expert')->pluck('n', 'expert'))
+                ->mergeRecursive(Profile::withTrashed()->whereNotNull('disciplines')->pluck('disciplines')->flatten()->countBy())
+                ->map(fn ($n) => array_sum((array) $n))->all()),
             default => [],
         };
     }

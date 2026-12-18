@@ -53,8 +53,10 @@ erDiagram
     listings }o--o{ minerals : "tagged (listing_mineral)"
     listings ||--o{ listing_media : has
 
-    users ||--o| profiles : "has (person)"
-    organisations ||--o| profiles : "has (firm)"
+    users ||--o{ profiles : "has (one person, one company)"
+    profiles }o--o{ profiles : "members (company_members)"
+    profiles }o--o{ minerals : "mineral_profile"
+    profiles }o--o{ districts : "district_profile"
 
     listings ||--o{ inquiries : "subject of"
     profiles ||--o{ inquiries : "subject of"
@@ -136,14 +138,16 @@ Seeded by `UgandaLocationsSeeder` from `kusaasira/uganda-geo` (MIT; scraped from
 | `listing_intents` | listing_id, intent; PK (listing_id, intent) | **built** | sale, lease, joint_venture; a table so browse can filter (FR-40) |
 | `listing_mineral` | listing_id, mineral_id; PK | **built** | Commodity tags |
 | `media` | Spatie media library | **built** (P0) | `listing_media` in the FRD is the `media` table with collections `images`, `video`, `documents`; `custom_properties` holds `is_public` and `sensitive` |
-| `inquiries` | id, subject_type, subject_id, user_id null, name, email, phone null, body, status, verified_at null, timestamps, deleted_at | **built** | Polymorphic: listing or profile (FR-44, FR-53) |
+| `inquiries` | id, subject_type, subject_id, user_id null, name, email, phone null, body, intent (`enquiry`/`hire`), status, verified_at null, timestamps, deleted_at | **built** | Polymorphic: listing or profile (FR-44, FR-53) |
 | `inquiry_messages` | id, inquiry_id, user_id null, body, timestamps | P3 | The thread |
 
 ### Professionals (MOD-06)
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `profiles` | id, profileable_type, profileable_id (user or organisation), slug, headline, bio, disciplines (JSON), status, timestamps, deleted_at | P4 | FULLTEXT (headline) |
+| `profiles` | id, user_id → users, kind (`individual`/`company`), slug unique, name, title, headline, bio, disciplines (JSON slugs from the `experts` list), languages (JSON), years_experience, qualifications, certifications, memberships, projects, contribution, fees, availability, website, links (JSON), status (`draft`/`pending`/`published`/`rejected`/`taken_down`), submitted_at, published_at, changed_at, reviewed_by, review_note, timestamps, deleted_at; unique (user_id, kind) | **built** (FR-50, FR-51, D-32) | Media: `logo` (companies, WebP) and `work` (public PDFs). `changed_at` marks a live profile edited since its last review |
+| `mineral_profile`, `district_profile` | profile_id, mineral_id / district_id; PK | **built** | Commodities and districts a profile works in |
+| `company_members` | company_id → profiles, member_id → profiles, role null, accepted_at null, invited_by null, timestamps; unique pair | **built** (FR-51) | Listed once accepted and both profiles are live |
 | `district_profile`, `mineral_profile` | pivots | P4 | Coverage and commodities |
 
 ### Consultations, orders, payments (MOD-07 to MOD-11)
@@ -175,8 +179,7 @@ Draft shapes, to settle when each is built.
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
 | `kyc_submissions` (extends the row above) | + document_type, document_expires_on null, address_proof_type, status `pending` / `verified` / `rejected` / `more_info` | P3 | Selfie and documents in an encrypted private collection (FR-112) |
-| `expert_profile` | profile_id, expert (slug) | P4 | Replaces `profiles.disciplines`. The categories are the `experts` list in `list_options` (**built**, FR-54) |
-| `profiles` (extends) | + title, qualifications, experience_years, projects, fees, availability, contribution; kind `expert` / `supplier` | P4 | FR-50, FR-55 |
+| `profiles` (extends) | kind `supplier` | P4 | FR-55 |
 | `service_provider` | service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13. The categories are the `service-categories` list (**built**, FR-14) |
 | `listing_checks` | listing_id, kind, checked_by, checked_on, expires_on null, note, withdrawn_at null | P3 | FR-46 |
 | `mines` | slug, name, district_id and finer units, operator null, coordinates null, consent_by, consent_on, consent_note, published_at null | P4 | FR-47 |

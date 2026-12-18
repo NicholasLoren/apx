@@ -59,4 +59,10 @@ class District extends Model
     {
         return 'slug';
     }
+
+    /** Expert and company profiles that work in this district (FR-50). */
+    public function profiles(): BelongsToMany
+    {
+        return $this->belongsToMany(Profile::class, 'district_profile');
+    }
 }

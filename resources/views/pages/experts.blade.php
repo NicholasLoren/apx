@@ -1,14 +1,24 @@
-@php $experts = \App\Support\HomeContent::experts(); @endphp
+@php $samples = \App\Support\HomeContent::expertsAreSamples(); $experts = $samples ? \App\Support\HomeContent::experts() : []; @endphp
 
 <x-layouts::app title="Mining experts in Uganda"
     description="Geologists, mining lawyers, ESG specialists and metallurgists in Uganda, checked by the APXTRACT team. Hire one directly or let us shortlist for you.">
     <x-apx.page-header title="Experts" eyebrow="Professional network"
-        lead="Geologists, lawyers, ESG specialists and metallurgists our team has checked: qualifications, registration and references.">
+        lead="Geologists, lawyers, ESG specialists, metallurgists and the firms they work for. Every profile is reviewed by our team before it shows here.">
         <x-slot:actions>
             <x-ui.button :href="route('book', ['service' => 'expert-sourcing'])" ping>Find me an expert</x-ui.button>
-            <x-ui.button :href="sign_up_url()" variant="default">Join as a professional</x-ui.button>
+            <x-ui.button :href="auth()->user()?->can('profiles.create') ? route('dashboard.profile') : (auth()->check() ? route('dashboard') : sign_up_url())" variant="default">
+                {{ auth()->user()?->can('profiles.create') ? 'Your profile' : 'Join as a professional' }}
+            </x-ui.button>
         </x-slot:actions>
     </x-apx.page-header>
+
+    @if (session('status'))
+        <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pb-4"><x-ui.alert variant="success">{{ session('status') }}</x-ui.alert></div>
+    @endif
+
+    @if (! $samples)
+        <livewire:experts.browse />
+    @else
 
     <div class="mx-auto max-w-[1240px] space-y-4 px-[max(16px,3vw)] pb-12">
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -32,6 +42,7 @@
                 </li>
             @endforeach
         </ul>
-        <x-apx.sample-notice>Sample profiles until the expert network opens (P4). Profiles, filters by discipline and district, and direct contact arrive with it.</x-apx.sample-notice>
+        <x-apx.sample-notice>Sample profiles until the first professional's profile is reviewed and published. Then this page lists real profiles, with filters by discipline, commodity and district, and direct contact.</x-apx.sample-notice>
     </div>
+    @endif
 </x-layouts::app>

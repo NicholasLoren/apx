@@ -185,7 +185,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | FR-52 | Experts index | Must | P4 | done | 18 Dec 2026. `/experts` filters by search, discipline, commodity, district, experience, taking work now, and professional or company, all in the URL. Public page `/experts/{slug}`. District and mineral pages and home show live profiles too; samples until the first is live (D-32) |
 | FR-53 | Contact / hire | Must | P4 | done | 18 Dec 2026, D-32. The profile page's form sends a question (an enquiry; the owner notified, guests confirm their email first, listed under My profile → Enquiries) or, while the professional is taking work, a hire request: since 19 Dec 2026 a service order (FR-70) for them to accept, which needs an account |
 | FR-54 | Expert categories | Must | P4 | done | 18 Dec 2026. The 22 categories are the `experts` dropdown list (Settings → Dropdown lists), used by the consultation form and profile disciplines; a category in use (by either) can be hidden, not deleted, and a profile keeps a hidden one it already has |
-| FR-55 | Equipment suppliers | Should | P4 | todo | Proposed priority. Needs FR-112 |
+| FR-55 | Equipment suppliers | Should | P4 | done | 19 Dec 2026. A third profile kind, `supplier`, for accounts that list equipment (Equipment supplier role): logo, the kinds of equipment supplied (the `equipment-categories` list), districts, and the same staff review and KYC gate as other profiles. `/suppliers` directory filters by equipment type and district (in the URL); the supplier page lists its live equipment listings as products, moderated as listings (FR-43). Suppliers stay out of the experts index |
 
 ### MOD-07 Consultation booking
 

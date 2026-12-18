@@ -24,7 +24,10 @@ class Profile extends Model implements HasMedia
 {
     use InteractsWithMedia, SoftDeletes;
 
-    public const KINDS = ['individual' => 'Professional', 'company' => 'Company'];
+    public const KINDS = ['individual' => 'Professional', 'company' => 'Company', 'supplier' => 'Equipment supplier'];
+
+    /** Kinds listed in the experts directory; suppliers have their own (FR-55). */
+    public const EXPERT_KINDS = ['individual', 'company'];
 
     public const AVAILABILITY = ['available' => 'Taking new work', 'limited' => 'Limited availability', 'unavailable' => 'Not taking new work'];
 
@@ -120,7 +123,7 @@ class Profile extends Model implements HasMedia
 
     public function isCompany(): bool
     {
-        return $this->kind === 'company';
+        return $this->kind !== 'individual'; // companies and suppliers: a logo, people, years in operation
     }
 
     public function takesWork(): bool
@@ -146,9 +149,25 @@ class Profile extends Model implements HasMedia
     }
 
     /** @return list<string> */
+    /** The dropdown list a profile's "disciplines" come from: equipment categories for a supplier (FR-55). */
+    public function disciplineList(): string
+    {
+        return $this->isSupplier() ? 'equipment-categories' : 'experts';
+    }
+
+    public function isSupplier(): bool
+    {
+        return $this->kind === 'supplier';
+    }
+
+    public function scopeExperts(Builder $q): Builder
+    {
+        return $q->whereIn('kind', self::EXPERT_KINDS);
+    }
+
     public function disciplineNames(): array
     {
-        $names = Lists::names('experts');
+        $names = Lists::names($this->disciplineList());
 
         return array_values(array_filter(array_map(fn ($s) => $names[$s] ?? null, $this->disciplines ?? [])));
     }

@@ -7,12 +7,13 @@
             ['News', 'Mineral developments in the region', route('news')],
             ['Specimen catalogue', 'Photographs of each mineral', route('specimens')],
         ]],
-        'Marketplace' => ['match' => ['marketplace.*'], 'items' => [
+        'Marketplace' => ['match' => ['marketplace.*', 'suppliers'], 'items' => [
             ['All listings', 'Checked by our moderators', route('marketplace.index')],
             ['Ore and concentrate', null, route('marketplace.index', ['type' => 'ore'])],
             ['Tailings', null, route('marketplace.index', ['type' => 'tailings'])],
             ['Mines and claims', null, route('marketplace.index', ['type' => 'claim'])],
             ['Equipment', null, route('marketplace.index', ['type' => 'equipment'])],
+            ['Equipment suppliers', 'Who sells and hires out equipment', route('suppliers')],
         ]],
         // The P2P exchange (docs/09-p2p-exchange.md): order on an offer, agree terms in the order chat.
         'Exchange' => ['match' => ['exchange.*'], 'items' => [

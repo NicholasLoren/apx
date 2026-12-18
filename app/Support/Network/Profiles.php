@@ -30,14 +30,17 @@ class Profiles
     {
         $this->allow($user->can('profiles.create'));
         if (! array_key_exists($kind, Profile::KINDS)) {
-            throw ValidationException::withMessages(['kind' => 'Choose a professional or a company profile.']);
+            throw ValidationException::withMessages(['kind' => 'Choose a professional, company or supplier profile.']);
+        }
+        if ($kind === 'supplier' && ! $user->can('listings.create')) {
+            throw ValidationException::withMessages(['kind' => 'A supplier profile is for accounts that list equipment. Ask for the Equipment supplier role first.']);
         }
         if ($user->profiles()->withTrashed()->where('kind', $kind)->exists()) {
             throw ValidationException::withMessages(['kind' => 'You already have a '.strtolower(Profile::KINDS[$kind]).' profile.']);
         }
 
         $profile = $user->profiles()->create([
-            'kind' => $kind, 'name' => $kind === 'company' ? 'New company' : $user->name, 'status' => ProfileStatus::Draft,
+            'kind' => $kind, 'name' => $kind === 'individual' ? $user->name : 'New company', 'status' => ProfileStatus::Draft,
         ]);
         $this->auditor->record('profile.created', $profile, ['kind' => $kind], actor: $user);
 
@@ -90,7 +93,7 @@ class Profiles
         return array_values(array_filter([
             mb_strlen(trim((string) $profile->headline)) < 10 ? 'a headline' : null,
             mb_strlen(trim((string) $profile->bio)) < 120 ? 'an introduction of at least 120 characters' : null,
-            empty($profile->disciplines) ? 'at least one discipline' : null,
+            empty($profile->disciplines) ? ($profile->isSupplier() ? 'the kinds of equipment you supply' : 'at least one discipline') : null,
             $profile->districts()->doesntExist() ? 'the districts you work in' : null,
             ! $profile->isCompany() && $profile->years_experience === null ? 'your years of experience' : null,
         ]));

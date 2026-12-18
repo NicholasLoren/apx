@@ -104,7 +104,9 @@ enum Role: string
             self::Analyst => $every(Resource::Prices) + $grant(Resource::Minerals, [$B, $V, $C, $U, $E]) + $every(Resource::News)
                 + $grant(Resource::Listings, [$B, $V]) + $self
                 + $special(Permission::TeamMember, Permission::PricesOverride, Permission::NewsPublish),
-            self::Lister, self::EquipmentSupplier => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $work + $self,
+            self::Lister => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $work + $self,
+            // FR-55: a supplier lists equipment and keeps a supplier profile.
+            self::EquipmentSupplier => $grant(Resource::Listings, [$B, $V, $U, $D, $R], Scope::Own) + $grant(Resource::Listings, [$C]) + $trade + $work + $profile + $self,
             self::Professional, self::Company => $enquire + $trade + $work + $profile + $self,
             self::Client => $enquire + $trade + $work + $self,
         };

@@ -11,7 +11,7 @@
 
 <x-layouts::app :title="$p->name.($p->title ? ', '.$p->title : '')" :description="$p->headline ?: $p->name.' on '.config('app.name')" :noindex="$preview">
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Experts' => route('experts'), $p->name => null]" />
+        <x-apx.breadcrumbs :items="$p->isSupplier() ? ['Equipment suppliers' => route('suppliers'), $p->name => null] : ['Experts' => route('experts'), $p->name => null]" />
     </div>
 
     @if ($preview)
@@ -65,6 +65,21 @@
                     @endif
                 </dl>
             </x-ui.card>
+
+            @if ($products->isNotEmpty())
+                <x-ui.card title="Products" flush>
+                    <ul>
+                        @foreach ($products as $l)
+                            <li class="border-b border-border-soft last:border-0">
+                                <a href="{{ route('marketplace.show', $l->slug) }}" class="flex flex-wrap items-baseline gap-x-3 px-[15px] py-3 text-foreground hover:bg-card-head hover:no-underline">
+                                    <b class="min-w-0 flex-1">{{ $l->title }}</b>
+                                    @if ($l->district) <span class="text-sm text-muted-foreground">{{ $l->district->name }}</span> @endif
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.card>
+            @endif
 
             @if ($p->services->isNotEmpty())
                 <x-ui.card title="Services" flush>

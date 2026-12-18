@@ -174,7 +174,7 @@ class HomeContent
             return array_values(array_filter(self::sampleExperts(), $sample ?? fn () => true));
         }
 
-        $live = Profile::published()->when($narrow, $narrow)->with('districts', 'minerals:id,slug', 'owner.media', 'media')
+        $live = Profile::published()->experts()->when($narrow, $narrow)->with('districts', 'minerals:id,slug', 'owner.media', 'media')
             ->orderByRaw("availability = 'unavailable'")->latest('published_at')->limit($limit)->get();
 
         return $live->map(fn (Profile $p) => [
@@ -204,7 +204,7 @@ class HomeContent
 
     public static function expertsAreSamples(): bool
     {
-        return ! Profile::published()->exists();
+        return ! Profile::published()->experts()->exists();
     }
 
     /**

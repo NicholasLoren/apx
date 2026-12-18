@@ -181,7 +181,7 @@ Draft shapes, to settle when each is built.
 
 | Table | Columns | Phase | Notes |
 |---|---|---|---|
-| `profiles` (extends) | kind `supplier` | P4 | FR-55 |
+| `profiles` (extends) | kind `supplier`: `disciplines` hold equipment-category slugs | **built** | FR-55 |
 | `service_provider` | service_id, profile_id, fee_minor null, currency, status, reason null | P4 | FR-13. The categories are the `service-categories` list (**built**, FR-14) |
 | `listing_checks` | listing_id, kind, checked_by, checked_on, expires_on null, note, withdrawn_at null | P3 | FR-46 |
 | `mines` | slug, name, district_id and finer units, operator null, coordinates null, consent_by, consent_on, consent_note, published_at null | P4 | FR-47 |

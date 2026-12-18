@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
+use App\Models\Listing;
 use App\Models\Profile;
 use Illuminate\View\View;
 
@@ -23,7 +24,12 @@ class ExpertController extends Controller
             'services' => fn ($q) => $q->where('status', 'published')->orderBy('title'),
         ]);
 
-        return view('pages.experts.show', ['profile' => $profile, 'preview' => $preview]);
+        // FR-55: a supplier's products are its live equipment listings.
+        $products = $profile->isSupplier()
+            ? Listing::published()->where('owner_id', $profile->user_id)->whereHas('type', fn ($q) => $q->where('slug', 'equipment'))->with('district:id,name')->latest('published_at')->limit(24)->get()
+            : collect();
+
+        return view('pages.experts.show', ['profile' => $profile, 'preview' => $preview, 'products' => $products]);
     }
 
     /** FR-13: one service a provider offers, with how to order it. Owners and staff preview it before it is live. */

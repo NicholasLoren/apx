@@ -56,7 +56,7 @@ class Browse extends Component
 
     public static function live(): Builder
     {
-        return Profile::published();
+        return Profile::published()->experts();
     }
 
     public function render()

@@ -6,7 +6,9 @@
     $starts = [
         'individual' => ['user-round', 'A professional', 'Your own profile: what you do, where, your qualifications and work. Clients contact or hire you directly.'],
         'company' => ['building-2', 'A company', 'Your firm: its services, experience and the people who work with you.'],
+        'supplier' => ['truck', 'An equipment supplier', 'Your equipment business in the supplier directory, with the equipment you list on the marketplace as its products.'],
     ];
+    $supplier = $kind === 'supplier';
     $background = [
         'qualifications' => ['Qualifications', 'Degrees and where from.'],
         'certifications' => ['Certifications and licences', 'Registration (for example with the Uganda Institution of Professional Engineers), licences, competent-person status.'],
@@ -26,7 +28,7 @@
         @else
             <div class="grid gap-4 md:grid-cols-2">
                 @foreach ($starts as $k => [$icon, $label, $text])
-                    @continue(in_array($k, $mine, true))
+                    @continue(in_array($k, $mine, true) || ! array_key_exists($k, $kinds))
                     <x-ui.card>
                         <div class="flex items-start gap-4">
                             <span class="grid size-12 flex-none place-items-center rounded border border-border bg-card-head"><x-ui.icon :name="$icon" class="size-6 text-muted-foreground" /></span>
@@ -43,9 +45,9 @@
     @else
         {{-- Which profile, and which part of it --}}
         <div class="flex flex-wrap items-center gap-3">
-            @if (count($mine) > 1 || ($canCreate && count($mine) < 2))
+            @if (count($mine) > 1 || ($canCreate && count($mine) < count($kinds)))
                 <div class="flex gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="Profile">
-                    @foreach (Profile::KINDS as $k => $label)
+                    @foreach ($kinds as $k => $label)
                         @if (in_array($k, $mine, true))
                             <button type="button" wire:click="switchKind('{{ $k }}')" aria-pressed="{{ $kind === $k ? 'true' : 'false' }}"
                                     class="min-h-9 cursor-pointer rounded-[3px] px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">{{ $label }}</button>
@@ -234,7 +236,7 @@
                         <x-ui.card title="What and where">
                             <div class="grid gap-5">
                                 <fieldset>
-                                    <legend class="text-[15px] font-semibold">Disciplines <span class="font-normal text-muted-foreground">(up to 8)</span></legend>
+                                    <legend class="text-[15px] font-semibold">{{ $supplier ? 'Equipment you supply' : 'Disciplines' }} <span class="font-normal text-muted-foreground">(up to 8)</span></legend>
                                     <div class="mt-2 flex flex-wrap gap-2">
                                         @foreach ($disciplineOptions as $slug => $label)
                                             <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-checked:border-link has-checked:bg-link/10 has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">

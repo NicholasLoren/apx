@@ -163,6 +163,12 @@ class ProfileForm extends Component
         $this->districtIds = array_values(array_filter($this->districtIds, fn ($d) => $d !== $id));
     }
 
+    /** Where disciplines come from: equipment categories for a supplier (FR-55). */
+    private function listName(): string
+    {
+        return $this->kind === 'supplier' ? 'equipment-categories' : 'experts';
+    }
+
     protected function rules(): array
     {
         $company = $this->kind === 'company';
@@ -173,7 +179,7 @@ class ProfileForm extends Component
             'headline' => ['nullable', 'string', 'max:160'],
             'bio' => ['nullable', 'string', 'max:5000'],
             'disciplines' => ['array', 'max:8'],
-            'disciplines.*' => [Rule::in(array_keys(Lists::names('experts')))], // a hidden one already chosen stays valid (FR-54)
+            'disciplines.*' => [Rule::in(array_keys(Lists::names($this->listName())))], // a hidden one already chosen stays valid (FR-54)
             'minerals' => ['array', 'max:12'],
             'minerals.*' => [Rule::exists('minerals', 'slug')],
             'districtIds' => ['array', 'max:'.self::MAX_DISTRICTS],
@@ -412,7 +418,8 @@ class ProfileForm extends Component
             'mine' => $user->profiles()->pluck('kind')->all(),
             'canCreate' => $user->can('profiles.create'),
             'missing' => $profile ? Profiles::missing($profile) : [],
-            'disciplineOptions' => Lists::options('experts') + array_intersect_key(Lists::names('experts'), array_flip($this->disciplines)),
+            'disciplineOptions' => Lists::options($this->listName()) + array_intersect_key(Lists::names($this->listName()), array_flip($this->disciplines)),
+            'kinds' => array_filter(Profile::KINDS, fn ($label, $k) => $k !== 'supplier' || $user->can('listings.create'), ARRAY_FILTER_USE_BOTH),
             'allMinerals' => Mineral::orderBy('sort')->get(['name', 'slug']),
             'districtOptions' => District::orderBy('name')->pluck('name', 'id')->all(),
             'members' => $profile?->isCompany() ? $profile->members()->with('owner')->orderByPivot('created_at')->get() : collect(),

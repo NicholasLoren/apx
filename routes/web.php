@@ -60,6 +60,7 @@ Route::permanentRedirect('/services/licensing-and-compliance', '/services/govern
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
 Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::view('/experts', 'pages.experts')->name('experts');
+Route::view('/suppliers', 'pages.suppliers')->name('suppliers');
 Route::get('/experts/{profile}', [ExpertController::class, 'show'])->name('experts.show');
 Route::get('/experts/{profile}/services/{slug}', [ExpertController::class, 'service'])->name('experts.service');
 Route::view('/specimens', 'pages.specimens')->name('specimens');

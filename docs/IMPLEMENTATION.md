@@ -152,7 +152,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | FR-32 | Demand figures | Should | P2 | done | `minerals.demand_*`, edited on Dashboard → Prices (`minerals.update`); figure, unit, year and source all required; atlas page card “Reported global demand … Not a live figure.” `PriceQuotesTest.php` |
 | FR-33 | Admin price override | Must | P2 | done | `price_quotes`: manual quote with reason and end date (at most `prices.quote_max_days`, default 14), `prices.override`; replaces the shown price and hides the 30-day change until it expires or is ended; audited `price.quoted` / `price.quote_ended`. `PriceQuotesTest.php` |
 | FR-34 | Automatic price feed | Must | P2 | blocked | Proposed priority. D-25. Blocked on provider choice and LME display rights |
-| FR-35 | Local buying prices | Should | P2 | todo | Proposed priority.  |
+| FR-35 | Local buying prices | Should | P2 | done | 18 Dec 2026. `local_prices`, entered under Dashboard → Prices (same permissions as prices) with district, optional place, currency, unit, date and a required source; corrections and removals are audited. The atlas page shows a separate "Local buying prices" card: the latest entry per place in the last 12 months, at most six, each labelled "Local buying price". Never in the global price, its chart or the ticker. `LocalPricesTest.php` |
 
 ### MOD-05 Marketplace
 

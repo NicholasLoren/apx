@@ -7,7 +7,7 @@
 | Sources | Owner's "Marketplace Review Edits" (the long brief, **A**) and "My edits and queries" (**B**) |
 | Decisions | D-23 to D-27 in [IMPLEMENTATION.md](IMPLEMENTATION.md) |
 
-**Built so far:** step 1 except the cadastre link: T-40 (wording) and FR-63 (consultation details). From step 4: FR-14 (service categories). Requirement text is in [02-functional-requirements.md](02-functional-requirements.md). Priorities of new requirements are proposed and need the product owner's written approval (FRD §7, change control).
+**Built so far:** step 1 except the cadastre link: T-40 (wording) and FR-63 (consultation details). From step 4: FR-14 (service categories) and FR-35 (local buying prices). Requirement text is in [02-functional-requirements.md](02-functional-requirements.md). Priorities of new requirements are proposed and need the product owner's written approval (FRD §7, change control).
 
 ## 1. Remarks and where they go
 

@@ -39,15 +39,15 @@
         </span>
     @endif
     <nav class="ml-auto flex items-center gap-0.5" aria-label="Pages">
-        <button type="button" class="{{ $btn }}" wire:click="previousPage" @disabled($rows->onFirstPage()) aria-label="Previous page"><x-ui.icon name="chevron-left" class="size-4" /></button>
+        <button type="button" class="{{ $btn }}" wire:click="previousPage('{{ $rows->getPageName() }}')" @disabled($rows->onFirstPage()) aria-label="Previous page"><x-ui.icon name="chevron-left" class="size-4" /></button>
         @foreach ($pages as $p)
             @if ($p === '…')
                 <span class="px-1">…</span>
             @else
-                <button type="button" wire:click="gotoPage({{ $p }})" @if ($p === $cur) aria-current="page" @endif
+                <button type="button" wire:click="gotoPage({{ $p }}, '{{ $rows->getPageName() }}')" @if ($p === $cur) aria-current="page" @endif
                         class="{{ $btn }} aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground">{{ $p }}</button>
             @endif
         @endforeach
-        <button type="button" class="{{ $btn }}" wire:click="nextPage" @disabled(! $rows->hasMorePages()) aria-label="Next page"><x-ui.icon name="chevron-right" class="size-4" /></button>
+        <button type="button" class="{{ $btn }}" wire:click="nextPage('{{ $rows->getPageName() }}')" @disabled(! $rows->hasMorePages()) aria-label="Next page"><x-ui.icon name="chevron-right" class="size-4" /></button>
     </nav>
 </div>

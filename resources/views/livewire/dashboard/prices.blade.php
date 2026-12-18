@@ -39,7 +39,7 @@
     </nav>
 
     @if ($mineral)
-        <div class="grid gap-6" wire:key="prices-{{ $mineral->id }}">
+        <div class="grid grid-cols-1 gap-6" wire:key="prices-{{ $mineral->id }}">
             <x-ui.card :title="$mineral->name">
                 @if ($mineral->published)
                     <x-slot:heading>
@@ -238,6 +238,8 @@
                     @if ($entries->hasPages()) <div class="mt-4"><x-ui.pager :rows="$entries" :sizes="false" /></div> @endif
                 @endif
             </x-ui.card>
+
+            <livewire:dashboard.local-prices :mineral-id="$mineral->id" :key="'local-'.$mineral->id" />
         </div>
     @else
         <x-ui.empty icon="trending-up" title="No minerals yet">

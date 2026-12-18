@@ -122,6 +122,23 @@
                 @endif
             </x-ui.card>
 
+            @if ($localPrices->isNotEmpty())
+                <x-ui.card title="Local buying prices" description="What buyers in Uganda reported paying. Not the global price: local prices depend on grade, quantity and the buyer.">
+                    <ul class="grid gap-3">
+                        @foreach ($localPrices as $lp)
+                            <li class="border-b border-border-soft pb-3 last:border-0 last:pb-0">
+                                <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+                                    <span class="font-mono text-lg font-semibold">{{ $lp->shown() }}</span>
+                                    <span class="text-sm text-muted-foreground">{{ $lp->recorded_on->apxDate() }}</span>
+                                </p>
+                                <p class="text-sm">Local buying price, {{ $lp->location() }}</p>
+                                <p class="text-[13px] text-muted-foreground">Source: {{ $lp->source }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.card>
+            @endif
+
             @if ($demand = $mineral['demand'])
                 <x-ui.card title="Reported global demand">
                     <p class="font-mono text-2xl font-semibold">{{ App\Support\Format::number($demand['value'], strlen(rtrim(Illuminate\Support\Str::after(number_format($demand['value'], 3, '.', ''), '.'), '0'))) }} {{ $demand['unit'] }}</p>

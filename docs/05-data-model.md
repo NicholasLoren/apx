@@ -178,7 +178,7 @@ Draft shapes, to settle when each is built.
 | `mines` | slug, name, district_id and finer units, operator null, coordinates null, consent_by, consent_on, consent_note, published_at null | P4 | FR-47 |
 | `price_feeds` (extends) | + symbol, source unit, stale_hours, max_change | P2 | FR-34 |
 | `price_ticks` | mineral_id, amount, unit, market_at, fetched_at, source | P2 | Intraday prices; the day's last one becomes the `prices` entry, which stays one per day |
-| `local_prices` | mineral_id, district_id null, amount_minor, currency, unit, recorded_on, source | P2 | FR-35 |
+| `local_prices` | mineral_id, price_minor, currency, unit, district_id, place null, recorded_on, source, created_by, updated_by | **built** (P2) | FR-35. Never joined with `prices`: the atlas shows the latest entry per place in the last 12 months in its own card |
 | `news_items` | title, summary, url (unique), source, country, published_on, status, reviewed_by | P2 | FR-123 |
 | `commission_rules` | scope (`default` / category / provider), scope_id null, rate_bp, borne_by, due_on, refund_rule, starts_at, created_by | P5 | Basis points, 500 to 1000. Rows are added, never edited (FR-83) |
 | `orders` (extends) | + commission_rate_bp, commission_minor, net_minor, terms (JSON) | P5 | Copied when booked |

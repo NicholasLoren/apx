@@ -58,6 +58,12 @@ class Mineral extends Model implements HasMedia
     }
 
     /** Prices by day (Dashboard → Prices), oldest first. */
+    /** What buyers in Uganda paid (FR-35), newest first. Never part of the benchmark. */
+    public function localPrices(): HasMany
+    {
+        return $this->hasMany(LocalPrice::class)->orderByDesc('recorded_on')->orderByDesc('id');
+    }
+
     public function prices(): HasMany
     {
         return $this->hasMany(Price::class)->orderBy('recorded_on');

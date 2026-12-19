@@ -27,7 +27,7 @@ class PageController extends Controller
     public function help(): View
     {
         return view('pages.help.index', [
-            'sections' => Page::published()->where('kind', 'help')->orderBy('sort')->orderBy('title')->get(['slug', 'title', 'summary', 'section'])
+            'sections' => Page::published()->visibleTo(auth()->user())->where('kind', 'help')->orderBy('sort')->orderBy('title')->get(['slug', 'title', 'summary', 'section'])
                 ->groupBy('section')
                 ->sortBy(fn ($pages, $section) => array_search($section, array_keys(Page::SECTIONS), true)),
         ]);
@@ -35,11 +35,11 @@ class PageController extends Controller
 
     public function article(string $slug): View
     {
-        $page = Page::published()->where('kind', 'help')->where('slug', $slug)->firstOrFail();
+        $page = Page::published()->visibleTo(auth()->user())->where('kind', 'help')->where('slug', $slug)->firstOrFail();
 
         return view('pages.help.show', [
             'page' => $page,
-            'related' => Page::published()->where('kind', 'help')->where('section', $page->section)->whereKeyNot($page->id)
+            'related' => Page::published()->visibleTo(auth()->user())->where('kind', 'help')->where('section', $page->section)->whereKeyNot($page->id)
                 ->orderBy('sort')->orderBy('title')->get(['slug', 'title']),
         ]);
     }

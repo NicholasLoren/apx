@@ -1,10 +1,25 @@
 {{-- Help Center (FR-03): published articles by topic, from Dashboard → Pages. --}}
 <x-layouts::app title="Help Center"
-    description="How APXTRACT works: accounts, consultations, listing and selling, enquiries, identity checks and payments.">
+    description="How APXTRACT works: accounts, buying, orders on the exchange, listing and selling, experts and hiring, identity checks and payments.">
     <x-apx.page-header title="Help Center" eyebrow="Support"
-        lead="How APXTRACT works, step by step. Can't find what you need? Ask us through the consultation form.">
+        lead="How APXTRACT works, step by step. Look for the help icon on any page to open the article for it. Can't find what you need? Ask us through the consultation form.">
         <x-slot:actions><x-ui.button variant="default" :href="route('book')">Contact us</x-ui.button></x-slot:actions>
     </x-apx.page-header>
+
+    <div class="mx-auto grid max-w-[1240px] gap-4 px-[max(16px,3vw)] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <a href="{{ route('help.show', 'how-apxtract-works') }}" class="flex items-center gap-4 rounded border border-border bg-card p-[15px] text-foreground shadow-panel hover:border-link hover:no-underline">
+            <x-ui.icon name="compass" class="size-8 flex-none text-link" />
+            <span><b class="block text-lg">Start here: how APXTRACT works</b><span class="text-[15px] text-muted-foreground">A short tour of the atlas, marketplace, orders, experts, services and your dashboard.</span></span>
+        </a>
+        <form method="get" action="{{ route('search') }}" role="search" aria-label="Search help" class="grid content-center gap-2 rounded border border-border bg-card p-[15px] shadow-panel">
+            <label for="help-q" class="font-semibold">Search help</label>
+            <input type="hidden" name="type" value="help">
+            <div class="flex gap-2">
+                <x-ui.input id="help-q" type="search" name="q" maxlength="100" placeholder="e.g. pay a seller, dispute, verify" class="flex-1" />
+                <x-ui.button type="submit">Search</x-ui.button>
+            </div>
+        </form>
+    </div>
 
     <div class="mx-auto grid max-w-[1240px] gap-6 px-[max(16px,3vw)] pb-14 md:grid-cols-2">
         @forelse ($sections as $section => $articles)

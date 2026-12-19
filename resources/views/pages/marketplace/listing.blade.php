@@ -129,6 +129,7 @@
             @if (! $preview && $listing->isOrderableType() && $listing->payment_methods)
                 <x-ui.card title="Order" id="order">
                     <livewire:exchange.start-order :listing="$listing" />
+                    <x-ui.help-link slug="exchange-orders" class="mt-3">How ordering works</x-ui.help-link>
                 </x-ui.card>
             @endif
 

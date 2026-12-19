@@ -369,20 +369,381 @@ APXTRACT does not hold money for private deals between buyers and sellers. Check
 MD, true],
             ['kyc', 'identity-checks', 'Identity checks for sellers',
                 'Why we check the identity of sellers and firms, and what you will need.', <<<'MD'
-Before a listing can be submitted for review, sellers and the firms they list for will need to pass an identity check (KYC). Drafting a listing does not need one.
+When identity checks are on, you verify once, in **Dashboard → Verify your identity**. Our team may also require a verified identity before listings and profiles can be published.
 
-You will be asked for an identity document and, for a firm, its registration and mining or dealer licence. Our team reviews the documents and tells you the result. Documents are stored privately and seen only by the staff who check them.
+## What you need
 
-This article will be completed when identity checks open.
+- **An identity document**: national ID, passport or driving licence.
+- **Proof of address**: a bank statement from the last three months, a utility bill or an official letter.
+- **A selfie**, so we can match you to the document.
+- **For a firm**: its name, registration number and registration documents, and its mining or dealer licence number if it has one.
+
+## What happens next
+
+Our team reviews your documents and either verifies you, asks for more information (saying what to fix), or rejects the check with a reason. You can send a new check after that. Once verified, a badge shows your level: see [Verification levels](/help/verification-levels). We remind you before your document expires.
+
+Documents are stored privately. Only the staff who check them can open them, and every opening is recorded.
 MD, false],
             ['payments', 'paying-for-services', 'Paying for services',
                 'How deposits, invoices and receipts will work for APXTRACT services.', <<<'MD'
-Payments for APXTRACT services will be made in your dashboard against an accepted quote, with an invoice and a receipt for each payment.
+For work APXTRACT does for you, our team issues an **invoice** on your service order. It shows its number, the amount, any VAT, our bank details and the date to pay by.
 
-APXTRACT does not hold money for private deals between buyers and sellers on the marketplace.
+1. Pay by bank transfer, using the invoice number as the reference.
+2. Our team records your payment when it arrives.
+3. A **receipt** is then available on the invoice.
 
-This article will be completed when online payments open. Until then, the quote you accept explains how to pay.
+Find your invoices on the service order and in **Dashboard → My money**. Open one to print it or save it as a PDF.
+
+APXTRACT does not hold money for trades between buyers and sellers on the exchange: those are paid to the seller directly. See [Paying for an order](/help/paying-for-an-order).
 MD, false],
+            ['getting-started', 'how-apxtract-works', 'How APXTRACT works',
+                'A short tour of everything on APXTRACT: the atlas, the marketplace and exchange, experts and suppliers, services, and your dashboard.', <<<'MD'
+APXTRACT brings Uganda's minerals sector into one place. Here is what each part does and where to start.
+
+## Learn about minerals
+
+- **[Mineral atlas](/atlas)**: every commodity in the national inventory, with where it occurs, the stated resource and its source, and the global price.
+- **[Prices](/prices)**: global prices with their date and source, and local buying prices that buyers reported.
+- **[Districts](/districts)** and the **[mines register](/mines)**: where minerals are found and which mines have agreed to be listed.
+- **[Mineral news](/news)**: summaries of news about minerals in Uganda, each with its source.
+
+## Buy and sell
+
+- **[Marketplace](/marketplace)**: ore, tailings, claims, mines and equipment. Our team checks every listing before it goes live. See [List ore, tailings, a claim or equipment](/help/list-for-sale).
+- **Orders**: ore, tailings and equipment offers with a price can be ordered online. Buyer and seller agree terms, then the buyer pays the seller directly by bank or card, and the order tracks each step to handover. See [Orders on the exchange](/help/exchange-orders).
+- **Enquiries**: for anything else, ask the seller a question from the listing. See [Send an enquiry](/help/send-an-enquiry).
+
+## Find people and hire them
+
+- **[Experts](/experts)**: geologists, lawyers, surveyors and other professionals and firms whose profiles our team reviewed.
+- **[Suppliers](/suppliers)**: firms that sell or lease mining equipment.
+- **[Services](/services)**: work APXTRACT delivers itself, from field assessment to project management. Order a package, ask for a quote, or [book a consultation](/book).
+
+See [Find and hire an expert](/help/find-an-expert) and [Service orders](/help/service-orders).
+
+## Your dashboard
+
+Everything you do lives in your [dashboard](/dashboard): your listings, orders, service orders, saved offers, payments and notifications. See [Your dashboard](/help/your-dashboard).
+
+## Trust and safety
+
+- Our team checks listings and profiles before they go live, and lists each check it made on the listing.
+- When identity checks are on, people verify once, and a badge shows their level. See [Verification levels](/help/verification-levels).
+- APXTRACT does not hold money for trades between buyers and sellers. Pay only into the account the seller gives in the order, and never because of a message elsewhere.
+- Every order has a chat that is kept for the record, and our team settles disputes.
+
+Can't find what you need? Use the help icon at the top of any page, or [contact us](/book).
+MD, true],
+            ['getting-started', 'your-dashboard', 'Your dashboard',
+                'What each part of your dashboard is for, and where notifications, saved offers and your money are.', <<<'MD'
+Open your dashboard from **Dashboard** at the top of any page once you are signed in. The menu on the left shows only what you can use.
+
+{cards}
+
+- :layout-dashboard: **Overview**: What needs you now, such as orders waiting for a reply or payment.
+- :clipboard-list: **My trades**: Your exchange orders as buyer or seller, each with its chat. See [Orders on the exchange](/help/exchange-orders).
+- :briefcase: **My service orders**: Work you ordered or were hired for. See [Service orders](/help/service-orders).
+- :package: **My listings**: Your offers, drafts and listings in review. See [List ore, tailings, a claim or equipment](/help/list-for-sale).
+- :wallet: **My money**: Payments you made and received, and your invoices. See [My money](/help/my-money).
+- :bookmark: **Saved**: Offers you saved and sellers you follow. See [Save offers and follow sellers](/help/save-offers-and-follow-sellers).
+
+## Notifications
+
+The bell at the top shows what changed: a reply, a new order, a payment. Most also come by email; chat messages show in the bell only. **All notifications** keeps the full list.
+
+## Help on every screen
+
+The **?** icon at the top, and **How this works** under a screen's title, open the article for that screen.
+
+## Your account
+
+Your name, password, sign-in methods and email are under your name at the top right. From there you can also [download or delete your data](/help/your-data).
+MD, true],
+            ['buying', 'save-offers-and-follow-sellers', 'Save offers and follow sellers',
+                'Keep offers you are interested in, follow sellers, and hear when prices drop or new offers appear.', <<<'MD'
+Sign in, open an offer, and choose:
+
+- **Save offer**: keeps it in **Dashboard → Saved**. We tell you when its price drops, or when a paused offer takes orders again.
+- **Follow the seller**: we tell you when that seller's next offer goes live.
+
+Alerts appear in the bell and, unless our team has turned these emails off, by email. Remove an offer or unfollow a seller from **Dashboard → Saved** or from the offer itself, at any time. Sellers are not told who saved or follows them.
+MD, true],
+            ['exchange', 'exchange-orders', 'Orders on the exchange: how they work',
+                'From an offer to a completed order: agreeing terms, paying the seller, handover, inspection and rating.', <<<'MD'
+Ore, tailings and equipment offers with a price can be ordered online. Each order has its own page in **Dashboard → My trades**, with a chat that keeps every step for the record.
+
+{steps}
+
+1. **Start an order.** On the offer, choose the quantity, payment method, how it changes hands and how many days you need to inspect it (up to 30). If the seller marked the price open to negotiation, you can propose your own.
+2. **Agree terms.** The seller accepts or sends a counteroffer. Either side can counter until one accepts the terms on the table. The quantity is then set aside on the offer, and the order shows a date to pay by. You can print the agreed terms from the order.
+3. **Pay the seller.** The seller adds their payment details in the order. You pay them directly, then record it in the order with its reference and proof. See [Paying for an order](/help/paying-for-an-order).
+4. **Seller confirms the money arrived.** Only then does handover start. If it has not arrived, the seller says so and the order waits for payment again.
+5. **Handover and inspection.** The seller records the handover. You confirm receipt, or raise a problem within the inspection days. See [Handover and inspection](/help/handover-and-inspection).
+6. **Rate each other.** Once the order is complete, each side can rate the other once, from 1 to 5 stars.
+
+## Cancelling
+
+Before terms are agreed, either side can cancel. After agreement and before any payment is recorded, either side can cancel with a reason. If the pay-by date passes without payment, both sides are told, and the seller may cancel. Once money may have changed hands, an order cannot be cancelled: [open a dispute](/help/order-disputes) instead.
+
+## Limits
+
+When identity checks are on, large orders may need one or both sides to verify further first. See [Verification levels](/help/verification-levels).
+MD, true],
+            ['exchange', 'paying-for-an-order', 'Paying for an order',
+                'How to pay a seller safely, and how to record the payment so the seller can confirm it.', <<<'MD'
+APXTRACT does not hold the money: you pay the seller directly, by the method you agreed (bank transfer, card or letter of credit).
+
+1. Wait for the seller's payment details in the order. They appear on the order page, not in an email.
+2. Pay the amount shown, by the pay-by date. Use the order reference in your payment.
+3. Under **When you have paid**, give the date paid, your bank or card reference, and proof such as a transfer slip.
+4. The seller checks their account and confirms the money arrived. Handover starts after that.
+
+## Stay safe
+
+- **Pay only into the account shown in the order.** If the seller changes their details, the order warns you. Check with the seller by phone before paying to a changed account: changed account numbers are the usual way payments are stolen.
+- Never pay because of a message, email or call outside the order.
+- Keep your proof of payment. It is your evidence if something goes wrong.
+
+If the seller says the money has not arrived, check with your bank, then add the details in the chat. If you cannot agree, [open a dispute](/help/order-disputes).
+MD, true],
+            ['exchange', 'handover-and-inspection', 'Handover and inspection',
+                'What happens after the seller confirms payment: handover, the inspection window, and completing the order.', <<<'MD'
+Once the seller confirms the money arrived, they arrange handover as agreed in the terms (for example collection at site or delivery).
+
+- **Seller:** when the material or equipment has changed hands, choose **Mark as handed over**. Add a note and files such as a weighbridge ticket or delivery note.
+- **Buyer:** the inspection window starts, for the number of days agreed. Check what you received.
+  - All good? Choose **Confirm receipt**. The order is complete.
+  - A problem? [Open a dispute](/help/order-disputes) before the window ends.
+
+If the window ends without a dispute, the order completes on its own. You can then rate each other.
+MD, true],
+            ['exchange', 'order-disputes', 'Problems with an order and disputes',
+                'What to do when something goes wrong with an agreed order, and how our team settles it.', <<<'MD'
+Talk to the other side in the order chat first: most problems are solved there.
+
+If you cannot agree, either side can **Open a dispute** on an agreed order that is not finished. Describe the problem (at least 20 characters) and add evidence in the chat, such as photos, assay results or bank statements.
+
+Our team reviews the order, its chat and the evidence, and may ask both of you questions in the chat. Someone who is not involved in the order decides one of:
+
+- **Completed**: the order stands.
+- **Cancelled**: no money changed hands; the order ends.
+- **Refunded**: the seller paid the buyer back, which our team records.
+
+Both sides are told the decision and the reason. A cancelled or refunded order puts its quantity back on the offer.
+
+APXTRACT does not hold the money, so we cannot move it for you. Our decision, and the record of the order, support any further step you take.
+MD, true],
+            ['exchange', 'order-chat-and-safety', 'Order chat, reporting and blocking',
+                'How the order chat works, what our team sees, and how to report or block someone.', <<<'MD'
+Each order has a chat between buyer and seller. Messages, files and every step of the order are kept for the record and cannot be edited or deleted.
+
+- **Contact details in messages** (phone numbers, emails, links) are not blocked, but our team can see them. Keep the deal in the order, where it is protected by the record.
+- **Report a message** that is abusive or looks like fraud. Our team reviews it.
+- **Block** someone to stop new orders between you. An open order and its chat stay, for the record.
+
+Never pay because of a message asking you to use a different account or website. See [Paying for an order](/help/paying-for-an-order).
+MD, true],
+            ['listing', 'sell-on-the-exchange', 'Take orders on your offer',
+                'Set up an ore, tailings or equipment listing so buyers can order it online, and handle the orders.', <<<'MD'
+Ore, tailings and equipment listings can take orders. In the listing form, under the order terms, give:
+
+- **Price and unit**, such as per tonne, and whether it is **open to negotiation**.
+- **Available** quantity. It goes down as orders are agreed, and comes back if an agreed order is cancelled.
+- Optionally the **smallest** and **largest order** you take.
+- **Payment methods you accept**: bank transfer, card or letter of credit.
+
+Once the listing is live, buyers see an **Order** card. **Pause new orders** at any time without taking the listing down.
+
+When an order arrives you are told by email and in the bell. Open it in **Dashboard → My trades** to accept, counter or decline, add your payment details once terms are agreed, confirm payments, and record the handover. See [Orders on the exchange](/help/exchange-orders).
+
+Confirm a payment only once the money is in your account. A payment slip alone is not proof.
+MD, true],
+            ['listing', 'listing-checks', 'Checks on listings and required documents',
+                'What our team checks before and after a listing goes live, and the documents some listings need.', <<<'MD'
+Our team reviews every listing before it goes live. For some listings it also records specific checks, and each one shows on the listing with its date:
+
+- **Identity**: who the seller is.
+- **Licence**: a mining, dealer or export licence.
+- **Assay**: assay results.
+- **Inspection**: someone saw the material or equipment.
+
+We never mark a listing as simply "vetted": the listing shows exactly which checks were made. If a check is withdrawn, it disappears from the listing.
+
+## Required documents
+
+Some kinds of listing need documents before you can submit them, such as an assay certificate for ore. The listing form tells you which ones, and you choose each document's kind as you upload it. Mark reports **sensitive** to show them only to signed-in visitors who accept your terms.
+MD, true],
+            ['network', 'find-an-expert', 'Find and hire an expert or supplier',
+                'Search the network of professionals, firms and equipment suppliers, and hire them through APXTRACT.', <<<'MD'
+- **[Experts](/experts)** lists professionals and firms, such as geologists, lawyers and surveyors. Filter by discipline, mineral and district.
+- **[Suppliers](/suppliers)** lists firms that sell or lease equipment, with their live equipment offers.
+
+Every profile is reviewed by our team before it goes live. A badge shows the person's verification level when identity checks are on.
+
+## Hire someone
+
+Sign in, open a profile, and either order one of the services it offers, or choose **Hire** in the contact form and describe the work. They accept and agree a price and date with you, and the work runs as a [service order](/help/service-orders), with messages, deliveries and approval in one place.
+
+Not sure who you need? [Book a consultation](/book) and our team can put together a shortlist for you.
+MD, true],
+            ['network', 'publish-your-profile', 'Publish your profile and services',
+                'Create a profile as a professional, firm or equipment supplier, offer services, and get hired.', <<<'MD'
+With a professional, company or supplier role (see [Ask for a role](/help/request-a-role)), open **Dashboard → My profile**.
+
+1. Choose the kind of profile: individual professional, company, or equipment supplier.
+2. Add your headline, disciplines (or for a supplier, the equipment you supply), minerals, districts you work in, experience, fees and a photo or logo.
+3. **Submit for review.** Our team checks it and publishes it, or tells you what to change.
+
+## Services
+
+Add services to your profile, each with what it includes, a price or "on quote", and a delivery time. Each service is reviewed before it shows. Changing the price or scope of a live service sends it back for review.
+
+## Suppliers
+
+A supplier profile shows your live equipment listings as products. Create those under **My listings**.
+
+When someone orders a service or hires you, you are told. Accept with a price and date in **Dashboard → My service orders**. See [Service orders](/help/service-orders).
+MD, true],
+            ['network', 'service-orders', 'Service orders',
+                'How ordered and hired work runs: acceptance, delivery, revisions, approval, closing and disputes.', <<<'MD'
+A service order is any work done through APXTRACT: a package from our [services](/services), a quote, a provider's service, or someone hired from their profile. Each order has its own page in **Dashboard → My service orders**.
+
+{steps}
+
+1. **Submitted.** Our team, or the provider you chose, reviews what you asked for.
+2. **Accepted.** They agree a price and a due date. Work starts.
+3. **Delivered.** They deliver, with a note and files.
+4. **Revision or approval.** Ask for a revision with comments, or approve the work. Approving asks for a rating and short feedback, and whether we may quote it publicly.
+5. **Closed.** Once anything left, such as an invoice, is settled, the order is closed.
+
+Project management orders also have a workspace with milestones and weekly notes that the client can follow.
+
+## Cancelling and disputes
+
+You can cancel before work starts. Once work has started, either side can **open a dispute** with a reason and files. Someone on our team who is not involved decides: full refund, part refund or no refund, and both sides are told why. An order cannot be closed while a dispute is open.
+MD, true],
+            ['network', 'mines-register', 'The mines register',
+                'Which mines are listed, what is shown, and how an owner adds or removes their mine.', <<<'MD'
+The [mines register](/mines) lists mines whose owners agreed to be listed. Each shows its district, minerals and mining method, and the offers linked to it.
+
+- The **operator's name** and the **exact location** show only if the owner agreed to share them.
+- Our team adds a mine only after recording the owner's consent.
+
+## Add or remove your mine
+
+[Contact us](/book) to add your mine. To take it down, tell us: it comes down at once, its exact coordinates are deleted, and your listings are unlinked from it.
+MD, true],
+            ['kyc', 'verification-levels', 'Verification levels',
+                'What each verification badge means and how order limits depend on it.', <<<'MD'
+When identity checks are on, your verified level shows as a badge on your offers, orders and profile:
+
+| Badge | What we checked |
+| --- | --- |
+| Verified individual | Your identity document and address |
+| Verified business | The above, and your company's registration |
+| Verified mineral producer | The above, and your mining or dealer licence number |
+| Verified equipment supplier | A verified identity, and an equipment supplier role |
+| Verified service provider | A verified identity, and a live expert or supplier profile |
+
+## Order limits
+
+Our team may set the largest order a person can agree at each level. If an order is over your limit, agreeing it asks you to verify further first, in **Dashboard → Verify your identity**. Businesses, producers, suppliers and service providers have no limit.
+MD, true],
+            ['payments', 'my-money', 'My money',
+                'Where to see payments you made and received, and your invoices and receipts.', <<<'MD'
+**Dashboard → My money** brings together:
+
+- **Payments you made** on exchange orders, with their status: sent, confirmed by the seller, or refunded.
+- **Payments to you** as a seller.
+- **Your earnings from service orders** you delivered.
+- **Your invoices** and receipts for APXTRACT services, when invoicing is on.
+
+Each line links to its order. APXTRACT does not hold money for trades between buyers and sellers, so there is no balance to withdraw.
+MD, true],
+            ['team', 'team-moderation', 'Reviewing listings, profiles and services',
+                'For the team: the review queues, what to check, and how to approve or send back.', <<<'MD'
+Three queues, each in the dashboard menu and counted on the Overview and in the bell:
+
+- **Listing moderation**: listings submitted for review. Approve, or reject with a reason the seller sees. Approving tells people who follow the seller. You never review your own listing.
+- **Profile review**: profiles, and provider services under the **Services** tab. Approve, or send back with a reason.
+- **Listing checks**: on a listing's record, record the checks you made (identity, licence, assay, inspection) with a note, or withdraw one. Settings → Vetting sets which checks and documents each listing type and mineral group needs.
+
+## What to look for
+
+- Photos show what is sold; grade, quantity and location match the reports.
+- The seller appears to have the right to sell (licence where needed).
+- No contact details written into descriptions.
+
+Every decision is recorded in the audit log.
+MD, true],
+            ['team', 'team-identity-checks', 'Reviewing identity checks',
+                'For the team: how to review KYC checks, verify or reject, and what the decisions change.', <<<'MD'
+**KYC checks** lists checks waiting for review. Open one to see the documents (held privately; opening one is recorded).
+
+- **Verify** when the documents are genuine, readable and match the person or company. The person is reminded before their document expires.
+- **Ask for more information** when something is missing, saying what they need to fix.
+- **Reject** with a reason the person sees, such as a mismatched name. They can send a new check.
+
+Verification sets the person's level (see the public article [Verification levels](/help/verification-levels)). Settings → Identity checks turns checks on, decides whether publishing needs them, and Settings → Exchange sets order limits by level.
+MD, true],
+            ['team', 'team-people-and-roles', 'People, roles and invitations',
+                'For the team: role requests, users, invitations, and the roles and permissions screen.', <<<'MD'
+- **Role requests**: people asking to be a lister, professional or company. Approve or decline with a reason.
+- **Users**: find anyone, see how they sign in, change their roles, suspend them, or move them to the trash. Every change is recorded.
+- **Invitations**: invite team members by email with a role.
+- **Roles and permissions**: each role is a set of permissions; screens check permissions, never role names. A person with several roles gets the widest grant of each.
+
+Give people the least access their work needs.
+MD, true],
+            ['team', 'team-sourcing-briefs', 'Sourcing briefs',
+                'For the team: writing a private shortlist of experts for a client.', <<<'MD'
+**Sourcing briefs** are private shortlists for one client.
+
+1. Create a brief with the client's account email, a title and what they need.
+2. Add candidates from live profiles, each with a note on why they fit.
+3. **Share** the brief. Only that client sees it, in their dashboard.
+4. The client accepts or turns down each candidate with a comment, and can hire an accepted one, which opens a service order.
+5. Close the brief when it is done.
+MD, true],
+            ['team', 'team-disputes', 'Settling disputes',
+                'For the team: settling exchange order and service order disputes.', <<<'MD'
+You need the permission to settle disputes, and you cannot settle one you are involved in.
+
+- **Exchange orders**: read the order, its chat and any evidence. Ask both sides questions in the chat. Decide **completed**, **cancelled** or **refunded** (the seller paid the buyer back), with a note both sides see.
+- **Service orders**: decide **full refund**, **part refund** (with the amount) or **no refund**, with your reasons.
+
+The team is also told about unusually large orders (Settings → Exchange). Every decision is recorded in the audit log.
+MD, true],
+            ['team', 'team-money', 'Invoices, reconciliation and reports',
+                'For the team: issuing invoices, checking payments, and the reports.', <<<'MD'
+- **Invoices**: when invoicing is on (Settings → Invoices), issue an invoice from a service order. Numbers run per year and are never reused. Record payments against it; a paid invoice gives a receipt. Void with a reason rather than delete.
+- **Reconciliation**: payments that do not add up, such as confirmed payments that differ from the order total, or payments sent but not confirmed for a long time. Each stays listed until someone resolves it with a note.
+- **Reports**: figures by month, quarter or year, including the exchange. Money figures need the finance permission. Export to CSV.
+MD, true],
+            ['team', 'team-content', 'Atlas, prices, services, pages and news',
+                'For the team: keeping the public content up to date.', <<<'MD'
+- **Atlas content**: each mineral's text, districts, stated resource (with its source), photo and 3D model.
+- **Prices**: enter global prices with their date, basis and source; stale prices are flagged on the Overview.
+- **Services**: the public service pages, their packages, minerals and standards.
+- **Pages and Help**: About, legal notices and this Help Center. Changes to a live page wait as a draft until published. Help articles can show live settings with codes such as `{uploads.photo_mb}`.
+- **Mineral news**: write a summary in our own words with its source; it shows once someone with the publish permission publishes it.
+MD, true],
+            ['team', 'team-mines-register', 'Managing the mines register',
+                'For the team: adding mines with consent, publishing, and withdrawing consent.', <<<'MD'
+In **Mines register**:
+
+1. Add the mine with its district, minerals and method. Record the owner's consent, and whether they agree to show the operator name and exact location.
+2. **Publish** it. A mine needs consent, a district and a mineral first.
+3. Link the owner's live listings to it.
+
+If the owner withdraws consent, choose **Withdraw consent**: the mine comes down at once, its exact coordinates are deleted, and its listings are unlinked.
+MD, true],
+            ['team', 'team-settings', 'Settings, audit log and trash',
+                'For the team: where the platform\'s settings live, and how changes are recorded and undone.', <<<'MD'
+- **Settings**: every adjustable value, grouped (general, uploads, exchange, identity checks, invoices, notifications and more), each with a hint. Lists such as districts, standards, payment methods and document kinds are edited under Settings too.
+- **Audit log**: a read-only record of every staff action and every money, identity, vetting, mines and dispute decision. Filter and export it.
+- **Trash**: deleted users, consultations, listings and pages wait here for a set number of days before they are removed for good. People with the restore permission can bring them back until then.
+MD, true],
         ];
 
         return array_map(fn ($r) => [

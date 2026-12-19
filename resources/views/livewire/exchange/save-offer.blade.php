@@ -11,5 +11,5 @@
     @else
         <x-ui.button size="sm" variant="default" :href="route('login')"><x-ui.icon name="bookmark" /> Sign in to save this offer</x-ui.button>
     @endauth
-    <p class="basis-full text-[13px] text-muted-foreground">We tell you when a saved offer gets cheaper or comes back, and when a seller you follow lists a new offer.</p>
+    <p class="basis-full text-[13px] text-muted-foreground">We tell you when a saved offer gets cheaper or comes back, and when a seller you follow lists a new offer. <a href="{{ App\Support\Content\Help::url('save-offers-and-follow-sellers') }}">More about saving</a></p>
 </div>

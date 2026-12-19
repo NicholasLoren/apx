@@ -115,7 +115,7 @@ class SiteSearch
 
     private function help(array $terms, array $slugs, int $limit): array
     {
-        return $this->match(Page::query()->published()->where('kind', 'help'), $terms, ['title', 'summary', 'body'])
+        return $this->match(Page::query()->published()->visibleTo(auth()->user())->where('kind', 'help'), $terms, ['title', 'summary', 'body'])
             ->orderBy('sort')->limit($limit)->get()
             ->map(fn (Page $p) => ['type' => 'help', 'title' => $p->title, 'url' => $p->url(), 'meta' => Str::limit((string) $p->summary, 140)])->all();
     }

@@ -146,6 +146,14 @@
         <x-ui.image-upload :min="[640, 480]" hint="Or drop them here. Nothing is uploaded on this page." />
     </x-apx.section>
 
+    <x-apx.section title="Help link" intro="x-ui.help-link opens the Help Center article for a screen or step (FR-03). Without a slug it picks the current screen's article from App\Support\Content\Help, or the Help Center. The dashboard shows it under every screen's title and as an icon in the top bar.">
+        <div class="flex flex-wrap items-center gap-6">
+            <x-ui.help-link slug="exchange-orders">How ordering works</x-ui.help-link>
+            <x-ui.help-link slug="listing-media" />
+            <x-ui.help-link icon-only label="Help" />
+        </div>
+    </x-apx.section>
+
     <x-apx.section title="3D model viewer" intro="x-ui.model-viewer shows an uploaded .glb (binary glTF 2.0). Nothing downloads until someone presses View in 3D; then three.js and the model load, centred and scaled to fit. Uploads are checked by App\Support\GlbFile: a single self-contained file, up to 25 MB, without Draco or meshopt compression.">
         <x-ui.model-viewer :src="asset('models/amethyst.glb')" label="Sample amethyst crystal" size="2 KB" class="max-w-[520px]" />
     </x-apx.section>

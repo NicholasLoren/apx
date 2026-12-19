@@ -13,6 +13,8 @@
             <x-lucide-sun class="size-3.5" x-show="dark" x-cloak aria-hidden="true" />
             <span x-text="dark ? 'Light' : 'Dark'">Dark</span>
         </button>
+        {{-- FR-03: help for the page you are on, or the Help Center --}}
+        <a href="{{ App\Support\Content\Help::url() }}" class="inline-flex items-center gap-1.5 text-white"><x-ui.icon name="circle-help" class="size-3.5" /> Help</a>
         @auth
             <a href="{{ route('dashboard') }}" class="inline-flex items-center text-white">Dashboard</a>
             <form method="POST" action="{{ route('logout') }}">

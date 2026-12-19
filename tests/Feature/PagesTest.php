@@ -21,7 +21,7 @@ it('has a Help Center covering listing, consultations, KYC and payments (FR-03)'
     expect(Page::where('kind', 'help')->count())->toBeGreaterThanOrEqual(8)
         ->and(Page::where('kind', 'help')->pluck('section')->unique()->all())->toContain('listing', 'consultations', 'kyc', 'payments');
 
-    $this->get('/help')->assertOk()->assertSeeInOrder(['Accounts and getting started', 'Consultations and services', 'Listing and selling'])
+    $this->get('/help')->assertOk()->assertSeeInOrder(['Accounts and getting started', 'Orders on the exchange', 'Listing and selling', 'Consultations and services'])
         ->assertSee('Book a consultation')->assertDontSee('Identity checks for sellers'); // KYC waits for its module
     $this->get('/help/list-for-sale')->assertOk()->assertSee('Submit for review')->assertSee('Why a listing is sent back');
     $this->get('/help/identity-checks')->assertNotFound();

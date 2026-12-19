@@ -1,0 +1,66 @@
+<?php
+
+use App\Enums\Role;
+use App\Models\Page;
+use App\Support\Content\Help;
+use Database\Seeders\MineralsSeeder;
+use Database\Seeders\TaxonomySeeder;
+
+beforeEach(function () {
+    seedRoles();
+    app(TaxonomySeeder::class)->run();
+    app(MineralsSeeder::class)->run();
+});
+
+it('has a published article behind every screen the help icon points to (FR-03)', function () {
+    foreach (array_unique(Help::ROUTES) as $slug) {
+        expect(Page::where('kind', 'help')->where('slug', $slug)->exists())->toBeTrue("No help article '$slug'");
+    }
+    expect(Help::slugFor('dashboard.orders.show'))->toBe('exchange-orders')
+        ->and(Help::slugFor('dashboard'))->toBe('your-dashboard')
+        ->and(Help::slugFor('home'))->toBeNull();
+});
+
+it('shows team guides to team members only, in the Help Center, articles and search', function () {
+    $guide = Page::where('slug', 'team-moderation')->firstOrFail();
+    expect($guide->published_at)->not->toBeNull();
+
+    $this->get('/help')->assertOk()->assertSee('Orders on the exchange')->assertDontSee('For the APXTRACT team');
+    $this->get('/help/team-moderation')->assertNotFound();
+    $this->actingAs(userWithRole(Role::Client))->get('/help/team-moderation')->assertNotFound();
+    $this->get('/search?q=moderation&type=help')->assertDontSee($guide->title);
+
+    $staff = userWithRole(Role::Staff);
+    $this->actingAs($staff)->get('/help')->assertSee('For the APXTRACT team')->assertSee($guide->title);
+    $this->actingAs($staff)->get('/help/team-moderation')->assertOk()->assertSee('Listing moderation');
+});
+
+it('links every article only to pages that exist', function () {
+    $admin = userWithRole(Role::Admin);
+    $paths = [];
+    foreach (Page::where('kind', 'help')->get() as $page) {
+        preg_match_all('/href="(\/[^"#?]*)/', $page->html(), $m);
+        foreach ($m[1] as $path) {
+            $paths[$path][] = $page->slug;
+        }
+        expect($page->html())->not->toMatch('/\{[a-z]+\.[a-z_]+\}/'); // every placeholder resolved
+    }
+    expect($paths)->not->toBeEmpty();
+
+    foreach ($paths as $path => $from) {
+        $status = $this->actingAs($admin)->get($path)->status();
+        // Unpublished articles (KYC, payments) are linked ahead of opening: they exist, so they are fine.
+        $draft = str_starts_with($path, '/help/') && Page::where('slug', substr($path, 6))->exists();
+        expect($status === 200 || $draft)->toBeTrue("$path (linked from ".implode(', ', $from).") answers $status");
+    }
+});
+
+it('puts a help icon in the header and a How this works link on dashboard screens', function () {
+    $this->get('/marketplace')->assertOk()->assertSee(' Help</a>', false)->assertSee(route('help.show', 'how-apxtract-works'));
+
+    $client = userWithRole(Role::Client);
+    $this->actingAs($client)->get(route('dashboard.orders'))->assertOk()
+        ->assertSee('How this works')->assertSee(route('help.show', 'exchange-orders'))->assertSee('aria-label="Help for this page"', false);
+    // A screen whose article is for the team only sends others to the Help Center instead.
+    expect(Help::url('team-moderation'))->toBe(route('help.index'));
+});

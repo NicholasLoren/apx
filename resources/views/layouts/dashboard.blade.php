@@ -150,6 +150,7 @@
                         </a>
                     </div>
                 </div>
+                <x-ui.help-link icon-only />
                 <button type="button" x-data="themeToggle" @click="toggle($event)" class="grid size-10 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card-head hover:text-foreground"
                         :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'" aria-label="Switch colour theme">
                     <x-ui.icon name="moon" class="size-[18px]" x-show="! dark" />
@@ -242,6 +243,9 @@
                         <h1 class="text-[clamp(22px,2.3vw,28px)] font-extrabold">{{ $title }}</h1>
                         @if ($lead)
                             <p class="mt-1.5 max-w-[76ch] text-[15px] text-muted-foreground">{{ $lead }}</p>
+                        @endif
+                        @if ($helpSlug = App\Support\Content\Help::slugFor(request()->route()?->getName()))
+                            <x-ui.help-link :slug="$helpSlug" class="mt-1.5" />
                         @endif
                     </div>
                     @isset($actions)

@@ -25,12 +25,18 @@ class Page extends Model
     /** Help Center topics (FR-03), in the order the Help Center shows them. */
     public const SECTIONS = [
         'getting-started' => 'Accounts and getting started',
-        'consultations' => 'Consultations and services',
-        'listing' => 'Listing and selling',
         'buying' => 'Buying and enquiries',
+        'exchange' => 'Orders on the exchange',
+        'listing' => 'Listing and selling',
+        'network' => 'Experts, suppliers and hiring',
+        'consultations' => 'Consultations and services',
         'kyc' => 'Identity checks (KYC)',
         'payments' => 'Payments',
+        'team' => 'For the APXTRACT team',
     ];
+
+    /** Help sections only team members see: how staff tools work. */
+    public const TEAM_SECTIONS = ['team'];
 
     /** Pages with their own address: slug => route name. */
     public const SYSTEM = [
@@ -49,6 +55,14 @@ class Page extends Model
     public function scopePublished(Builder $query): void
     {
         $query->whereNotNull('published_at');
+    }
+
+    /** Help articles a person may read: team guides only for team members. */
+    public function scopeVisibleTo(Builder $query, ?User $user): void
+    {
+        if (! $user?->isTeamMember()) {
+            $query->where(fn ($q) => $q->whereNull('section')->orWhereNotIn('section', self::TEAM_SECTIONS));
+        }
     }
 
     public function editor(): BelongsTo

@@ -15,7 +15,7 @@ const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const pages = ['/', '/atlas', '/atlas/copper', '/prices', '/districts', '/marketplace', '/marketplace/copper-sulphide-ore-40-t-lot', '/services', '/services/esg', '/experts',
     '/suppliers', '/mines', '/news', '/help', '/help/listing-media', '/search?q=copper', '/specimens', '/book', '/about', '/standards', '/privacy', '/cookies', '/terms',
     '/login', '/register', '/forgot-password'];
-const consent = { name: 'apx_consent', value: encodeURIComponent(JSON.stringify({ v: 1, analytics: false, marketing: false, at: 'ci' })), url: base };
+const consent = { name: 'apx_consent', value: encodeURIComponent(JSON.stringify({ v: 2, analytics: false, marketing: false, maps: false, at: 'ci' })), url: base };
 const rules = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});

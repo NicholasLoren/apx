@@ -70,7 +70,35 @@ final class Markdown
 
         $html = preg_replace_callback('/<p>\{(cards|steps|checks)\}<\/p>\s*<(ul|ol)>(.*?)<\/\2>/s', fn ($m) => self::block($m[1], $m[3]), $html);
 
+        $html = self::images($html);
+
         return str_replace('<p>{cookie-settings}</p>', view('components.apx.cookie-settings-button')->render(), $html);
+    }
+
+    /**
+     * Screenshots and pictures (FR-03): only files on this site, so a page never
+     * loads images from elsewhere. Each gets its size (no layout shift) and lazy
+     * loading; one on its own line becomes a figure, captioned by its title:
+     * ![Alt text](/images/help/order.webp "Caption").
+     */
+    private static function images(string $html): string
+    {
+        $html = preg_replace_callback('/<img src="([^"]*)" alt="([^"]*)"(?: title="([^"]*)")? \/>/', function ($m) {
+            [, $src, $alt] = $m;
+            $path = html_entity_decode($src);
+            if (! str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '..')) {
+                return $alt; // not on this site: keep the words only
+            }
+            $file = public_path(ltrim(parse_url($path, PHP_URL_PATH) ?? '', '/'));
+            $size = is_file($file) ? @getimagesize($file) : false;
+            $dims = $size ? ' width="'.$size[0].'" height="'.$size[1].'"' : '';
+            $caption = ($m[3] ?? '') !== '' ? '<figcaption>'.$m[3].'</figcaption>' : '';
+
+            return '<img src="'.$src.'" alt="'.$alt.'"'.$dims.' loading="lazy" decoding="async">'.$caption;
+        }, $html);
+
+        // An image alone in a paragraph is a figure.
+        return preg_replace('/<p>(<img [^>]+>(?:<figcaption>.*?<\/figcaption>)?)<\/p>/s', '<figure class="apx-shot">$1</figure>', $html);
     }
 
     /** A {cards}, {steps} or {checks} list, from the rendered <li> items. */

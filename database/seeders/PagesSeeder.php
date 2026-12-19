@@ -413,6 +413,8 @@ APXTRACT brings Uganda's minerals sector into one place. Here is what each part 
 - **Orders**: ore, tailings and equipment offers with a price can be ordered online. Buyer and seller agree terms, then the buyer pays the seller directly by bank or card, and the order tracks each step to handover. See [Orders on the exchange](/help/exchange-orders).
 - **Enquiries**: for anything else, ask the seller a question from the listing. See [Send an enquiry](/help/send-an-enquiry).
 
+![The marketplace, with filters on the left and offers on the right](/images/help/marketplace.webp "The marketplace: filter by kind, mineral and district.")
+
 ## Find people and hire them
 
 - **[Experts](/experts)**: geologists, lawyers, surveyors and other professionals and firms whose profiles our team reviewed.
@@ -420,6 +422,8 @@ APXTRACT brings Uganda's minerals sector into one place. Here is what each part 
 - **[Services](/services)**: work APXTRACT delivers itself, from field assessment to project management. Order a package, ask for a quote, or [book a consultation](/book).
 
 See [Find and hire an expert](/help/find-an-expert) and [Service orders](/help/service-orders).
+
+![The experts directory with its filters](/images/help/experts.webp "The experts directory.")
 
 ## Your dashboard
 
@@ -436,6 +440,8 @@ Can't find what you need? Use the help icon at the top of any page, or [contact 
 MD, true],
             ['getting-started', 'your-dashboard', 'Your dashboard',
                 'What each part of your dashboard is for, and where notifications, saved offers and your money are.', <<<'MD'
+![The dashboard overview, with the menu on the left](/images/help/dashboard.webp "Your dashboard: the menu on the left shows only what you can use.")
+
 Open your dashboard from **Dashboard** at the top of any page once you are signed in. The menu on the left shows only what you can use.
 
 {cards}
@@ -455,6 +461,8 @@ The bell at the top shows what changed: a reply, a new order, a payment. Most al
 
 The **?** icon at the top, and **How this works** under a screen's title, open the article for that screen.
 
+![A screen's title with the How this works link under it](/images/help/help-link.webp "Every screen links to its article.")
+
 ## Your account
 
 Your name, password, sign-in methods and email are under your name at the top right. From there you can also [download or delete your data](/help/your-data).
@@ -466,11 +474,17 @@ Sign in, open an offer, and choose:
 - **Save offer**: keeps it in **Dashboard → Saved**. We tell you when its price drops, or when a paused offer takes orders again.
 - **Follow the seller**: we tell you when that seller's next offer goes live.
 
+![The Save offer and Follow the seller buttons on an offer](/images/help/offer-save.webp "On an offer: save it, or follow the seller.")
+
 Alerts appear in the bell and, unless our team has turned these emails off, by email. Remove an offer or unfollow a seller from **Dashboard → Saved** or from the offer itself, at any time. Sellers are not told who saved or follows them.
+
+![The Saved page with saved offers and followed sellers](/images/help/saved.webp "Dashboard → Saved.")
 MD, true],
             ['exchange', 'exchange-orders', 'Orders on the exchange: how they work',
                 'From an offer to a completed order: agreeing terms, paying the seller, handover, inspection and rating.', <<<'MD'
 Ore, tailings and equipment offers with a price can be ordered online. Each order has its own page in **Dashboard → My trades**, with a chat that keeps every step for the record.
+
+![The Order card on an offer: quantity, price, payment method, handover and inspection days](/images/help/offer-order.webp "The Order card on an offer.")
 
 {steps}
 
@@ -480,6 +494,10 @@ Ore, tailings and equipment offers with a price can be ordered online. Each orde
 4. **Seller confirms the money arrived.** Only then does handover start. If it has not arrived, the seller says so and the order waits for payment again.
 5. **Handover and inspection.** The seller records the handover. You confirm receipt, or raise a problem within the inspection days. See [Handover and inspection](/help/handover-and-inspection).
 6. **Rate each other.** Once the order is complete, each side can rate the other once, from 1 to 5 stars.
+
+## The order page
+
+![An order page: the steps at the top, the chat on the left, the agreed terms and payment on the right](/images/help/order.webp "Each step is marked at the top; the chat keeps everything for the record.")
 
 ## Cancelling
 
@@ -497,6 +515,8 @@ APXTRACT does not hold the money: you pay the seller directly, by the method you
 2. Pay the amount shown, by the pay-by date. Use the order reference in your payment.
 3. Under **When you have paid**, give the date paid, your bank or card reference, and proof such as a transfer slip.
 4. The seller checks their account and confirms the money arrived. Handover starts after that.
+
+![The Payment card: the amount, the seller's bank details, a warning, and the form to record a payment](/images/help/order-payment.webp "The seller's details, and the form to record your payment.")
 
 ## Stay safe
 
@@ -516,12 +536,18 @@ Once the seller confirms the money arrived, they arrange handover as agreed in t
   - A problem? [Open a dispute](/help/order-disputes) before the window ends.
 
 If the window ends without a dispute, the order completes on its own. You can then rate each other.
+
+![The Inspect and confirm card with the Confirm receipt button](/images/help/order-inspect.webp "After handover: confirm receipt, or raise a problem.")
+
+![The Rating card on a completed order](/images/help/order-rating.webp "Once complete, rate each other.")
 MD, true],
             ['exchange', 'order-disputes', 'Problems with an order and disputes',
                 'What to do when something goes wrong with an agreed order, and how our team settles it.', <<<'MD'
 Talk to the other side in the order chat first: most problems are solved there.
 
-If you cannot agree, either side can **Open a dispute** on an agreed order that is not finished. Describe the problem (at least 20 characters) and add evidence in the chat, such as photos, assay results or bank statements.
+If you cannot agree, either side can open a dispute on an agreed order that is not finished: on the order, open **Something is wrong** (or **Cancel or dispute** before payment), give the reason (at least 20 characters), and choose **Open a dispute**. Add evidence in the chat, such as photos, assay results or bank statements.
+
+![The Something is wrong section with a reason box and the Open a dispute button](/images/help/order-dispute.webp "Opening a dispute.")
 
 Our team reviews the order, its chat and the evidence, and may ask both of you questions in the chat. Someone who is not involved in the order decides one of:
 
@@ -537,6 +563,8 @@ MD, true],
                 'How the order chat works, what our team sees, and how to report or block someone.', <<<'MD'
 Each order has a chat between buyer and seller. Messages, files and every step of the order are kept for the record and cannot be edited or deleted.
 
+![The order chat with system messages, both parties' messages and the message box](/images/help/order-chat.webp "The order chat.")
+
 - **Contact details in messages** (phone numbers, emails, links) are not blocked, but our team can see them. Keep the deal in the order, where it is protected by the record.
 - **Report a message** that is abusive or looks like fraud. Our team reviews it.
 - **Block** someone to stop new orders between you. An open order and its chat stay, for the record.
@@ -551,6 +579,8 @@ Ore, tailings and equipment listings can take orders. In the listing form, under
 - **Available** quantity. It goes down as orders are agreed, and comes back if an agreed order is cancelled.
 - Optionally the **smallest** and **largest order** you take.
 - **Payment methods you accept**: bank transfer, card or letter of credit.
+
+![The Trading terms card in the listing form](/images/help/listing-terms.webp "Trading terms in the listing form.")
 
 Once the listing is live, buyers see an **Order** card. **Pause new orders** at any time without taking the listing down.
 
@@ -569,6 +599,8 @@ Our team reviews every listing before it goes live. For some listings it also re
 
 We never mark a listing as simply "vetted": the listing shows exactly which checks were made. If a check is withdrawn, it disappears from the listing.
 
+![The Checks on this listing card, listing an assay and an inspection with dates](/images/help/offer-checks.webp "How checks show on a listing.")
+
 ## Required documents
 
 Some kinds of listing need documents before you can submit them, such as an assay certificate for ore. The listing form tells you which ones, and you choose each document's kind as you upload it. Mark reports **sensitive** to show them only to signed-in visitors who accept your terms.
@@ -579,6 +611,8 @@ MD, true],
 - **[Suppliers](/suppliers)** lists firms that sell or lease equipment, with their live equipment offers.
 
 Every profile is reviewed by our team before it goes live. A badge shows the person's verification level when identity checks are on.
+
+![An expert's profile with the Contact or hire card](/images/help/expert-profile.webp "A profile: ask a question or hire from the card on the right.")
 
 ## Hire someone
 
@@ -593,6 +627,10 @@ With a professional, company or supplier role (see [Ask for a role](/help/reques
 1. Choose the kind of profile: individual professional, company, or equipment supplier.
 2. Add your headline, disciplines (or for a supplier, the equipment you supply), minerals, districts you work in, experience, fees and a photo or logo.
 3. **Submit for review.** Our team checks it and publishes it, or tells you what to change.
+
+Once your profile is live, changes you save go live at once, and our team reviews them.
+
+![The My profile screen with the profile form and its status](/images/help/profile-form.webp "Dashboard → My profile.")
 
 ## Services
 
@@ -616,6 +654,8 @@ A service order is any work done through APXTRACT: a package from our [services]
 4. **Revision or approval.** Ask for a revision with comments, or approve the work. Approving asks for a rating and short feedback, and whether we may quote it publicly.
 5. **Closed.** Once anything left, such as an invoice, is settled, the order is closed.
 
+![A service order page: steps, what is asked, the timeline and the order details](/images/help/service-order.webp "A service order under way.")
+
 Project management orders also have a workspace with milestones and weekly notes that the client can follow.
 
 ## Cancelling and disputes
@@ -624,10 +664,12 @@ You can cancel before work starts. Once work has started, either side can **open
 MD, true],
             ['network', 'mines-register', 'The mines register',
                 'Which mines are listed, what is shown, and how an owner adds or removes their mine.', <<<'MD'
-The [mines register](/mines) lists mines whose owners agreed to be listed. Each shows its district, minerals and mining method, and the offers linked to it.
+The [mines register](/mines) lists mines whose owners agreed to be listed. Each shows its district and locality, its minerals, a short description, and the offers linked to it.
 
 - The **operator's name** and the **exact location** show only if the owner agreed to share them.
 - Our team adds a mine only after recording the owner's consent.
+
+![A mine page with its minerals, district, operator and consent](/images/help/mine.webp "A mine in the register.")
 
 ## Add or remove your mine
 
@@ -636,6 +678,8 @@ MD, true],
             ['kyc', 'verification-levels', 'Verification levels',
                 'What each verification badge means and how order limits depend on it.', <<<'MD'
 When identity checks are on, your verified level shows as a badge on your offers, orders and profile:
+
+![The Verify your identity screen showing a verified individual](/images/help/identity.webp "Your level, on Dashboard → Verify your identity.")
 
 | Badge | What we checked |
 | --- | --- |
@@ -653,16 +697,20 @@ MD, true],
                 'Where to see payments you made and received, and your invoices and receipts.', <<<'MD'
 **Dashboard → My money** brings together:
 
-- **Payments you made** on exchange orders, with their status: sent, confirmed by the seller, or refunded.
+- **Payments you made** on exchange orders, with their status, such as received once the seller confirms it.
 - **Payments to you** as a seller.
 - **Your earnings from service orders** you delivered.
 - **Your invoices** and receipts for APXTRACT services, when invoicing is on.
 
 Each line links to its order. APXTRACT does not hold money for trades between buyers and sellers, so there is no balance to withdraw.
+
+![The My money screen](/images/help/money.webp "Dashboard → My money.")
 MD, true],
             ['team', 'team-moderation', 'Reviewing listings, profiles and services',
                 'For the team: the review queues, what to check, and how to approve or send back.', <<<'MD'
 Three queues, each in the dashboard menu and counted on the Overview and in the bell:
+
+![The listing moderation queue](/images/help/team-moderation.webp "Listing moderation.")
 
 - **Listing moderation**: listings submitted for review. Approve, or reject with a reason the seller sees. Approving tells people who follow the seller. You never review your own listing.
 - **Profile review**: profiles, and provider services under the **Services** tab. Approve, or send back with a reason.
@@ -679,6 +727,8 @@ MD, true],
             ['team', 'team-identity-checks', 'Reviewing identity checks',
                 'For the team: how to review KYC checks, verify or reject, and what the decisions change.', <<<'MD'
 **KYC checks** lists checks waiting for review. Open one to see the documents (held privately; opening one is recorded).
+
+![The KYC checks queue](/images/help/team-kyc.webp "KYC checks.")
 
 - **Verify** when the documents are genuine, readable and match the person or company. The person is reminded before their document expires.
 - **Ask for more information** when something is missing, saying what they need to fix.
@@ -719,6 +769,8 @@ MD, true],
 - **Invoices**: when invoicing is on (Settings → Invoices), issue an invoice from a service order. Numbers run per year and are never reused. Record payments against it; a paid invoice gives a receipt. Void with a reason rather than delete.
 - **Reconciliation**: payments that do not add up, such as confirmed payments that differ from the order total, or payments sent but not confirmed for a long time. Each stays listed until someone resolves it with a note.
 - **Reports**: figures by month, quarter or year, including the exchange. Money figures need the finance permission. Export to CSV.
+
+![The reports screen](/images/help/team-reports.webp "Reports.")
 MD, true],
             ['team', 'team-content', 'Atlas, prices, services, pages and news',
                 'For the team: keeping the public content up to date.', <<<'MD'
@@ -732,11 +784,13 @@ MD, true],
                 'For the team: adding mines with consent, publishing, and withdrawing consent.', <<<'MD'
 In **Mines register**:
 
-1. Add the mine with its district, minerals and method. Record the owner's consent, and whether they agree to show the operator name and exact location.
+1. Add the mine with its district, locality, minerals and a short description. Record the owner's consent (who agreed, their role, when, and how: letter, email, in person or phone), and whether they agree to show the operator name and exact location.
 2. **Publish** it. A mine needs consent, a district and a mineral first.
 3. Link the owner's live listings to it.
 
 If the owner withdraws consent, choose **Withdraw consent**: the mine comes down at once, its exact coordinates are deleted, and its listings are unlinked.
+
+![The mines register in the dashboard](/images/help/team-mines.webp "Mines register.")
 MD, true],
             ['team', 'team-settings', 'Settings, audit log and trash',
                 'For the team: where the platform\'s settings live, and how changes are recorded and undone.', <<<'MD'

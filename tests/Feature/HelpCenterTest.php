@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Models\Page;
 use App\Support\Content\Help;
+use App\Support\Content\Markdown;
 use Database\Seeders\MineralsSeeder;
 use Database\Seeders\TaxonomySeeder;
 
@@ -63,4 +64,22 @@ it('puts a help icon in the header and a How this works link on dashboard screen
         ->assertSee('How this works')->assertSee(route('help.show', 'exchange-orders'))->assertSee('aria-label="Help for this page"', false);
     // A screen whose article is for the team only sends others to the Help Center instead.
     expect(Help::url('team-moderation'))->toBe(route('help.index'));
+});
+
+it('shows screenshots that exist, sized, from this site only (FR-03)', function () {
+    $images = 0;
+    foreach (Page::where('kind', 'help')->get() as $page) {
+        preg_match_all('/<img src="([^"]+)" alt="([^"]*)"( width="\d+" height="\d+")?/', $page->html(), $m, PREG_SET_ORDER);
+        foreach ($m as [, $src, $alt, $sized]) {
+            expect(is_file(public_path(ltrim($src, '/'))))->toBeTrue("$src in {$page->slug} is missing")
+                ->and($alt)->not->toBe('', "$src in {$page->slug} has no alt text")
+                ->and($sized ?? '')->not->toBe('', "$src in {$page->slug} has no size");
+            $images++;
+        }
+    }
+    expect($images)->toBeGreaterThanOrEqual(20);
+
+    $html = Markdown::render("![Tracker](https://example.com/t.png)\n\n![Order](/images/help/order.webp \"An order\")");
+    expect($html)->not->toContain('example.com')->toContain('<figure class="apx-shot"><img src="/images/help/order.webp" alt="Order" width="1280" height="800" loading="lazy"')
+        ->toContain('<figcaption>An order</figcaption>');
 });

@@ -21,3 +21,6 @@ Schedule::command('apx:orders:complete-inspected')->everyFifteenMinutes()->witho
 // FR-86: pay-by reminders on exchange orders.
 Schedule::command('apx:kyc:expiries')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 Schedule::command('apx:orders:payment-reminders')->hourly()->withoutOverlapping()->onOneServer();
+
+// NFR-05: if the virus scanner stops, uploads are refused; this puts it in the error log within the hour.
+Schedule::command('apx:uploads:check')->hourly()->withoutOverlapping()->onOneServer()->when(fn () => config('uploads.scan.driver') !== 'none');

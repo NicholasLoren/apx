@@ -5,12 +5,19 @@ namespace App\Providers;
 use App\Models\User;
 use App\Support\Format;
 use App\Support\Settings\Settings;
+use App\Support\Uploads\ClamAv;
+use App\Support\Uploads\NoScanner;
+use App\Support\Uploads\UploadGuard;
+use App\Support\Uploads\VirusScanner;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +26,13 @@ class AppServiceProvider extends ServiceProvider
         // Scoped: queue workers (Horizon) get a fresh copy for every job, so a change made in
         // the dashboard applies to the next export or email without restarting them.
         $this->app->scoped(Settings::class);
+
+        // NFR-05: the virus scanner chosen in config/uploads.php.
+        $this->app->bind(VirusScanner::class, fn () => match (config('uploads.scan.driver')) {
+            'clamav' => new ClamAv(config('uploads.scan.clamav.socket'), config('uploads.scan.clamav.timeout')),
+            'none' => new NoScanner,
+            default => throw new InvalidArgumentException('Unknown UPLOAD_SCAN driver ['.config('uploads.scan.driver').'].'),
+        });
     }
 
     public function boot(): void
@@ -37,6 +51,16 @@ class AppServiceProvider extends ServiceProvider
             $addresses = is_array($to) ? array_map(fn ($k, $v) => is_string($k) ? $k : $v, array_keys($to), $to) : [$to];
 
             return collect($addresses)->filter()->contains(fn ($a) => str_ends_with(strtolower((string) $a), '.test')) ? false : null;
+        });
+
+        // `clean`: the file passed the virus scan (NFR-05). Every form upload gets it (Settings::applyToConfig).
+        Validator::extendImplicit('clean', function (string $attribute, mixed $value, array $parameters, ValidatorContract $validator) {
+            $message = $this->app->make(UploadGuard::class)->check($value);
+            if ($message !== null) {
+                $validator->setCustomMessages([$attribute.'.clean' => $message]);
+            }
+
+            return $message === null;
         });
 
         // $date->apxDate(), $date->apxDateTime(): in the formats chosen in Settings.

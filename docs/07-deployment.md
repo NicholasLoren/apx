@@ -142,6 +142,21 @@ cd ~/apxtract/releases/<the newer release> && php artisan migrate:rollback --for
 gunzip < ~/apxtract/backup/<the newer release>-before.sql.gz | mysql -u <user> -p <database>
 ```
 
+## Virus scanning of uploads
+
+Every file uploaded to a form can be scanned with ClamAV before it is kept (NFR-05). Shared hosting cannot run the ClamAV daemon, so on Hostinger scanning is off (`UPLOAD_SCAN=none`) and Dashboard → Settings → Uploads warns admins. On a VPS or any server with `clamd`:
+
+```bash
+sudo apt install clamav-daemon && sudo systemctl enable --now clamav-daemon
+# in shared/.env
+UPLOAD_SCAN=clamav
+CLAMAV_SOCKET=unix:///var/run/clamav/clamd.ctl
+# then
+php artisan config:cache && php artisan apx:uploads:check
+```
+
+Set clamd's `StreamMaxLength` to at least the largest upload in Settings → Uploads (50 MB by default), or large files are refused as unscanned. While scanning is on, the scheduler checks it every hour and writes an error to the log if it stops answering; uploads are refused until it is fixed.
+
 ## Rules this places on the code
 
 - **Migrations must work with the code before them.** For a moment during each deploy, the old release runs against the new schema. Add columns and tables in one release; drop or rename what the old code reads only in a later one.

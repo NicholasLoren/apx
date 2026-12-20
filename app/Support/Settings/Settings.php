@@ -136,7 +136,8 @@ class Settings
             }
         }
         $limit = max(array_map(fn ($k) => (int) $this->get("uploads.$k"), ['photo_mb', 'video_mb', 'document_mb', 'model_mb', 'avatar_mb']));
-        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.($limit * 1024)]]);
+        // Every form upload is size-capped and virus-scanned here, before any component sees it (NFR-05).
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.($limit * 1024), 'clean']]);
     }
 
     private function load(): array

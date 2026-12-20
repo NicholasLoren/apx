@@ -11,6 +11,18 @@
         @unless ($canEdit)
             <x-ui.alert variant="info" class="mb-4">You can see these settings. Changing them needs the permission “{{ $info[2]->label() }}”.</x-ui.alert>
         @endunless
+        @if ($group === 'uploads')
+            @php
+                $scanner = app(App\Support\Uploads\VirusScanner::class)->name();
+            @endphp
+            @if ($scanner === 'Off')
+                <x-ui.alert variant="warning" title="Uploaded files are not scanned for viruses" class="mb-5">
+                    Every file is checked for its type and size, but not for malware. Scanning needs ClamAV on the server, which shared hosting does not offer. Your developer turns it on with <code>UPLOAD_SCAN=clamav</code> once the site moves to a server that has it.
+                </x-ui.alert>
+            @else
+                <x-ui.alert variant="success" class="mb-5">Every uploaded file is scanned for viruses with {{ $scanner }} before it is kept. Unsafe files are refused and recorded in the audit log.</x-ui.alert>
+            @endif
+        @endif
         @if ($last)
             <p class="mb-5 text-sm text-muted-foreground">Last changed {{ $last->updated_at->apxDateTime() }}{{ $last->editor ? ' by '.$last->editor->name : '' }}.</p>
         @endif

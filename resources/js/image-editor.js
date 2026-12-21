@@ -1,3 +1,4 @@
+import { t } from './text';
 // <x-ui.image-upload>: pick or drop photos, then crop, rotate, flip, zoom, adjust and
 // resize each one before it is uploaded. Cropper.js and its CSS load on first use.
 // The browser sends WebP where it can; the server converts every photo to an
@@ -227,7 +228,7 @@ export function imageUpload({ model = null, multiple = true, max = 2400, min = [
             const finish = () => (this.uploading = false);
             const fail = () => {
                 this.uploading = false;
-                this.error = 'The upload failed. Check your connection and try again.';
+                this.error = t('The upload failed. Check your connection and try again.');
             };
             const progress = (e) => (this.progress = e.detail.progress);
             multiple

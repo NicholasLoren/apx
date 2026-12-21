@@ -36,6 +36,10 @@
         {{ $head ?? '' }}
 
         @include('partials.brand-head')
+        <script>window.apxText = @json(App\Support\Strings\ScriptText::translated());</script>
+        @foreach (App\Support\Brand::fontPreloads() as $font)
+            <link rel="preload" href="{{ $font }}" as="font" type="font/woff2" crossorigin>
+        @endforeach
         @vite(['resources/css/app.css', 'resources/js/app.js', ...App\Support\Brand::fontEntries()])
     </head>
     <body class="flex min-h-dvh flex-col">

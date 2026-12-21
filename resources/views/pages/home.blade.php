@@ -7,7 +7,8 @@
 
 <x-layouts::app>
     <x-slot:head>
-        <link rel="preload" as="image" href="{{ asset('images/specimens/copper.webp') }}" fetchpriority="high">
+        {{-- Wide screens show the specimen beside the heading, where it is the largest element; on phones it is below the text (T-04). --}}
+        <link rel="preload" as="image" href="{{ asset('images/specimens/copper.webp') }}" media="(min-width: 1024px)" fetchpriority="high">
     </x-slot:head>
 
     <x-slot:beforeMain>

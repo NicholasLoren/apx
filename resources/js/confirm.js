@@ -1,3 +1,4 @@
+import { t } from './text';
 // Confirmation dialogs (APX UI · confirm-dialog): every `wire:confirm` and
 // `wire:confirm.prompt` opens the Tailwind dialog instead of the browser's
 // confirm() or prompt(). Scripts can ask too: `await apxConfirm({ message })`.
@@ -12,7 +13,7 @@ export function confirmStore() {
         open: false,
         title: '',
         body: '',
-        label: 'Confirm',
+        label: t('Confirm'),
         danger: false,
         expected: null,
         typed: '',
@@ -21,7 +22,7 @@ export function confirmStore() {
 
         ask(opts) {
             this.resolve?.(false);
-            Object.assign(this, { title: '', body: '', label: 'Confirm', danger: false, expected: null }, opts, { typed: '', open: true });
+            Object.assign(this, { title: '', body: '', label: t('Confirm'), danger: false, expected: null }, opts, { typed: '', open: true });
             this.opener = document.activeElement;
             return new Promise((resolve) => { this.resolve = resolve });
         },
@@ -43,16 +44,16 @@ export function confirmStore() {
 
 /** Split "Question? More text.\n\nType delete to confirm." into a title and a body. */
 export function splitMessage(message) {
-    const text = (message || 'Are you sure?').replace(/\s*Type \S+ to confirm\.?\s*$/i, '').trim();
+    const text = (message || t('Are you sure?')).replace(/\s*Type \S+ to confirm\.?\s*$/i, '').trim();
     const q = text.indexOf('?');
     if (q > 0 && q < 140) return { title: text.slice(0, q + 1), body: text.slice(q + 1).trim() };
-    return { title: 'Are you sure?', body: text };
+    return { title: t('Are you sure?'), body: text };
 }
 
 function labelFor(el) {
     if (el.dataset.confirmLabel) return el.dataset.confirmLabel;
     const text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').replace(/\bDel\b$/, '').trim();
-    return text && text.length <= 32 ? text : 'Confirm';
+    return text && text.length <= 32 ? text : t('Confirm');
 }
 
 export function registerConfirm(Livewire, Alpine) {

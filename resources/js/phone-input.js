@@ -1,12 +1,15 @@
 // <x-ui.phone-input>: a country picker with flags and dialling codes, and the number,
 // formatted as it is typed. Livewire gets one value in international form (+256772123456)
 // through x-modelable. libphonenumber-js and the flags load when the field first appears.
-export function phoneInput({ countries, preferred = [], country = 'UG', id }) {
+export function phoneInput({ preferred = [], country = 'UG', id, text = {} }) {
     let lib = null;
+    // The list is a <script type="application/json"> beside the field (see the component).
+    const countries = JSON.parse(document.getElementById(`${id}-countries`)?.textContent || '[]');
     const byCode = Object.fromEntries(countries.map((c) => [c.code, c]));
 
     return {
         value: '',
+        text,
         country,
         national: '',
         open: false,
@@ -35,7 +38,8 @@ export function phoneInput({ countries, preferred = [], country = 'UG', id }) {
             const match = (c) => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase() === q || String(c.dial).startsWith(q);
             const top = preferred.map((k) => byCode[k]).filter((c) => c && match(c));
             const rest = countries.filter((c) => !preferred.includes(c.code) && match(c));
-            return [...top.map((c) => ({ ...c, top: true })), ...rest];
+            // lastTop marks where the preferred countries end, for the divider.
+            return [...top.map((c, i) => ({ ...c, top: true, lastTop: i === top.length - 1 && rest.length > 0 })), ...rest];
         },
 
         read(v) {
@@ -83,7 +87,7 @@ export function phoneInput({ countries, preferred = [], country = 'UG', id }) {
         check() {
             if (!lib || !this.national.trim()) return (this.problem = '');
             const n = lib.parsePhoneNumberFromString(this.national, this.country);
-            this.problem = n && n.isValid() ? '' : `Check the number: it does not look like a ${this.current.name} number.`;
+            this.problem = n && n.isValid() ? '' : text.invalid.replace(':country', this.current.name);
         },
 
         toggle() {

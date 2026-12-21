@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -39,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // D-07: a super admin passes every check. The only role-name check in the app.
         Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
+
+        // T-04: scripts are not needed for the first paint (the pages are rendered on the server),
+        // so on slow networks the CSS and fonts come first and the script after.
+        $lowForScripts = fn (string $src, string $url) => str_ends_with($url, '.js') ? ['fetchpriority' => 'low'] : [];
+        Vite::useScriptTagAttributes($lowForScripts);
+        Vite::usePreloadTagAttributes($lowForScripts);
 
         // Settings saved in the dashboard override the matching config values.
         $this->app->make(Settings::class)->applyToConfig();

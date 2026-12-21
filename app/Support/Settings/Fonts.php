@@ -10,7 +10,7 @@ class Fonts
 {
     /** key => [label, kind, CSS font-family stack, Vite entry or null for system fonts] */
     public const ALL = [
-        'archivo' => ['Archivo (default)', 'sans', "'Archivo Variable', 'Helvetica Neue', Arial, sans-serif", 'resources/css/fonts/archivo.css'],
+        'archivo' => ['Archivo (default)', 'sans', "'Archivo Variable', 'Archivo Fallback', 'Helvetica Neue', Arial, sans-serif", 'resources/css/fonts/archivo.css'],
         'inter' => ['Inter', 'sans', "'Inter Variable', 'Helvetica Neue', Arial, sans-serif", 'resources/css/fonts/inter.css'],
         'plex-sans' => ['IBM Plex Sans', 'sans', "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif", 'resources/css/fonts/plex-sans.css'],
         'source-sans' => ['Source Sans 3', 'sans', "'Source Sans 3 Variable', 'Helvetica Neue', Arial, sans-serif", 'resources/css/fonts/source-sans.css'],

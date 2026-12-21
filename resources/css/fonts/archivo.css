@@ -1,1 +1,36 @@
 @import '@fontsource-variable/archivo/wdth.css';
+
+/*
+ * T-04: until Archivo arrives, text is drawn in Arial resized to Archivo's width
+ * and line metrics, so the swap barely moves anything (Cumulative Layout Shift).
+ * Measured against Archivo's metrics (ascent 878, descent 210 per 1000) and
+ * rendered widths against Liberation Sans (Arial's metrics): regular text,
+ * semibold labels, and the 800-weight headings at font-stretch 112%.
+ */
+@font-face {
+    font-family: 'Archivo Fallback';
+    src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+    font-weight: 100 549;
+    size-adjust: 98.71%;
+    ascent-override: 88.95%;
+    descent-override: 21.27%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Archivo Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+    font-weight: 550 749;
+    size-adjust: 95.51%;
+    ascent-override: 91.93%;
+    descent-override: 21.99%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Archivo Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+    font-weight: 750 1000;
+    size-adjust: 115.74%;
+    ascent-override: 75.86%;
+    descent-override: 18.14%;
+    line-gap-override: 0%;
+}

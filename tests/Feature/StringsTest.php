@@ -2,6 +2,7 @@
 
 use App\Support\Strings\BladeText;
 use App\Support\Strings\Catalogue;
+use App\Support\Strings\ScriptText;
 use Illuminate\Support\Facades\File;
 
 it('keeps every view translatable: no interface text outside __() (NFR-09)', function () {
@@ -51,4 +52,16 @@ it('lists the strings and writes a fake language that marks every one', function
 
     $this->artisan('apx:strings --remove-pseudo')->assertSuccessful();
     expect(File::exists(lang_path(Catalogue::PSEUDO.'.json')))->toBeFalse();
+});
+
+it('lists every text the scripts show, so it can be translated', function () {
+    $used = [];
+    foreach (File::allFiles(resource_path('js')) as $file) {
+        preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)*)'\\)/", $file->getContents(), $m);
+        $used = [...$used, ...$m[1]];
+    }
+
+    expect($used)->not->toBeEmpty()
+        ->and(array_values(array_diff(array_unique($used), ScriptText::ALL)))->toBe([]);
+    $this->get('/')->assertSee('window.apxText', false);
 });

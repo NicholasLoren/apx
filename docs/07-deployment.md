@@ -185,6 +185,7 @@ Set clamd's `StreamMaxLength` to at least the largest upload in Settings → Upl
 
 - **Migrations must work with the code before them.** For a moment during each deploy, the old release runs against the new schema. Add columns and tables in one release; drop or rename what the old code reads only in a later one.
 - **Uploads and anything else written at runtime go to `storage/`**, which is shared. Anything written inside a release folder is lost on the next deploy.
+- **`public/.htaccess` compresses text and caches the build files** (T-04): pages are about 6× smaller gzipped, and files in `/build/assets`, whose names carry a content hash, are cached for a year. LiteSpeed and Apache both read it. After the first deploy, check it took: `curl -sI -H 'Accept-Encoding: gzip' https://<domain>/ | grep -i content-encoding` should print `gzip` (or `br`).
 - **`.env` changes need a deploy** (or `cd ~/apxtract/current && php artisan config:cache`), because the config is cached.
 
 ## Without Redis

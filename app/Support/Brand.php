@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Support\Settings\Fonts;
+use Illuminate\Support\Facades\Vite;
 
 /**
  * Branding from Settings → Branding, turned into what a page needs: the CSS
@@ -33,6 +34,34 @@ class Brand
     public static function fontEntries(): array
     {
         return Fonts::entries(setting('branding.font_body'), setting('branding.font_heading'), setting('branding.font_mono'));
+    }
+
+    /**
+     * The Latin .woff2 files of the chosen body and heading fonts, to preload
+     * (T-04): text then renders in its own font at first paint instead of
+     * swapping in later and shifting the layout. The monospace font (figures)
+     * and other scripts (latin-ext, cyrillic…) still load on demand.
+     *
+     * @return list<string>
+     */
+    public static function fontPreloads(): array
+    {
+        if (Vite::isRunningHot()) {
+            return [];
+        }
+        static $manifest;
+        $manifest ??= json_decode((string) @file_get_contents(public_path('build/manifest.json')), true) ?: [];
+
+        $urls = [];
+        foreach (Fonts::entries(setting('branding.font_body'), setting('branding.font_heading')) as $entry) {
+            foreach ($manifest[$entry]['assets'] ?? [] as $file) {
+                if (preg_match('/-latin-(?!ext)[\w-]*\.woff2$/', $file)) {
+                    $urls[] = asset('build/'.$file);
+                }
+            }
+        }
+
+        return $urls;
     }
 
     /** White or black, whichever reads better on the colour (WCAG contrast). */

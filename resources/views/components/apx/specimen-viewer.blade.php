@@ -21,7 +21,7 @@
 
     <div class="group relative aspect-[4/3.4] overflow-hidden bg-stage" x-ref="stage">
         <img src="{{ asset('images/specimens/'.$image.'.webp') }}" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}"
-             alt="{{ __(':name specimen photograph', ['name' => $name]) }}" fetchpriority="high" decoding="async"
+             alt="{{ __(':name specimen photograph', ['name' => $name]) }}" decoding="async"
              x-show="mode === 'photo'"
              class="size-full object-contain transition-transform duration-[1200ms] ease-out-expo group-hover:scale-[1.04]">
         <span class="absolute left-3 top-3 text-xs text-zinc-400" x-text="mode === '3d' ? '3D model drawn in code. Drag to turn, scroll to zoom.' : 'Photo: {{ e($photo['author']) }}, {{ $photo['license'] }}'">

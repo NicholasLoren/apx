@@ -1,3 +1,4 @@
+import { t } from './text';
 // <x-ui.number-input> and <x-ui.money-input>: type 1250000.5 and see "1,250,000.5"
 // with the separators chosen in Settings. Livewire gets the plain number ("1250000.5")
 // through x-modelable, so validation and storage never see the formatting.
@@ -62,7 +63,7 @@ export function numberInput({ decimals = null, thousands = ',', decimal = '.', n
             const kept = el.value.slice(0, el.selectionStart ?? 0) + el.value.slice(el.selectionEnd ?? 0);
             if (decimals === 0 || kept.includes(decimal)) {
                 e.preventDefault();
-                this.note = decimals === 0 ? 'Whole numbers only: no decimals here.' : 'The number already has a decimal point.';
+                this.note = decimals === 0 ? t('Whole numbers only: no decimals here.') : t('The number already has a decimal point.');
             }
         },
 

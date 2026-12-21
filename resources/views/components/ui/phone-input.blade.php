@@ -15,7 +15,7 @@
 @endphp
 
 <div {{ $attributes->whereStartsWith('wire:model') }} x-modelable="value"
-     x-data="phoneInput({ countries: @js($countries), preferred: @js($preferred), country: @js($country), id: @js($id) })"
+     x-data="phoneInput({ preferred: @js($preferred), country: @js($country), id: @js($id), text: @js(['country' => __('Country: :name, +:dial. Change'), 'invalid' => __('Check the number: it does not look like a :country number.')]) })"
      @click.outside="open && close(false)" @keydown.escape.stop="open && close()"
      {{ $attributes->whereDoesntStartWith('wire:model')->class('relative') }}>
     <div @class(['flex h-11 w-full rounded border bg-card shadow-inset transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20',
@@ -23,7 +23,7 @@
          :class="problem && '!border-destructive ring-3 !ring-destructive/20'">
         <button type="button" id="{{ $id }}-country" @click="toggle()" @keydown.arrow-down.prevent="show()" @disabled($disabled)
                 aria-haspopup="listbox" :aria-expanded="open.toString()" aria-controls="{{ $id }}-list"
-                :aria-label="`Country: ${current.name}, +${current.dial}. Change`"
+                :aria-label="text.country.replace(':name', current.name).replace(':dial', current.dial)"
                 class="flex flex-none cursor-pointer items-center gap-1.5 rounded-l border-r border-border bg-card-head px-2.5 text-[15px] hover:bg-muted focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
             <img :src="flags[country] ?? ''" x-show="flags[country]" alt="" width="20" height="15" class="h-[15px] w-5 rounded-[2px] object-cover shadow-[0_0_0_1px_rgb(0_0_0/0.12)]">
             <span class="tabular-nums" x-text="'+' + current.dial"></span>
@@ -35,6 +35,8 @@
                aria-describedby="{{ $id }}-problem"
                class="h-full min-w-0 flex-1 rounded-r bg-transparent px-3 text-base text-foreground tabular-nums placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed">
     </div>
+    {{-- The country list as data, read once by the script: faster than a long x-data expression (T-04). --}}
+    <script type="application/json" id="{{ $id }}-countries">@json($countries)</script>
     <p id="{{ $id }}-problem" x-show="problem" x-text="problem" x-cloak class="mt-1.5 text-sm font-semibold text-destructive" role="alert"></p>
 
     <div x-show="open" x-cloak x-transition.opacity.duration.100ms
@@ -46,10 +48,11 @@
                    class="h-9 w-full rounded border border-input bg-card px-2.5 text-[15px] focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20">
         </div>
         <ul id="{{ $id }}-list" role="listbox" aria-label="{{ __('Countries') }}" class="max-h-72 overflow-y-auto py-1">
-            <template x-for="(c, i) in list" :key="c.code">
+            {{-- Built only while open: about 245 rows, kept out of the page's start-up work (T-04). --}}
+            <template x-for="(c, i) in (open ? list : [])" :key="c.code">
                 <li :id="`{{ $id }}-opt-${i}`" role="option" :aria-selected="(c.code === country).toString()"
                     @click="pick(c)" @mousemove="active = i"
-                    :class="[i === active ? 'bg-card-head' : '', c.top && ! list[i + 1]?.top ? 'border-b border-border-soft' : '']"
+                    :class="[i === active ? 'bg-card-head' : '', c.lastTop ? 'border-b border-border-soft' : '']"
                     class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[15px]">
                     <img :src="flags[c.code] ?? ''" alt="" width="20" height="15" loading="lazy" class="h-[15px] w-5 flex-none rounded-[2px] object-cover shadow-[0_0_0_1px_rgb(0_0_0/0.12)]">
                     <span class="min-w-0 flex-1 truncate" x-text="c.name"></span>
@@ -57,7 +60,7 @@
                     <x-ui.icon name="check" class="size-4 text-link" x-show="c.code === country" />
                 </li>
             </template>
-            <li x-show="! list.length" class="px-3 py-2 text-sm text-muted-foreground">{{ __('No country matches.') }}</li>
+            <li x-show="open && ! list.length" class="px-3 py-2 text-sm text-muted-foreground">{{ __('No country matches.') }}</li>
         </ul>
     </div>
 </div>

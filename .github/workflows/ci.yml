@@ -1,6 +1,6 @@
 # P0-17: every push and pull request runs code style, tests, the front-end
 # build (and checks the committed public/build matches it), a browser smoke
-# test with axe accessibility checks, and Lighthouse budgets (T-04).
+# test with axe accessibility checks, and Lighthouse budgets for desktop and slow-4G mobile (T-04).
 name: CI
 
 on:
@@ -91,11 +91,17 @@ jobs:
       - run: npm i --no-save playwright@1 axe-core@4 && npx playwright install --with-deps chromium
       - run: node tests/Browser/smoke.mjs http://127.0.0.1:8000
       - run: npx --yes @lhci/cli@0.14 autorun
+      # T-04, NFR-12: phones on slow 4G (1.6 Mbps, 150 ms, CPU 4× slower), measured through a proxy
+      # that compresses and caches like public/.htaccess does in production. Liberation Sans has
+      # Arial's metrics, which the Archivo fallback is tuned to (most visitors have Arial).
+      - run: sudo apt-get install -y --no-install-recommends fonts-liberation
+      - run: node tests/Browser/production-proxy.mjs 8001 http://127.0.0.1:8000 > storage/logs/proxy.log 2>&1 &
+      - run: npx --yes @lhci/cli@0.14 autorun --config=lighthouserc.mobile.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lighthouse-reports
-          path: .lighthouseci/reports
+          path: lighthouse-reports
           if-no-files-found: ignore
       - if: failure()
         run: tail -n 100 storage/logs/serve.log storage/logs/laravel.log || true

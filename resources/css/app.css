@@ -59,7 +59,7 @@
 @theme inline {
     /* Typefaces come from Settings → Branding; the layout sets these variables
        and loads only the chosen fonts (resources/css/fonts). */
-    --font-sans: var(--apx-font-body, 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif);
+    --font-sans: var(--apx-font-body, 'Archivo Variable', 'Archivo Fallback', 'Helvetica Neue', Arial, sans-serif);
     --font-display: var(--apx-font-heading, 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif);
     --font-mono: var(--apx-font-mono, 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace);
 
@@ -117,8 +117,9 @@
         60% { transform: translateX(-5px); }
         80% { transform: translateX(3px); }
     }
+    /* Movement only, no fade (T-04): text that starts invisible delays Largest Contentful Paint until it shows. */
     @keyframes rise {
-        from { opacity: 0; transform: translateY(18px); }
+        from { transform: translateY(18px); }
     }
     @keyframes highlight {
         0%, 30% { background: color-mix(in srgb, var(--apx-cta) 18%, var(--apx-panel)); }
@@ -198,6 +199,33 @@
 }
 
 @layer components {
+    /*
+     * NFR-12: every server-backed action shows that it is working. Livewire 4 marks the
+     * element that started a request with data-loading (the button for wire:click, the
+     * form for wire:submit). Buttons that show their own wire:loading indicator are left alone.
+     */
+    :is(button, [role='button'], [role='menuitem'])[data-loading]:not(:has([wire\:loading])),
+    form[data-loading] :is(button[type='submit'], input[type='submit']):not(:has([wire\:loading])) {
+        cursor: progress !important; /* over cursor-pointer utilities, while busy only */
+        &::after {
+            content: '';
+            display: inline-block;
+            vertical-align: -0.125em;
+            flex: none;
+            width: 0.9em;
+            height: 0.9em;
+            margin-inline-start: 0.15em;
+            border: 2px solid currentColor;
+            border-inline-end-color: transparent;
+            border-radius: 9999px;
+            animation: spin 0.7s linear infinite;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        :is(button, [role='button'], [role='menuitem'])[data-loading]::after,
+        form[data-loading] :is(button, input)[type='submit']::after { animation: none; }
+    }
+
     /* Long-form text from CMS pages (FR-122): legal notices, About, Help articles. */
     .apx-prose {
         max-width: 72ch;

@@ -143,7 +143,15 @@ export function ticker() {
     let resizer, seen, onVisibility, onMotion;
 
     return {
+        // The prices are in the page already; copying them and starting the drift waits
+        // until the browser is idle, so it is not part of the page's loading work (T-04).
         init() {
+            const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+            idle(() => this.setup(), { timeout: 3000 });
+        },
+
+        setup() {
+            if (!this.$refs.box?.isConnected) return; // navigated away before idle
             t.box = this.$refs.box;
             t.track = this.$refs.track;
             t.original = [...t.track.children];

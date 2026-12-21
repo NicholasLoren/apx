@@ -8,8 +8,8 @@
     $up = ($mineral['change'] ?? 0) >= 0;
 @endphp
 
-<x-layouts::app :title="$mineral['name'].' in Uganda'"
-    :description="$mineral['name'].' in Uganda: districts where it occurs ('.$mineral['districts'].'), stated resources, indicative price, listings and experts.'">
+<x-layouts::app :title="$mineral['name'].__(' in Uganda')"
+    :description="$mineral['name'].__(' in Uganda: districts where it occurs (').$mineral['districts'].__('), stated resources, indicative price, listings and experts.')">
     @if ($photoUrl)
         <x-slot:head><meta property="og:image" content="{{ $photoUrl }}"></x-slot:head>
     @endif
@@ -29,7 +29,7 @@
     <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div class="grid gap-6">
             @if ($mineral['summary'])
-                <x-ui.card title="About {{ strtolower($mineral['name']) }} in Uganda">
+                <x-ui.card :title="__('About :value in Uganda', ['value' => strtolower($mineral['name'])])">
                     <div class="max-w-[70ch] space-y-3 text-[15px] leading-relaxed">
                         @foreach (preg_split('/\R{2,}/', trim($mineral['summary'])) as $para)
                             <p>{{ $para }}</p>
@@ -38,7 +38,7 @@
                 </x-ui.card>
             @endif
 
-            <x-ui.card title="Where it occurs" description="Districts where it has been recorded.">
+            <x-ui.card :title="__('Where it occurs')" :description="__('Districts where it has been recorded.')">
                 <ul class="flex flex-wrap gap-2">
                     @forelse ($districts as $slug => $name)
                         <li>
@@ -47,29 +47,29 @@
                             </a>
                         </li>
                     @empty
-                        <li class="text-muted-foreground">No district has been recorded yet.</li>
+                        <li class="text-muted-foreground">{{ __('No district has been recorded yet.') }}</li>
                     @endforelse
                 </ul>
             </x-ui.card>
 
             @if ($points)
-                <x-apx.district-map :points="$points" :label="'Map of Uganda with the districts where '.strtolower($mineral['name']).' is recorded'" />
+                <x-apx.district-map :points="$points" :label="__('Map of Uganda with the districts where ').strtolower($mineral['name']).__(' is recorded')" />
             @endif
 
-            <x-ui.card title="Stated resource">
+            <x-ui.card :title="__('Stated resource')">
                 <p class="font-mono text-lg">{{ $mineral['resource'] }}</p>
                 @if ($mineral['stage'] === 'exploration')
-                    <p class="mt-2 text-muted-foreground">No resource has been stated. Exploration is required before any tonnage can be given.</p>
+                    <p class="mt-2 text-muted-foreground">{{ __('No resource has been stated. Exploration is required before any tonnage can be given.') }}</p>
                 @endif
                 <x-slot:footer>
-                    <span class="text-[13px] text-muted-foreground">Source: {{ $mineral['source'] ?: config('app.name').' planning inventory. A cited source (report, author, year) is required before launch (FR-21).' }}</span>
+                    <span class="text-[13px] text-muted-foreground">{{ __('Source: :value', ['value' => $mineral['source'] ?: config('app.name').' planning inventory. A cited source (report, author, year) is required before launch (FR-21).']) }}</span>
                 </x-slot:footer>
             </x-ui.card>
 
             <section aria-labelledby="listings-h">
                 <div class="mb-3 flex items-end justify-between gap-3">
-                    <h2 id="listings-h" class="text-2xl font-extrabold">{{ $mineral['name'] }} in the marketplace</h2>
-                    <a href="{{ route('marketplace.index') }}" class="text-sm">All listings</a>
+                    <h2 id="listings-h" class="text-2xl font-extrabold">{{ __(':value in the marketplace', ['value' => $mineral['name']]) }}</h2>
+                    <a href="{{ route('marketplace.index') }}" class="text-sm">{{ __('All listings') }}</a>
                 </div>
                 @if ($listings)
                     <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
@@ -79,8 +79,8 @@
                     </div>
                 @else
                     <div class="rounded border border-dashed border-border bg-card p-6 text-center">
-                        <p class="font-semibold">No {{ strtolower($mineral['name']) }} listings yet.</p>
-                        <p class="mt-1 text-sm text-muted-foreground">Selling {{ strtolower($mineral['name']) }} ore, tailings or a claim? <a href="{{ sign_up_url() }}">List it for free</a>.</p>
+                        <p class="font-semibold">{{ __('No :value listings yet.', ['value' => strtolower($mineral['name'])]) }}</p>
+                        <p class="mt-1 text-sm text-muted-foreground">{{ __('Selling :value ore, tailings or a claim?', ['value' => strtolower($mineral['name'])]) }} <a href="{{ sign_up_url() }}">{{ __('List it for free') }}</a>.</p>
                     </div>
                 @endif
             </section>
@@ -96,26 +96,26 @@
             @elseif ($photo)
                 <figure class="m-0 rounded border border-border bg-card p-1 shadow-panel">
                     <div class="aspect-square overflow-hidden rounded-[2px] bg-muted bg-cover bg-center" style="background-image:url({{ $photo['placeholder'] }})">
-                        <img src="{{ asset('images/specimens/'.$mineral['image'].'.webp') }}" alt="{{ $mineral['name'] }} specimen" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" class="apx-lazy size-full object-cover" fetchpriority="high">
+                        <img src="{{ asset('images/specimens/'.$mineral['image'].'.webp') }}" alt="{{ __(':value specimen', ['value' => $mineral['name']]) }}" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" class="apx-lazy size-full object-cover" fetchpriority="high">
                     </div>
                     <figcaption class="px-2.5 pt-2 pb-1.5 text-[13px] text-muted-foreground">
-                        Specimen photo: {{ $photo['author'] ?: 'Unknown' }}, {{ $photo['license'] }}, <a href="{{ $photo['source'] }}" rel="noopener">Wikimedia Commons</a>
+                        {{ __('Specimen photo: :value, :value2,', ['value' => $photo['author'] ?: __('Unknown'), 'value2' => $photo['license']]) }} <a href="{{ $photo['source'] }}" rel="noopener">{{ __('Wikimedia Commons') }}</a>
                     </figcaption>
                 </figure>
             @endif
 
             @if ($mineral['model'] ?? null)
-                <x-ui.card title="3D model">
+                <x-ui.card :title="__('3D model')">
                     <x-ui.model-viewer :src="$mineral['model']['url']" :label="$mineral['name']" :size="$mineral['model']['size']" :poster="$mineral['photo']" />
                 </x-ui.card>
             @endif
 
-            <x-ui.card title="Global price">
+            <x-ui.card :title="__('Global price')">
                 @if ($mineral['price'] !== null)
                     <p class="font-mono text-3xl font-semibold">{{ HomeContent::price($mineral['price'], $mineral['unit']) }}</p>
                     <p class="mt-1 flex flex-wrap items-center gap-2 text-sm">
                         <x-apx.price-flag :m="$mineral" />
-                        @if ($mineral['change'] !== null) <span><x-apx.change :value="$mineral['change']" /> <span class="text-muted-foreground">over 30 days</span></span> @endif
+                        @if ($mineral['change'] !== null) <span><x-apx.change :value="$mineral['change']" /> <span class="text-muted-foreground">{{ __('over 30 days') }}</span></span> @endif
                     </p>
                     @if ($path = HomeContent::trend($mineral['history']))
                         <svg viewBox="0 0 110 30" class="mt-4 block h-16 w-full" preserveAspectRatio="none" role="img" aria-label="30-day trend, {{ $up ? 'up' : 'down' }}">
@@ -123,15 +123,15 @@
                         </svg>
                     @endif
                     <x-slot:footer><span class="text-[13px] text-muted-foreground">
-                        {{ HomeContent::priceNote($mineral) }}.{{ $mineral['priceStale'] ? ' Last known price.' : '' }} Indicative only.
+                        {{ __(':value.:value2 Indicative only.', ['value' => HomeContent::priceNote($mineral), 'value2' => $mineral['priceStale'] ? __(' Last known price.') : '']) }}
                     </span></x-slot:footer>
                 @else
-                    <p class="text-muted-foreground">No market feed for {{ strtolower($mineral['name']) }}. Prices are agreed between buyer and seller.</p>
+                    <p class="text-muted-foreground">{{ __('No market feed for :value. Prices are agreed between buyer and seller.', ['value' => strtolower($mineral['name'])]) }}</p>
                 @endif
             </x-ui.card>
 
             @if ($localPrices->isNotEmpty())
-                <x-ui.card title="Local buying prices" description="What buyers in Uganda reported paying. Not the global price: local prices depend on grade, quantity and the buyer.">
+                <x-ui.card :title="__('Local buying prices')" :description="__('What buyers in Uganda reported paying. Not the global price: local prices depend on grade, quantity and the buyer.')">
                     <ul class="grid gap-3">
                         @foreach ($localPrices as $lp)
                             <li class="border-b border-border-soft pb-3 last:border-0 last:pb-0">
@@ -139,8 +139,8 @@
                                     <span class="font-mono text-lg font-semibold">{{ $lp->shown() }}</span>
                                     <span class="text-sm text-muted-foreground">{{ $lp->recorded_on->apxDate() }}</span>
                                 </p>
-                                <p class="text-sm">Local buying price, {{ $lp->location() }}</p>
-                                <p class="text-[13px] text-muted-foreground">Source: {{ $lp->source }}</p>
+                                <p class="text-sm">{{ __('Local buying price, :location', ['location' => $lp->location()]) }}</p>
+                                <p class="text-[13px] text-muted-foreground">{{ __('Source: :source', ['source' => $lp->source]) }}</p>
                             </li>
                         @endforeach
                     </ul>
@@ -148,13 +148,13 @@
             @endif
 
             @if ($demand = $mineral['demand'])
-                <x-ui.card title="Reported global demand">
+                <x-ui.card :title="__('Reported global demand')">
                     <p class="font-mono text-2xl font-semibold">{{ App\Support\Format::number($demand['value'], strlen(rtrim(Illuminate\Support\Str::after(number_format($demand['value'], 3, '.', ''), '.'), '0'))) }} {{ $demand['unit'] }}</p>
-                    <p class="mt-1 text-sm text-muted-foreground">In {{ $demand['year'] }}, as reported by {{ $demand['source'] }}. Not a live figure.</p>
+                    <p class="mt-1 text-sm text-muted-foreground">{{ __('In :value, as reported by :value2. Not a live figure.', ['value' => $demand['year'], 'value2' => $demand['source']]) }}</p>
                 </x-ui.card>
             @endif
 
-            <x-ui.card title="Work on {{ strtolower($mineral['name']) }}">
+            <x-ui.card :title="__('Work on :value', ['value' => strtolower($mineral['name'])])">
                 @if ($experts)
                     <ul class="mb-4 grid gap-2">
                         @foreach ($experts as $x)
@@ -162,10 +162,10 @@
                         @endforeach
                     </ul>
                 @endif
-                <p class="text-sm text-muted-foreground">Geologists, metallurgists and lawyers our team has checked.</p>
+                <p class="text-sm text-muted-foreground">{{ __('Geologists, metallurgists and lawyers our team has checked.') }}</p>
                 <x-slot:footer>
-                    <x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">Book a consultation</x-ui.button>
-                    <x-ui.button :href="route('experts')" size="sm" variant="ghost">All experts</x-ui.button>
+                    <x-ui.button :href="route('book', ['service' => 'geology'])" size="sm">{{ __('Book a consultation') }}</x-ui.button>
+                    <x-ui.button :href="route('experts')" size="sm" variant="ghost">{{ __('All experts') }}</x-ui.button>
                 </x-slot:footer>
             </x-ui.card>
         </aside>

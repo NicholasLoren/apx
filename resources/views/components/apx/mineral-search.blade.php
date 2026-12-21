@@ -13,7 +13,7 @@
         ->unique('label')->values();
 @endphp
 
-<form role="search" aria-label="Find a mineral" autocomplete="off" class="relative"
+<form role="search" aria-label="{{ __('Find a mineral') }}" autocomplete="off" class="relative"
       x-data="{
           q: '', open: false, active: -1, index: @js($index),
           get hits() { const v = this.q.trim().toLowerCase(); return v ? this.index.filter(i => i.label.toLowerCase().includes(v)).slice(0, 8) : [] },
@@ -25,7 +25,7 @@
       }"
       @submit.prevent="pick(hits[active >= 0 ? active : 0])"
       @click.outside="open = false" @keydown.escape="open = false">
-    <label class="sr-only" for="hero-q">Search minerals and districts</label>
+    <label class="sr-only" for="hero-q">{{ __('Search minerals and districts') }}</label>
     <div x-ref="group" class="flex rounded border border-border bg-card shadow-inset focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
         <input id="hero-q" x-ref="q" type="search" x-model="q" @input="open = true; active = -1"
                @keydown.down.prevent="open = true; active = Math.min(active + 1, hits.length - 1)"
@@ -33,9 +33,9 @@
                role="combobox" aria-controls="hero-q-list" aria-autocomplete="list"
                :aria-expanded="(open && q.length > 0).toString()" aria-expanded="false"
                :aria-activedescendant="active >= 0 ? 'hero-q-' + active : null"
-               placeholder="Try copper, Kasese or tin"
+               placeholder="{{ __('Try copper, Kasese or tin') }}"
                class="h-[52px] min-w-0 flex-1 bg-transparent px-3.5 text-base outline-none placeholder:text-muted-foreground">
-        <x-ui.button type="submit" size="lg" class="rounded-l-none">Search</x-ui.button>
+        <x-ui.button type="submit" size="lg" class="rounded-l-none">{{ __('Search') }}</x-ui.button>
     </div>
     <ul id="hero-q-list" role="listbox" x-show="open && q.length > 0" x-cloak
         class="absolute inset-x-0 top-[calc(100%+4px)] z-30 m-0 max-h-80 list-none overflow-auto rounded border border-border bg-card py-1 shadow-menu">
@@ -45,6 +45,6 @@
                 <span x-text="hit.label"></span><small class="text-muted-foreground" x-text="hit.kind"></small>
             </li>
         </template>
-        <li x-show="hits.length === 0" class="px-3.5 py-2 text-sm text-muted-foreground">No matches yet. Try a mineral or a district.</li>
+        <li x-show="hits.length === 0" class="px-3.5 py-2 text-sm text-muted-foreground">{{ __('No matches yet. Try a mineral or a district.') }}</li>
     </ul>
 </form>

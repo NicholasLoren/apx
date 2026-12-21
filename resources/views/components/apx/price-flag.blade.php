@@ -6,7 +6,7 @@
 @props(['m'])
 
 @if ($m['price'] !== null && ($m['priceQuote'] ?? false))
-    <x-ui.badge variant="primary" {{ $attributes }} title="Set by the {{ config('app.name') }} team until {{ \App\Support\Format::date(\Carbon\Carbon::parse($m['quoteUntil'])) }}">Manual quote</x-ui.badge>
+    <x-ui.badge variant="primary" {{ $attributes }} :title="__('Set by the :value team until :value2', ['value' => config('app.name'), 'value2' => \App\Support\Format::date(\Carbon\Carbon::parse($m['quoteUntil']))])">{{ __('Manual quote') }}</x-ui.badge>
 @elseif ($m['price'] !== null && ($m['priceStale'] ?? false))
-    <x-ui.badge variant="outline" {{ $attributes }} title="Last updated {{ \App\Support\Format::date(\Carbon\Carbon::parse($m['priceDate'])) }}"><x-ui.icon name="clock" />Out of date</x-ui.badge>
+    <x-ui.badge variant="outline" {{ $attributes }} :title="__('Last updated :value', ['value' => \App\Support\Format::date(\Carbon\Carbon::parse($m['priceDate']))])"><x-ui.icon name="clock" />{{ __('Out of date') }}</x-ui.badge>
 @endif

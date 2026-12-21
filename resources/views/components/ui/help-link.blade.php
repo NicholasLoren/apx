@@ -16,6 +16,6 @@
     </a>
 @else
     <a href="{{ $href }}" {{ $attributes->class('inline-flex items-center gap-1.5 text-sm font-semibold') }}>
-        <x-ui.icon name="circle-help" class="size-4 flex-none" /> <span>{{ $slot->isEmpty() ? 'How this works' : $slot }}</span>
+        <x-ui.icon name="circle-help" class="size-4 flex-none" /> <span>{{ $slot->isEmpty() ? __('How this works') : $slot }}</span>
     </a>
 @endif

@@ -1,5 +1,5 @@
 <form wire:submit="save" class="grid max-w-4xl gap-5">
-    @foreach (['types' => ['Listing types', $typeNames], 'groups' => ['Mineral groups', $groupNames]] as $prop => [$heading, $names])
+    @foreach (['types' => [__('Listing types'), $typeNames], 'groups' => [__('Mineral groups'), $groupNames]] as $prop => [$heading, $names])
         <x-ui.card :title="$heading" flush>
             <div class="overflow-x-auto">
                 <table class="w-full text-[15px]">
@@ -23,11 +23,11 @@
             </div>
         </x-ui.card>
     @endforeach
-    <x-ui.card title="Documents a listing must have before it is submitted" flush>
+    <x-ui.card :title="__('Documents a listing must have before it is submitted')" flush>
         <div class="overflow-x-auto">
             <table class="w-full text-[15px]">
                 <thead><tr class="border-b border-border text-left text-sm text-muted-foreground">
-                    <th class="px-[15px] py-2 font-semibold">Listing type</th>
+                    <th class="px-[15px] py-2 font-semibold">{{ __('Listing type') }}</th>
                     @foreach ($documentKinds as $kind => $label) <th class="px-3 py-2 text-center font-semibold">{{ $label }}</th> @endforeach
                 </tr></thead>
                 <tbody>
@@ -43,6 +43,6 @@
             </table>
         </div>
     </x-ui.card>
-    <p class="text-sm text-muted-foreground">A listing needs the checks of its type plus those of its minerals' groups. Needed checks not done yet show as "not checked yet" on the listing. Seller identity comes from the seller's identity check.</p>
-    <div><x-ui.button type="submit">Save</x-ui.button></div>
+    <p class="text-sm text-muted-foreground">{{ __('A listing needs the checks of its type plus those of its minerals\' groups. Needed checks not done yet show as "not checked yet" on the listing. Seller identity comes from the seller\'s identity check.') }}</p>
+    <div><x-ui.button type="submit">{{ __('Save') }}</x-ui.button></div>
 </form>

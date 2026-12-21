@@ -16,7 +16,7 @@
 
 @php
     $id ??= 'img-'.($model ?? 'demo');
-    $label ??= $multiple ? 'Add photos' : 'Add a photo';
+    $label ??= $multiple ? __('Add photos') : __('Add a photo');
     $tool = 'grid size-9 cursor-pointer place-items-center rounded border border-border bg-card text-foreground hover:bg-card-head disabled:opacity-40';
     $seg = 'h-8 cursor-pointer rounded px-2.5 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-card-head aria-pressed:hover:bg-primary-hover';
 @endphp
@@ -29,7 +29,7 @@
         <span class="font-semibold text-link">{{ $label }}</span>
         <span class="text-sm text-muted-foreground" x-show="! uploading">{{ $hint ?? 'Or drop them here. You can crop and adjust each one.' }}</span>
         <span class="w-full max-w-60" x-show="uploading" x-cloak role="status">
-            <span class="text-sm text-muted-foreground">Uploading… <span x-text="progress + '%'"></span></span>
+            <span class="text-sm text-muted-foreground">{{ __('Uploading…') }} <span x-text="progress + '%'"></span></span>
             <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-border"><span class="block h-full bg-primary transition-[width]" :style="`width: ${progress}%`"></span></span>
         </span>
         <input type="file" id="{{ $id }}" @change="pick($event)" @if ($multiple) multiple @endif accept="image/jpeg,image/png,image/webp" class="sr-only">
@@ -56,21 +56,21 @@
                 <div class="flex flex-none items-center gap-3 border-b border-border px-4 py-3">
                     <x-ui.icon name="crop" class="size-5 text-muted-foreground" />
                     <h2 id="{{ $id }}-title" class="min-w-0 flex-1 truncate text-lg font-bold [font-stretch:100%] tracking-normal">
-                        Edit photo <span x-show="total > 1" x-text="`${idx + 1} of ${total}`"></span>
+                        {{ __('Edit photo') }} <span x-show="total > 1" x-text="`${idx + 1} of ${total}`"></span>
                         <span class="ml-1 text-sm font-normal text-muted-foreground" x-text="name"></span>
                     </h2>
-                    <button type="button" @click="cancel()" class="grid size-9 cursor-pointer place-items-center rounded hover:bg-card-head" aria-label="Close without adding"><x-ui.icon name="x" class="size-5" /></button>
+                    <button type="button" @click="cancel()" class="grid size-9 cursor-pointer place-items-center rounded hover:bg-card-head" aria-label="{{ __('Close without adding') }}"><x-ui.icon name="x" class="size-5" /></button>
                 </div>
 
                 <div class="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_280px] md:overflow-hidden">
                     <div class="relative grid min-h-[300px] place-items-center bg-muted p-2 md:min-h-0">
-                        <div class="h-[min(58dvh,560px)] w-full"><img x-ref="img" alt="Photo being edited" class="block max-w-full"></div>
-                        <p x-show="loading" class="absolute inset-0 grid place-items-center bg-muted/80 text-sm font-semibold" role="status">Loading the photo…</p>
+                        <div class="h-[min(58dvh,560px)] w-full"><img x-ref="img" alt="{{ __('Photo being edited') }}" class="block max-w-full"></div>
+                        <p x-show="loading" class="absolute inset-0 grid place-items-center bg-muted/80 text-sm font-semibold" role="status">{{ __('Loading the photo…') }}</p>
                     </div>
 
                     <div class="grid content-start gap-4 border-t border-border p-4 md:overflow-y-auto md:border-t-0 md:border-l">
                         <fieldset x-show="! fixed">
-                            <legend class="mb-1.5 text-sm font-bold">Crop</legend>
+                            <legend class="mb-1.5 text-sm font-bold">{{ __('Crop') }}</legend>
                             <div class="flex flex-wrap gap-1">
                                 @foreach (['free' => 'Free', '4:3' => '4:3', '3:2' => '3:2', '16:9' => '16:9', '1:1' => 'Square'] as $k => $text)
                                     <button type="button" class="{{ $seg }}" :aria-pressed="(aspect === @js($k)).toString()" @click="setAspect(@js($k))">{{ $text }}</button>
@@ -78,19 +78,19 @@
                             </div>
                         </fieldset>
                         <fieldset>
-                            <legend class="mb-1.5 text-sm font-bold">Turn and zoom</legend>
+                            <legend class="mb-1.5 text-sm font-bold">{{ __('Turn and zoom') }}</legend>
                             <div class="flex flex-wrap gap-1">
-                                <button type="button" class="{{ $tool }}" @click="rotate(-90)" aria-label="Rotate left" title="Rotate left (Shift R)"><x-ui.icon name="rotate-ccw" /></button>
-                                <button type="button" class="{{ $tool }}" @click="rotate(90)" aria-label="Rotate right" title="Rotate right (R)"><x-ui.icon name="rotate-cw" /></button>
-                                <button type="button" class="{{ $tool }}" @click="flip('x')" aria-label="Flip left to right" title="Flip left to right"><x-ui.icon name="flip-horizontal-2" /></button>
-                                <button type="button" class="{{ $tool }}" @click="flip('y')" aria-label="Flip upside down" title="Flip upside down"><x-ui.icon name="flip-vertical-2" /></button>
-                                <button type="button" class="{{ $tool }}" @click="zoom(0.1)" aria-label="Zoom in" title="Zoom in (+)"><x-ui.icon name="zoom-in" /></button>
-                                <button type="button" class="{{ $tool }}" @click="zoom(-0.1)" aria-label="Zoom out" title="Zoom out (-)"><x-ui.icon name="zoom-out" /></button>
+                                <button type="button" class="{{ $tool }}" @click="rotate(-90)" aria-label="{{ __('Rotate left') }}" title="{{ __('Rotate left (Shift R)') }}"><x-ui.icon name="rotate-ccw" /></button>
+                                <button type="button" class="{{ $tool }}" @click="rotate(90)" aria-label="{{ __('Rotate right') }}" title="{{ __('Rotate right (R)') }}"><x-ui.icon name="rotate-cw" /></button>
+                                <button type="button" class="{{ $tool }}" @click="flip('x')" aria-label="{{ __('Flip left to right') }}" title="{{ __('Flip left to right') }}"><x-ui.icon name="flip-horizontal-2" /></button>
+                                <button type="button" class="{{ $tool }}" @click="flip('y')" aria-label="{{ __('Flip upside down') }}" title="{{ __('Flip upside down') }}"><x-ui.icon name="flip-vertical-2" /></button>
+                                <button type="button" class="{{ $tool }}" @click="zoom(0.1)" aria-label="{{ __('Zoom in') }}" title="{{ __('Zoom in (+)') }}"><x-ui.icon name="zoom-in" /></button>
+                                <button type="button" class="{{ $tool }}" @click="zoom(-0.1)" aria-label="{{ __('Zoom out') }}" title="{{ __('Zoom out (-)') }}"><x-ui.icon name="zoom-out" /></button>
                             </div>
                         </fieldset>
                         <fieldset class="grid gap-2">
-                            <legend class="mb-0.5 text-sm font-bold">Adjust</legend>
-                            @foreach (['b' => ['Brightness', 'sun'], 'c' => ['Contrast', 'contrast'], 's' => ['Saturation', 'droplet']] as $k => [$text, $icon])
+                            <legend class="mb-0.5 text-sm font-bold">{{ __('Adjust') }}</legend>
+                            @foreach (['b' => [__('Brightness'), 'sun'], 'c' => [__('Contrast'), 'contrast'], 's' => [__('Saturation'), 'droplet']] as $k => [$text, $icon])
                                 <label class="grid grid-cols-[18px_1fr_42px] items-center gap-2 text-sm">
                                     <x-ui.icon :name="$icon" class="size-4 text-muted-foreground" />
                                     <span class="sr-only">{{ $text }}</span>
@@ -100,25 +100,25 @@
                             @endforeach
                         </fieldset>
                         <div>
-                            <label for="{{ $id }}-size" class="mb-1.5 block text-sm font-bold">Size</label>
+                            <label for="{{ $id }}-size" class="mb-1.5 block text-sm font-bold">{{ __('Size') }}</label>
                             <select id="{{ $id }}-size" x-model.number="size" class="h-9 w-full rounded border border-input bg-card px-2 text-sm">
                                 <template x-for="n in sizes" :key="n"><option :value="n" x-text="`Up to ${n} px`"></option></template>
                             </select>
                             <p class="mt-1.5 font-mono text-xs text-muted-foreground" x-text="`${out[0]} × ${out[1]} px, WebP`"></p>
                             @if (($min[0] ?? 0) > 0)
-                                <p x-show="tooSmall" x-cloak class="mt-1.5 text-sm font-semibold text-destructive" role="alert">Too small: photos need at least {{ $min[0] }} × {{ $min[1] }} px. Crop less, or choose a bigger photo.</p>
+                                <p x-show="tooSmall" x-cloak class="mt-1.5 text-sm font-semibold text-destructive" role="alert">{{ __('Too small: photos need at least :value × :value2 px. Crop less, or choose a bigger photo.', ['value' => $min[0], 'value2' => $min[1]]) }}</p>
                             @endif
                         </div>
-                        <button type="button" @click="reset()" class="inline-flex w-fit cursor-pointer items-center gap-1.5 text-sm font-semibold text-link hover:underline"><x-ui.icon name="undo-2" class="size-4" /> Start over</button>
-                        <p class="text-xs text-muted-foreground">Arrows move the crop, + and − zoom, R rotates.</p>
+                        <button type="button" @click="reset()" class="inline-flex w-fit cursor-pointer items-center gap-1.5 text-sm font-semibold text-link hover:underline"><x-ui.icon name="undo-2" class="size-4" /> {{ __('Start over') }}</button>
+                        <p class="text-xs text-muted-foreground">{{ __('Arrows move the crop, + and − zoom, R rotates.') }}</p>
                     </div>
                 </div>
 
                 <div class="flex flex-none flex-wrap items-center justify-end gap-2.5 border-t border-border bg-card-head px-4 py-3">
-                    <x-ui.button variant="default" x-show="total > 1" x-on:click="skip()">Skip this photo</x-ui.button>
-                    <x-ui.button variant="default" x-on:click="cancel()">Cancel</x-ui.button>
+                    <x-ui.button variant="default" x-show="total > 1" x-on:click="skip()">{{ __('Skip this photo') }}</x-ui.button>
+                    <x-ui.button variant="default" x-on:click="cancel()">{{ __('Cancel') }}</x-ui.button>
                     <x-ui.button x-ref="apply" x-on:click="apply()" x-bind:disabled="loading || tooSmall">
-                        <x-ui.icon name="check" /> <span x-text="idx + 1 < total ? 'Add and next' : (total > 1 ? 'Add photos' : 'Add photo')">Add photo</span>
+                        <x-ui.icon name="check" /> <span x-text="idx + 1 < total ? 'Add and next' : (total > 1 ? 'Add photos' : 'Add photo')">{{ __('Add photo') }}</span>
                     </x-ui.button>
                 </div>
             </div>

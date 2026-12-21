@@ -1,9 +1,9 @@
 <div class="grid gap-5">
     <div class="flex flex-wrap items-end gap-3">
-        <x-ui.field label="Period" for="rp-g" class="w-44"><x-ui.select id="rp-g" wire:model.live="grain" :options="App\Support\Reports\Reports::GRAINS" /></x-ui.field>
-        <x-ui.field label="From" for="rp-f"><x-ui.input id="rp-f" type="date" wire:model.live="from" /></x-ui.field>
-        <x-ui.field label="To" for="rp-t"><x-ui.input id="rp-t" type="date" wire:model.live="to" /></x-ui.field>
-        <x-ui.button variant="default" class="ml-auto" :href="route('dashboard.reports.export', ['grain' => $grain, 'from' => $rangeFrom->toDateString(), 'to' => $rangeTo->toDateString()])"><x-ui.icon name="download" /> Export CSV</x-ui.button>
+        <x-ui.field :label="__('Period')" for="rp-g" class="w-44"><x-ui.select id="rp-g" wire:model.live="grain" :options="App\Support\Reports\Reports::GRAINS" /></x-ui.field>
+        <x-ui.field :label="__('From')" for="rp-f"><x-ui.input id="rp-f" type="date" wire:model.live="from" /></x-ui.field>
+        <x-ui.field :label="__('To')" for="rp-t"><x-ui.input id="rp-t" type="date" wire:model.live="to" /></x-ui.field>
+        <x-ui.button variant="default" class="ml-auto" :href="route('dashboard.reports.export', ['grain' => $grain, 'from' => $rangeFrom->toDateString(), 'to' => $rangeTo->toDateString()])"><x-ui.icon name="download" /> {{ __('Export CSV') }}</x-ui.button>
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -12,12 +12,12 @@
         @endforeach
     </div>
 
-    <div class="overflow-x-auto rounded border border-border bg-card shadow-panel" tabindex="0" role="region" aria-label="Report figures">
+    <div class="overflow-x-auto rounded border border-border bg-card shadow-panel" tabindex="0" role="region" aria-label="{{ __('Report figures') }}">
         <table class="w-full text-[15px]">
             <thead><tr class="border-b border-border text-sm text-muted-foreground">
-                <th scope="col" class="sticky left-0 bg-card px-[15px] py-2 text-left font-semibold">{{ $rangeFrom->apxDate() }} to {{ $rangeTo->apxDate() }}</th>
+                <th scope="col" class="sticky left-0 bg-card px-[15px] py-2 text-left font-semibold">{{ __(':apx_date to :apx_date2', ['apx_date' => $rangeFrom->apxDate(), 'apx_date2' => $rangeTo->apxDate()]) }}</th>
                 @foreach ($report['periods'] as $p) <th scope="col" class="whitespace-nowrap px-3 py-2 text-right font-semibold">{{ $p }}</th> @endforeach
-                <th scope="col" class="px-3 py-2 text-right font-semibold">Total</th>
+                <th scope="col" class="px-3 py-2 text-right font-semibold">{{ __('Total') }}</th>
             </tr></thead>
             <tbody>
                 @foreach ($report['rows'] as $key => $row)
@@ -31,7 +31,7 @@
         </table>
     </div>
     <p class="text-sm text-muted-foreground">
-        Each figure counts records by the date of the event: sign-up, identity verified, listing or profile first published, consultation requested, exchange order completed, service order approved.
-        @if ($money) Money is shown per currency, never converted. Commission is not charged yet (FR-83). @else Money figures need the finance permission. @endif
+        {{ __('Each figure counts records by the date of the event: sign-up, identity verified, listing or profile first published, consultation requested, exchange order completed, service order approved.') }}
+        @if ($money) {{ __('Money is shown per currency, never converted. Commission is not charged yet (FR-83).') }} @else {{ __('Money figures need the finance permission.') }} @endif
     </p>
 </div>

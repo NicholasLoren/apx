@@ -32,23 +32,23 @@
             <div class="min-w-0 grow basis-[min(100%,26rem)]">
                 <h1 id="record-title" class="text-[clamp(22px,2.4vw,30px)] leading-tight font-extrabold text-balance break-words">{{ $title }}</h1>
                 <p class="mt-1 text-[15px] text-muted-foreground">
-                    {{ $sub }}@if ($position) @if ($sub) · @endif{{ $position[0] }} of {{ $position[1] }} in the list @endif
+                    {{ $sub }}@if ($position) @if ($sub) · @endif{{ __(':value of :value2 in the list', ['value' => $position[0], 'value2' => $position[1]]) }} @endif
                 </p>
                 @isset($labels) <div class="mt-2 flex flex-wrap gap-1.5">{{ $labels }}</div> @endisset
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 {{ $actions ?? '' }}
                 @isset($more)
-                    <x-ui.menu id="record-more" label="More actions">
-                        <x-slot:trigger><span class="inline-flex h-[38px] items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:bg-card-head"><x-ui.icon name="ellipsis" class="size-4" /> More</span></x-slot:trigger>
+                    <x-ui.menu id="record-more" :label="__('More actions')">
+                        <x-slot:trigger><span class="inline-flex h-[38px] items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:bg-card-head"><x-ui.icon name="ellipsis" class="size-4" /> {{ __('More') }}</span></x-slot:trigger>
                         {{ $more }}
                     </x-ui.menu>
                 @endisset
                 @if ($position)
                     <span class="inline-flex gap-0.5">
-                        @if ($prev) <a href="{{ $prev }}" wire:navigate data-record-prev class="{{ $nav }}" aria-label="Previous {{ $one }}" title="Previous {{ $one }} (K)"><x-ui.icon name="chevron-up" class="size-4" /></a>
+                        @if ($prev) <a href="{{ $prev }}" wire:navigate data-record-prev class="{{ $nav }}" aria-label="{{ __('Previous :one', ['one' => $one]) }}" title="{{ __('Previous :one (K)', ['one' => $one]) }}"><x-ui.icon name="chevron-up" class="size-4" /></a>
                         @else <span class="{{ $nav }} pointer-events-none opacity-40" aria-hidden="true"><x-ui.icon name="chevron-up" class="size-4" /></span> @endif
-                        @if ($next) <a href="{{ $next }}" wire:navigate data-record-next class="{{ $nav }}" aria-label="Next {{ $one }}" title="Next {{ $one }} (J)"><x-ui.icon name="chevron-down" class="size-4" /></a>
+                        @if ($next) <a href="{{ $next }}" wire:navigate data-record-next class="{{ $nav }}" aria-label="{{ __('Next :one', ['one' => $one]) }}" title="{{ __('Next :one (J)', ['one' => $one]) }}"><x-ui.icon name="chevron-down" class="size-4" /></a>
                         @else <span class="{{ $nav }} pointer-events-none opacity-40" aria-hidden="true"><x-ui.icon name="chevron-down" class="size-4" /></span> @endif
                     </span>
                 @endif
@@ -56,7 +56,7 @@
         </div>
         @if ($tabs)
             <div class="border-b border-border px-3">
-                <x-ui.dt-views model="tab" :current="$tab" :items="$tabs" :label="'Parts of this '.$one" />
+                <x-ui.dt-views model="tab" :current="$tab" :items="$tabs" :label="__('Parts of this ').$one" />
             </div>
         @endif
         <div {{ $attributes->class('p-[18px]') }}>{{ $slot }}</div>

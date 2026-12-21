@@ -20,13 +20,13 @@
     </div>
     <div class="flex flex-1 flex-col gap-1 px-2.5 pt-2.5 pb-2">
         <{{ $level }} class="text-[17px] font-bold [font-stretch:100%] tracking-normal"><a href="{{ route('marketplace.show', $listing['slug']) }}" class="text-foreground after:absolute after:inset-0">{{ $listing['title'] }}</a></{{ $level }}>
-        <span class="text-sm text-muted-foreground">{{ $listing['district'] }} district</span>
+        <span class="text-sm text-muted-foreground">{{ __(':value district', ['value' => $listing['district']]) }}</span>
         <div class="mt-auto flex items-center justify-between gap-2 pt-2 text-sm">
             <b class="font-mono font-semibold">{{ $listing['price'] }}</b>
             @if ($listing['verified'] === true)
-                <x-ui.badge variant="success">KYC verified</x-ui.badge>
+                <x-ui.badge variant="success">{{ __('KYC verified') }}</x-ui.badge>
             @elseif ($listing['verified'] === false)
-                <x-ui.badge variant="outline">Awaiting KYC</x-ui.badge>
+                <x-ui.badge variant="outline">{{ __('Awaiting KYC') }}</x-ui.badge>
             @endif
         </div>
     </div>

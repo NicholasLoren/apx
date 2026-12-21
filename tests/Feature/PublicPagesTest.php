@@ -11,7 +11,7 @@ it('renders the home page server-side with SEO tags', function () {
         ->assertSee('<h1', false)
         ->assertSee('<meta name="description"', false)
         ->assertSee('<link rel="canonical" href="'.url('/').'"', false)
-        ->assertSee("Uganda's minerals, priced, mapped and traded in the open.", false);
+        ->assertSee("Uganda's minerals, priced, mapped and traded in the open.");
 });
 
 it('marks non-production pages noindex', function () {

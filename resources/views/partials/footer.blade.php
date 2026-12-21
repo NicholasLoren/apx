@@ -1,9 +1,9 @@
 @php
     $cols = [
-        'Atlas' => [['Minerals', route('atlas.index')], ['Districts', route('districts.index')], ['Prices', route('prices')], ['News', route('news')], ['Specimens', route('specimens')]],
-        'Marketplace' => [['Ore', route('marketplace.index', ['type' => 'ore'])], ['Tailings', route('marketplace.index', ['type' => 'tailings'])], ['Claims', route('marketplace.index', ['type' => 'claim'])], ['Equipment', route('marketplace.index', ['type' => 'equipment'])]],
-        'Services' => [['Core services', route('services.family', 'core')], ['Governance', route('services.family', 'governance')], ['Project management', route('services.show', 'project-management')], ['Experts', route('experts')]],
-        'Company' => [['About', route('about')], ['Help Center', route('help.index')], ['Standards', route('standards')], ['Book a consultation', route('book')], ['Privacy', route('privacy')], ['Cookies', route('cookies')], ['Terms', route('terms')]],
+        'Atlas' => [[__('Minerals'), route('atlas.index')], [__('Districts'), route('districts.index')], [__('Prices'), route('prices')], [__('News'), route('news')], [__('Specimens'), route('specimens')]],
+        'Marketplace' => [[__('Ore'), route('marketplace.index', ['type' => 'ore'])], [__('Tailings'), route('marketplace.index', ['type' => 'tailings'])], [__('Claims'), route('marketplace.index', ['type' => 'claim'])], [__('Equipment'), route('marketplace.index', ['type' => 'equipment'])]],
+        'Services' => [[__('Core services'), route('services.family', 'core')], [__('Governance'), route('services.family', 'governance')], [__('Project management'), route('services.show', 'project-management')], [__('Experts'), route('experts')]],
+        'Company' => [[__('About'), route('about')], [__('Help Center'), route('help.index')], [__('Standards'), route('standards')], [__('Book a consultation'), route('book')], [__('Privacy'), route('privacy')], [__('Cookies'), route('cookies')], [__('Terms'), route('terms')]],
     ];
     $photos = \App\Support\HomeContent::photos();
 @endphp
@@ -36,17 +36,17 @@
         </div>
 
         <details class="mt-4 text-[13px]">
-            <summary class="cursor-pointer text-zinc-300">Photo credits</summary>
+            <summary class="cursor-pointer text-zinc-300">{{ __('Photo credits') }}</summary>
             <ul class="mt-2 grid gap-1">
                 @foreach ($photos as $name => $p)
-                    <li>{{ \Illuminate\Support\Str::headline($name) }}: {{ $p['author'] ?: 'Unknown' }}, {{ $p['license'] }}, <a href="{{ $p['source'] }}" rel="noopener" class="text-zinc-300">Wikimedia Commons</a></li>
+                    <li>{{ \Illuminate\Support\Str::headline($name) }}: {{ $p['author'] ?: __('Unknown') }}, {{ $p['license'] }}, <a href="{{ $p['source'] }}" rel="noopener" class="text-zinc-300">{{ __('Wikimedia Commons') }}</a></li>
                 @endforeach
             </ul>
         </details>
 
         <div class="mt-8 flex flex-wrap justify-between gap-4 border-t border-zinc-800 pt-4 text-[13px]">
-            <span>&copy; {{ now()->year }} {{ config('app.name') }}. Prices are indicative and are not an offer to buy or sell.</span>
-            <button type="button" class="cursor-pointer text-zinc-300 underline-offset-4 hover:underline" @click="$dispatch('apx-cookie-settings')" x-data>Cookie settings</button>
+            <span>{{ __('© :year :value. Prices are indicative and are not an offer to buy or sell.', ['year' => now()->year, 'value' => config('app.name')]) }}</span>
+            <button type="button" class="cursor-pointer text-zinc-300 underline-offset-4 hover:underline" @click="$dispatch('apx-cookie-settings')" x-data>{{ __('Cookie settings') }}</button>
         </div>
     </div>
 </footer>

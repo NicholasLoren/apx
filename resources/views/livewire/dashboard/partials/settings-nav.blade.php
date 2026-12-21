@@ -12,7 +12,7 @@
     $here = $list ? route('dashboard.settings.list', $list) : route('dashboard.settings.group', $group);
 @endphp
 
-<nav aria-label="Settings sections" class="grid gap-4 max-lg:hidden">
+<nav aria-label="{{ __('Settings sections') }}" class="grid gap-4 max-lg:hidden">
     @if ($groups)
         <ul class="overflow-hidden rounded border border-border bg-card shadow-panel">
             @foreach ($groups as $key => [$label, , , $icon])
@@ -26,7 +26,7 @@
     @endif
     @if ($lists)
         <div>
-            <h2 class="mb-1.5 px-1 text-sm font-semibold text-muted-foreground">Dropdown lists</h2>
+            <h2 class="mb-1.5 px-1 text-sm font-semibold text-muted-foreground">{{ __('Dropdown lists') }}</h2>
             <ul class="overflow-hidden rounded border border-border bg-card shadow-panel">
                 @foreach (App\Support\Lists\Lists::LISTS as $key => [$label])
                     <li class="border-b border-border-soft last:border-0">
@@ -36,17 +36,17 @@
                     </li>
                 @endforeach
                 <li class="border-b border-border-soft last:border-0">
-                    <a href="{{ route('dashboard.settings.districts') }}" wire:navigate class="{{ $item }}"><x-ui.icon name="map-pin" class="size-4 text-muted-foreground" /> Districts</a>
+                    <a href="{{ route('dashboard.settings.districts') }}" wire:navigate class="{{ $item }}"><x-ui.icon name="map-pin" class="size-4 text-muted-foreground" /> {{ __('Districts') }}</a>
                 </li>
                 <li class="border-b border-border-soft last:border-0">
-                    <a href="{{ route('dashboard.settings.vetting') }}" wire:navigate class="{{ $item }}"><x-ui.icon name="list-checks" class="size-4 text-muted-foreground" /> Listing checks</a>
+                    <a href="{{ route('dashboard.settings.vetting') }}" wire:navigate class="{{ $item }}"><x-ui.icon name="list-checks" class="size-4 text-muted-foreground" /> {{ __('Listing checks') }}</a>
                 </li>
             </ul>
         </div>
     @endif
 </nav>
 <div class="lg:hidden">
-    <x-ui.field label="Section" for="settings-section">
+    <x-ui.field :label="__('Section')" for="settings-section">
         <x-ui.select id="settings-section" :options="$urls" x-data data-here="{{ $here }}" x-init="$el.value = $el.dataset.here" x-on:change="Livewire.navigate($event.target.value)" />
     </x-ui.field>
 </div>

@@ -20,7 +20,7 @@
                 <p id="apx-confirm-body" class="mt-1.5 text-[15px] whitespace-pre-line text-muted-foreground" x-text="$store.confirm.body" x-show="$store.confirm.body"></p>
                 <template x-if="$store.confirm.expected">
                     <div class="mt-4">
-                        <label for="apx-confirm-typed" class="text-sm font-semibold">Type <b class="font-mono" x-text="$store.confirm.expected"></b> to confirm</label>
+                        <label for="apx-confirm-typed" class="text-sm font-semibold">{{ __('Type') }} <b class="font-mono" x-text="$store.confirm.expected"></b> {{ __('to confirm') }}</label>
                         <input id="apx-confirm-typed" x-model="$store.confirm.typed" autocomplete="off" spellcheck="false" autocapitalize="off"
                                class="mt-1.5 h-11 w-full rounded border border-input bg-card px-3 font-mono text-base shadow-inset focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20">
                     </div>
@@ -28,7 +28,7 @@
             </div>
         </div>
         <div class="mt-5 flex flex-wrap justify-end gap-2.5 rounded-b border-t border-border bg-card-head px-5 py-3">
-            <x-ui.button variant="default" @click="$store.confirm.answer(false)">Cancel</x-ui.button>
+            <x-ui.button variant="default" @click="$store.confirm.answer(false)">{{ __('Cancel') }}</x-ui.button>
             <button type="submit" :disabled="! $store.confirm.ready" x-text="$store.confirm.label"
                     :class="$store.confirm.danger ? 'bg-destructive text-fill-foreground hover:brightness-95' : 'bg-primary text-primary-foreground hover:bg-primary-hover'"
                     class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded border border-transparent px-[18px] text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"></button>

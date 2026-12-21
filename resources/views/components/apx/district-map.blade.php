@@ -21,25 +21,25 @@
              class="absolute inset-0 z-10 grid place-items-center p-6 text-center">
             <div class="max-w-md">
                 <x-ui.icon name="map" class="mx-auto size-8 text-muted-foreground" />
-                <p class="mt-3 font-semibold">The map uses images from OpenStreetMap</p>
+                <p class="mt-3 font-semibold">{{ __('The map uses images from OpenStreetMap') }}</p>
                 <p class="mt-1 text-sm text-muted-foreground">
-                    Showing it sends your IP address and browser details to the OpenStreetMap Foundation. No cookies are set.
-                    <a href="{{ route('cookies') }}">Read about cookies</a>.
+                    {{ __('Showing it sends your IP address and browser details to the OpenStreetMap Foundation. No cookies are set.') }}
+                    <a href="{{ route('cookies') }}">{{ __('Read about cookies') }}</a>.
                 </p>
-                <x-ui.button class="mt-4" variant="default" @click="allow()"><x-ui.icon name="map" /> Show the map</x-ui.button>
-                <p class="mt-2 text-[13px] text-muted-foreground">You can turn maps off again in <i>Cookie settings</i>.</p>
+                <x-ui.button class="mt-4" variant="default" @click="allow()"><x-ui.icon name="map" /> {{ __('Show the map') }}</x-ui.button>
+                <p class="mt-2 text-[13px] text-muted-foreground">{{ __('You can turn maps off again in') }} <i>{{ __('Cookie settings') }}</i>.</p>
             </div>
         </div>
 
-        <p x-cloak x-show="allowed && state === 'loading'" class="absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground" role="status">Loading the map…</p>
+        <p x-cloak x-show="allowed && state === 'loading'" class="absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground" role="status">{{ __('Loading the map…') }}</p>
         <p x-cloak x-show="state === 'failed'" class="absolute inset-0 z-10 grid place-items-center p-6 text-center text-sm text-muted-foreground" role="alert">
-            The map could not load. The districts are listed below.
+            {{ __('The map could not load. The districts are listed below.') }}
         </p>
     </div>
 
     <details class="group border-t border-border">
         <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-[15px] text-sm hover:bg-card-head">
-            <span><b class="font-semibold">{{ count($points) }} {{ Str::plural('district', count($points)) }} on the map</b> <span class="text-muted-foreground">· approximate centres, not deposit locations</span></span>
+            <span><b class="font-semibold">{{ __(':value :value2 on the map', ['value' => count($points), 'value2' => Str::plural('district', count($points))]) }}</b> <span class="text-muted-foreground">{{ __('· approximate centres, not deposit locations') }}</span></span>
             <x-ui.icon name="chevron-down" class="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
         <ul class="grid gap-x-6 gap-y-2 px-[15px] pb-3 text-sm sm:grid-cols-2 lg:grid-cols-3">

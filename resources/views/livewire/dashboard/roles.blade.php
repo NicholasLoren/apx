@@ -7,7 +7,7 @@
 @endphp
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-    <x-ui.card title="Roles" flush>
+    <x-ui.card :title="__('Roles')" flush>
         <ul>
             @foreach ($roles as $role)
                 @php $r = Role::tryFrom($role->name); @endphp
@@ -22,11 +22,11 @@
                             <span class="block font-semibold">{{ $r?->label() ?? $role->name }}</span>
                             <span class="block text-sm text-muted-foreground">
                                 {{ trans_choice(':count person|:count people', $role->users_count) }}
-                                @if ($r === Role::SuperAdmin || $role->permissions->contains('name', Permission::TeamMember->value)) · team @endif
+                                @if ($r === Role::SuperAdmin || $role->permissions->contains('name', Permission::TeamMember->value)) {{ __('· team') }} @endif
                             </span>
                         </span>
                         @if ($r === Role::SuperAdmin)
-                            <x-ui.icon name="lock" label="Cannot be edited" class="size-4 text-muted-foreground" />
+                            <x-ui.icon name="lock" :label="__('Cannot be edited')" class="size-4 text-muted-foreground" />
                         @endif
                     </button>
                 </li>
@@ -38,9 +38,9 @@
         <x-slot:heading>
             <h2 class="text-base font-bold [font-stretch:100%] tracking-normal">{{ $enum?->label() ?? $current->name }}</h2>
             <span class="ml-auto text-sm text-muted-foreground">
-                @if ($locked) Passes every check. Cannot be edited.
-                @elseif ($canEdit) Changes apply at once and are recorded in the audit log.
-                @else Read only. Only a super admin can change roles.
+                @if ($locked) {{ __('Passes every check. Cannot be edited.') }}
+                @elseif ($canEdit) {{ __('Changes apply at once and are recorded in the audit log.') }}
+                @else {{ __('Read only. Only a super admin can change roles.') }}
                 @endif
             </span>
         </x-slot:heading>
@@ -51,19 +51,19 @@
 
         @if ($locked)
             <div class="px-[15px] py-6">
-                <x-ui.alert variant="info">Super admins can do everything, including managing admins and roles. Keep at least two people in this role, and add them with <code class="font-mono text-sm">php artisan apx:make-admin --super</code>.</x-ui.alert>
+                <x-ui.alert variant="info">{{ __('Super admins can do everything, including managing admins and roles. Keep at least two people in this role, and add them with') }} <code class="font-mono text-sm">php artisan apx:make-admin --super</code>.</x-ui.alert>
             </div>
         @else
             @if ($canEdit)
-                <p class="px-[15px] pt-1.5 text-sm text-muted-foreground">Select a cell to change it: <strong class="text-foreground">—</strong> none, <strong class="text-foreground">Own</strong> only their own records, <strong class="text-foreground">All</strong> every record.</p>
+                <p class="px-[15px] pt-1.5 text-sm text-muted-foreground">{{ __('Select a cell to change it:') }} <strong class="text-foreground">—</strong> {{ __('none,') }} <strong class="text-foreground">{{ __('Own') }}</strong> {{ __('only their own records,') }} <strong class="text-foreground">{{ __('All') }}</strong> {{ __('every record.') }}</p>
             @endif
 
-            <div class="mt-3 overflow-x-auto focus-visible:outline-offset-[-2px]" tabindex="0" role="region" aria-label="Permissions table, scrolls sideways on small screens" wire:loading.class="opacity-60" wire:target="cycle,toggle">
+            <div class="mt-3 overflow-x-auto focus-visible:outline-offset-[-2px]" tabindex="0" role="region" aria-label="{{ __('Permissions table, scrolls sideways on small screens') }}" wire:loading.class="opacity-60" wire:target="cycle,toggle">
                 <table class="w-full min-w-[760px] text-[15px]">
-                    <caption class="sr-only">Permissions of {{ $enum?->label() ?? $current->name }} by resource</caption>
+                    <caption class="sr-only">{{ __('Permissions of :value by resource', ['value' => $enum?->label() ?? $current->name]) }}</caption>
                     <thead>
                         <tr class="border-y border-border bg-card-head text-left text-sm text-muted-foreground">
-                            <th scope="col" class="px-[15px] py-2.5 font-semibold">Resource</th>
+                            <th scope="col" class="px-[15px] py-2.5 font-semibold">{{ __('Resource') }}</th>
                             @foreach (Ability::cases() as $ability)
                                 <th scope="col" class="px-1.5 py-2.5 text-center font-semibold" title="{{ $ability->describe() }}">{{ $ability->label() }}</th>
                             @endforeach
@@ -87,13 +87,13 @@
                                                 };
                                             @endphp
                                             @if ($canEdit)
-                                                <button type="button" wire:click="cycle('{{ $resource->value }}', '{{ $ability->value }}')" aria-label="{{ $name }}. Change"
+                                                <button type="button" wire:click="cycle('{{ $resource->value }}', '{{ $ability->value }}')" aria-label="{{ __(':name. Change', ['name' => $name]) }}"
                                                         class="h-8 w-[58px] cursor-pointer rounded-full border text-[13px] font-bold transition-colors hover:border-ring {{ $cls }}">{{ $text }}</button>
                                             @else
                                                 <span class="inline-grid h-8 w-[58px] place-items-center rounded-full border text-[13px] font-bold {{ $cls }}" aria-label="{{ $name }}" role="img">{{ $text }}</span>
                                             @endif
                                         @else
-                                            <span class="text-border" aria-label="Does not apply" role="img">·</span>
+                                            <span class="text-border" aria-label="{{ __('Does not apply') }}" role="img">·</span>
                                         @endif
                                     </td>
                                 @endforeach

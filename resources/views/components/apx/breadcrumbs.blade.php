@@ -4,10 +4,10 @@
 --}}
 @props(['items'])
 
-<nav aria-label="Breadcrumb" {{ $attributes->class('text-sm') }}>
+<nav aria-label="{{ __('Breadcrumb') }}" {{ $attributes->class('text-sm') }}>
     <ol class="flex flex-wrap items-center gap-1.5 text-muted-foreground" itemscope itemtype="https://schema.org/BreadcrumbList">
         <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" class="flex items-center gap-1.5">
-            <a href="{{ route('home') }}" itemprop="item" class="inline-flex items-center"><span itemprop="name">Home</span></a>
+            <a href="{{ route('home') }}" itemprop="item" class="inline-flex items-center"><span itemprop="name">{{ __('Home') }}</span></a>
             <meta itemprop="position" content="1">
         </li>
         @foreach ($items as $text => $href)

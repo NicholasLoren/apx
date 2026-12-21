@@ -22,6 +22,6 @@
                 @endforeach
             </ul>
         @endif
-        <span class="mt-3 inline-flex items-center gap-1 font-semibold text-link">Details <x-ui.icon name="arrow-right" /></span>
+        <span class="mt-3 inline-flex items-center gap-1 font-semibold text-link">{{ __('Details') }} <x-ui.icon name="arrow-right" /></span>
     </div>
 </article>

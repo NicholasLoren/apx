@@ -39,7 +39,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js', ...App\Support\Brand::fontEntries()])
     </head>
     <body class="flex min-h-dvh flex-col">
-        <a href="#main" class="absolute -top-16 left-3 z-[99] rounded bg-card px-3.5 py-2.5 focus:top-3">Skip to content</a>
+        <a href="#main" class="absolute -top-16 left-3 z-[99] rounded bg-card px-3.5 py-2.5 focus:top-3">{{ __('Skip to content') }}</a>
         @if ($notice = setting('general.announcement'))
             <p class="m-0 flex items-center justify-center gap-2 bg-bar px-4 py-2 text-center text-sm text-bar-foreground" role="note">
                 <x-ui.icon name="info" class="size-4 flex-none" /> {{ $notice }}

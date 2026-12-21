@@ -1,4 +1,4 @@
-<x-layouts::dashboard title="My profile" :crumbs="['Records' => null, 'My profile' => null]"
-    lead="Your expert or company profile in the directory: what you do, where, and your work. Our team reviews it before it is listed. Clients reach you through it.">
+<x-layouts::dashboard :title="__('My profile')" :crumbs="['Records' => null, 'My profile' => null]"
+    :lead="__('Your expert or company profile in the directory: what you do, where, and your work. Our team reviews it before it is listed. Clients reach you through it.')">
     <livewire:dashboard.profile-form />
 </x-layouts::dashboard>

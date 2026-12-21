@@ -18,20 +18,19 @@
     <section class="py-[clamp(28px,4vw,56px)]">
         <div class="mx-auto grid max-w-[1240px] items-center gap-[clamp(24px,4vw,56px)] px-[max(16px,3vw)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <div class="[&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:.08s] [&>*:nth-child(3)]:[animation-delay:.16s] [&>*:nth-child(4)]:[animation-delay:.24s] [&>*:nth-child(5)]:[animation-delay:.32s]">
-                <h1 class="text-[clamp(34px,4.6vw,54px)] font-extrabold">Uganda's minerals, priced, mapped and traded in the open.</h1>
+                <h1 class="text-[clamp(34px,4.6vw,54px)] font-extrabold">{{ __('Uganda\'s minerals, priced, mapped and traded in the open.') }}</h1>
                 <p class="mt-[18px] mb-[26px] max-w-[56ch] text-lg text-muted-foreground">
-                    Look up any commodity in the national inventory, check prices, buy or sell ore and equipment,
-                    and hire geologists and lawyers our team has checked.
+                    {{ __('Look up any commodity in the national inventory, check prices, buy or sell ore and equipment, and hire geologists and lawyers our team has checked.') }}
                 </p>
 
                 <x-apx.mineral-search :minerals="$minerals" />
 
                 <p class="mt-3.5 flex flex-wrap gap-x-3.5 gap-y-2 text-[15px] text-muted-foreground">
-                    Popular:
-                    <a href="{{ route('atlas.show', 'copper') }}">Copper in Kasese</a>
-                    <a href="{{ route('atlas.show', 'tin') }}">Tin, Ntungamo</a>
-                    <a href="{{ route('atlas.show', 'lithium') }}">Lithium exploration</a>
-                    <a href="{{ route('marketplace.index', ['type' => 'tailings']) }}">Tailings for sale</a>
+                    {{ __('Popular:') }}
+                    <a href="{{ route('atlas.show', 'copper') }}">{{ __('Copper in Kasese') }}</a>
+                    <a href="{{ route('atlas.show', 'tin') }}">{{ __('Tin, Ntungamo') }}</a>
+                    <a href="{{ route('atlas.show', 'lithium') }}">{{ __('Lithium exploration') }}</a>
+                    <a href="{{ route('marketplace.index', ['type' => 'tailings']) }}">{{ __('Tailings for sale') }}</a>
                 </p>
 
                 <dl class="mt-[30px] grid grid-cols-3 rounded border border-border bg-card shadow-panel">
@@ -52,8 +51,8 @@
         </div>
     </section>
 
-    <x-apx.section id="atlas" title="Mineral atlas" intro="Where each commodity occurs, what has been stated about it, and what it trades for." class="!pt-0">
-        <x-slot:actions><a href="{{ route('atlas.index') }}" class="font-semibold">Open the atlas</a></x-slot:actions>
+    <x-apx.section id="atlas" :title="__('Mineral atlas')" :intro="__('Where each commodity occurs, what has been stated about it, and what it trades for.')" class="!pt-0">
+        <x-slot:actions><a href="{{ route('atlas.index') }}" class="font-semibold">{{ __('Open the atlas') }}</a></x-slot:actions>
         <x-apx.mineral-table :minerals="$minerals" :groups="HomeContent::mineralGroups()" />
     </x-apx.section>
 
@@ -61,9 +60,9 @@
         <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div>
                 <div class="mb-4">
-                    <a href="{{ route('marketplace.index') }}" class="float-right mt-2 inline-block font-semibold">All listings</a>
-                    <h2 data-reveal class="text-[clamp(24px,2.6vw,32px)] font-extrabold">Latest in the marketplace</h2>
-                    <p class="mt-1.5 max-w-[64ch] text-muted-foreground">Every listing is checked by our moderators before it goes live.</p>
+                    <a href="{{ route('marketplace.index') }}" class="float-right mt-2 inline-block font-semibold">{{ __('All listings') }}</a>
+                    <h2 data-reveal class="text-[clamp(24px,2.6vw,32px)] font-extrabold">{{ __('Latest in the marketplace') }}</h2>
+                    <p class="mt-1.5 max-w-[64ch] text-muted-foreground">{{ __('Every listing is checked by our moderators before it goes live.') }}</p>
                 </div>
                 @php $latest = \App\Models\Listing::published()->with('type', 'district', 'media')->latest('published_at')->limit(6)->get(); @endphp
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
@@ -71,16 +70,16 @@
                         <x-apx.listing-card :listing="$listing" />
                     @endforeach
                 </div>
-                @if ($latest->isEmpty()) <p class="mt-3 text-[13px] text-muted-foreground">Sample listings until the first real listing is approved.</p> @endif
+                @if ($latest->isEmpty()) <p class="mt-3 text-[13px] text-muted-foreground">{{ __('Sample listings until the first real listing is approved.') }}</p> @endif
             </div>
 
             <aside class="grid gap-6">
-                <x-ui.card id="book" title="Book a consultation">
+                <x-ui.card id="book" :title="__('Book a consultation')">
                     <livewire:consultations.request-form source="home" />
                 </x-ui.card>
 
                 @php $homeExperts = HomeContent::experts(4); @endphp
-                <x-ui.card id="experts" :title="($homeExperts[0]['sample'] ?? true) ? 'Verified experts' : 'Experts'" flush>
+                <x-ui.card id="experts" :title="($homeExperts[0]['sample'] ?? true) ? __('Verified experts') : __('Experts')" flush>
                     <ul class="m-0 list-none p-0">
                         @foreach ($homeExperts as $i => $x)
                             <li class="relative flex items-center gap-3 border-b border-border-soft px-[15px] py-3 last:border-0 hover:bg-card-head">
@@ -93,18 +92,18 @@
                                     @endif
                                     <span class="text-sm text-muted-foreground">{{ $x['role'] }} · {{ $x['place'] }}</span>
                                 </span>
-                                @if ($x['sample']) <x-ui.badge variant="success">Verified</x-ui.badge> @endif
+                                @if ($x['sample']) <x-ui.badge variant="success">{{ __('Verified') }}</x-ui.badge> @endif
                             </li>
                         @endforeach
                     </ul>
-                    <x-slot:footer><span class="flex w-full items-center justify-between gap-2 text-[13px] text-muted-foreground">{{ ($homeExperts[0]['sample'] ?? true) ? 'Sample profiles until the expert network opens.' : 'Profiles reviewed by our team.' }} <a href="{{ route('experts') }}" class="font-semibold">All experts</a></span></x-slot:footer>
+                    <x-slot:footer><span class="flex w-full items-center justify-between gap-2 text-[13px] text-muted-foreground">{{ ($homeExperts[0]['sample'] ?? true) ? __('Sample profiles until the expert network opens.') : __('Profiles reviewed by our team.') }} <a href="{{ route('experts') }}" class="font-semibold">{{ __('All experts') }}</a></span></x-slot:footer>
                 </x-ui.card>
             </aside>
         </div>
     </section>
 
-    <x-apx.section id="services" title="Services" intro="Book a single consultation, or hand us the whole project.">
-        <x-slot:actions><a href="{{ route('services.index') }}" class="font-semibold">All services</a></x-slot:actions>
+    <x-apx.section id="services" :title="__('Services')" :intro="__('Book a single consultation, or hand us the whole project.')">
+        <x-slot:actions><a href="{{ route('services.index') }}" class="font-semibold">{{ __('All services') }}</a></x-slot:actions>
         <div class="grid rounded border border-border bg-card shadow-panel md:grid-cols-2">
             @foreach (HomeContent::services() as $i => $s)
                 <article data-reveal @class([
@@ -119,25 +118,25 @@
                     <div>
                         <h3 class="text-[17px] font-bold [font-stretch:100%] tracking-normal">{{ $s['title'] }}</h3>
                         <p class="mt-1.5 mb-2.5 text-muted-foreground">{{ $s['text'] }}</p>
-                        <a href="{{ $s['url'] }}">Details and booking</a>
+                        <a href="{{ $s['url'] }}">{{ __('Details and booking') }}</a>
                     </div>
                 </article>
             @endforeach
         </div>
     </x-apx.section>
 
-    <x-apx.section id="specimens" title="Specimen catalogue" intro="Real photographs of each mineral, with where it is found in Uganda." class="!pt-2">
-        <x-slot:actions><a href="{{ route('specimens') }}" class="font-semibold">Full catalogue</a></x-slot:actions>
+    <x-apx.section id="specimens" :title="__('Specimen catalogue')" :intro="__('Real photographs of each mineral, with where it is found in Uganda.')" class="!pt-2">
+        <x-slot:actions><a href="{{ route('specimens') }}" class="font-semibold">{{ __('Full catalogue') }}</a></x-slot:actions>
         <x-apx.specimen-gallery :specimens="HomeContent::specimens()" />
     </x-apx.section>
 
     <section class="border-y border-border bg-card">
         <div class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-[max(16px,3vw)] py-7">
             <div>
-                <h2 class="text-[clamp(22px,2.4vw,30px)] font-extrabold">Have ore, tailings, a claim or equipment to sell?</h2>
-                <p class="mt-1.5 text-muted-foreground">List it free. Our moderators check it, and verified buyers contact you here.</p>
+                <h2 class="text-[clamp(22px,2.4vw,30px)] font-extrabold">{{ __('Have ore, tailings, a claim or equipment to sell?') }}</h2>
+                <p class="mt-1.5 text-muted-foreground">{{ __('List it free. Our moderators check it, and verified buyers contact you here.') }}</p>
             </div>
-            <x-ui.button href="{{ sign_up_url() }}" ping>List for free</x-ui.button>
+            <x-ui.button href="{{ sign_up_url() }}" ping>{{ __('List for free') }}</x-ui.button>
         </div>
     </section>
 </x-layouts::app>

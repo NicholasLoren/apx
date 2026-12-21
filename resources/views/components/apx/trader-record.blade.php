@@ -9,11 +9,11 @@
 
 <p {{ $attributes->class('flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground') }}>
     @if ($record['level'] ?? null) <span class="inline-flex items-center gap-1 font-semibold text-up"><x-ui.icon name="badge-check" class="size-3.5" /> {{ $record['level'] }}</span> @endif
-    <span><b class="font-semibold text-foreground">{{ $record['completed'] }}</b> {{ Str::plural('order', $record['completed']) }} completed</span>
-    @if ($record['rate'] !== null) <span><b class="font-semibold text-foreground">{{ $record['rate'] }}%</b> completion</span> @endif
-    @if ($record['stars'] !== null) <span><b class="font-semibold text-foreground">{{ number_format($record['stars'], 1) }}★</b> from {{ $record['ratings'] }}</span> @endif
+    <span><b class="font-semibold text-foreground">{{ $record['completed'] }}</b> {{ __(':value completed', ['value' => Str::plural('order', $record['completed'])]) }}</span>
+    @if ($record['rate'] !== null) <span><b class="font-semibold text-foreground">{{ $record['rate'] }}%</b> {{ __('completion') }}</span> @endif
+    @if ($record['stars'] !== null) <span><b class="font-semibold text-foreground">{{ number_format($record['stars'], 1) }}★</b> {{ __('from :value', ['value' => $record['ratings']]) }}</span> @endif
     @unless ($compact)
         @if ($response) <span>{{ $response }}</span> @endif
-        @if ($record['since']) <span>Member since {{ $record['since'] }}</span> @endif
+        @if ($record['since']) <span>{{ __('Member since :value', ['value' => $record['since']]) }}</span> @endif
     @endunless
 </p>

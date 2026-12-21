@@ -15,13 +15,13 @@
         <x-ui.icon name="box" class="size-8 opacity-80" />
         <button type="button" x-show="state === 'idle' || state === 'failed'" @click="load()"
                 class="inline-flex h-10 cursor-pointer items-center gap-2 rounded bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary-hover">
-            <x-ui.icon name="rotate-3d" /> <span x-text="state === 'failed' ? 'Try again' : 'View in 3D'">View in 3D</span>
+            <x-ui.icon name="rotate-3d" /> <span x-text="state === 'failed' ? 'Try again' : 'View in 3D'">{{ __('View in 3D') }}</span>
         </button>
-        <p x-show="state === 'idle'" class="text-sm text-zinc-300">{{ $label }}@if ($size) · .glb, {{ $size }}@endif. It downloads when you press the button.</p>
+        <p x-show="state === 'idle'" class="text-sm text-zinc-300">{{ $label }}@if ($size) {{ __('· .glb, :size', ['size' => $size]) }}@endif{{ __('. It downloads when you press the button.') }}</p>
         <p x-show="state === 'loading'" x-cloak class="flex items-center gap-2.5 text-sm" role="status">
-            <span class="size-4 animate-spin rounded-full border-2 border-zinc-500 border-t-primary"></span> Loading the 3D model…
+            <span class="size-4 animate-spin rounded-full border-2 border-zinc-500 border-t-primary"></span> {{ __('Loading the 3D model…') }}
         </p>
-        <p x-show="state === 'failed'" x-cloak class="text-sm" role="alert">The 3D model could not be shown on this device.</p>
+        <p x-show="state === 'failed'" x-cloak class="text-sm" role="alert">{{ __('The 3D model could not be shown on this device.') }}</p>
     </div>
-    <p x-show="state === 'ready'" x-cloak class="pointer-events-none absolute top-3 left-3 text-xs text-zinc-400">Drag to turn, scroll to zoom.</p>
+    <p x-show="state === 'ready'" x-cloak class="pointer-events-none absolute top-3 left-3 text-xs text-zinc-400">{{ __('Drag to turn, scroll to zoom.') }}</p>
 </div>

@@ -1,6 +1,6 @@
 {{-- Audit entries as a readable feed, for record pages. Needs $activity. --}}
 @if ($activity->isEmpty())
-    <x-ui.empty icon="history" title="Nothing recorded yet">Changes to this record show here, with who made them.</x-ui.empty>
+    <x-ui.empty icon="history" :title="__('Nothing recorded yet')">{{ __('Changes to this record show here, with who made them.') }}</x-ui.empty>
 @else
     <ol class="divide-y divide-border-soft">
         @foreach ($activity as $e)

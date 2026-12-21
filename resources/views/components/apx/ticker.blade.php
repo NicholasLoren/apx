@@ -8,13 +8,13 @@
 --}}
 @props(['items'])
 
-<section class="border-b border-border bg-card" aria-label="Commodity prices">
+<section class="border-b border-border bg-card" aria-label="{{ __('Commodity prices') }}">
     <div class="mx-auto flex max-w-[1240px] items-stretch">
         @php $status = \App\Support\HomeContent::priceStatus(); @endphp
         <span class="flex flex-none items-center border-r border-border-soft px-4 text-[13px] text-muted-foreground">
-            {{ $status['sample'] ? 'Sample prices, not live' : ($status['date'] ? 'Prices as of '.\App\Support\Format::date(\Carbon\Carbon::parse($status['date'])) : 'Prices') }}
+            {{ $status['sample'] ? __('Sample prices, not live') : ($status['date'] ? __('Prices as of ').\App\Support\Format::date(\Carbon\Carbon::parse($status['date'])) : __('Prices')) }}
         </span>
-        <div x-data="apxTicker" x-ref="box" tabindex="0" aria-label="Commodity prices, scroll sideways for more"
+        <div x-data="apxTicker" x-ref="box" tabindex="0" aria-label="{{ __('Commodity prices, scroll sideways for more') }}"
              class="apx-ticker apx-no-scrollbar relative min-w-0 flex-1 overflow-x-auto focus-visible:outline-offset-[-2px]">
             <div x-ref="track" class="flex w-max items-stretch">
                 @foreach ($items as $m)

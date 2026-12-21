@@ -24,7 +24,7 @@
     <div x-data="dashboardShell" @keydown.window.ctrl.b.prevent="toggleRail()" class="min-h-dvh lg:grid lg:grid-cols-[var(--side)_minmax(0,1fr)]" style="--side: 248px" :style="{ '--side': rail ? '64px' : '248px' }">
         {{-- Side menu --}}
         <div x-show="drawer" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-black/50 lg:hidden" @click="drawer = false"></div>
-        <aside id="dash-menu" aria-label="Dashboard menu"
+        <aside id="dash-menu" aria-label="{{ __('Dashboard menu') }}"
                class="fixed inset-y-0 left-0 z-50 flex w-[272px] -translate-x-full flex-col bg-bar text-bar-foreground transition-transform duration-200 lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0"
                :class="drawer && 'translate-x-0'" @keydown.escape="drawer = false">
             <div class="flex h-14 flex-none items-center gap-2 border-b border-white/10 px-5" :class="rail && 'lg:justify-center lg:px-0'">
@@ -32,7 +32,7 @@
                     <x-apx.brand mark="size-6 flex-none" on-dark x-bind:class="rail && 'lg:sr-only'" />
                 </a>
                 <span class="flex-1"></span>
-                <button type="button" class="grid size-9 cursor-pointer place-items-center rounded text-zinc-300 hover:bg-white/10 lg:hidden" @click="drawer = false" aria-label="Close menu">
+                <button type="button" class="grid size-9 cursor-pointer place-items-center rounded text-zinc-300 hover:bg-white/10 lg:hidden" @click="drawer = false" aria-label="{{ __('Close menu') }}">
                     <x-ui.icon name="x" class="size-5" />
                 </button>
             </div>
@@ -66,7 +66,7 @@
                                             @endif
                                         </a>
                                     @else
-                                        <span class="flex min-h-11 cursor-default items-center gap-3 px-5 text-[15px] text-zinc-400" title="{{ $item['label'] }}: comes in {{ $item['phase'] }}"
+                                        <span class="flex min-h-11 cursor-default items-center gap-3 px-5 text-[15px] text-zinc-400" title="{{ $item['label'] }}{{ __(': comes in') }} {{ $item['phase'] }}"
                                               :class="rail && 'lg:justify-center lg:px-0'">
                                             <x-ui.icon :name="$item['icon']" class="size-[18px] flex-none opacity-60" />
                                             <span class="truncate" :class="rail && 'lg:sr-only'">{{ $item['label'] }}</span>
@@ -82,10 +82,10 @@
 
             <div class="hidden flex-none border-t border-white/10 lg:block">
                 <button type="button" @click="toggleRail()" class="flex min-h-11 w-full cursor-pointer items-center gap-3 px-5 text-sm text-zinc-300 hover:bg-white/5 hover:text-white"
-                        :class="rail && 'justify-center px-0'" :aria-pressed="rail.toString()" aria-label="Shrink menu to icons">
+                        :class="rail && 'justify-center px-0'" :aria-pressed="rail.toString()" aria-label="{{ __('Shrink menu to icons') }}">
                     <x-ui.icon name="panel-left-close" class="size-[18px]" x-show="! rail" />
                     <x-ui.icon name="panel-left-open" class="size-[18px]" x-show="rail" x-cloak />
-                    <span x-show="! rail">Collapse</span>
+                    <span x-show="! rail">{{ __('Collapse') }}</span>
                 </button>
             </div>
         </aside>
@@ -94,15 +94,15 @@
         <div class="flex min-w-0 flex-col">
             <header class="sticky top-0 z-30 flex h-14 flex-none items-center gap-3 border-b border-border bg-card px-[max(16px,2vw)]">
                 <button type="button" class="-ml-2 grid size-11 cursor-pointer place-items-center rounded hover:bg-card-head lg:hidden" @click="drawer = true"
-                        aria-controls="dash-menu" :aria-expanded="drawer.toString()" aria-label="Open menu">
+                        aria-controls="dash-menu" :aria-expanded="drawer.toString()" aria-label="{{ __('Open menu') }}">
                     <x-ui.icon name="menu" class="size-5" />
                 </button>
                 <button type="button" @click="$dispatch('palette')" aria-keyshortcuts="Control+K"
                         class="flex h-[38px] cursor-pointer items-center gap-2 rounded border border-border bg-background px-2.5 text-muted-foreground hover:border-ring sm:w-[min(340px,40vw)]">
                     <x-ui.icon name="search" class="size-[18px] flex-none" />
-                    <span class="hidden text-[15px] sm:inline">Search or jump to…</span>
+                    <span class="hidden text-[15px] sm:inline">{{ __('Search or jump to…') }}</span>
                     <kbd class="ml-auto hidden rounded-sm border border-border bg-card px-1.5 font-mono text-xs sm:inline">Ctrl K</kbd>
-                    <span class="sr-only sm:hidden">Search or jump to</span>
+                    <span class="sr-only sm:hidden">{{ __('Search or jump to') }}</span>
                 </button>
                 <span class="flex-1"></span>
                 @php
@@ -114,7 +114,7 @@
                 @endphp
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false; $refs.bell.focus()">
                     <button type="button" x-ref="bell" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu"
-                            aria-label="Notifications{{ $waiting ? ': '.$waiting.' waiting' : '' }}"
+                            aria-label="{{ __('Notifications:value', ['value' => $waiting ? ': '.$waiting.' waiting' : '']) }}"
                             class="relative grid size-10 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card-head hover:text-foreground">
                         <x-ui.icon name="bell" class="size-[18px]" />
                         @if ($waiting)
@@ -125,7 +125,7 @@
                     </button>
                     <div x-show="open" x-cloak x-transition.origin.top.right role="menu"
                          class="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-24px)] rounded border border-border bg-card py-1.5 shadow-lg">
-                        <p class="border-b border-border-soft px-4 pt-1 pb-2 text-xs font-semibold text-muted-foreground">Notifications</p>
+                        <p class="border-b border-border-soft px-4 pt-1 pb-2 text-xs font-semibold text-muted-foreground">{{ __('Notifications') }}</p>
                         @foreach ($unread as $n)
                             <a role="menuitem" href="{{ route('dashboard.notifications.open', $n->id) }}" class="flex items-start gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
                                 <x-ui.icon :name="$n->data['icon'] ?? 'bell'" class="mt-1 size-4 flex-none text-muted-foreground" />
@@ -143,16 +143,16 @@
                                 <span><b class="font-mono font-semibold">{{ $item['count'] }}</b> {{ ['consultations' => 'new consultations', 'moderation' => 'listings to review', 'role-requests' => 'role requests waiting'][$item['key']] ?? mb_strtolower($item['label']) }}</span>
                             </a>
                         @empty
-                            @if ($unread->isEmpty()) <p class="px-4 py-3 text-sm text-muted-foreground">Nothing needs you right now.</p> @endif
+                            @if ($unread->isEmpty()) <p class="px-4 py-3 text-sm text-muted-foreground">{{ __('Nothing needs you right now.') }}</p> @endif
                         @endforelse
                         <a role="menuitem" href="{{ route('dashboard.notifications') }}" class="mt-1.5 flex items-center justify-between gap-2 border-t border-border-soft px-4 pt-2.5 pb-1.5 text-sm font-semibold hover:no-underline">
-                            All notifications @if ($unreadCount > $unread->count()) <span class="font-mono text-muted-foreground">{{ $unreadCount }} unread</span> @endif
+                            {{ __('All notifications') }} @if ($unreadCount > $unread->count()) <span class="font-mono text-muted-foreground">{{ __(':unread_count unread', ['unread_count' => $unreadCount]) }}</span> @endif
                         </a>
                     </div>
                 </div>
                 <x-ui.help-link icon-only />
                 <button type="button" x-data="themeToggle" @click="toggle($event)" class="grid size-10 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card-head hover:text-foreground"
-                        :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'" aria-label="Switch colour theme">
+                        :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'" aria-label="{{ __('Switch colour theme') }}">
                     <x-ui.icon name="moon" class="size-[18px]" x-show="! dark" />
                     <x-ui.icon name="sun" class="size-[18px]" x-show="dark" x-cloak />
                 </button>
@@ -173,18 +173,18 @@
                             <p class="mt-0.5 text-xs text-muted-foreground">{{ $roleNames->implode(', ') }}</p>
                         </div>
                         <a role="menuitem" href="{{ route('account') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
-                            <x-ui.icon name="user-round-cog" class="size-4 text-muted-foreground" /> Account settings
+                            <x-ui.icon name="user-round-cog" class="size-4 text-muted-foreground" /> {{ __('Account settings') }}
                         </a>
                         <a role="menuitem" href="{{ route('dashboard.exports') }}" wire:navigate class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
-                            <x-ui.icon name="download" class="size-4 text-muted-foreground" /> My exports
+                            <x-ui.icon name="download" class="size-4 text-muted-foreground" /> {{ __('My exports') }}
                         </a>
                         <a role="menuitem" href="{{ route('home') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-[15px] text-foreground hover:bg-card-head hover:no-underline">
-                            <x-ui.icon name="globe" class="size-4 text-muted-foreground" /> Public site
+                            <x-ui.icon name="globe" class="size-4 text-muted-foreground" /> {{ __('Public site') }}
                         </a>
                         <form method="POST" action="{{ route('logout') }}" class="border-t border-border-soft pt-1.5 mt-1.5">
                             @csrf
                             <button role="menuitem" type="submit" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-card-head">
-                                <x-ui.icon name="log-out" class="size-4 text-muted-foreground" /> Log out
+                                <x-ui.icon name="log-out" class="size-4 text-muted-foreground" /> {{ __('Log out') }}
                             </button>
                         </form>
                     </div>
@@ -197,14 +197,14 @@
                     $back = collect($crumbs)->slice(0, -1)->filter()->keys()->last();
                     $backUrl = $back ? $crumbs[$back] : route('dashboard');
                 @endphp
-                <nav aria-label="Breadcrumb" class="flex min-h-8 items-center text-sm">
+                <nav aria-label="{{ __('Breadcrumb') }}" class="flex min-h-8 items-center text-sm">
                     @if (! request()->routeIs('dashboard'))
                         <a href="{{ $backUrl }}" class="-ml-1.5 flex h-8 items-center gap-1.5 rounded px-1.5 text-muted-foreground hover:bg-card-head hover:text-foreground hover:no-underline sm:hidden">
                             <x-ui.icon name="arrow-left" class="size-4" /> {{ $back ?? 'Overview' }}
                         </a>
                     @endif
                     <ol @class(['flex-wrap items-center gap-0.5 text-muted-foreground', 'hidden sm:flex' => ! request()->routeIs('dashboard'), 'flex' => request()->routeIs('dashboard')])>
-                        <li><a href="{{ route('dashboard') }}" class="-ml-1.5 flex h-8 items-center rounded px-1.5 text-muted-foreground hover:bg-card-head hover:text-foreground" aria-label="Overview" title="Overview"><x-ui.icon name="house" class="size-4" /></a></li>
+                        <li><a href="{{ route('dashboard') }}" class="-ml-1.5 flex h-8 items-center rounded px-1.5 text-muted-foreground hover:bg-card-head hover:text-foreground" aria-label="{{ __('Overview') }}" title="{{ __('Overview') }}"><x-ui.icon name="house" class="size-4" /></a></li>
                         @foreach ($crumbs as $text => $href)
                             <li class="flex items-center gap-0.5">
                                 <x-ui.icon name="chevron-right" class="mx-0.5 size-3.5 opacity-70" />
@@ -217,7 +217,7 @@
                                 @endif
                                 @if (! $loop->last && count($groups[$text] ?? []) > 1)
                                     <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-                                        <button type="button" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu" aria-label="Other pages in {{ $text }}" title="Other pages in {{ $text }}"
+                                        <button type="button" @click="open = ! open" :aria-expanded="open.toString()" aria-haspopup="menu" aria-label="{{ __('Other pages in :text', ['text' => $text]) }}" title="{{ __('Other pages in :text', ['text' => $text]) }}"
                                                 class="grid h-8 w-6 cursor-pointer place-items-center rounded hover:bg-card-head hover:text-foreground">
                                             <x-ui.icon name="chevron-down" class="size-3.5" />
                                         </button>

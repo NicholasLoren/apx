@@ -52,14 +52,14 @@
     @isset($views)
         <div class="flex items-center rounded-t border-b border-border bg-card-head px-2.5">
             <div class="min-w-0">{{ $views }}</div>
-            <div class="apx-no-scrollbar flex flex-none overflow-x-auto" x-show="saved.length" x-cloak role="tablist" aria-label="Saved views">
+            <div class="apx-no-scrollbar flex flex-none overflow-x-auto" x-show="saved.length" x-cloak role="tablist" aria-label="{{ __('Saved views') }}">
                 <template x-for="v in saved" :key="v.l">
                     <span class="relative -mb-px inline-flex h-11 flex-none items-center border-b-2 border-transparent" :class="isView(v) && 'border-primary'">
                         <button type="button" role="tab" :aria-selected="isView(v).toString()" @click="openView(v)"
                                 class="inline-flex h-full cursor-pointer items-center gap-1.5 pr-1 pl-2.5 font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground aria-selected:text-foreground">
                             <x-ui.icon name="bookmark" class="size-3.5" /> <span x-text="v.l"></span>
                         </button>
-                        <button type="button" @click="deleteView(v)" :aria-label="`Delete view ${v.l}`" title="Delete this view"
+                        <button type="button" @click="deleteView(v)" :aria-label="`Delete view ${v.l}`" title="{{ __('Delete this view') }}"
                                 class="mr-1 grid size-6 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground"><x-ui.icon name="x" class="size-3" /></button>
                     </span>
                 </template>
@@ -73,14 +73,14 @@
             <button type="button" @click="toggleFilters()" :aria-pressed="filtersOpen.toString()" aria-controls="{{ $id }}-filters"
                     class="inline-flex h-[38px] cursor-pointer items-center gap-2 rounded border px-3.5 text-sm font-semibold"
                     :class="filtersOpen ? 'border-primary-hover bg-primary text-primary-foreground hover:bg-primary-hover' : 'border-border bg-card text-foreground hover:bg-card-head'">
-                <x-ui.icon name="list-filter" class="size-4" /> Filters
+                <x-ui.icon name="list-filter" class="size-4" /> {{ __('Filters') }}
                 @if ($active) <span class="rounded-full px-1.5 font-mono text-xs" :class="filtersOpen ? 'bg-card text-link' : 'bg-primary text-primary-foreground'">{{ $active }}</span> @endif
             </button>
         @endif
         @if ($sorts)
-            <x-ui.menu label="Sort" align="left" class="sm:hidden">
-                <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="arrow-up-down" class="size-4" /> Sort</span></x-slot:trigger>
-                <p class="px-3.5 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Sort by</p>
+            <x-ui.menu :label="__('Sort')" align="left" class="sm:hidden">
+                <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="arrow-up-down" class="size-4" /> {{ __('Sort') }}</span></x-slot:trigger>
+                <p class="px-3.5 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">{{ __('Sort by') }}</p>
                 @foreach ($sorts as $col => $name)
                     @foreach (['asc' => 'arrow-up', 'desc' => 'arrow-down'] as $d => $icon)
                         <x-ui.menu-item :icon="($sorted[0] ?? null) === [$col, $d] && count($sorted) === 1 ? 'check' : $icon" wire:click="sortTo('{{ $col }}', '{{ $d }}')">{{ $name }}, {{ $d === 'asc' ? 'ascending' : 'descending' }}</x-ui.menu-item>
@@ -98,12 +98,12 @@
             </div>
         @endif
         <span class="flex-1"></span>
-        <span wire:loading.delay class="text-sm text-muted-foreground max-sm:hidden">Updating…</span>
+        <span wire:loading.delay class="text-sm text-muted-foreground max-sm:hidden">{{ __('Updating…') }}</span>
 
         @if ($columns)
-            <x-ui.menu label="Choose columns" class="max-sm:hidden">
-                <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="columns-3" class="size-4" /> Columns</span></x-slot:trigger>
-                <p class="px-4 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">Show and order columns</p>
+            <x-ui.menu :label="__('Choose columns')" class="max-sm:hidden">
+                <x-slot:trigger><span class="{{ $tool }}"><x-ui.icon name="columns-3" class="size-4" /> {{ __('Columns') }}</span></x-slot:trigger>
+                <p class="px-4 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">{{ __('Show and order columns') }}</p>
                 <template x-for="(c, i) in colOrder" :key="c">
                     <div class="group/col flex items-center pr-2 hover:bg-card-head" draggable="true" @dragstart="dragging = c; $event.dataTransfer.effectAllowed = 'move'"
                          @dragover.prevent @drop.prevent="dropCol(c)" @dragend="dragging = null" :class="dragging === c && 'opacity-40'">
@@ -122,35 +122,35 @@
                                 class="grid size-7 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-30"><x-ui.icon name="chevron-down" class="size-4" /></button>
                     </div>
                 </template>
-                <p class="px-4 pt-1.5 text-xs text-muted-foreground">Drag or Alt ↑ ↓ to reorder.</p>
+                <p class="px-4 pt-1.5 text-xs text-muted-foreground">{{ __('Drag or Alt ↑ ↓ to reorder.') }}</p>
                 <hr class="my-1.5 border-border-soft">
-                <button type="button" role="menuitem" @click="resetLayout(@js(array_values($hidden)))" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">Reset to default</button>
+                <button type="button" role="menuitem" @click="resetLayout(@js(array_values($hidden)))" class="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-[15px] text-link hover:bg-card-head focus:bg-card-head focus:outline-none">{{ __('Reset to default') }}</button>
             </x-ui.menu>
         @endif
-        <button type="button" @click="dense = ! dense" :aria-pressed="dense.toString()" title="Row height"
+        <button type="button" @click="dense = ! dense" :aria-pressed="dense.toString()" title="{{ __('Row height') }}"
                 class="hidden h-[38px] cursor-pointer items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold hover:bg-card-head sm:inline-flex">
-            <x-ui.icon name="rows-3" class="size-4" /> <span x-text="dense ? 'Compact' : 'Comfortable'">Comfortable</span>
+            <x-ui.icon name="rows-3" class="size-4" /> <span x-text="dense ? 'Compact' : 'Comfortable'">{{ __('Comfortable') }}</span>
         </button>
         @if ($export)
-            <button type="button" x-on:click="$wire.openExport(hidden)" class="{{ $tool }} max-sm:hidden"><x-ui.icon name="download" class="size-4" /> Export</button>
+            <button type="button" x-on:click="$wire.openExport(hidden)" class="{{ $tool }} max-sm:hidden"><x-ui.icon name="download" class="size-4" /> {{ __('Export') }}</button>
         @endif
-        <button type="button" wire:click="$refresh" title="Refresh" aria-label="Refresh"
+        <button type="button" wire:click="$refresh" title="{{ __('Refresh') }}" aria-label="{{ __('Refresh') }}"
                 class="grid size-[38px] cursor-pointer place-items-center rounded border border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground max-sm:hidden">
             <x-ui.icon name="refresh-cw" class="size-4" wire:loading.class="animate-spin" wire:target="$refresh" />
         </button>
         {{ $actions ?? '' }}
 
         {{-- Page menu: right-click on the list, or "…" on phones. --}}
-        <x-ui.menu id="{{ $id }}-page-menu" :label="'More actions for '.mb_strtolower($label)" class="sm:hidden">
+        <x-ui.menu id="{{ $id }}-page-menu" :label="__('More actions for ').mb_strtolower($label)" class="sm:hidden">
             <x-slot:trigger><span class="grid size-[38px] place-items-center rounded border border-border bg-card hover:bg-card-head"><x-ui.icon name="ellipsis" class="size-5" /></span></x-slot:trigger>
             {{ $menu ?? '' }}
-            <x-ui.menu-item icon="refresh-cw" wire:click="$refresh">Refresh</x-ui.menu-item>
-            @if ($export) <x-ui.menu-item icon="download" x-on:click="$wire.openExport(hidden)">Export…</x-ui.menu-item> @endif
-            @if ($filters) <x-ui.menu-item icon="list-filter" x-on:click="toggleFilters()"><span x-text="filtersOpen ? 'Hide filters' : 'Show filters'">Show filters</span></x-ui.menu-item> @endif
-            <x-ui.menu-item icon="rows-3" x-on:click="dense = ! dense" class="max-sm:hidden"><span x-text="dense ? 'Comfortable rows' : 'Compact rows'">Compact rows</span></x-ui.menu-item>
-            @if ($nSel) <x-ui.menu-item icon="x" wire:click="clearSelection">Clear selection</x-ui.menu-item> @endif
+            <x-ui.menu-item icon="refresh-cw" wire:click="$refresh">{{ __('Refresh') }}</x-ui.menu-item>
+            @if ($export) <x-ui.menu-item icon="download" x-on:click="$wire.openExport(hidden)">{{ __('Export…') }}</x-ui.menu-item> @endif
+            @if ($filters) <x-ui.menu-item icon="list-filter" x-on:click="toggleFilters()"><span x-text="filtersOpen ? 'Hide filters' : 'Show filters'">{{ __('Show filters') }}</span></x-ui.menu-item> @endif
+            <x-ui.menu-item icon="rows-3" x-on:click="dense = ! dense" class="max-sm:hidden"><span x-text="dense ? 'Comfortable rows' : 'Compact rows'">{{ __('Compact rows') }}</span></x-ui.menu-item>
+            @if ($nSel) <x-ui.menu-item icon="x" wire:click="clearSelection">{{ __('Clear selection') }}</x-ui.menu-item> @endif
             <hr class="my-1.5 border-border-soft">
-            <x-ui.menu-item icon="link" x-on:click="navigator.clipboard.writeText(location.href).then(() => $dispatch('toast', { message: 'Link copied' }), () => $dispatch('toast', { message: 'Copying is blocked here. Copy the address from the address bar.' }))">Copy link to this view</x-ui.menu-item>
+            <x-ui.menu-item icon="link" x-on:click="navigator.clipboard.writeText(location.href).then(() => $dispatch('toast', { message: 'Link copied' }), () => $dispatch('toast', { message: 'Copying is blocked here. Copy the address from the address bar.' }))">{{ __('Copy link to this view') }}</x-ui.menu-item>
         </x-ui.menu>
     </div>
 
@@ -158,17 +158,17 @@
         @if ($chips->hasActualContent() && trim(preg_replace('/<!--.*?-->/s', '', (string) $chips)) !== '')
             <div class="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted px-3 py-2">
                 {{ $chips }}
-                <button type="button" wire:click="clearFilters" class="h-7 cursor-pointer rounded px-2.5 text-[13px] font-semibold text-link hover:bg-card-head">Clear all</button>
+                <button type="button" wire:click="clearFilters" class="h-7 cursor-pointer rounded px-2.5 text-[13px] font-semibold text-link hover:bg-card-head">{{ __('Clear all') }}</button>
                 <button type="button" x-show="! naming" @click="naming = true; $nextTick(() => $refs.viewName.focus())"
                         class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded px-2.5 text-[13px] font-semibold text-link hover:bg-card-head">
-                    <x-ui.icon name="bookmark-plus" class="size-3.5" /> Save as view
+                    <x-ui.icon name="bookmark-plus" class="size-3.5" /> {{ __('Save as view') }}
                 </button>
                 <form x-show="naming" x-cloak @submit.prevent="saveView()" @keydown.escape.stop="naming = false" class="flex items-center gap-1.5">
-                    <label for="{{ $id }}-view-name" class="sr-only">Name of the view</label>
-                    <input id="{{ $id }}-view-name" x-ref="viewName" x-model="viewName" maxlength="40" placeholder="e.g. Ore in Kasese" autocomplete="off"
+                    <label for="{{ $id }}-view-name" class="sr-only">{{ __('Name of the view') }}</label>
+                    <input id="{{ $id }}-view-name" x-ref="viewName" x-model="viewName" maxlength="40" placeholder="{{ __('e.g. Ore in Kasese') }}" autocomplete="off"
                            class="h-7 w-44 rounded border border-input bg-card px-2 text-[13px] focus-visible:border-ring focus-visible:outline-none">
-                    <button type="submit" class="h-7 cursor-pointer rounded bg-primary px-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover">Save view</button>
-                    <button type="button" @click="naming = false" class="h-7 cursor-pointer rounded px-2 text-[13px] font-semibold hover:bg-card-head">Cancel</button>
+                    <button type="submit" class="h-7 cursor-pointer rounded bg-primary px-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover">{{ __('Save view') }}</button>
+                    <button type="button" @click="naming = false" class="h-7 cursor-pointer rounded px-2 text-[13px] font-semibold hover:bg-card-head">{{ __('Cancel') }}</button>
                 </form>
             </div>
         @endif
@@ -176,27 +176,27 @@
 
     @if ($nSel)
         <div class="flex flex-wrap items-center gap-2 border-b border-border bg-primary/10 px-3 py-2 text-sm max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:border-t max-sm:bg-card max-sm:pb-[calc(8px+env(safe-area-inset-bottom))] max-sm:shadow-[0_-4px_14px_rgb(0_0_0/.12)]" role="status" data-bulk>
-            <b class="font-bold whitespace-nowrap">{{ $nSel }} selected</b>
-            <button type="button" wire:click="clearSelection" class="h-8 cursor-pointer rounded px-2.5 font-semibold hover:bg-card">Clear</button>
+            <b class="font-bold whitespace-nowrap">{{ __(':n_sel selected', ['n_sel' => $nSel]) }}</b>
+            <button type="button" wire:click="clearSelection" class="h-8 cursor-pointer rounded px-2.5 font-semibold hover:bg-card">{{ __('Clear') }}</button>
             <span class="h-[22px] w-px flex-none bg-border"></span>
             {{ $bulk ?? '' }}
         </div>
         @if ($pageAll && $total > count($pageIds) && $nSel < $cap)
             <div class="border-b border-border bg-card-head px-3 py-2 text-center text-sm max-sm:hidden">
-                All {{ count($pageIds) }} on this page are selected.
-                <button type="button" wire:click="selectMatching" class="cursor-pointer font-semibold text-link hover:underline">Select all {{ \App\Support\Format::number($cap) }} that match</button>
+                {{ __('All :value on this page are selected.', ['value' => count($pageIds)]) }}
+                <button type="button" wire:click="selectMatching" class="cursor-pointer font-semibold text-link hover:underline">{{ __('Select all :value that match', ['value' => \App\Support\Format::number($cap)]) }}</button>
             </div>
         @elseif ($nSel >= $cap && $nSel > count($pageIds))
             <div class="border-b border-border bg-card-head px-3 py-2 text-center text-sm max-sm:hidden">
-                {{ $total > 1000 ? 'The first '.\App\Support\Format::number(1000).' of '.\App\Support\Format::number($total).' that match are selected.' : 'All '.$nSel.' that match are selected.' }}
-                <button type="button" wire:click="clearSelection" class="cursor-pointer font-semibold text-link hover:underline">Clear selection</button>
+                {{ $total > 1000 ? __('The first ').\App\Support\Format::number(1000).' of '.\App\Support\Format::number($total).__(' that match are selected.') : __('All ').$nSel.__(' that match are selected.') }}
+                <button type="button" wire:click="clearSelection" class="cursor-pointer font-semibold text-link hover:underline">{{ __('Clear selection') }}</button>
             </div>
         @endif
     @endif
 
     <div @if ($filters) class="grid" :class="filtersOpen && 'md:grid-cols-[230px_minmax(0,1fr)]'" @endif>
         @if ($filters)
-            <div id="{{ $id }}-filters" x-show="filtersOpen" x-cloak aria-label="Filters" role="group"
+            <div id="{{ $id }}-filters" x-show="filtersOpen" x-cloak aria-label="{{ __('Filters') }}" role="group"
                  class="border-b border-border md:max-h-[calc(100dvh-250px)] md:overflow-auto md:border-r md:border-b-0 [scrollbar-width:thin]">
                 {{ $panel ?? '' }}
             </div>
@@ -208,27 +208,27 @@
 
     @if (is_array($export))
         {{-- Export dialog (WithDataTable::openExport): rows, columns, format, a preview. --}}
-        <x-ui.modal model="exporting" :title="'Export '.mb_strtolower($label)" width="720px">
+        <x-ui.modal model="exporting" :title="__('Export ').mb_strtolower($label)" width="720px">
             @if ($export['open'] ?? false)
                 <div class="grid gap-x-6 gap-y-2 sm:grid-cols-3">
                     <fieldset>
-                        <legend class="mb-1 text-sm font-bold">Rows</legend>
-                        @if ($export['selected']) <x-ui.radio id="{{ $id }}-er-sel" name="{{ $id }}-er" value="selected" wire:model.live="exportRows" :label="'Selected ('.\App\Support\Format::number($export['selected']).')'" /> @endif
-                        <x-ui.radio id="{{ $id }}-er-all" name="{{ $id }}-er" value="all" wire:model.live="exportRows" :label="'All that match ('.\App\Support\Format::number($export['all']).')'" />
-                        <x-ui.radio id="{{ $id }}-er-page" name="{{ $id }}-er" value="page" wire:model.live="exportRows" :label="'This page ('.$export['page'].')'" />
+                        <legend class="mb-1 text-sm font-bold">{{ __('Rows') }}</legend>
+                        @if ($export['selected']) <x-ui.radio id="{{ $id }}-er-sel" name="{{ $id }}-er" value="selected" wire:model.live="exportRows" :label="__('Selected (').\App\Support\Format::number($export['selected']).')'" /> @endif
+                        <x-ui.radio id="{{ $id }}-er-all" name="{{ $id }}-er" value="all" wire:model.live="exportRows" :label="__('All that match (').\App\Support\Format::number($export['all']).')'" />
+                        <x-ui.radio id="{{ $id }}-er-page" name="{{ $id }}-er" value="page" wire:model.live="exportRows" :label="__('This page (').$export['page'].')'" />
                     </fieldset>
                     <fieldset>
-                        <legend class="mb-1 text-sm font-bold">Columns</legend>
-                        <x-ui.radio id="{{ $id }}-ec-vis" name="{{ $id }}-ec" value="visible" wire:model.live="exportCols" :label="'Visible columns ('.$export['visible'].')'" />
-                        <x-ui.radio id="{{ $id }}-ec-all" name="{{ $id }}-ec" value="all" wire:model.live="exportCols" :label="'All columns ('.$export['columns'].')'" />
+                        <legend class="mb-1 text-sm font-bold">{{ __('Columns') }}</legend>
+                        <x-ui.radio id="{{ $id }}-ec-vis" name="{{ $id }}-ec" value="visible" wire:model.live="exportCols" :label="__('Visible columns (').$export['visible'].')'" />
+                        <x-ui.radio id="{{ $id }}-ec-all" name="{{ $id }}-ec" value="all" wire:model.live="exportCols" :label="__('All columns (').$export['columns'].')'" />
                     </fieldset>
                     <fieldset>
-                        <legend class="mb-1 text-sm font-bold">Format</legend>
-                        <x-ui.radio id="{{ $id }}-ef-csv" name="{{ $id }}-ef" value="csv" wire:model.live="exportFormat" label="CSV" />
-                        <x-ui.radio id="{{ $id }}-ef-xlsx" name="{{ $id }}-ef" value="xlsx" wire:model.live="exportFormat" label="Excel (.xlsx)" />
+                        <legend class="mb-1 text-sm font-bold">{{ __('Format') }}</legend>
+                        <x-ui.radio id="{{ $id }}-ef-csv" name="{{ $id }}-ef" value="csv" wire:model.live="exportFormat" :label="__('CSV')" />
+                        <x-ui.radio id="{{ $id }}-ef-xlsx" name="{{ $id }}-ef" value="xlsx" wire:model.live="exportFormat" :label="__('Excel (.xlsx)')" />
                     </fieldset>
                 </div>
-                <h3 class="mt-4 mb-1.5 text-sm font-bold">Preview <span class="font-normal text-muted-foreground">· first {{ count($export['preview']) }} rows</span></h3>
+                <h3 class="mt-4 mb-1.5 text-sm font-bold">{{ __('Preview') }} <span class="font-normal text-muted-foreground">{{ __('· first :value rows', ['value' => count($export['preview'])]) }}</span></h3>
                 <div class="overflow-x-auto rounded border border-border" wire:loading.class="opacity-50" wire:target="exportRows, exportCols">
                     <table class="w-full font-mono text-xs">
                         <thead class="bg-card-head text-left"><tr>@foreach ($export['headings'] as $h) <th scope="col" class="px-2.5 py-1.5 font-semibold whitespace-nowrap">{{ $h }}</th> @endforeach</tr></thead>
@@ -236,23 +236,23 @@
                             @forelse ($export['preview'] as $row)
                                 <tr class="border-t border-border-soft">@foreach ($row as $v) <td class="max-w-56 truncate px-2.5 py-1.5 whitespace-nowrap">{{ $v }}</td> @endforeach</tr>
                             @empty
-                                <tr><td colspan="{{ max(1, count($export['headings'])) }}" class="px-2.5 py-3 text-muted-foreground">No rows to export.</td></tr>
+                                <tr><td colspan="{{ max(1, count($export['headings'])) }}" class="px-2.5 py-3 text-muted-foreground">{{ __('No rows to export.') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
                 <p class="mt-3 text-sm text-muted-foreground">
                     @if ($export['background'])
-                        <x-ui.icon name="clock" class="inline size-4 align-[-3px]" /> This is a big export, so it is prepared in the background: carry on working, and find it under My exports (we email you too). Files stay for {{ setting('exports.keep_days') }} days.
+                        <x-ui.icon name="clock" class="inline size-4 align-[-3px]" /> {{ __('This is a big export, so it is prepared in the background: carry on working, and find it under My exports (we email you too). Files stay for :keep_days days.', ['keep_days' => setting('exports.keep_days')]) }}
                     @else
-                        It downloads straight away.
+                        {{ __('It downloads straight away.') }}
                     @endif
-                    Up to {{ \App\Support\Format::number($export['max']) }} rows; filter the list for the rest. Every export is written to the audit log.
+                    {{ __('Up to :value rows; filter the list for the rest. Every export is written to the audit log.', ['value' => \App\Support\Format::number($export['max'])]) }}
                 </p>
             @endif
             <x-slot:footer>
-                <x-ui.button variant="default" x-on:click="open = null">Cancel</x-ui.button>
-                <x-ui.button wire:click="export" wire:loading.attr="disabled" wire:target="export"><x-ui.icon name="download" /> {{ ($export['background'] ?? false) ? 'Prepare export' : 'Download' }}</x-ui.button>
+                <x-ui.button variant="default" x-on:click="open = null">{{ __('Cancel') }}</x-ui.button>
+                <x-ui.button wire:click="export" wire:loading.attr="disabled" wire:target="export"><x-ui.icon name="download" /> {{ ($export['background'] ?? false) ? __('Prepare export') : __('Download') }}</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
     @endif

@@ -1,5 +1,5 @@
 @php $own = auth()->user()->grant('service-orders.browse') === App\Enums\Scope::Own; @endphp
-<x-layouts::dashboard :title="$own ? 'My service orders' : 'Service orders'" :crumbs="['Work' => null, ($own ? 'My service orders' : 'Service orders') => null]"
-    lead="Work ordered through {{ config('app.name') }}: packages, experts hired and work from consultations. Each order has its timeline, deliveries and review.">
+<x-layouts::dashboard :title="$own ? __('My service orders') : __('Service orders')" :crumbs="['Work' => null, ($own ? __('My service orders') : __('Service orders')) => null]"
+    :lead="__('Work ordered through :value: packages, experts hired and work from consultations. Each order has its timeline, deliveries and review.', ['value' => config('app.name')])">
     <livewire:dashboard.service-orders />
 </x-layouts::dashboard>

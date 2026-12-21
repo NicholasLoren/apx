@@ -7,13 +7,13 @@
                 @else <x-ui.icon name="circle-dashed" class="mt-0.5 size-4 flex-none text-muted-foreground" /> @endif
                 <span>
                     <b>{{ $r['label'] }}</b>
-                    @if ($r['state'] === 'done') {{ $r['line'] }}@if ($r['expires']), valid until {{ $r['expires']->apxDate() }}@endif
-                    @elseif ($r['state'] === 'expired') <span class="text-muted-foreground">expired ({{ $r['line'] }})</span>
-                    @else <span class="text-muted-foreground">not checked yet</span> @endif
+                    @if ($r['state'] === 'done') {{ $r['line'] }}@if ($r['expires']){{ __(', valid until :apx_date', ['apx_date' => $r['expires']->apxDate()]) }}@endif
+                    @elseif ($r['state'] === 'expired') <span class="text-muted-foreground">{{ __('expired (:value)', ['value' => $r['line']]) }}</span>
+                    @else <span class="text-muted-foreground">{{ __('not checked yet') }}</span> @endif
                 </span>
             </li>
         @endforeach
     </ul>
 @else
-    <p class="text-sm text-muted-foreground">No checks recorded on this listing.</p>
+    <p class="text-sm text-muted-foreground">{{ __('No checks recorded on this listing.') }}</p>
 @endif

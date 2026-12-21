@@ -20,32 +20,32 @@
             @endforeach
         </x-slot:labels>
         <x-slot:actions>
-            @if ($manage && $can['update']) <x-ui.button size="sm" variant="default" class="h-[38px]" wire:click="editRoles({{ $user->id }})"><x-ui.icon name="shield" /> Change roles</x-ui.button> @endif
-            @if ($user->is($me)) <x-ui.button size="sm" variant="default" class="h-[38px]" href="{{ route('account') }}"><x-ui.icon name="pencil" /> Account settings</x-ui.button> @endif
+            @if ($manage && $can['update']) <x-ui.button size="sm" variant="default" class="h-[38px]" wire:click="editRoles({{ $user->id }})"><x-ui.icon name="shield" /> {{ __('Change roles') }}</x-ui.button> @endif
+            @if ($user->is($me)) <x-ui.button size="sm" variant="default" class="h-[38px]" href="{{ route('account') }}"><x-ui.icon name="pencil" /> {{ __('Account settings') }}</x-ui.button> @endif
         </x-slot:actions>
         <x-slot:more>
-            @if ($manage && $can['update']) <x-ui.menu-item icon="shield" key="E" wire:click="editRoles({{ $user->id }})">Change roles</x-ui.menu-item> @endif
+            @if ($manage && $can['update']) <x-ui.menu-item icon="shield" key="E" wire:click="editRoles({{ $user->id }})">{{ __('Change roles') }}</x-ui.menu-item> @endif
             @if ($manage && $can['suspend'])
                 <x-ui.menu-item :icon="$user->isSuspended() ? 'lock-open' : 'lock'" wire:click="suspend({{ $user->isSuspended() ? 'false' : 'true' }})"
-                                :wire:confirm="$user->isSuspended() ? null : 'Suspend '.$user->name.'? They are signed out everywhere and cannot sign in until reactivated.'">{{ $user->isSuspended() ? 'Reactivate' : 'Suspend' }}</x-ui.menu-item>
+                                :wire:confirm="$user->isSuspended() ? null : 'Suspend '.$user->name.'? They are signed out everywhere and cannot sign in until reactivated.'">{{ $user->isSuspended() ? __('Reactivate') : __('Suspend') }}</x-ui.menu-item>
             @endif
-            <x-ui.menu-item icon="mail" :copy="$user->email">Copy email</x-ui.menu-item>
-            <x-ui.menu-item icon="link" :copy="route('dashboard.users.show', $user)">Copy link</x-ui.menu-item>
+            <x-ui.menu-item icon="mail" :copy="$user->email">{{ __('Copy email') }}</x-ui.menu-item>
+            <x-ui.menu-item icon="link" :copy="route('dashboard.users.show', $user)">{{ __('Copy link') }}</x-ui.menu-item>
             @if ($manage && $can['delete'])
                 <hr class="my-1.5 border-border-soft">
-                <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash" wire:confirm="Move {{ $user->name }} to the trash? They are signed out, and the account can be restored for {{ setting('retention.trash_days') }} days.">Move to trash</x-ui.menu-item>
+                <x-ui.menu-item icon="trash-2" key="Del" danger wire:click="trash" wire:confirm="Move {{ $user->name }} to the trash? They are signed out, and the account can be restored for {{ setting('retention.trash_days') }} days.">{{ __('Move to trash') }}</x-ui.menu-item>
             @endif
         </x-slot:more>
 
         @if ($tab === 'overview')
             <dl class="{{ $dl }}">
-                <dt>Email</dt><dd><a href="mailto:{{ $user->email }}">{{ $user->email }}</a></dd>
-                <dt>Status</dt><dd><x-ui.badge :variant="$statusVariant[$status]">{{ ucfirst($status) }}</x-ui.badge>@if ($user->suspended_at) <span class="text-sm text-muted-foreground">since {{ $user->suspended_at->apxDate() }}</span>@endif</dd>
-                <dt>Email verified</dt><dd>{{ $user->email_verified_at?->apxDate() ?? 'Not yet' }}</dd>
-                <dt>Sign-in</dt><dd>{{ collect([$user->hasPassword() ? 'Password' : null])->merge($user->socialAccounts->map(fn ($a) => $a->provider->label()))->filter()->implode(', ') ?: 'None' }}@if ($user->two_factor_confirmed_at) · two-factor on @endif</dd>
-                <dt>Joined</dt><dd>{{ $user->created_at?->apxDate() }}</dd>
-                <dt>Last seen</dt><dd>{{ $user->last_seen_at?->diffForHumans() ?? 'Never' }}</dd>
-                <dt>User ID</dt><dd class="font-mono text-sm">{{ $user->id }}</dd>
+                <dt>{{ __('Email') }}</dt><dd><a href="mailto:{{ $user->email }}">{{ $user->email }}</a></dd>
+                <dt>{{ __('Status') }}</dt><dd><x-ui.badge :variant="$statusVariant[$status]">{{ ucfirst($status) }}</x-ui.badge>@if ($user->suspended_at) <span class="text-sm text-muted-foreground">{{ __('since :apx_date', ['apx_date' => $user->suspended_at->apxDate()]) }}</span>@endif</dd>
+                <dt>{{ __('Email verified') }}</dt><dd>{{ $user->email_verified_at?->apxDate() ?? 'Not yet' }}</dd>
+                <dt>{{ __('Sign-in') }}</dt><dd>{{ collect([$user->hasPassword() ? __('Password') : null])->merge($user->socialAccounts->map(fn ($a) => $a->provider->label()))->filter()->implode(', ') ?: __('None') }}@if ($user->two_factor_confirmed_at) {{ __('· two-factor on') }} @endif</dd>
+                <dt>{{ __('Joined') }}</dt><dd>{{ $user->created_at?->apxDate() }}</dd>
+                <dt>{{ __('Last seen') }}</dt><dd>{{ $user->last_seen_at?->diffForHumans() ?? 'Never' }}</dd>
+                <dt>{{ __('User ID') }}</dt><dd class="font-mono text-sm">{{ $user->id }}</dd>
             </dl>
         @elseif ($tab === 'activity')
             @include('livewire.dashboard.partials.activity')
@@ -56,7 +56,7 @@
                     <x-ui.badge :variant="$l->status->badge()">{{ $l->status->label() }}</x-ui.badge>
                 </a>
             @empty
-                <x-ui.empty icon="package" title="No listings">{{ $user->name }} has not listed anything.</x-ui.empty>
+                <x-ui.empty icon="package" :title="__('No listings')">{{ __(':name has not listed anything.', ['name' => $user->name]) }}</x-ui.empty>
             @endforelse
         @elseif ($tab === 'consultations')
             @forelse ($consultations as $c)
@@ -65,13 +65,13 @@
                     <x-ui.badge :variant="$c->status->badge()">{{ $c->status->label() }}</x-ui.badge>
                 </a>
             @empty
-                <x-ui.empty icon="message-square" title="No consultations">{{ $user->name }} has not booked a consultation.</x-ui.empty>
+                <x-ui.empty icon="message-square" :title="__('No consultations')">{{ __(':name has not booked a consultation.', ['name' => $user->name]) }}</x-ui.empty>
             @endforelse
         @endif
 
         <x-slot:side>
-            <x-ui.card title="Roles">
-                <x-slot:heading>@if ($manage && $can['update']) <x-ui.button size="sm" variant="default" class="ml-auto h-8" wire:click="editRoles({{ $user->id }})">Change</x-ui.button> @endif</x-slot:heading>
+            <x-ui.card :title="__('Roles')">
+                <x-slot:heading>@if ($manage && $can['update']) <x-ui.button size="sm" variant="default" class="ml-auto h-8" wire:click="editRoles({{ $user->id }})">{{ __('Change') }}</x-ui.button> @endif</x-slot:heading>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach ($user->roles as $r)
                         @php $re = Role::tryFrom($r->name); @endphp
@@ -80,14 +80,14 @@
                 </div>
                 <p class="mt-3 text-sm text-muted-foreground">{{ $user->roles->map(fn ($r) => Role::tryFrom($r->name)?->describe())->filter()->implode(' ') }}</p>
                 @unless ($manage)
-                    <p class="mt-3 text-sm text-muted-foreground">{{ $user->is($me) ? 'You cannot change your own roles.' : 'Only a super admin can change this account.' }}</p>
+                    <p class="mt-3 text-sm text-muted-foreground">{{ $user->is($me) ? __('You cannot change your own roles.') : __('Only a super admin can change this account.') }}</p>
                 @endunless
             </x-ui.card>
-            <x-ui.card title="Record">
+            <x-ui.card :title="__('Record')">
                 <dl class="grid grid-cols-[90px_1fr] gap-y-2 text-sm [&>dt]:text-muted-foreground">
-                    <dt>Created</dt><dd>{{ $user->created_at?->apxDate() }}</dd>
-                    <dt>Updated</dt><dd>{{ $user->updated_at?->diffForHumans() }}</dd>
-                    <dt>Deleted</dt><dd>No. Deleting keeps it in the trash for {{ setting('retention.trash_days') }} days.</dd>
+                    <dt>{{ __('Created') }}</dt><dd>{{ $user->created_at?->apxDate() }}</dd>
+                    <dt>{{ __('Updated') }}</dt><dd>{{ $user->updated_at?->diffForHumans() }}</dd>
+                    <dt>{{ __('Deleted') }}</dt><dd>{{ __('No. Deleting keeps it in the trash for :trash_days days.', ['trash_days' => setting('retention.trash_days')]) }}</dd>
                 </dl>
             </x-ui.card>
         </x-slot:side>

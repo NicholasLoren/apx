@@ -3,13 +3,13 @@
     $first = strtok($user->name, ' ');
 @endphp
 
-<x-layouts::dashboard :title="$team ? $headline : 'Welcome back, '.$first.'.'" :crumbs="['Overview' => null]"
-    :lead="$team ? 'Signed in as '.$user->name.' ('.$roles.'). These are the queues your permissions let you act on.' : 'This is the same dashboard the APXTRACT team uses. You see only your own things.'">
+<x-layouts::dashboard :title="$team ? $headline : __('Welcome back, ').$first.'.'" :crumbs="['Overview' => null]"
+    :lead="$team ? __('Signed in as ').$user->name.' ('.$roles.__('). These are the queues your permissions let you act on.') : __('This is the same dashboard the APXTRACT team uses. You see only your own things.')">
 
     @unless ($team)
         <x-slot:actions>
-            @if ($user->grant('consultations.browse')) <x-ui.button href="{{ route('book') }}"><x-ui.icon name="plus" /> Book a consultation</x-ui.button> @endif
-            @can('listings.create') <x-ui.button href="{{ route('dashboard.listings.create') }}"><x-ui.icon name="plus" /> New listing</x-ui.button> @endcan
+            @if ($user->grant('consultations.browse')) <x-ui.button href="{{ route('book') }}"><x-ui.icon name="plus" /> {{ __('Book a consultation') }}</x-ui.button> @endif
+            @can('listings.create') <x-ui.button href="{{ route('dashboard.listings.create') }}"><x-ui.icon name="plus" /> {{ __('New listing') }}</x-ui.button> @endcan
         </x-slot:actions>
     @endunless
 
@@ -17,18 +17,18 @@
     @if (! $team && App\Support\Identity\Kyc::open() && ! $user->identity_verified_at)
         @php $check = App\Support\Identity\Kyc::latest($user); @endphp
         @if ($check?->status === App\Enums\KycStatus::Pending)
-            <x-ui.alert variant="info" class="mb-[18px]" title="Your identity check is being reviewed">We tell you as soon as it is decided, usually within one working day.</x-ui.alert>
+            <x-ui.alert variant="info" class="mb-[18px]" :title="__('Your identity check is being reviewed')">{{ __('We tell you as soon as it is decided, usually within one working day.') }}</x-ui.alert>
         @else
             <div @class(['mb-[18px] flex flex-wrap items-center gap-4 rounded border bg-card px-[18px] py-4 shadow-panel', 'border-link' => ! $user->kyc_skipped_at && ! $check, 'border-border' => $user->kyc_skipped_at || $check])>
                 <x-ui.icon name="id-card" class="size-8 flex-none text-link" />
                 <div class="min-w-0 flex-1 basis-64">
-                    <p class="font-bold">{{ $check ? $check->status->label().': please send a new identity check' : 'Verify your identity' }}</p>
+                    <p class="font-bold">{{ $check ? $check->status->label().__(': please send a new identity check') : __('Verify your identity') }}</p>
                     <p class="text-[15px] text-muted-foreground">
                         {{ $check?->reason ?? 'A selfie, an identity document and a recent proof of address. It takes a few minutes.' }}
-                        @if (App\Support\Identity\Kyc::enforced()) You need it to publish listings and profiles or take paid work. @endif
+                        @if (App\Support\Identity\Kyc::enforced()) {{ __('You need it to publish listings and profiles or take paid work.') }} @endif
                     </p>
                 </div>
-                <x-ui.button :href="route('dashboard.identity')">Verify now</x-ui.button>
+                <x-ui.button :href="route('dashboard.identity')">{{ __('Verify now') }}</x-ui.button>
             </div>
         @endif
     @endif
@@ -43,8 +43,8 @@
                         <span class="mt-1.5 mb-0.5 font-mono text-[clamp(32px,3.4vw,42px)] leading-[1.1] font-semibold tabular-nums">{{ $t['count'] }}</span>
                         <span class="text-[13px] text-muted-foreground">
                             @if ($t['oldest'])
-                                <b @class(['font-semibold', 'text-destructive' => $t['late'], 'text-foreground' => ! $t['late']])>oldest {{ $t['oldest']->diffForHumans() }}</b>
-                                @if ($t['late']) <span class="sr-only">(past target)</span> @endif ·
+                                <b @class(['font-semibold', 'text-destructive' => $t['late'], 'text-foreground' => ! $t['late']])>{{ __('oldest :diff_for_humans', ['diff_for_humans' => $t['oldest']->diffForHumans()]) }}</b>
+                                @if ($t['late']) <span class="sr-only">{{ __('(past target)') }}</span> @endif ·
                             @endif
                             {{ $t['target'] }}
                         </span>
@@ -74,14 +74,14 @@
             @endphp
             <x-ui.card flush>
                 <x-slot:heading>
-                    <h2 class="text-base font-bold [font-stretch:100%]">Work in and out, last {{ $n }} days</h2>
+                    <h2 class="text-base font-bold [font-stretch:100%]">{{ __('Work in and out, last :n days', ['n' => $n]) }}</h2>
                     <span class="ml-auto flex gap-4 text-[13px] text-muted-foreground">
-                        <span class="flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-[2px] bg-series-in"></i>Arrived</span>
-                        <span class="flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-[2px] bg-series-out"></i>Resolved</span>
+                        <span class="flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-[2px] bg-series-in"></i>{{ __('Arrived') }}</span>
+                        <span class="flex items-center gap-1.5"><i class="inline-block size-2.5 rounded-[2px] bg-series-out"></i>{{ __('Resolved') }}</span>
                     </span>
                 </x-slot:heading>
                 <figure x-data="{ tip: null }" class="m-0 px-[15px] pt-4" @mouseleave="tip = null">
-                    <div class="relative ml-7 h-[190px]" role="img" aria-label="Items that arrived and were resolved per day over {{ $n }} days. {{ $flowSummary }}">
+                    <div class="relative ml-7 h-[190px]" role="img" aria-label="{{ __('Items that arrived and were resolved per day over :n days. :flow_summary', ['n' => $n, 'flow_summary' => $flowSummary]) }}">
                         @foreach ($ticks as $t)
                             <span class="absolute inset-x-0 border-t border-border-soft" style="bottom: {{ $t / $top * 100 }}%"></span>
                             <span class="absolute -left-7 w-5 translate-y-1/2 text-right font-mono text-[11px] text-muted-foreground" style="bottom: {{ $t / $top * 100 }}%">{{ $t }}</span>
@@ -98,19 +98,19 @@
                         <div x-show="tip" x-cloak class="pointer-events-none absolute bottom-full z-10 mb-1 -translate-x-1/2 rounded border border-border bg-card px-2.5 py-1.5 text-[13px] whitespace-nowrap shadow-menu"
                              :style="tip && `left: ${(tip.i + .5) / {{ $n }} * 100}%`">
                             <b class="block" x-text="tip?.label"></b>
-                            <span class="flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-series-in"></i><span x-text="tip?.in"></span> arrived</span>
-                            <span class="flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-series-out"></i><span x-text="tip?.out"></span> resolved</span>
+                            <span class="flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-series-in"></i><span x-text="tip?.in"></span> {{ __('arrived') }}</span>
+                            <span class="flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-series-out"></i><span x-text="tip?.out"></span> {{ __('resolved') }}</span>
                         </div>
                     </div>
                     <div class="ml-7 grid gap-1.5 pt-1 pb-3 text-center font-mono text-[11px] text-muted-foreground" style="grid-template-columns: repeat({{ $n }}, minmax(0, 1fr))" aria-hidden="true">
                         @foreach ($flow as $i => $d)
-                            <span>{{ $loop->last ? 'Today' : (($n - 1 - $i) % 2 ? '' : ($n - 1 - $i).'d') }}</span>
+                            <span>{{ $loop->last ? __('Today') : (($n - 1 - $i) % 2 ? '' : ($n - 1 - $i).'d') }}</span>
                         @endforeach
                     </div>
                     <details class="border-t border-border-soft py-2 text-sm">
-                        <summary class="cursor-pointer text-link">Show as a table</summary>
+                        <summary class="cursor-pointer text-link">{{ __('Show as a table') }}</summary>
                         <table class="mt-2 w-full text-left text-sm">
-                            <thead class="text-muted-foreground"><tr><th class="py-1 font-semibold">Day</th><th class="py-1 text-right font-semibold">Arrived</th><th class="py-1 text-right font-semibold">Resolved</th></tr></thead>
+                            <thead class="text-muted-foreground"><tr><th class="py-1 font-semibold">{{ __('Day') }}</th><th class="py-1 text-right font-semibold">{{ __('Arrived') }}</th><th class="py-1 text-right font-semibold">{{ __('Resolved') }}</th></tr></thead>
                             <tbody>
                                 @foreach (array_reverse($flow) as $d)
                                     <tr class="border-t border-border-soft"><td class="py-1">{{ $d['date']->format('D j M') }}</td><td class="py-1 text-right font-mono">{{ $d['in'] }}</td><td class="py-1 text-right font-mono">{{ $d['out'] }}</td></tr>
@@ -126,11 +126,11 @@
         @if (! $team || $canAudit)
             <x-ui.card flush>
                 <x-slot:heading>
-                    <h2 class="text-base font-bold [font-stretch:100%]">{{ $team ? 'Recent activity' : 'Recent activity on your account' }}</h2>
-                    @if ($canAudit) <a href="{{ route('dashboard.audit') }}" class="ml-auto text-sm">Audit log</a> @endif
+                    <h2 class="text-base font-bold [font-stretch:100%]">{{ $team ? __('Recent activity') : __('Recent activity on your account') }}</h2>
+                    @if ($canAudit) <a href="{{ route('dashboard.audit') }}" class="ml-auto text-sm">{{ __('Audit log') }}</a> @endif
                 </x-slot:heading>
                 @if ($activity->isEmpty())
-                    <p class="px-[15px] py-8 text-center text-sm text-muted-foreground">Nothing yet. Approvals, invitations and role changes show up here.</p>
+                    <p class="px-[15px] py-8 text-center text-sm text-muted-foreground">{{ __('Nothing yet. Approvals, invitations and role changes show up here.') }}</p>
                 @else
                     <ol>
                         @foreach ($activity as $entry)
@@ -149,7 +149,7 @@
         @endif
 
         @if (! $team && $user->grant('consultations.browse'))
-            <x-ui.card title="Your consultation requests" flush>
+            <x-ui.card :title="__('Your consultation requests')" flush>
                 @forelse ($mine as $c)
                     <div class="flex items-start gap-4 border-b border-border-soft px-[15px] py-3 last:border-0">
                         <span class="grid size-9 flex-none place-items-center rounded bg-card-head text-muted-foreground"><x-ui.icon name="message-square" /></span>
@@ -161,8 +161,8 @@
                     </div>
                 @empty
                     <div class="px-[15px] py-8 text-center">
-                        <p class="font-semibold">No requests yet</p>
-                        <p class="mt-1 text-sm text-muted-foreground">Tell us about your site or question and our team replies within one working day.</p>
+                        <p class="font-semibold">{{ __('No requests yet') }}</p>
+                        <p class="mt-1 text-sm text-muted-foreground">{{ __('Tell us about your site or question and our team replies within one working day.') }}</p>
                     </div>
                 @endforelse
             </x-ui.card>

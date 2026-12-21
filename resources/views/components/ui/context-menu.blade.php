@@ -30,10 +30,10 @@
 
     {{-- General actions, used where nothing more specific is under the pointer. --}}
     <div x-ref="general" hidden>
-        <x-ui.menu-item icon="refresh-cw" x-on:click="window.Livewire?.navigate ? Livewire.navigate(location.href) : location.reload()">Refresh</x-ui.menu-item>
-        <x-ui.menu-item icon="link" x-on:click="navigator.clipboard.writeText(location.href).then(() => $dispatch('toast', { message: 'Link copied' }), () => $dispatch('toast', { message: 'Copying is blocked here. Copy the address from the address bar.' }))">Copy link to this page</x-ui.menu-item>
-        <x-ui.menu-item icon="search" key="Ctrl K" x-on:click="$dispatch('palette')">Search or jump to…</x-ui.menu-item>
+        <x-ui.menu-item icon="refresh-cw" x-on:click="window.Livewire?.navigate ? Livewire.navigate(location.href) : location.reload()">{{ __('Refresh') }}</x-ui.menu-item>
+        <x-ui.menu-item icon="link" x-on:click="navigator.clipboard.writeText(location.href).then(() => $dispatch('toast', { message: 'Link copied' }), () => $dispatch('toast', { message: 'Copying is blocked here. Copy the address from the address bar.' }))">{{ __('Copy link to this page') }}</x-ui.menu-item>
+        <x-ui.menu-item icon="search" key="Ctrl K" x-on:click="$dispatch('palette')">{{ __('Search or jump to…') }}</x-ui.menu-item>
         <hr>
-        <x-ui.menu-item icon="layout-dashboard" :href="route('dashboard')">Overview</x-ui.menu-item>
+        <x-ui.menu-item icon="layout-dashboard" :href="route('dashboard')">{{ __('Overview') }}</x-ui.menu-item>
     </div>
 </div>

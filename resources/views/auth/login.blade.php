@@ -4,15 +4,15 @@
     $failed = $errors->first('email');
 @endphp
 
-<x-apx.auth-shell title="Log in" specimen="tin"
-    lead="Use your email and password, or the Google or X account you joined with."
-    :switch="setting('general.registration_open') ? ['New to '.config('app.name').'?', 'Create an account', route('register')] : null">
-    <x-apx.social-sign-in verb="log in" />
+<x-apx.auth-shell :title="__('Log in')" specimen="tin"
+    :lead="__('Use your email and password, or the Google or X account you joined with.')"
+    :switch="setting('general.registration_open') ? [__('New to ').config('app.name').'?', __('Create an account'), route('register')] : null">
+    <x-apx.social-sign-in :verb="__('log in')" />
 
     @if ($failed)
         <x-ui.alert variant="danger" class="mb-5" role="alert">
             {{ $failed }}
-            <a href="{{ route('password.request') }}" class="mt-1 block font-semibold">Reset your password</a>
+            <a href="{{ route('password.request') }}" class="mt-1 block font-semibold">{{ __('Reset your password') }}</a>
         </x-ui.alert>
     @endif
 
@@ -23,24 +23,24 @@
     <form method="POST" action="{{ route('login') }}" class="space-y-4 short:space-y-3" novalidate
           x-data="{ busy: false }" @submit="busy = true">
         @csrf
-        <x-ui.field label="Email" for="email" error="">
+        <x-ui.field :label="__('Email')" for="email" error="">
             <x-ui.input id="email" name="email" type="email" :value="old('email')" required autofocus autocomplete="username" inputmode="email" spellcheck="false"
                         :invalid="(bool) $failed" />
         </x-ui.field>
 
         <div class="space-y-1.5">
             <div class="flex items-baseline justify-between gap-4">
-                <x-ui.label for="password">Password</x-ui.label>
-                <a href="{{ route('password.request') }}" class="text-sm">Forgot password?</a>
+                <x-ui.label for="password">{{ __('Password') }}</x-ui.label>
+                <a href="{{ route('password.request') }}" class="text-sm">{{ __('Forgot password?') }}</a>
             </div>
             <x-ui.password-input id="password" name="password" required autocomplete="current-password" :invalid="(bool) $failed" />
         </div>
 
-        <x-ui.checkbox name="remember" id="remember" label="Keep me signed in on this device" :checked="(bool) old('remember')" />
+        <x-ui.checkbox name="remember" id="remember" :label="__('Keep me signed in on this device')" :checked="(bool) old('remember')" />
 
         <x-ui.button type="submit" size="lg" class="w-full short:min-h-11" ::disabled="busy">
             <x-ui.icon name="loader-circle" class="animate-spin" x-show="busy" x-cloak />
-            Log in
+            {{ __('Log in') }}
         </x-ui.button>
     </form>
 </x-apx.auth-shell>

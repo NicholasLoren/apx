@@ -11,7 +11,7 @@
     <div x-show="!! open" x-trap.noscroll="!! open" x-transition.scale.96 class="relative flex max-h-[90dvh] w-full flex-col rounded border border-border bg-card shadow-2xl" style="max-width: {{ $width }}">
         <div class="flex flex-none items-center gap-3 border-b border-border px-5 py-3.5">
             <h2 id="{{ $model }}-modal-title" class="flex-1 text-lg font-bold [font-stretch:100%] tracking-normal">{{ $title }}</h2>
-            <button type="button" @click="open = null" class="grid size-9 cursor-pointer place-items-center rounded hover:bg-card-head" aria-label="Close"><x-ui.icon name="x" class="size-5" /></button>
+            <button type="button" @click="open = null" class="grid size-9 cursor-pointer place-items-center rounded hover:bg-card-head" aria-label="{{ __('Close') }}"><x-ui.icon name="x" class="size-5" /></button>
         </div>
         <div {{ $attributes->class('min-h-0 overflow-y-auto p-5') }}>{{ $slot }}</div>
         @isset($footer)

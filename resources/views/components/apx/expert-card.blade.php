@@ -30,6 +30,6 @@
     @endif
     <div class="mt-auto flex items-center justify-between gap-2 pt-4">
         <x-ui.badge :variant="match ($p->availability) { 'available' => 'success', 'limited' => 'claim', default => 'outline' }">{{ $p->availabilityLabel() }}</x-ui.badge>
-        @if ($p->isCompany()) <x-ui.badge variant="outline"><x-ui.icon name="building-2" /> Company</x-ui.badge> @endif
+        @if ($p->isCompany()) <x-ui.badge variant="outline"><x-ui.icon name="building-2" /> {{ __('Company') }}</x-ui.badge> @endif
     </div>
 </article>

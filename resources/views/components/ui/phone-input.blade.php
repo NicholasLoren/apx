@@ -40,12 +40,12 @@
     <div x-show="open" x-cloak x-transition.opacity.duration.100ms
          class="absolute top-[calc(100%+4px)] left-0 z-40 w-[min(340px,calc(100vw-32px))] rounded border border-border bg-card shadow-panel">
         <div class="border-b border-border p-2">
-            <input type="search" id="{{ $id }}-search" x-model="query" @input="active = 0" placeholder="Search countries or codes" autocomplete="off"
-                   role="combobox" aria-expanded="true" aria-controls="{{ $id }}-list" :aria-activedescendant="`{{ $id }}-opt-${active}`" aria-label="Search countries"
+            <input type="search" id="{{ $id }}-search" x-model="query" @input="active = 0" placeholder="{{ __('Search countries or codes') }}" autocomplete="off"
+                   role="combobox" aria-expanded="true" aria-controls="{{ $id }}-list" :aria-activedescendant="`{{ $id }}-opt-${active}`" aria-label="{{ __('Search countries') }}"
                    @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="list[active] && pick(list[active])"
                    class="h-9 w-full rounded border border-input bg-card px-2.5 text-[15px] focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20">
         </div>
-        <ul id="{{ $id }}-list" role="listbox" aria-label="Countries" class="max-h-72 overflow-y-auto py-1">
+        <ul id="{{ $id }}-list" role="listbox" aria-label="{{ __('Countries') }}" class="max-h-72 overflow-y-auto py-1">
             <template x-for="(c, i) in list" :key="c.code">
                 <li :id="`{{ $id }}-opt-${i}`" role="option" :aria-selected="(c.code === country).toString()"
                     @click="pick(c)" @mousemove="active = i"
@@ -57,7 +57,7 @@
                     <x-ui.icon name="check" class="size-4 text-link" x-show="c.code === country" />
                 </li>
             </template>
-            <li x-show="! list.length" class="px-3 py-2 text-sm text-muted-foreground">No country matches.</li>
+            <li x-show="! list.length" class="px-3 py-2 text-sm text-muted-foreground">{{ __('No country matches.') }}</li>
         </ul>
     </div>
 </div>

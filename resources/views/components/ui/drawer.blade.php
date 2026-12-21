@@ -20,9 +20,9 @@
          class="absolute inset-y-0 right-0 flex w-full flex-col bg-card shadow-2xl" style="max-width: {{ $width }}">
         <div class="flex min-h-14 flex-none items-center gap-1.5 border-b border-border bg-card-head py-2 pr-3 pl-5" :class="ids && 'pl-3'">
             @if ($ids !== null)
-                <button type="button" @click="step(-1)" :disabled="ids.indexOf(Number(open)) < 1" title="Previous (K)" aria-label="Previous"
+                <button type="button" @click="step(-1)" :disabled="ids.indexOf(Number(open)) < 1" title="{{ __('Previous (K)') }}" aria-label="{{ __('Previous') }}"
                         class="grid size-8 flex-none cursor-pointer place-items-center rounded hover:bg-card disabled:pointer-events-none disabled:opacity-35"><x-ui.icon name="chevron-up" class="size-4" /></button>
-                <button type="button" @click="step(1)" :disabled="ids.indexOf(Number(open)) < 0 || ids.indexOf(Number(open)) >= ids.length - 1" title="Next (J)" aria-label="Next"
+                <button type="button" @click="step(1)" :disabled="ids.indexOf(Number(open)) < 0 || ids.indexOf(Number(open)) >= ids.length - 1" title="{{ __('Next (J)') }}" aria-label="{{ __('Next') }}"
                         class="grid size-8 flex-none cursor-pointer place-items-center rounded hover:bg-card disabled:pointer-events-none disabled:opacity-35"><x-ui.icon name="chevron-down" class="size-4" /></button>
             @endif
             <div class="ml-1 min-w-0 flex-1">
@@ -30,15 +30,15 @@
                 @if ($sub) <p class="truncate text-sm text-muted-foreground">{{ $sub }}</p> @endif
             </div>
             @isset($more)
-                <x-ui.menu label="More actions">{{ $more }}</x-ui.menu>
+                <x-ui.menu :label="__('More actions')">{{ $more }}</x-ui.menu>
             @endisset
-            <button type="button" @click="open = null" class="grid size-9 cursor-pointer place-items-center rounded hover:bg-card" aria-label="Close"><x-ui.icon name="x" class="size-5" /></button>
+            <button type="button" @click="open = null" class="grid size-9 cursor-pointer place-items-center rounded hover:bg-card" aria-label="{{ __('Close') }}"><x-ui.icon name="x" class="size-5" /></button>
         </div>
         <div {{ $attributes->class('min-h-0 flex-1 overflow-y-auto p-5') }}>{{ $slot }}</div>
         @isset($footer)
             <div class="flex flex-none flex-wrap items-center gap-2.5 border-t border-border bg-card-head px-5 py-3">
                 {{ $footer }}
-                @if ($ids !== null) <span class="ml-auto hidden text-xs text-muted-foreground sm:inline"><kbd class="font-mono">J</kbd> <kbd class="font-mono">K</kbd> next and previous</span> @endif
+                @if ($ids !== null) <span class="ml-auto hidden text-xs text-muted-foreground sm:inline"><kbd class="font-mono">J</kbd> <kbd class="font-mono">K</kbd> {{ __('next and previous') }}</span> @endif
             </div>
         @endisset
     </div>

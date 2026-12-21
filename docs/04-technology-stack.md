@@ -268,6 +268,7 @@ Prefer a VPS or cloud region with acceptable round-trip time to Kampala (often J
 - **Forms:** consultation, listing wizard, KYC - stepped on mobile, validated on the server with Laravel rules, errors shown through `<x-ui.field>`.
 - **Styling:** Tailwind utilities and APX UI only. Tokens live in one theme file; no page-level custom CSS except documented exceptions.
 - **Accessibility:** labelled inputs, error text, focus rings. Atlas tables scroll horizontally on small screens; they do not squash.
+- **Interface text (NFR-09):** write every string people see in English inside `__()`: `{{ __('Save changes') }}`, `:label="__('Full name')"` on components, `{{ __('Remove :name', ['name' => $file->name]) }}` for values (never glue sentences together). With no translation file, `__()` returns the English. A new language is one file, `lang/{locale}.json`, mapping each English string to its translation; `php artisan apx:strings --json` writes the list to fill in. `php artisan apx:strings --pseudo` writes a fake language (`APP_LOCALE=en_XA`) that accents every translatable string, so text still hard-coded stands out on screen. `StringsTest` fails if a view has text outside `__()`. On a plain HTML element, `:attr="…"` is Alpine (JavaScript), not PHP: give it translated text with `@js(__('…'))`.
 
 ### SEO conventions
 

@@ -4,21 +4,21 @@
     $status = HomeContent::priceStatus();
 @endphp
 
-<x-layouts::app title="Mineral prices"
-    description="Indicative global prices for the minerals found in Uganda, with unit, 30-day change and trend.">
-    <x-apx.page-header title="Prices" eyebrow="Atlas"
-        lead="Indicative global prices for the commodities in Uganda's inventory. Every price shows its unit, source and time." />
+<x-layouts::app :title="__('Mineral prices')"
+    :description="__('Indicative global prices for the minerals found in Uganda, with unit, 30-day change and trend.')">
+    <x-apx.page-header :title="__('Prices')" :eyebrow="__('Atlas')"
+        :lead="__('Indicative global prices for the commodities in Uganda\'s inventory. Every price shows its unit, source and time.')" />
 
     <div class="mx-auto max-w-[1240px] space-y-4 px-[max(16px,3vw)] pb-12">
         <div class="overflow-x-auto rounded border border-border bg-card shadow-panel">
             <table class="w-full border-collapse text-[15px]">
                 <thead>
                     <tr class="bg-card-head text-left text-[13px] text-muted-foreground">
-                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 font-semibold">Commodity</th>
-                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 text-right font-semibold">Price</th>
-                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 text-right font-semibold">30 days</th>
-                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 font-semibold max-sm:hidden">Trend</th>
-                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 font-semibold max-md:hidden">Source</th>
+                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 font-semibold">{{ __('Commodity') }}</th>
+                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 text-right font-semibold">{{ __('Price') }}</th>
+                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 text-right font-semibold">{{ __('30 days') }}</th>
+                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 font-semibold max-sm:hidden">{{ __('Trend') }}</th>
+                        <th scope="col" class="border-b-2 border-border px-[15px] py-2.5 font-semibold max-md:hidden">{{ __('Source') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -43,7 +43,7 @@
                                     {{ HomeContent::priceNote($m) }}
                                 </td>
                             @else
-                                <td colspan="4" class="px-[15px] py-2.5 text-right text-sm text-muted-foreground md:text-left">No market feed: priced by agreement</td>
+                                <td colspan="4" class="px-[15px] py-2.5 text-right text-sm text-muted-foreground md:text-left">{{ __('No market feed: priced by agreement') }}</td>
                             @endif
                         </tr>
                     @endforeach
@@ -52,15 +52,13 @@
         </div>
         @if ($status['sample'])
             <x-apx.sample-notice>
-                Some prices are samples, not market data. Each price shows its source, basis and date.
-                Prices are indicative and are not an offer to buy or sell.
+                {{ __('Some prices are samples, not market data. Each price shows its source, basis and date. Prices are indicative and are not an offer to buy or sell.') }}
             </x-apx.sample-notice>
         @else
-            <p class="text-sm text-muted-foreground">Prices in US dollars, entered by the {{ config('app.name') }} team from the source shown. Indicative only: not an offer to buy or sell.</p>
+            <p class="text-sm text-muted-foreground">{{ __('Prices in US dollars, entered by the :value team from the source shown. Indicative only: not an offer to buy or sell.', ['value' => config('app.name')]) }}</p>
         @endif
         <p class="text-sm text-muted-foreground">
-            “Out of date” marks a price not updated for more than {{ setting('prices.stale_hours') }} hours after its day; it is the last known price.
-            A “Manual quote” is set by our team for a limited time and has no 30-day change.
+            {{ __('“Out of date” marks a price not updated for more than :stale_hours hours after its day; it is the last known price. A “Manual quote” is set by our team for a limited time and has no 30-day change.', ['stale_hours' => setting('prices.stale_hours')]) }}
         </p>
     </div>
 </x-layouts::app>

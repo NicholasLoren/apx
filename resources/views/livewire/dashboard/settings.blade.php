@@ -9,22 +9,22 @@
 
     <x-ui.card wire:key="group-{{ $group }}">
         @unless ($canEdit)
-            <x-ui.alert variant="info" class="mb-4">You can see these settings. Changing them needs the permission “{{ $info[2]->label() }}”.</x-ui.alert>
+            <x-ui.alert variant="info" class="mb-4">{{ __('You can see these settings. Changing them needs the permission “:label”.', ['label' => $info[2]->label()]) }}</x-ui.alert>
         @endunless
         @if ($group === 'uploads')
             @php
                 $scanner = app(App\Support\Uploads\VirusScanner::class)->name();
             @endphp
             @if ($scanner === 'Off')
-                <x-ui.alert variant="warning" title="Uploaded files are not scanned for viruses" class="mb-5">
-                    Every file is checked for its type and size, but not for malware. Scanning needs ClamAV on the server, which shared hosting does not offer. Your developer turns it on with <code>UPLOAD_SCAN=clamav</code> once the site moves to a server that has it.
+                <x-ui.alert variant="warning" :title="__('Uploaded files are not scanned for viruses')" class="mb-5">
+                    {{ __('Every file is checked for its type and size, but not for malware. Scanning needs ClamAV on the server, which shared hosting does not offer. Your developer turns it on with') }} <code>UPLOAD_SCAN=clamav</code> {{ __('once the site moves to a server that has it.') }}
                 </x-ui.alert>
             @else
-                <x-ui.alert variant="success" class="mb-5">Every uploaded file is scanned for viruses with {{ $scanner }} before it is kept. Unsafe files are refused and recorded in the audit log.</x-ui.alert>
+                <x-ui.alert variant="success" class="mb-5">{{ __('Every uploaded file is scanned for viruses with :scanner before it is kept. Unsafe files are refused and recorded in the audit log.', ['scanner' => $scanner]) }}</x-ui.alert>
             @endif
         @endif
         @if ($last)
-            <p class="mb-5 text-sm text-muted-foreground">Last changed {{ $last->updated_at->apxDateTime() }}{{ $last->editor ? ' by '.$last->editor->name : '' }}.</p>
+            <p class="mb-5 text-sm text-muted-foreground">{{ __('Last changed :apx_date_time:value.', ['apx_date_time' => $last->updated_at->apxDateTime(), 'value' => $last->editor ? ' by '.$last->editor->name : '']) }}</p>
         @endif
 
         <form wire:submit="save" class="grid gap-6" novalidate>
@@ -38,7 +38,7 @@
                     <div wire:key="field-{{ $group }}-{{ $name }}" class="grid gap-x-8 gap-y-2 border-t border-border-soft pt-5 first:border-0 first:pt-0 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
                         <div>
                             <label for="{{ $fid }}" class="font-semibold" @if ($field->type === 'bool' || $field->type === 'multiselect') id="{{ $fid }}-label" @endif>{{ $field->label }}</label>
-                            @if ($changedFromDefault($name)) <x-ui.badge variant="outline" class="ml-1.5 align-middle">Changed</x-ui.badge> @endif
+                            @if ($changedFromDefault($name)) <x-ui.badge variant="outline" class="ml-1.5 align-middle">{{ __('Changed') }}</x-ui.badge> @endif
                             @if ($field->hint) <p id="{{ $fid }}-hint" class="mt-1 text-sm text-muted-foreground">{{ $field->hint }}</p> @endif
                         </div>
 
@@ -49,12 +49,12 @@
                                     @break
                                 @case('number')
                                     <x-ui.number-input id="{{ $fid }}" wire:model="values.{{ $name }}" :decimals="$field->decimals" :suffix="$field->suffix" :invalid="(bool) $err" class="max-w-80" />
-                                    <p class="mt-1 text-sm text-muted-foreground">From {{ App\Support\Format::number($field->min) }} to {{ App\Support\Format::number($field->max) }}. Default {{ App\Support\Format::number($field->default) }}.</p>
+                                    <p class="mt-1 text-sm text-muted-foreground">{{ __('From :value to :value2. Default :value3.', ['value' => App\Support\Format::number($field->min), 'value2' => App\Support\Format::number($field->max), 'value3' => App\Support\Format::number($field->default)]) }}</p>
                                     @break
                                 @case('bool')
                                     <label class="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                                         <input type="checkbox" id="{{ $fid }}" wire:model="values.{{ $name }}" class="size-5 accent-primary" aria-describedby="{{ $fid }}-hint">
-                                        <span x-data x-text="$wire.values['{{ $name }}'] ? 'On' : 'Off'">{{ ($values[$name] ?? false) ? 'On' : 'Off' }}</span>
+                                        <span x-data x-text="$wire.values['{{ $name }}'] ? 'On' : 'Off'">{{ ($values[$name] ?? false) ? 'On' : __('Off') }}</span>
                                     </label>
                                     @break
                                 @case('select')
@@ -64,7 +64,7 @@
                                 @case('multiselect')
                                     <div x-data="{ q: '' }" role="group" aria-labelledby="{{ $fid }}-label" class="max-w-xl">
                                         @if (count($field->options) > 12)
-                                            <input type="search" id="{{ $fid }}" x-model="q" placeholder="Filter" aria-label="Filter {{ strtolower($field->label) }}"
+                                            <input type="search" id="{{ $fid }}" x-model="q" placeholder="{{ __('Filter') }}" aria-label="{{ __('Filter :value', ['value' => strtolower($field->label)]) }}"
                                                    class="mb-2 h-9 w-full max-w-72 rounded border border-input bg-card px-2.5 text-[15px] focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20">
                                         @endif
                                         <ul @class(['grid gap-x-4 sm:grid-cols-2', 'max-h-64 overflow-y-auto rounded border border-border px-3' => count($field->options) > 12])>
@@ -83,10 +83,10 @@
                                     <div x-data="{ hex: $wire.entangle('values.{{ $name }}'),
                                                    get ink() { const n = parseInt((this.hex || '#000000').slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); const L = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return (1.05 / (L + .05)) >= ((L + .05) / .05) ? '#ffffff' : '#000000' } }"
                                          class="flex flex-wrap items-center gap-3">
-                                        <input type="color" x-model="hex" aria-label="{{ $field->label }}: pick" class="h-11 w-14 cursor-pointer rounded border border-input bg-card p-1">
+                                        <input type="color" x-model="hex" aria-label="{{ __(':label: pick', ['label' => $field->label]) }}" class="h-11 w-14 cursor-pointer rounded border border-input bg-card p-1">
                                         <input id="{{ $fid }}" x-model.blur="hex" maxlength="7" spellcheck="false" @if ($err) aria-invalid="true" @endif aria-describedby="{{ $fid }}-hint {{ $fid }}-error"
                                                class="h-11 w-32 rounded border border-input bg-card px-3 font-mono text-base shadow-inset focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20 aria-invalid:border-destructive">
-                                        <span class="inline-flex h-10 items-center rounded px-4 font-semibold" :style="`background:${hex};color:${ink}`" aria-hidden="true">Button preview</span>
+                                        <span class="inline-flex h-10 items-center rounded px-4 font-semibold" :style="`background:${hex};color:${ink}`" aria-hidden="true">{{ __('Button preview') }}</span>
                                     </div>
                                     @break
                                 @case('phone')
@@ -98,16 +98,16 @@
                                         @if ($url)
                                             <div class="flex flex-wrap items-center gap-4">
                                                 <span @class(['grid place-items-center rounded border border-border p-3', 'bg-zinc-900' => str_ends_with($name, '_dark'), 'bg-card-head' => ! str_ends_with($name, '_dark')])>
-                                                    <img src="{{ $url }}" alt="Current {{ strtolower($field->label) }}" @class(['max-h-16 max-w-60 object-contain', 'size-16' => $field->aspect])>
+                                                    <img src="{{ $url }}" alt="{{ __('Current :value', ['value' => strtolower($field->label)]) }}" @class(['max-h-16 max-w-60 object-contain', 'size-16' => $field->aspect])>
                                                 </span>
-                                                @if ($canEdit) <x-ui.button size="sm" variant="ghost-danger" wire:click="removeImage('{{ $name }}')" wire:confirm="Remove the {{ strtolower($field->label) }}?">Remove</x-ui.button> @endif
+                                                @if ($canEdit) <x-ui.button size="sm" variant="ghost-danger" wire:click="removeImage('{{ $name }}')" wire:confirm="Remove the {{ strtolower($field->label) }}?">{{ __('Remove') }}</x-ui.button> @endif
                                             </div>
                                         @endif
                                         @if ($canEdit)
                                             <x-ui.image-upload :model="'images.'.$name" :multiple="false" :max="$field->aspect ? 512 : 1200" :min="$field->minSize"
-                                                               :aspect="$field->aspect ? '1:1' : null" :label="$url ? 'Replace' : 'Add a picture'" :id="$fid" hint="Or drop it here. You can crop it first." />
+                                                               :aspect="$field->aspect ? '1:1' : null" :label="$url ? __('Replace') : __('Add a picture')" :id="$fid" :hint="__('Or drop it here. You can crop it first.')" />
                                         @elseif (! $url)
-                                            <p class="text-sm text-muted-foreground">None. The built-in {{ $name === 'favicon' ? 'crystal icon' : 'crystal mark' }} is used.</p>
+                                            <p class="text-sm text-muted-foreground">{{ __('None. The built-in :value is used.', ['value' => $name === 'favicon' ? __('crystal icon') : 'crystal mark']) }}</p>
                                         @endif
                                     </div>
                                     @break
@@ -123,19 +123,19 @@
 
             @if ($canEdit)
                 <div class="flex flex-wrap items-center gap-2 border-t border-border pt-5">
-                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save">Save {{ strtolower($info[0]) }}</x-ui.button>
+                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save">{{ __('Save :value', ['value' => strtolower($info[0])]) }}</x-ui.button>
                     <span class="flex-1"></span>
-                    <x-ui.button variant="ghost" wire:click="$set('confirmReset', true)">Restore defaults</x-ui.button>
+                    <x-ui.button variant="ghost" wire:click="$set('confirmReset', true)">{{ __('Restore defaults') }}</x-ui.button>
                 </div>
             @endif
         </form>
     </x-ui.card>
 
-    <x-ui.modal model="confirmReset" title="Restore the defaults?">
-        <p class="text-[15px]">Every setting in {{ strtolower($info[0]) }} goes back to how it was when the platform was installed{{ $group === 'branding' ? ', and uploaded pictures are removed' : '' }}. The change is recorded in the audit log.</p>
+    <x-ui.modal model="confirmReset" :title="__('Restore the defaults?')">
+        <p class="text-[15px]">{{ __('Every setting in :value goes back to how it was when the platform was installed:value2. The change is recorded in the audit log.', ['value' => strtolower($info[0]), 'value2' => $group === 'branding' ? __(', and uploaded pictures are removed') : '']) }}</p>
         <x-slot:footer>
-            <x-ui.button variant="default" wire:click="$set('confirmReset', false)">Cancel</x-ui.button>
-            <x-ui.button variant="destructive" wire:click="resetGroup">Restore defaults</x-ui.button>
+            <x-ui.button variant="default" wire:click="$set('confirmReset', false)">{{ __('Cancel') }}</x-ui.button>
+            <x-ui.button variant="destructive" wire:click="resetGroup">{{ __('Restore defaults') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

@@ -29,16 +29,16 @@
 
     <div class="grid items-start gap-[18px] xl:grid-cols-[minmax(0,370px)_minmax(0,1fr)]">
         {{-- Queue --}}
-        <section class="rounded border border-border bg-card shadow-panel" aria-label="Queue">
+        <section class="rounded border border-border bg-card shadow-panel" aria-label="{{ __('Queue') }}">
             <div class="rounded-t border-b border-border bg-card-head px-2.5">
-                <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" label="Moderation queue" />
+                <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" :label="__('Moderation queue')" />
             </div>
             @if ($queue->isEmpty())
-                <x-ui.empty icon="check" :title="$status === 'pending' ? 'The queue is empty' : 'Nothing here'">
-                    @if ($status === 'pending') New listings show here before they go live, oldest first. @endif
+                <x-ui.empty icon="check" :title="$status === 'pending' ? __('The queue is empty') : __('Nothing here')">
+                    @if ($status === 'pending') {{ __('New listings show here before they go live, oldest first.') }} @endif
                 </x-ui.empty>
             @else
-                <ul class="max-h-[320px] overflow-auto [scrollbar-width:thin] xl:max-h-[calc(100dvh-260px)]" role="listbox" aria-label="Listings to review">
+                <ul class="max-h-[320px] overflow-auto [scrollbar-width:thin] xl:max-h-[calc(100dvh-260px)]" role="listbox" aria-label="{{ __('Listings to review') }}">
                     @foreach ($queue as $l)
                         @php
                             $at = $status === 'pending' ? $l->submitted_at : $l->updated_at;
@@ -63,7 +63,7 @@
                     @endforeach
                 </ul>
                 @if ($total > $queue->count())
-                    <p class="border-t border-border px-[15px] py-2 text-[13px] text-muted-foreground">Showing the first {{ $queue->count() }} of {{ $total }}.</p>
+                    <p class="border-t border-border px-[15px] py-2 text-[13px] text-muted-foreground">{{ __('Showing the first :count of :total.', ['count' => $queue->count(), 'total' => $total]) }}</p>
                 @endif
             @endif
         </section>
@@ -91,15 +91,15 @@
                     @php $side = $images->slice(1, 2); @endphp
                     <div @class(['grid h-[clamp(220px,30vw,380px)] gap-1.5 p-1.5', 'grid-cols-[2fr_1fr]' => $side->isNotEmpty()])>
                         <a href="{{ $images[0]->getUrl('large') }}" target="_blank" rel="noopener" class="block min-h-0 overflow-hidden rounded-sm bg-card-head">
-                            <img src="{{ $images[0]->getUrl('large') }}" alt="Main photo of {{ $current->title }}" class="size-full object-cover">
+                            <img src="{{ $images[0]->getUrl('large') }}" alt="{{ __('Main photo of :title', ['title' => $current->title]) }}" class="size-full object-cover">
                         </a>
                         @if ($side->isNotEmpty())
                             <div class="grid min-h-0 gap-1.5" style="grid-template-rows: repeat({{ $side->count() }}, minmax(0, 1fr))">
                                 @foreach ($side as $img)
                                     <a href="{{ $img->getUrl('large') }}" target="_blank" rel="noopener" class="relative block min-h-0 overflow-hidden rounded-sm bg-card-head">
-                                        <img src="{{ $img->getUrl('card') }}" alt="Photo {{ $loop->iteration + 1 }}" class="size-full object-cover" loading="lazy">
+                                        <img src="{{ $img->getUrl('card') }}" alt="{{ __('Photo :value', ['value' => $loop->iteration + 1]) }}" class="size-full object-cover" loading="lazy">
                                         @if ($loop->last && $images->count() > 3)
-                                            <span class="absolute inset-0 grid place-items-center bg-black/55 font-semibold text-white">+{{ $images->count() - 3 }} more</span>
+                                            <span class="absolute inset-0 grid place-items-center bg-black/55 font-semibold text-white">{{ __('+:value more', ['value' => $images->count() - 3]) }}</span>
                                         @endif
                                     </a>
                                 @endforeach
@@ -107,19 +107,19 @@
                         @endif
                     </div>
                 @else
-                    <p class="flex items-center gap-2 border-b border-border-soft px-[15px] py-3 text-sm text-muted-foreground"><x-ui.icon name="image-off" /> No photos.</p>
+                    <p class="flex items-center gap-2 border-b border-border-soft px-[15px] py-3 text-sm text-muted-foreground"><x-ui.icon name="image-off" /> {{ __('No photos.') }}</p>
                 @endif
 
                 <dl class="grid border-t border-border-soft [grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))]">
                     @foreach (array_filter([
-                        ['Price', '<span class="font-mono">'.e($current->priceLabel()).'</span>'],
-                        $specs->has('Quantity (tonnes)') ? ['Quantity', e($specs['Quantity (tonnes)']).' t'] : null,
-                        $specs->has('Grade') ? ['Grade', e($specs['Grade'])] : null,
-                        $specs->has('Area (hectares)') ? ['Area', e($specs['Area (hectares)']).' ha'] : null,
-                        ['District', e($current->district?->name ?? 'Not given')],
-                        ['Seller', $canUsers && $current->owner ? '<a href="'.e(route('dashboard.users.show', $current->owner_id)).'">'.e($current->owner->name).'</a>' : e($current->owner?->name ?? 'Removed')],
-                        ['Email', $verified ? '<span class="rounded-sm bg-up px-1.5 py-0.5 text-xs font-bold text-up-foreground">Verified</span>' : '<span class="rounded-sm bg-destructive px-1.5 py-0.5 text-xs font-bold text-fill-foreground">Not verified</span>'],
-                        ['Submitted', e($current->submitted_at?->apxDateTime() ?? 'Not yet')],
+                        [__('Price'), '<span class="font-mono">'.e($current->priceLabel()).'</span>'],
+                        $specs->has('Quantity (tonnes)') ? [__('Quantity'), e($specs['Quantity (tonnes)']).' t'] : null,
+                        $specs->has('Grade') ? [__('Grade'), e($specs['Grade'])] : null,
+                        $specs->has('Area (hectares)') ? [__('Area'), e($specs['Area (hectares)']).' ha'] : null,
+                        [__('District'), e($current->district?->name ?? 'Not given')],
+                        [__('Seller'), $canUsers && $current->owner ? '<a href="'.e(route('dashboard.users.show', $current->owner_id)).'">'.e($current->owner->name).'</a>' : e($current->owner?->name ?? 'Removed')],
+                        [__('Email'), $verified ? '<span class="rounded-sm bg-up px-1.5 py-0.5 text-xs font-bold text-up-foreground">Verified</span>' : '<span class="rounded-sm bg-destructive px-1.5 py-0.5 text-xs font-bold text-fill-foreground">Not verified</span>'],
+                        [__('Submitted'), e($current->submitted_at?->apxDateTime() ?? 'Not yet')],
                     ]) as [$dt, $dd])
                         <div class="border-b border-border-soft px-[15px] py-[11px]">
                             <dt class="text-[13px] text-muted-foreground">{{ $dt }}</dt>
@@ -127,7 +127,7 @@
                         </div>
                     @endforeach
                     @foreach ($current->details() as $d)
-                        @continue(in_array($d['label'], ['Quantity (tonnes)', 'Grade', 'Area (hectares)'], true))
+                        @continue(in_array($d['label'], [__('Quantity (tonnes)'), __('Grade'), 'Area (hectares)'], true))
                         <div class="border-b border-border-soft px-[15px] py-[11px]">
                             <dt class="text-[13px] text-muted-foreground">{{ $d['label'] }}</dt>
                             <dd class="mt-0.5 font-semibold [overflow-wrap:anywhere]">{{ $d['value'] }}</dd>
@@ -138,7 +138,7 @@
                 <div class="grid gap-4 p-[15px]">
                     @error('listing') <x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert> @enderror
                     @if ($current->rejection_reason && ! $pending)
-                        <x-ui.alert :variant="$current->status === ListingStatus::Approved ? 'info' : 'danger'" title="Reason given{{ $current->moderator ? ' by '.$current->moderator->name : '' }}">{{ $current->rejection_reason }}</x-ui.alert>
+                        <x-ui.alert :variant="$current->status === ListingStatus::Approved ? 'info' : 'danger'" :title="__('Reason given:value', ['value' => $current->moderator ? ' by '.$current->moderator->name : ''])">{{ $current->rejection_reason }}</x-ui.alert>
                     @endif
 
                     @if ($flags)
@@ -152,20 +152,20 @@
 
                     @if ($pending)
                         <div>
-                            <h3 class="text-[15px] font-bold [font-stretch:100%]">Checks</h3>
+                            <h3 class="text-[15px] font-bold [font-stretch:100%]">{{ __('Checks') }}</h3>
                             <ul class="mt-1">
                                 <li class="flex items-center gap-2.5 border-b border-border-soft py-2 text-[15px]">
                                     <x-ui.icon :name="$verified ? 'check' : 'x'" class="size-[18px] flex-none {{ $verified ? 'text-up' : 'text-destructive' }}" />
-                                    Seller verified their email <span class="ml-auto text-[13px] text-muted-foreground">automatic</span>
+                                    {{ __('Seller verified their email') }} <span class="ml-auto text-[13px] text-muted-foreground">{{ __('automatic') }}</span>
                                 </li>
                                 <li class="flex items-center gap-2.5 border-b border-border-soft py-2 text-[15px] text-muted-foreground">
-                                    <x-ui.icon name="clock" class="size-[18px] flex-none" /> Seller passed KYC <span class="ml-auto text-[13px]">comes with KYC checks (P3)</span>
+                                    <x-ui.icon name="clock" class="size-[18px] flex-none" /> {{ __('Seller passed KYC') }} <span class="ml-auto text-[13px]">{{ __('comes with KYC checks (P3)') }}</span>
                                 </li>
                                 @foreach (array_filter([
-                                    'Photos show what the title says',
-                                    'Price, quantity and grade make sense together',
-                                    in_array($current->type?->slug, ['mine', 'claim-or-property'], true) ? 'Licence number looks right' : null,
-                                    'No phone numbers, emails or links in the text',
+                                    __('Photos show what the title says'),
+                                    __('Price, quantity and grade make sense together'),
+                                    in_array($current->type?->slug, ['mine', 'claim-or-property'], true) ? __('Licence number looks right') : null,
+                                    __('No phone numbers, emails or links in the text'),
                                 ]) as $i => $check)
                                     <li class="border-b border-border-soft last:border-0">
                                         <label class="flex cursor-pointer items-center gap-2.5 py-2 text-[15px]">
@@ -174,33 +174,33 @@
                                     </li>
                                 @endforeach
                             </ul>
-                            <p class="mt-1.5 text-[13px] text-muted-foreground">Your ticks are only a reminder for you; they are not saved.</p>
+                            <p class="mt-1.5 text-[13px] text-muted-foreground">{{ __('Your ticks are only a reminder for you; they are not saved.') }}</p>
                         </div>
                     @endif
 
                     @if ($deciding)
                         <form wire:submit="confirm" class="grid gap-3 rounded border border-border bg-muted p-3.5" x-init="$nextTick(() => $refs.reason.focus())">
-                            <p class="text-sm font-semibold">{{ $deciding === 'takedown' ? 'Why are you taking it down?' : 'What should the seller change?' }}
-                                <span class="font-normal text-muted-foreground">The seller gets this by email{{ $deciding === 'takedown' ? '.' : ' and can edit and send it again.' }}</span></p>
+                            <p class="text-sm font-semibold">{{ $deciding === 'takedown' ? __('Why are you taking it down?') : __('What should the seller change?') }}
+                                <span class="font-normal text-muted-foreground">{{ __('The seller gets this by email:value', ['value' => $deciding === 'takedown' ? '.' : ' and can edit and send it again.']) }}</span></p>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach (App\Support\Lists\Lists::options('reasons') as $r)
                                     <button type="button" class="cursor-pointer rounded-full border border-border bg-card px-2.5 py-1 text-[13px] hover:border-ring"
                                             @click="$wire.reason = (($wire.reason || '').trim() ? $wire.reason.trim() + ' ' : '') + @js($r); $refs.reason.focus()">{{ $r }}</button>
                                 @endforeach
                             </div>
-                            <x-ui.field label="Reason" for="decide-reason" :error="$errors->first('reason')">
+                            <x-ui.field :label="__('Reason')" for="decide-reason" :error="$errors->first('reason')">
                                 <x-ui.textarea id="decide-reason" x-ref="reason" wire:model="reason" rows="3" maxlength="1000" :invalid="$errors->has('reason')"
                                                @keydown.escape.stop="$wire.cancelDecision()" />
                             </x-ui.field>
                             <div class="flex gap-2">
-                                <x-ui.button type="submit" size="sm" :variant="$deciding === 'takedown' ? 'destructive' : 'primary'">{{ $deciding === 'takedown' ? 'Take down' : 'Send to seller' }}</x-ui.button>
-                                <x-ui.button size="sm" variant="ghost" wire:click="cancelDecision">Cancel</x-ui.button>
+                                <x-ui.button type="submit" size="sm" :variant="$deciding === 'takedown' ? 'destructive' : 'primary'">{{ $deciding === 'takedown' ? __('Take down') : __('Send to seller') }}</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost" wire:click="cancelDecision">{{ __('Cancel') }}</x-ui.button>
                             </div>
                         </form>
                     @endif
 
                     <details class="group/desc" open>
-                        <summary class="cursor-pointer text-sm font-semibold text-muted-foreground">Description, minerals and files</summary>
+                        <summary class="cursor-pointer text-sm font-semibold text-muted-foreground">{{ __('Description, minerals and files') }}</summary>
                         <p class="mt-2 text-[15px] whitespace-pre-line">{{ $current->body }}</p>
                         <p class="mt-3 flex flex-wrap gap-1.5">
                             @foreach ($current->intents() as $i) <x-ui.badge variant="outline">{{ $i->label() }}</x-ui.badge> @endforeach
@@ -211,10 +211,10 @@
                         @endif
                         @if ($docs->isNotEmpty() || $video)
                             <ul class="mt-3 space-y-1.5 text-[15px]">
-                                @if ($video) <li><a href="{{ $video->getUrl() }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2"><x-ui.icon name="film" /> Video ({{ $video->human_readable_size }})</a></li> @endif
+                                @if ($video) <li><a href="{{ $video->getUrl() }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2"><x-ui.icon name="film" /> {{ __('Video (:human_readable_size)', ['human_readable_size' => $video->human_readable_size]) }}</a></li> @endif
                                 @foreach ($docs as $doc)
-                                    <li><a href="{{ route('listings.document', [$current->slug, $doc->uuid]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2"><x-ui.icon name="file-text" /> {{ $doc->name }}.pdf</a>
-                                        @if ($doc->getCustomProperty('sensitive')) <x-ui.badge variant="outline">Sensitive</x-ui.badge> @endif</li>
+                                    <li><a href="{{ route('listings.document', [$current->slug, $doc->uuid]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2"><x-ui.icon name="file-text" /> {{ __(':name.pdf', ['name' => $doc->name]) }}</a>
+                                        @if ($doc->getCustomProperty('sensitive')) <x-ui.badge variant="outline">{{ __('Sensitive') }}</x-ui.badge> @endif</li>
                                 @endforeach
                             </ul>
                         @endif
@@ -223,20 +223,20 @@
 
                 <footer class="flex flex-wrap items-center gap-2 rounded-b border-t border-border bg-card-head px-[15px] py-3">
                     @if ($mine)
-                        <p class="text-sm text-muted-foreground">Another moderator decides on your own listings.</p>
+                        <p class="text-sm text-muted-foreground">{{ __('Another moderator decides on your own listings.') }}</p>
                     @elseif ($pending)
                         <x-ui.button id="mod-approve" aria-keyshortcuts="A" class="bg-up text-up-foreground hover:bg-up hover:brightness-95" wire:click="approve({{ $current->id }})" wire:loading.attr="disabled">
-                            <x-ui.icon name="check" /> Approve
+                            <x-ui.icon name="check" /> {{ __('Approve') }}
                         </x-ui.button>
-                        <x-ui.button id="mod-changes" aria-keyshortcuts="C" variant="default" wire:click="decide('reject')">Ask for changes</x-ui.button>
+                        <x-ui.button id="mod-changes" aria-keyshortcuts="C" variant="default" wire:click="decide('reject')">{{ __('Ask for changes') }}</x-ui.button>
                     @elseif ($current->status === ListingStatus::Approved)
-                        <x-ui.button variant="ghost-danger" class="border-destructive" wire:click="decide('takedown')"><x-ui.icon name="ban" /> Take down</x-ui.button>
+                        <x-ui.button variant="ghost-danger" class="border-destructive" wire:click="decide('takedown')"><x-ui.icon name="ban" /> {{ __('Take down') }}</x-ui.button>
                     @endif
                     <span class="flex-1"></span>
-                    <x-ui.menu label="More actions for {{ $current->title }}">
-                        <x-ui.menu-item icon="arrow-right" :href="route('dashboard.listings.show', $current)">Open the listing's page</x-ui.menu-item>
-                        @if ($current->isPublic()) <x-ui.menu-item icon="external-link" :href="route('marketplace.show', $current->slug)">View public page</x-ui.menu-item> @endif
-                        @if ($canUsers && $current->owner) <x-ui.menu-item icon="user" :href="route('dashboard.users.show', $current->owner_id)">Seller’s account</x-ui.menu-item> @endif
+                    <x-ui.menu :label="__('More actions for :title', ['title' => $current->title])">
+                        <x-ui.menu-item icon="arrow-right" :href="route('dashboard.listings.show', $current)">{{ __('Open the listing\'s page') }}</x-ui.menu-item>
+                        @if ($current->isPublic()) <x-ui.menu-item icon="external-link" :href="route('marketplace.show', $current->slug)">{{ __('View public page') }}</x-ui.menu-item> @endif
+                        @if ($canUsers && $current->owner) <x-ui.menu-item icon="user" :href="route('dashboard.users.show', $current->owner_id)">{{ __('Seller’s account') }}</x-ui.menu-item> @endif
                     </x-ui.menu>
                 </footer>
             </section>

@@ -17,8 +17,8 @@
         <div x-transition:enter="transition duration-300" x-transition:enter-start="translate-y-6 opacity-0" x-transition:leave="transition duration-150" x-transition:leave-end="opacity-0"
              class="pointer-events-auto flex max-w-[min(560px,100%)] items-center gap-3.5 rounded bg-foreground py-2 pr-2 pl-4 text-[15px] text-background shadow-2xl">
             <span x-text="t.message" class="py-1"></span>
-            <button type="button" x-show="t.undo" @click="undo(t)" class="h-8 flex-none cursor-pointer rounded border border-background/35 px-2.5 font-semibold hover:bg-background/10">Undo</button>
-            <button type="button" @click="drop(t.id)" class="grid size-8 flex-none cursor-pointer place-items-center rounded opacity-70 hover:opacity-100" aria-label="Dismiss"><x-ui.icon name="x" class="size-4" /></button>
+            <button type="button" x-show="t.undo" @click="undo(t)" class="h-8 flex-none cursor-pointer rounded border border-background/35 px-2.5 font-semibold hover:bg-background/10">{{ __('Undo') }}</button>
+            <button type="button" @click="drop(t.id)" class="grid size-8 flex-none cursor-pointer place-items-center rounded opacity-70 hover:opacity-100" aria-label="{{ __('Dismiss') }}"><x-ui.icon name="x" class="size-4" /></button>
         </div>
     </template>
 </div>

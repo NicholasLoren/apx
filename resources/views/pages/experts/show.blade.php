@@ -16,7 +16,7 @@
 
     @if ($preview)
         <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-4">
-            <x-ui.alert variant="info">Preview. This profile is {{ strtolower($p->status->label()) }} and not public. <a href="{{ route('dashboard.profile', ['kind' => $p->kind]) }}">Back to the profile</a></x-ui.alert>
+            <x-ui.alert variant="info">{{ __('Preview. This profile is :value and not public.', ['value' => strtolower($p->status->label())]) }} <a href="{{ route('dashboard.profile', ['kind' => $p->kind]) }}">{{ __('Back to the profile') }}</a></x-ui.alert>
         </div>
     @endif
     @if (session('status'))
@@ -24,9 +24,9 @@
     @endif
 
     <header class="mx-auto flex max-w-[1240px] flex-wrap items-start gap-5 px-[max(16px,3vw)] pt-6 pb-6">
-        <x-ui.avatar :name="$p->name" :src="$p->photoUrl()" :label="$p->isCompany() ? $p->name.' logo' : 'Photo of '.$p->name" @class(['size-24 text-3xl', 'rounded' => $p->isCompany()]) />
+        <x-ui.avatar :name="$p->name" :src="$p->photoUrl()" :label="$p->isCompany() ? $p->name.' logo' : __('Photo of ').$p->name" @class(['size-24 text-3xl', 'rounded' => $p->isCompany()]) />
         <div class="min-w-0 flex-1 basis-80">
-            <p class="text-sm font-semibold text-muted-foreground">{{ $p->isCompany() ? 'Company' : 'Professional' }}</p>
+            <p class="text-sm font-semibold text-muted-foreground">{{ $p->isCompany() ? __('Company') : __('Professional') }}</p>
             <h1 class="text-3xl font-extrabold sm:text-4xl">{{ $p->name }}</h1>
             @if ($p->title) <p class="mt-1 text-lg text-muted-foreground">{{ $p->title }}</p> @endif
             @if ($p->headline) <p class="mt-2 max-w-3xl text-lg">{{ $p->headline }}</p> @endif
@@ -35,7 +35,7 @@
                 @if ($exp = $p->experienceLabel()) <span>{{ $exp }}</span> @endif
                 @if ($p->languages) <span>{{ implode(', ', $p->languageNames()) }}</span> @endif
                 @if ($level = App\Support\Identity\Levels::label($p->owner)) <span class="inline-flex items-center gap-1 font-semibold text-up"><x-ui.icon name="badge-check" class="size-4" /> {{ $level }}</span> @endif
-                @if ($p->published_at) <span>Reviewed by {{ config('app.name') }}</span> @endif
+                @if ($p->published_at) <span>{{ __('Reviewed by :value', ['value' => config('app.name')]) }}</span> @endif
             </p>
         </div>
     </header>
@@ -43,31 +43,31 @@
     <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pb-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div class="grid gap-6">
             @if ($p->bio)
-                <x-ui.card title="About"><div class="whitespace-pre-line text-[17px] leading-relaxed">{{ $p->bio }}</div></x-ui.card>
+                <x-ui.card :title="__('About')"><div class="whitespace-pre-line text-[17px] leading-relaxed">{{ $p->bio }}</div></x-ui.card>
             @endif
 
-            <x-ui.card title="Work">
+            <x-ui.card :title="__('Work')">
                 <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-[180px_1fr]">
                     @if ($p->disciplines)
-                        <dt class="text-muted-foreground">Disciplines</dt>
+                        <dt class="text-muted-foreground">{{ __('Disciplines') }}</dt>
                         <dd class="flex flex-wrap gap-1.5">@foreach ($p->disciplineNames() as $d) <x-ui.badge variant="outline">{{ $d }}</x-ui.badge> @endforeach</dd>
                     @endif
                     @if ($p->minerals->isNotEmpty())
-                        <dt class="text-muted-foreground">Commodities</dt>
+                        <dt class="text-muted-foreground">{{ __('Commodities') }}</dt>
                         <dd>@foreach ($p->minerals as $m)<a href="{{ route('atlas.show', $m->slug) }}">{{ $m->name }}</a>@if (! $loop->last), @endif @endforeach</dd>
                     @endif
                     @if ($p->districts->isNotEmpty())
-                        <dt class="text-muted-foreground">Districts</dt>
+                        <dt class="text-muted-foreground">{{ __('Districts') }}</dt>
                         <dd>@foreach ($p->districts as $d)<a href="{{ route('districts.show', $d->slug) }}">{{ $d->name }}</a>@if (! $loop->last), @endif @endforeach</dd>
                     @endif
                     @if ($p->fees)
-                        <dt class="text-muted-foreground">Fees</dt><dd>{{ $p->fees }}</dd>
+                        <dt class="text-muted-foreground">{{ __('Fees') }}</dt><dd>{{ $p->fees }}</dd>
                     @endif
                 </dl>
             </x-ui.card>
 
             @if ($products->isNotEmpty())
-                <x-ui.card title="Products" flush>
+                <x-ui.card :title="__('Products')" flush>
                     <ul>
                         @foreach ($products as $l)
                             <li class="border-b border-border-soft last:border-0">
@@ -82,7 +82,7 @@
             @endif
 
             @if ($p->services->isNotEmpty())
-                <x-ui.card title="Services" flush>
+                <x-ui.card :title="__('Services')" flush>
                     <ul>
                         @foreach ($p->services as $s)
                             <li class="border-b border-border-soft last:border-0">
@@ -103,7 +103,7 @@
 
             @if ($p->isCompany() && $p->members->isNotEmpty())
                 <section aria-labelledby="people-h">
-                    <h2 id="people-h" class="mb-3 text-xl font-bold">People</h2>
+                    <h2 id="people-h" class="mb-3 text-xl font-bold">{{ __('People') }}</h2>
                     <div class="grid gap-4 sm:grid-cols-2">
                         @foreach ($p->members as $m) <x-apx.expert-card :profile="$m" /> @endforeach
                     </div>
@@ -113,16 +113,16 @@
 
         <aside class="grid gap-4">
             @if (! $preview)
-                <x-ui.card :title="$p->takesWork() ? 'Contact or hire' : 'Contact'" id="contact">
+                <x-ui.card :title="$p->takesWork() ? __('Contact or hire') : __('Contact')" id="contact">
                     <livewire:experts.contact :profile="$p" :intent="request('intent', 'enquiry')" />
                 </x-ui.card>
             @endif
 
             @if ($p->workFiles()->isNotEmpty() || $p->links || $p->website)
-                <x-ui.card title="Representative work">
+                <x-ui.card :title="__('Representative work')">
                     <ul class="grid gap-2 text-[15px]">
                         @foreach ($p->workFiles() as $file)
-                            <li><a href="{{ $file->getUrl() }}" class="flex items-center gap-2" target="_blank" rel="noopener"><x-ui.icon name="file-text" /> {{ $file->name }} <span class="text-sm text-muted-foreground">PDF, {{ $file->human_readable_size }}</span></a></li>
+                            <li><a href="{{ $file->getUrl() }}" class="flex items-center gap-2" target="_blank" rel="noopener"><x-ui.icon name="file-text" /> {{ $file->name }} <span class="text-sm text-muted-foreground">{{ __('PDF, :human_readable_size', ['human_readable_size' => $file->human_readable_size]) }}</span></a></li>
                         @endforeach
                         @foreach ($p->links ?? [] as $link)
                             <li><a href="{{ $link }}" class="flex items-center gap-2 break-all" target="_blank" rel="noopener nofollow ugc"><x-ui.icon name="external-link" /> {{ Str::limit(preg_replace('#^https?://(www\.)?#', '', $link), 60) }}</a></li>
@@ -135,7 +135,7 @@
             @endif
 
             @if ($p->companies->isNotEmpty())
-                <x-ui.card title="Works with">
+                <x-ui.card :title="__('Works with')">
                     <ul class="grid gap-2">
                         @foreach ($p->companies as $c)
                             <li class="flex items-center gap-2"><x-ui.avatar :name="$c->name" :src="$c->photoUrl()" class="size-8 rounded text-xs" />
@@ -146,7 +146,7 @@
             @endif
 
             <x-apx.sample-notice>
-                Profiles are written by the professionals and companies themselves and reviewed by our team before they show here. Identity checks (KYC) come later. Agree scope and fees directly; you can also <a href="{{ route('book', ['service' => 'expert-sourcing']) }}">ask us to run the search</a>.
+                {{ __('Profiles are written by the professionals and companies themselves and reviewed by our team before they show here. Identity checks (KYC) come later. Agree scope and fees directly; you can also') }} <a href="{{ route('book', ['service' => 'expert-sourcing']) }}">{{ __('ask us to run the search') }}</a>.
             </x-apx.sample-notice>
         </aside>
     </div>

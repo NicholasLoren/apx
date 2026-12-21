@@ -1,13 +1,13 @@
 @php $samples = \App\Support\HomeContent::expertsAreSamples(); $experts = $samples ? \App\Support\HomeContent::experts() : []; @endphp
 
-<x-layouts::app title="Mining experts in Uganda"
-    description="Geologists, mining lawyers, ESG specialists and metallurgists in Uganda, checked by the APXTRACT team. Hire one directly or let us shortlist for you.">
-    <x-apx.page-header title="Experts" eyebrow="Professional network"
-        lead="Geologists, lawyers, ESG specialists, metallurgists and the firms they work for. Every profile is reviewed by our team before it shows here.">
+<x-layouts::app :title="__('Mining experts in Uganda')"
+    :description="__('Geologists, mining lawyers, ESG specialists and metallurgists in Uganda, checked by the APXTRACT team. Hire one directly or let us shortlist for you.')">
+    <x-apx.page-header :title="__('Experts')" :eyebrow="__('Professional network')"
+        :lead="__('Geologists, lawyers, ESG specialists, metallurgists and the firms they work for. Every profile is reviewed by our team before it shows here.')">
         <x-slot:actions>
-            <x-ui.button :href="route('book', ['service' => 'expert-sourcing'])" ping>Find me an expert</x-ui.button>
+            <x-ui.button :href="route('book', ['service' => 'expert-sourcing'])" ping>{{ __('Find me an expert') }}</x-ui.button>
             <x-ui.button :href="auth()->user()?->can('profiles.create') ? route('dashboard.profile') : (auth()->check() ? route('dashboard') : sign_up_url())" variant="default">
-                {{ auth()->user()?->can('profiles.create') ? 'Your profile' : 'Join as a professional' }}
+                {{ auth()->user()?->can('profiles.create') ? __('Your profile') : __('Join as a professional') }}
             </x-ui.button>
         </x-slot:actions>
     </x-apx.page-header>
@@ -36,13 +36,13 @@
                         @endforeach
                     </ul>
                     <div class="mt-auto flex items-center justify-between gap-2 pt-4">
-                        <x-ui.badge variant="success"><x-ui.icon name="badge-check" /> Verified</x-ui.badge>
-                        <a href="{{ route('book', ['service' => 'expert-sourcing']) }}" class="text-sm font-semibold">Contact</a>
+                        <x-ui.badge variant="success"><x-ui.icon name="badge-check" /> {{ __('Verified') }}</x-ui.badge>
+                        <a href="{{ route('book', ['service' => 'expert-sourcing']) }}" class="text-sm font-semibold">{{ __('Contact') }}</a>
                     </div>
                 </li>
             @endforeach
         </ul>
-        <x-apx.sample-notice>Sample profiles until the first professional's profile is reviewed and published. Then this page lists real profiles, with filters by discipline, commodity and district, and direct contact.</x-apx.sample-notice>
+        <x-apx.sample-notice>{{ __('Sample profiles until the first professional\'s profile is reviewed and published. Then this page lists real profiles, with filters by discipline, commodity and district, and direct contact.') }}</x-apx.sample-notice>
     </div>
     @endif
 </x-layouts::app>

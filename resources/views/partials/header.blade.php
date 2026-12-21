@@ -1,32 +1,32 @@
 @php
     $menus = [
         'Atlas' => ['match' => ['atlas.*', 'districts.*', 'prices', 'news', 'specimens'], 'items' => [
-            ['All minerals', 'Every commodity, by group', route('atlas.index')],
-            ['Districts', 'Where each mineral occurs', route('districts.index')],
-            ['Prices', 'Indicative global prices', route('prices')],
-            ['News', 'Mineral developments in the region', route('news')],
-            ['Specimen catalogue', 'Photographs of each mineral', route('specimens')],
+            [__('All minerals'), __('Every commodity, by group'), route('atlas.index')],
+            [__('Districts'), __('Where each mineral occurs'), route('districts.index')],
+            [__('Prices'), __('Indicative global prices'), route('prices')],
+            [__('News'), __('Mineral developments in the region'), route('news')],
+            [__('Specimen catalogue'), __('Photographs of each mineral'), route('specimens')],
         ]],
         'Marketplace' => ['match' => ['marketplace.*', 'suppliers', 'mines.*'], 'items' => [
-            ['All listings', 'Checked by our moderators', route('marketplace.index')],
-            ['Ore and concentrate', null, route('marketplace.index', ['type' => 'ore'])],
-            ['Tailings', null, route('marketplace.index', ['type' => 'tailings'])],
-            ['Mines and claims', null, route('marketplace.index', ['type' => 'claim'])],
-            ['Equipment', null, route('marketplace.index', ['type' => 'equipment'])],
-            ['Equipment suppliers', 'Who sells and hires out equipment', route('suppliers')],
-            ['Mines register', 'Mines listed with their owners\' consent', route('mines.index')],
+            [__('All listings'), __('Checked by our moderators'), route('marketplace.index')],
+            [__('Ore and concentrate'), null, route('marketplace.index', ['type' => 'ore'])],
+            [__('Tailings'), null, route('marketplace.index', ['type' => 'tailings'])],
+            [__('Mines and claims'), null, route('marketplace.index', ['type' => 'claim'])],
+            [__('Equipment'), null, route('marketplace.index', ['type' => 'equipment'])],
+            [__('Equipment suppliers'), __('Who sells and hires out equipment'), route('suppliers')],
+            [__('Mines register'), __('Mines listed with their owners\' consent'), route('mines.index')],
         ]],
         // The P2P exchange (docs/09-p2p-exchange.md): order on an offer, agree terms in the order chat.
         'Exchange' => ['match' => ['exchange.*'], 'items' => [
-            ['Buy', 'Offers you can order now', route('exchange.index')],
-            ['Sell', 'Post an offer with your terms', route('exchange.sell')],
-            ['Minerals', null, route('exchange.index', ['category' => 'ore'])],
-            ['Tailings', null, route('exchange.index', ['category' => 'tailings'])],
-            ['Equipment', null, route('exchange.index', ['category' => 'equipment'])],
-            ['My trades', 'Your exchange orders and their chats', route('dashboard.orders')],
+            [__('Buy'), __('Offers you can order now'), route('exchange.index')],
+            [__('Sell'), __('Post an offer with your terms'), route('exchange.sell')],
+            [__('Minerals'), null, route('exchange.index', ['category' => 'ore'])],
+            [__('Tailings'), null, route('exchange.index', ['category' => 'tailings'])],
+            [__('Equipment'), null, route('exchange.index', ['category' => 'equipment'])],
+            [__('My trades'), __('Your exchange orders and their chats'), route('dashboard.orders')],
         ]],
     ];
-    $links = [['Experts', route('experts'), 'experts'], ['Services', route('services.index'), 'services.*'], ['About', route('about'), 'about']];
+    $links = [[__('Experts'), route('experts'), 'experts'], [__('Services'), route('services.index'), 'services.*'], [__('About'), route('about'), 'about']];
 @endphp
 
 <header class="sticky top-0 z-40 border-b border-border bg-card transition-shadow duration-300"
@@ -36,11 +36,11 @@
         @keydown.escape.window="mobile = false">
     <span x-ref="sentinel" class="pointer-events-none absolute top-[120px] h-px w-px" aria-hidden="true"></span>
     <div class="mx-auto flex min-h-16 max-w-[1240px] items-center gap-5 px-[max(16px,3vw)]">
-        <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2.5 text-xl font-extrabold tracking-[0.02em] text-foreground [font-stretch:125%] hover:no-underline" aria-label="{{ config('app.name') }} home">
+        <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2.5 text-xl font-extrabold tracking-[0.02em] text-foreground [font-stretch:125%] hover:no-underline" aria-label="{{ __(':value home', ['value' => config('app.name')]) }}">
             <x-apx.brand mark="size-[26px]" />
         </a>
 
-        <nav aria-label="Main" class="contents">
+        <nav aria-label="{{ __('Main') }}" class="contents">
             <ul class="hidden items-center gap-0.5 lg:flex" :class="mobile && '!flex absolute inset-x-0 top-16 flex-col !items-stretch border-b border-border bg-card px-[max(16px,3vw)] pb-3.5'">
                 @foreach ($menus as $label => $menu)
                     @php $items = $menu['items']; $current = request()->routeIs(...$menu['match']); @endphp
@@ -73,15 +73,15 @@
 
         <span class="flex-1"></span>
         {{-- FR-02: search entry on every page --}}
-        <form method="get" action="{{ route('search') }}" role="search" aria-label="Search the site" class="relative hidden xl:block">
-            <label for="h-search" class="sr-only">Search the site</label>
+        <form method="get" action="{{ route('search') }}" role="search" aria-label="{{ __('Search the site') }}" class="relative hidden xl:block">
+            <label for="h-search" class="sr-only">{{ __('Search the site') }}</label>
             <x-ui.icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input id="h-search" type="search" name="q" maxlength="100" placeholder="Search" value="{{ request()->routeIs('search') ? request('q') : '' }}"
+            <input id="h-search" type="search" name="q" maxlength="100" placeholder="{{ __('Search') }}" value="{{ request()->routeIs('search') ? request('q') : '' }}"
                    class="h-10 w-48 rounded border border-input bg-card pr-3 pl-9 text-[15px] focus:w-64 focus:outline-2 focus:outline-ring motion-safe:transition-[width]">
         </form>
-        <a href="{{ route('search') }}" class="inline-grid size-11 place-items-center rounded text-foreground hover:bg-card-head xl:hidden" aria-label="Search"><x-ui.icon name="search" class="size-5" /></a>
-        <x-ui.button :href="route('book')" ping class="max-sm:hidden">Book a consultation</x-ui.button>
+        <a href="{{ route('search') }}" class="inline-grid size-11 place-items-center rounded text-foreground hover:bg-card-head xl:hidden" aria-label="{{ __('Search') }}"><x-ui.icon name="search" class="size-5" /></a>
+        <x-ui.button :href="route('book')" ping class="max-sm:hidden">{{ __('Book a consultation') }}</x-ui.button>
         <button type="button" class="inline-flex h-11 items-center rounded border border-border px-3 lg:hidden"
-                @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-expanded="false">Menu</button>
+                @click="mobile = !mobile" :aria-expanded="mobile.toString()" aria-expanded="false">{{ __('Menu') }}</button>
     </div>
 </header>

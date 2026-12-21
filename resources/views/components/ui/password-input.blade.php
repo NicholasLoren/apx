@@ -16,7 +16,7 @@
                     class="pr-12" :aria-describedby="trim($attributes->get('aria-describedby').' '.$id.'-caps'.($new ? ' '.$id.'-rules' : ''))"
                     {{ $attributes->except('aria-describedby') }} />
         <button type="button" @click="shown = ! shown" :aria-pressed="shown.toString()" aria-pressed="false" aria-controls="{{ $id }}"
-                :aria-label="shown ? 'Hide password' : 'Show password'" aria-label="Show password"
+                :aria-label="shown ? 'Hide password' : 'Show password'" aria-label="{{ __('Show password') }}"
                 class="absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-r text-muted-foreground hover:text-foreground">
             <x-ui.icon name="eye" class="size-[18px]" x-show="! shown" />
             <x-ui.icon name="eye-off" class="size-[18px]" x-show="shown" x-cloak />
@@ -24,7 +24,7 @@
     </div>
 
     <p id="{{ $id }}-caps" x-show="caps" x-cloak aria-live="polite" class="flex items-center gap-1.5 text-sm text-claim">
-        <x-ui.icon name="arrow-big-up" class="size-4" /> Caps Lock is on
+        <x-ui.icon name="arrow-big-up" class="size-4" /> {{ __('Caps Lock is on') }}
     </p>
 
     @if ($new)
@@ -32,7 +32,7 @@
             <span class="flex items-center gap-1.5 transition-colors" :class="long ? 'text-up' : 'text-muted-foreground'">
                 <x-ui.icon name="circle-check" class="size-4" x-show="long" x-cloak />
                 <x-ui.icon name="circle" class="size-4" x-show="! long" />
-                At least {{ (int) $min }} characters
+                {{ __('At least :min characters', ['min' => (int) $min]) }}
             </span>
             <span x-show="value" x-cloak class="flex items-center gap-2 text-muted-foreground">
                 <span class="flex gap-1" aria-hidden="true">

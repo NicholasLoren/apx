@@ -78,9 +78,9 @@ class LocalPrices extends Component
             'form.recorded_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:'.now(self::zone())->toDateString()],
             'form.source' => ['required', 'string', 'min:3', 'max:255'],
         ], [
-            'form.recorded_on.before_or_equal' => 'The date cannot be in the future.',
-            'form.source.required' => 'Say who reported the price, for example "Phone survey of buyers".',
-            'form.district.required' => 'Choose the district where the price was paid.',
+            'form.recorded_on.before_or_equal' => __('The date cannot be in the future.'),
+            'form.source.required' => __('Say who reported the price, for example "Phone survey of buyers".'),
+            'form.district.required' => __('Choose the district where the price was paid.'),
         ], ['form.amount' => 'price', 'form.currency' => 'currency', 'form.unit' => 'unit', 'form.district' => 'district',
             'form.place' => 'place', 'form.recorded_on' => 'date', 'form.source' => 'source'])['form'];
 
@@ -104,11 +104,11 @@ class LocalPrices extends Component
             if ($changes) {
                 $auditor->record('local_price.corrected', $entry, ['title' => $mineral->name, 'changes' => $changes]);
             }
-            $message = $changes ? 'Local price corrected.' : 'No changes to save.';
+            $message = $changes ? __('Local price corrected.') : __('No changes to save.');
         } else {
             $entry = $mineral->localPrices()->create($values + ['created_by' => auth()->id()]);
             $auditor->record('local_price.recorded', $entry, ['title' => $mineral->name] + $this->snapshot($entry->load('district')));
-            $message = 'Local price recorded for '.$mineral->name.'.';
+            $message = __('Local price recorded for ').$mineral->name.'.';
         }
 
         $this->editing = null;

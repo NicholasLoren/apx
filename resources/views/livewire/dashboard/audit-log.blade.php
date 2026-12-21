@@ -1,10 +1,10 @@
 <div>
     @php $active = count($areas) + ($from !== '' ? 1 : 0); @endphp
-    <x-ui.data-table id="audit" :rows="$rows" :columns="['who' => 'Who', 'record' => 'Record']" search="Search action or person"
+    <x-ui.data-table id="audit" :rows="$rows" :columns="['who' => __('Who'), 'record' => __('Record')]" :search="__('Search action or person')"
                      :filters="2" :active="$active" :selected="$selected" :export="$this->exportDialog()" :label="__('Audit log')"
-                     :sorts="['created_at' => 'When', 'action' => 'Action']" :sorted="$this->sortList()">
+                     :sorts="['created_at' => __('When'), 'action' => __('Action')]" :sorted="$this->sortList()">
         <x-slot:views>
-            <x-ui.dt-views model="who" :current="$who" :items="['' => 'Everything', 'mine' => 'My actions']" :counts="$counts" :label="__('Audit views')" />
+            <x-ui.dt-views model="who" :current="$who" :items="['' => __('Everything'), 'mine' => __('My actions')]" :counts="$counts" :label="__('Audit views')" />
         </x-slot:views>
         <x-slot:panel>
             <x-ui.dt-facet :label="__('Area')" :active="count($areas)">

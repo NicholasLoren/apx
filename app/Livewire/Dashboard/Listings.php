@@ -71,7 +71,7 @@ class Listings extends Component
         $auditor->record('listing.trashed', $listing, ['title' => $listing->title]);
         $this->selected = array_values(array_diff($this->selectedIds(), [$id]));
         $this->viewing = null;
-        $this->toast("\"{$listing->title}\" moved to the trash.", [$listing->id]);
+        $this->toast(__('":title" moved to the trash.', ['title' => $listing->title]), [$listing->id]);
     }
 
     /** Move the selected listings the user may delete to the trash. */
@@ -90,8 +90,8 @@ class Listings extends Component
         }
         $skipped = count($this->selectedIds()) - count($moved);
         $this->selected = [];
-        $this->toast((count($moved) === 1 ? '1 listing' : count($moved).' listings').' moved to the trash.'
-            .($skipped ? " {$skipped} you may not delete stayed where they were." : ''), $moved);
+        $this->toast((count($moved) === 1 ? __('1 listing') : count($moved).' listings').__(' moved to the trash.')
+            .($skipped ? __(' :skipped you may not delete stayed where they were.', ['skipped' => $skipped]) : ''), $moved);
     }
 
     /** Approve the selected listings that wait for review (moderators; never their own). */
@@ -106,7 +106,7 @@ class Listings extends Component
             $done++;
         }
         $this->selected = [];
-        $this->toast($done ? ($done === 1 ? '1 listing approved and live.' : "{$done} listings approved and live.") : 'None of the selected listings are waiting for review by you.');
+        $this->toast($done ? ($done === 1 ? __('1 listing approved and live.') : __(':done listings approved and live.', ['done' => $done])) : __('None of the selected listings are waiting for review by you.'));
     }
 
     protected function restoreTrashed(array $ids): int
@@ -147,14 +147,14 @@ class Listings extends Component
     {
         return array_filter([
             'ref' => ['ID', fn ($l) => 'L-'.$l->id],
-            'title' => ['Title', fn ($l) => $l->title],
-            'type' => ['Type', fn ($l) => $l->type?->name],
-            'status' => ['Status', fn ($l) => $l->status->label()],
-            'seller' => $this->own() ? null : ['Seller', fn ($l) => $l->owner?->email],
-            'price' => ['Price', fn ($l) => $l->priceLabel()],
-            'district' => ['District', fn ($l) => $l->district?->name],
-            'enquiries' => ['Enquiries', fn ($l) => $l->inquiries_count],
-            'updated' => ['Updated (UTC)', fn ($l) => $l->updated_at->toDateTimeString()],
+            'title' => [__('Title'), fn ($l) => $l->title],
+            'type' => [__('Type'), fn ($l) => $l->type?->name],
+            'status' => [__('Status'), fn ($l) => $l->status->label()],
+            'seller' => $this->own() ? null : [__('Seller'), fn ($l) => $l->owner?->email],
+            'price' => [__('Price'), fn ($l) => $l->priceLabel()],
+            'district' => [__('District'), fn ($l) => $l->district?->name],
+            'enquiries' => [__('Enquiries'), fn ($l) => $l->inquiries_count],
+            'updated' => [__('Updated (UTC)'), fn ($l) => $l->updated_at->toDateTimeString()],
         ]);
     }
 
@@ -212,7 +212,7 @@ class Listings extends Component
             'viewed' => $viewed && ($user->grant('listings.browse') === Scope::All || $viewed->owner_id === $user->id) ? $viewed : null,
             'rows' => $this->applySort($this->query()->with('type', 'district', 'owner', 'media')->withCount(['inquiries' => fn ($q) => $q->whereNotNull('verified_at')]), 'updated_at')
                 ->paginate($this->perPage),
-            'tabs' => ['all' => 'All'] + collect(ListingStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all(),
+            'tabs' => ['all' => __('All')] + collect(ListingStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all(),
             'counts' => ['all' => array_sum($statusCounts)] + $statusCounts,
             'facets' => [
                 'types' => $types->map(fn ($t) => [$t->slug, $t->name, $typeCounts[(string) $t->id] ?? 0]),

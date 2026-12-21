@@ -26,28 +26,28 @@ class GlbFile
         $size = @filesize($path);
         $in = @fopen($path, 'rb');
         if (! $size || ! $in) {
-            return 'The file could not be read.';
+            return __('The file could not be read.');
         }
 
         try {
             $head = fread($in, 20);
             if (strlen($head) < 20) {
-                return 'This is not a 3D model. Upload a .glb file (binary glTF).';
+                return __('This is not a 3D model. Upload a .glb file (binary glTF).');
             }
             ['magic' => $magic, 'version' => $version, 'length' => $length, 'chunk' => $chunk, 'type' => $type] =
                 unpack('Vmagic/Vversion/Vlength/Vchunk/Vtype', $head);
             if ($magic !== self::MAGIC) {
-                return 'This is not a 3D model. Upload a .glb file (binary glTF).';
+                return __('This is not a 3D model. Upload a .glb file (binary glTF).');
             }
             if ($version !== 2) {
-                return 'This model uses glTF '.$version.'. Export it as glTF 2.0 (.glb).';
+                return __('This model uses glTF ').$version.__('. Export it as glTF 2.0 (.glb).');
             }
             if ($length !== $size || $type !== self::JSON_CHUNK || $chunk < 2 || $chunk > $size - 20) {
-                return 'The model file is damaged or incomplete. Export it again.';
+                return __('The model file is damaged or incomplete. Export it again.');
             }
             // The description part of a real model is small; a huge one could take gigabytes to read.
             if ($chunk > 4 * 1024 * 1024) {
-                return 'The model\'s description is unusually large. Export it again from your 3D program.';
+                return __('The model\'s description is unusually large. Export it again from your 3D program.');
             }
             $gltf = json_decode((string) fread($in, $chunk), true);
         } finally {
@@ -55,22 +55,22 @@ class GlbFile
         }
 
         if (! is_array($gltf) || ! str_starts_with((string) ($gltf['asset']['version'] ?? ''), '2.')) {
-            return 'The model file is damaged or incomplete. Export it again.';
+            return __('The model file is damaged or incomplete. Export it again.');
         }
         if (empty($gltf['meshes'])) {
-            return 'The file has no 3D shapes in it.';
+            return __('The file has no 3D shapes in it.');
         }
         foreach ([...($gltf['buffers'] ?? []), ...($gltf['images'] ?? [])] as $part) {
             if (isset($part['uri'])) {
-                return 'The model uses separate files (textures or data). Export it as a single .glb with everything included.';
+                return __('The model uses separate files (textures or data). Export it as a single .glb with everything included.');
             }
         }
         $required = $gltf['extensionsRequired'] ?? [];
         if (array_intersect($required, ['KHR_draco_mesh_compression', 'EXT_meshopt_compression'])) {
-            return 'Compressed models (Draco or meshopt) are not supported yet. Export it without mesh compression.';
+            return __('Compressed models (Draco or meshopt) are not supported yet. Export it without mesh compression.');
         }
         if ($unknown = array_diff($required, self::SUPPORTED)) {
-            return 'The model needs '.implode(', ', $unknown).', which the viewer cannot show. Export it without that option.';
+            return __('The model needs ').implode(', ', $unknown).__(', which the viewer cannot show. Export it without that option.');
         }
 
         return null;
@@ -108,7 +108,7 @@ class GlbFile
         $count = count($tris) * 3;
         $bin = $pos.$nor;
         $gltf = array_replace_recursive([
-            'asset' => ['version' => '2.0', 'generator' => 'APXTRACT sample'],
+            'asset' => ['version' => '2.0', 'generator' => __('APXTRACT sample')],
             'scene' => 0, 'scenes' => [['nodes' => [0]]], 'nodes' => [['mesh' => 0]],
             'meshes' => [['primitives' => [['attributes' => ['POSITION' => 0, 'NORMAL' => 1], 'material' => 0]]]],
             'materials' => [['pbrMetallicRoughness' => ['baseColorFactor' => $color, 'metallicFactor' => 0, 'roughnessFactor' => 0.2]]],

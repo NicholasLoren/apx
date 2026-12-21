@@ -73,18 +73,18 @@ class Vetting
     {
         $this->allow($user, $listing);
         if (! in_array($data['kind'] ?? '', ListingCheck::RECORDED, true)) {
-            throw ValidationException::withMessages(['checkKind' => 'Choose the check.']);
+            throw ValidationException::withMessages(['checkKind' => __('Choose the check.')]);
         }
         $on = Carbon::parse($data['checked_on'] ?? 'now');
         if ($on->isAfter(today())) {
-            throw ValidationException::withMessages(['checkedOn' => 'The date cannot be in the future.']);
+            throw ValidationException::withMessages(['checkedOn' => __('The date cannot be in the future.')]);
         }
         if (($data['checked_by'] ?? 'apxtract') !== 'apxtract' && blank($data['checker_name'] ?? null)) {
-            throw ValidationException::withMessages(['checkerName' => 'Name the laboratory or inspector.']);
+            throw ValidationException::withMessages(['checkerName' => __('Name the laboratory or inspector.')]);
         }
         $expires = filled($data['expires_on'] ?? null) ? Carbon::parse($data['expires_on']) : null;
         if ($expires && $expires->lte($on)) {
-            throw ValidationException::withMessages(['expiresOn' => 'The expiry must be after the check date.']);
+            throw ValidationException::withMessages(['expiresOn' => __('The expiry must be after the check date.')]);
         }
         $check = $listing->checks()->create([
             'kind' => $data['kind'], 'checked_by' => $data['checked_by'] ?? 'apxtract', 'checker_name' => trim((string) ($data['checker_name'] ?? '')) ?: null,
@@ -100,7 +100,7 @@ class Vetting
     {
         $this->allow($user, $check->listing);
         if (mb_strlen(trim($reason)) < 10) {
-            throw ValidationException::withMessages(['withdrawReason' => 'Say why, in at least 10 characters.']);
+            throw ValidationException::withMessages(['withdrawReason' => __('Say why, in at least 10 characters.')]);
         }
         $check->update(['withdrawn_at' => now(), 'withdrawn_reason' => trim($reason)]);
         $this->auditor->record('listing.check_withdrawn', $check->listing, ['check' => $check->id, 'kind' => $check->kind, 'reason' => trim($reason)]);

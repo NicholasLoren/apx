@@ -6,12 +6,14 @@ use App\Enums\KycStatus;
 use App\Enums\Permission;
 use App\Models\KycCheck;
 use App\Support\Identity\Kyc;
+use App\Support\Strings\Translatable;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /** Dashboard → KYC checks (FR-112): the queue, each check with its files, and the decision. Needs kyc.decide to decide. */
 class KycReview extends Component
 {
+    #[Translatable]
     public const QUEUES = ['pending' => 'To check', 'more_info' => 'Waiting for them', 'verified' => 'Verified', 'rejected' => 'Rejected', 'expired' => 'Expired or replaced'];
 
     #[Url(except: 'pending')]

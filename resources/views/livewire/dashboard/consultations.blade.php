@@ -5,9 +5,9 @@
         $active = count($services) + count($ownerFilter);
         $pick = fn ($facet, $chosen) => collect($facet)->whereIn(0, $chosen)->pluck(1)->implode(', ');
     @endphp
-    <x-ui.data-table id="consultations" :rows="$rows" :columns="array_filter(['service' => 'Service', 'status' => 'Status', 'owner' => $team ? __('Owner') : 'Booked for'])"
-                     search="Search name, email or details" :filters="$team ? 2 : 1" :active="$active" :selected="$selected" :export="$this->exportDialog()"
-                     :label="__('Consultations')" :sorts="['created_at' => 'Received', 'name' => $team ? __('Name') : __('Request'), 'status' => 'Status']" :sorted="$this->sortList()">
+    <x-ui.data-table id="consultations" :rows="$rows" :columns="array_filter(['service' => __('Service'), 'status' => __('Status'), 'owner' => $team ? __('Owner') : 'Booked for'])"
+                     :search="__('Search name, email or details')" :filters="$team ? 2 : 1" :active="$active" :selected="$selected" :export="$this->exportDialog()"
+                     :label="__('Consultations')" :sorts="['created_at' => __('Received'), 'name' => $team ? __('Name') : __('Request'), 'status' => __('Status')]" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" :label="__('Consultation views')">
                 @if ($trashed)

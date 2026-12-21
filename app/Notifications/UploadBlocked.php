@@ -17,10 +17,10 @@ class UploadBlocked extends Notification
 
     public function toArray(object $notifiable): array
     {
-        $who = $this->log->actor?->name ?? 'A visitor';
+        $who = $this->log->actor?->name ?? __('A visitor');
 
-        return ['icon' => 'shield-alert', 'title' => 'Unsafe upload refused',
-            'body' => $who.' tried to upload a file that ClamAV flagged ('.($this->log->meta['signature'] ?? 'unknown').'). Nothing was kept.',
+        return ['icon' => 'shield-alert', 'title' => __('Unsafe upload refused'),
+            'body' => $who.__(' tried to upload a file that ClamAV flagged (').($this->log->meta['signature'] ?? 'unknown').__('). Nothing was kept.'),
             'url' => route('dashboard.audit', ['area' => ['upload']])];
     }
 }

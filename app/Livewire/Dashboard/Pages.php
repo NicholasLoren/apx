@@ -100,12 +100,12 @@ class Pages extends Component
 
         if (! $page->isPublished()) {
             $page->update([...$data, 'updated_by' => auth()->id()]);
-            $message = $page->wasChanged() ? 'Saved. It is not on the site until it is published.' : 'No changes to save.';
+            $message = $page->wasChanged() ? __('Saved. It is not on the site until it is published.') : __('No changes to save.');
         } else {
             $draft = $data == $page->live() ? null : $data;
             $changed = $draft != $page->draft;
             $page->update(['draft' => $draft, 'updated_by' => auth()->id()]);
-            $message = ! $changed ? 'No changes to save.' : ($draft ? 'Draft saved. Visitors still see the published version.' : 'Draft cleared: it matched the published version.');
+            $message = ! $changed ? __('No changes to save.') : ($draft ? __('Draft saved. Visitors still see the published version.') : __('Draft cleared: it matched the published version.'));
         }
 
         if ($page->wasChanged()) {
@@ -244,8 +244,8 @@ class Pages extends Component
             'form.body' => ['required', 'string', 'max:100000'],
             'form.under_review' => ['boolean'],
         ], [
-            'form.summary.required' => 'Write a sentence or two: it shows under the title and in search results.',
-            'form.body.required' => 'Write the text of the page.',
+            'form.summary.required' => __('Write a sentence or two: it shows under the title and in search results.'),
+            'form.body.required' => __('Write the text of the page.'),
         ], ['form.title' => 'title', 'form.section' => 'topic', 'form.body' => 'text'])['form'];
 
         return [

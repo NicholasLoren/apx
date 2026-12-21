@@ -14,8 +14,8 @@ enum KycStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Being checked',
-            self::MoreInfo => 'More information needed',
+            self::Pending => __('Being checked'),
+            self::MoreInfo => __('More information needed'),
             default => ucfirst($this->value),
         };
     }

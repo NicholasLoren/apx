@@ -1,9 +1,9 @@
 @php
     $cols = [
-        'Atlas' => [[__('Minerals'), route('atlas.index')], [__('Districts'), route('districts.index')], [__('Prices'), route('prices')], [__('News'), route('news')], [__('Specimens'), route('specimens')]],
-        'Marketplace' => [[__('Ore'), route('marketplace.index', ['type' => 'ore'])], [__('Tailings'), route('marketplace.index', ['type' => 'tailings'])], [__('Claims'), route('marketplace.index', ['type' => 'claim'])], [__('Equipment'), route('marketplace.index', ['type' => 'equipment'])]],
-        'Services' => [[__('Core services'), route('services.family', 'core')], [__('Governance'), route('services.family', 'governance')], [__('Project management'), route('services.show', 'project-management')], [__('Experts'), route('experts')]],
-        'Company' => [[__('About'), route('about')], [__('Help Center'), route('help.index')], [__('Standards'), route('standards')], [__('Book a consultation'), route('book')], [__('Privacy'), route('privacy')], [__('Cookies'), route('cookies')], [__('Terms'), route('terms')]],
+        __('Atlas') => [[__('Minerals'), route('atlas.index')], [__('Districts'), route('districts.index')], [__('Prices'), route('prices')], [__('News'), route('news')], [__('Specimens'), route('specimens')]],
+        __('Marketplace') => [[__('Ore'), route('marketplace.index', ['type' => 'ore'])], [__('Tailings'), route('marketplace.index', ['type' => 'tailings'])], [__('Claims'), route('marketplace.index', ['type' => 'claim'])], [__('Equipment'), route('marketplace.index', ['type' => 'equipment'])]],
+        __('Services') => [[__('Core services'), route('services.family', 'core')], [__('Governance'), route('services.family', 'governance')], [__('Project management'), route('services.show', 'project-management')], [__('Experts'), route('experts')]],
+        __('Company') => [[__('About'), route('about')], [__('Help Center'), route('help.index')], [__('Standards'), route('standards')], [__('Book a consultation'), route('book')], [__('Privacy'), route('privacy')], [__('Cookies'), route('cookies')], [__('Terms'), route('terms')]],
     ];
     $photos = \App\Support\HomeContent::photos();
 @endphp

@@ -56,11 +56,11 @@ class UserAdmin
             ->unique()->values();
 
         if ($final->isEmpty()) {
-            throw ValidationException::withMessages(['roles' => 'Keep at least one role. Every account is at least a Client.']);
+            throw ValidationException::withMessages(['roles' => __('Keep at least one role. Every account is at least a Client.')]);
         }
         if ($current->contains(Role::SuperAdmin) && ! $final->contains(Role::SuperAdmin)
             && User::role(Role::SuperAdmin->value)->count() <= 1) {
-            throw ValidationException::withMessages(['roles' => 'This is the last super admin. Add another before removing this one.']);
+            throw ValidationException::withMessages(['roles' => __('This is the last super admin. Add another before removing this one.')]);
         }
 
         $before = $current->map->value->sort()->values()->all();
@@ -99,10 +99,10 @@ class UserAdmin
             throw new AuthorizationException;
         }
         if ($request->status !== 'pending') {
-            throw ValidationException::withMessages(['reason' => 'This request was already decided.']);
+            throw ValidationException::withMessages(['reason' => __('This request was already decided.')]);
         }
         if (! $approve && blank($reason)) {
-            throw ValidationException::withMessages(['reason' => 'Say why, so the person knows what to change.']);
+            throw ValidationException::withMessages(['reason' => __('Say why, so the person knows what to change.')]);
         }
 
         DB::transaction(function () use ($actor, $request, $approve, $reason) {

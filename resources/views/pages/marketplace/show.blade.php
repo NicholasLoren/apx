@@ -5,7 +5,7 @@
     <x-slot:head><meta property="og:image" content="{{ asset('images/specimens/'.$listing['image'].'.webp') }}"></x-slot:head>
 
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Marketplace' => route('marketplace.index'), $listing['kind'] => route('marketplace.index', ['type' => $listing['type']]), $listing['title'] => null]" />
+        <x-apx.breadcrumbs :items="[__('Marketplace') => route('marketplace.index'), $listing['kind'] => route('marketplace.index', ['type' => $listing['type']]), $listing['title'] => null]" />
     </div>
 
     <div class="mx-auto grid max-w-[1240px] items-start gap-6 px-[max(16px,3vw)] pt-5 pb-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

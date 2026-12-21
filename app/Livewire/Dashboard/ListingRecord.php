@@ -49,14 +49,14 @@ class ListingRecord extends Component
             'checked_on' => $this->checkedOn ?: today()->toDateString(), 'expires_on' => $this->expiresOn ?: null, 'note' => $this->note,
         ]);
         $this->reset('checkerName', 'reference', 'checkedOn', 'expiresOn', 'note');
-        $this->toast('Check recorded. It shows on the listing with its date and who made it.');
+        $this->toast(__('Check recorded. It shows on the listing with its date and who made it.'));
     }
 
     public function withdrawCheck(Vetting $vetting, int $id): void
     {
         $vetting->withdraw(auth()->user(), ListingCheck::where('listing_id', $this->listingId)->findOrFail($id), $this->withdrawReason);
         $this->reset('withdrawReason');
-        $this->toast('Check withdrawn.');
+        $this->toast(__('Check withdrawn.'));
     }
 
     public function trash(Auditor $auditor)
@@ -77,9 +77,9 @@ class ListingRecord extends Component
         abort_unless($me->mayOn('listings.view', $listing, 'owner_id'), 403);
 
         $seesEnquiries = $me->mayOn('listings.update', $listing, 'owner_id');
-        $tabs = ['overview' => 'Overview']
-            + ($seesEnquiries ? ['enquiries' => 'Enquiries'] : [])
-            + ($me->can('audit.browse') ? ['activity' => 'Activity'] : []);
+        $tabs = ['overview' => __('Overview')]
+            + ($seesEnquiries ? ['enquiries' => __('Enquiries')] : [])
+            + ($me->can('audit.browse') ? ['activity' => __('Activity')] : []);
         $tab = $this->pickTab($tabs);
         $scope = $me->grant('listings.browse');
 

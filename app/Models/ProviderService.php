@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Format;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,7 @@ class ProviderService extends Model
 {
     use SoftDeletes;
 
+    #[Translatable]
     public const STATUSES = ['draft' => 'Draft', 'pending' => 'In review', 'published' => 'Live', 'rejected' => 'Changes needed'];
 
     protected $guarded = ['id'];
@@ -58,12 +60,12 @@ class ProviderService extends Model
 
     public function priceLabel(): string
     {
-        return $this->price_minor === null || ! $this->currency ? 'Quote' : Format::money($this->price_minor, $this->currency);
+        return $this->price_minor === null || ! $this->currency ? __('Quote') : Format::money($this->price_minor, $this->currency);
     }
 
     public function statusLabel(): string
     {
-        return self::STATUSES[$this->status] ?? ucfirst($this->status);
+        return __(self::STATUSES[$this->status] ?? ucfirst($this->status));
     }
 
     public function url(): string

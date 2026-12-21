@@ -13,7 +13,7 @@
     @if ($cover) <x-slot:head><meta property="og:image" content="{{ $cover->getFullUrl('large') }}"></x-slot:head> @endif
 
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Marketplace' => route('marketplace.index'), $listing->type->name => route('marketplace.index', ['type' => $listing->type->slug]), $listing->title => null]" />
+        <x-apx.breadcrumbs :items="[__('Marketplace') => route('marketplace.index'), $listing->type->name => route('marketplace.index', ['type' => $listing->type->slug]), $listing->title => null]" />
         @if ($preview)
             <x-ui.alert variant="warning" class="mt-4" :title="__('Preview: not public')">{{ __('This listing is :value. Only the seller and staff can see this page.', ['value' => strtolower($listing->status->label())]) }}</x-ui.alert>
         @endif
@@ -117,7 +117,7 @@
                         <dt class="text-muted-foreground">{{ __('Payment') }}</dt><dd>{{ implode(', ', $listing->paymentMethodNames()) }}</dd>
                         @if ($listing->fulfilment)
                             <dt class="text-muted-foreground">{{ __('Handover') }}</dt>
-                            <dd>{{ collect($listing->fulfilment)->map(fn ($f) => App\Models\Listing::FULFILMENT[$f] ?? null)->filter()->implode(', ') }}</dd>
+                            <dd>{{ collect($listing->fulfilment)->map(fn ($f) => __(App\Models\Listing::FULFILMENT[$f]) ?? null)->filter()->implode(', ') }}</dd>
                         @endif
                     </dl>
                     @if ($listing->fulfilment_note) <p class="mt-3 text-sm text-muted-foreground whitespace-pre-line">{{ $listing->fulfilment_note }}</p> @endif

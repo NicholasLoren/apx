@@ -3,6 +3,7 @@
 namespace App\Support\Strings;
 
 use Illuminate\Support\Facades\File;
+use ReflectionClass;
 
 /**
  * The interface text (NFR-09). Every string shown to people is written in
@@ -35,10 +36,38 @@ final class Catalogue
                 }
             }
         }
+        foreach (self::constantLabels() as $label) {
+            $keys[$label] = true;
+        }
         $keys = array_keys($keys);
         sort($keys);
 
         return $keys;
+    }
+
+    /** @return list<string> the labels in class constants marked #[Translatable] */
+    public static function constantLabels(): array
+    {
+        $labels = [];
+        foreach (File::allFiles(app_path()) as $file) {
+            $src = $file->getContents();
+            if (! str_contains($src, '#[Translatable]') || ! preg_match('/^namespace ([\w\\\\]+);/m', $src, $ns)
+                || ! preg_match('/^(?:final |abstract |readonly )*(?:class|enum|interface|trait) (\w+)/m', $src, $name)) {
+                continue;
+            }
+            foreach ((new ReflectionClass($ns[1].'\\'.$name[1]))->getReflectionConstants() as $constant) {
+                if ($constant->getAttributes(Translatable::class)) {
+                    $value = $constant->getValue();
+                    array_walk_recursive($value, function ($v) use (&$labels) {
+                        if (is_string($v) && ! preg_match('/^[a-z]+(:[a-z-]+)?$/', $v)) { // not identifiers such as 'text' or 'list:services'
+                            $labels[] = $v;
+                        }
+                    });
+                }
+            }
+        }
+
+        return array_values(array_unique($labels));
     }
 
     /** "Choose a :thing" → "[Çĥöößé á :thing]": letters accented, placeholders kept, brackets show truncation. */

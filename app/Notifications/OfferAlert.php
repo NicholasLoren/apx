@@ -19,9 +19,9 @@ class OfferAlert extends Notification
     private function headline(): string
     {
         return match ($this->event) {
-            'new' => 'New offer from '.($this->listing->owner?->name ?? 'a seller you follow'),
-            'cheaper' => 'Price down on a saved offer',
-            default => 'A saved offer is taking orders again',
+            'new' => __('New offer from ').($this->listing->owner?->name ?? __('a seller you follow')),
+            'cheaper' => __('Price down on a saved offer'),
+            default => __('A saved offer is taking orders again'),
         };
     }
 
@@ -32,9 +32,9 @@ class OfferAlert extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return Mail::make()->subject($this->headline())->greeting('Hello '.Mail::text($notifiable->name).',')
+        return Mail::make()->subject($this->headline())->greeting(__('Hello ').Mail::text($notifiable->name).',')
             ->line(Mail::text($this->listing->title).': '.$this->listing->priceLabel().'.')
-            ->action('Open the offer', route('marketplace.show', $this->listing->slug))
-            ->line('You get these because you saved the offer or follow the seller. Change it on the offer page or in Dashboard → Saved.');
+            ->action(__('Open the offer'), route('marketplace.show', $this->listing->slug))
+            ->line(__('You get these because you saved the offer or follow the seller. Change it on the offer page or in Dashboard → Saved.'));
     }
 }

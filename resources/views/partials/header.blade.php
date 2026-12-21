@@ -1,13 +1,13 @@
 @php
     $menus = [
-        'Atlas' => ['match' => ['atlas.*', 'districts.*', 'prices', 'news', 'specimens'], 'items' => [
+        __('Atlas') => ['match' => ['atlas.*', 'districts.*', 'prices', 'news', 'specimens'], 'items' => [
             [__('All minerals'), __('Every commodity, by group'), route('atlas.index')],
             [__('Districts'), __('Where each mineral occurs'), route('districts.index')],
             [__('Prices'), __('Indicative global prices'), route('prices')],
             [__('News'), __('Mineral developments in the region'), route('news')],
             [__('Specimen catalogue'), __('Photographs of each mineral'), route('specimens')],
         ]],
-        'Marketplace' => ['match' => ['marketplace.*', 'suppliers', 'mines.*'], 'items' => [
+        __('Marketplace') => ['match' => ['marketplace.*', 'suppliers', 'mines.*'], 'items' => [
             [__('All listings'), __('Checked by our moderators'), route('marketplace.index')],
             [__('Ore and concentrate'), null, route('marketplace.index', ['type' => 'ore'])],
             [__('Tailings'), null, route('marketplace.index', ['type' => 'tailings'])],
@@ -17,7 +17,7 @@
             [__('Mines register'), __('Mines listed with their owners\' consent'), route('mines.index')],
         ]],
         // The P2P exchange (docs/09-p2p-exchange.md): order on an offer, agree terms in the order chat.
-        'Exchange' => ['match' => ['exchange.*'], 'items' => [
+        __('Exchange') => ['match' => ['exchange.*'], 'items' => [
             [__('Buy'), __('Offers you can order now'), route('exchange.index')],
             [__('Sell'), __('Post an offer with your terms'), route('exchange.sell')],
             [__('Minerals'), null, route('exchange.index', ['category' => 'ore'])],

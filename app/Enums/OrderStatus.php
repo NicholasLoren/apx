@@ -25,7 +25,7 @@ enum OrderStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::PaymentProcessing => 'Payment sent',
+            self::PaymentProcessing => __('Payment sent'),
             default => ucfirst(str_replace('_', ' ', $this->value)),
         };
     }

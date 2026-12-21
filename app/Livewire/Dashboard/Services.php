@@ -155,7 +155,7 @@ class Services extends Component
             $auditor->record('service.created', $service, ['title' => $service->title]);
             $this->creating = false;
             $this->slug = $service->slug;
-            $message = $service->title.' added to the services.';
+            $message = $service->title.__(' added to the services.');
         } else {
             $after = $this->snapshot($service->refresh());
             $changes = collect($after)->filter(fn ($to, $key) => $to !== $before[$key])
@@ -163,7 +163,7 @@ class Services extends Component
             if ($changes) {
                 $auditor->record('service.updated', $service, ['title' => $service->title, 'changes' => $changes]);
             }
-            $message = $changes ? $service->title.' saved.' : 'No changes to save.';
+            $message = $changes ? $service->title.' saved.' : __('No changes to save.');
         }
 
         $this->loadForm();
@@ -316,17 +316,17 @@ class Services extends Component
     private function messages(): array
     {
         return [
-            'form.category.required' => 'Choose a category.',
-            'form.category.in' => 'Choose a category from the list.',
-            'form.packages.*.title.required' => 'Give the package a name.',
-            'form.packages.*.scope.required' => 'List what the package includes, one item per line.',
-            'form.packages.*.amount.numeric' => 'Enter a price, or leave it empty to show “Quote”.',
+            'form.category.required' => __('Choose a category.'),
+            'form.category.in' => __('Choose a category from the list.'),
+            'form.packages.*.title.required' => __('Give the package a name.'),
+            'form.packages.*.scope.required' => __('List what the package includes, one item per line.'),
+            'form.packages.*.amount.numeric' => __('Enter a price, or leave it empty to show “Quote”.'),
         ];
     }
 
     private function attributes(): array
     {
-        return ['form.title' => 'name', 'form.summary' => 'summary', 'form.consultation_service' => 'booking type', 'form.activities.*' => 'activity', 'form.minerals.*' => 'mineral'];
+        return ['form.title' => 'name', 'form.summary' => 'summary', 'form.consultation_service' => __('booking type'), 'form.activities.*' => 'activity', 'form.minerals.*' => 'mineral'];
     }
 
     /** Non-empty trimmed lines. @return list<string> */

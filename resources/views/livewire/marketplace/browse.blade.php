@@ -4,17 +4,17 @@
             <x-ui.input id="m-q" type="search" wire:model.live.debounce.400ms="q" :placeholder="__('e.g. cassiterite, excavator')" maxlength="80" />
         </x-ui.field>
         <x-ui.field :label="__('Type')" for="m-type">
-            <x-ui.select id="m-type" wire:model.live="type" :options="['' => 'Any type'] + $types->all()" />
+            <x-ui.select id="m-type" wire:model.live="type" :options="['' => __('Any type')] + $types->all()" />
         </x-ui.field>
         <x-ui.field :label="__('Offered')" for="m-intent">
-            <x-ui.select id="m-intent" wire:model.live="intent" :options="['' => 'Sale, lease or JV'] + $intents->all()" />
+            <x-ui.select id="m-intent" wire:model.live="intent" :options="['' => __('Sale, lease or JV')] + $intents->all()" />
         </x-ui.field>
         <x-ui.field :label="__('Mineral')" for="m-mineral">
-            <x-ui.select id="m-mineral" wire:model.live="mineral" :options="['' => 'Any mineral'] + $minerals->all()" />
+            <x-ui.select id="m-mineral" wire:model.live="mineral" :options="['' => __('Any mineral')] + $minerals->all()" />
         </x-ui.field>
         @if ($districts->isNotEmpty())
             <x-ui.field :label="__('District')" for="m-district">
-                <x-ui.select id="m-district" wire:model.live="district" :options="['' => 'Anywhere in Uganda'] + $districts->all()" />
+                <x-ui.select id="m-district" wire:model.live="district" :options="['' => __('Anywhere in Uganda')] + $districts->all()" />
             </x-ui.field>
         @endif
         <fieldset>

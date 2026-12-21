@@ -69,12 +69,12 @@ class AuditLog extends Component
     {
         return [
             'ref' => ['ID', fn ($e) => $e->id],
-            'when' => ['When (UTC)', fn ($e) => $e->created_at->toDateTimeString()],
-            'who' => ['Who', fn ($e) => $e->actor?->email ?? 'System'],
-            'action' => ['Action', fn ($e) => $e->action],
-            'record' => ['Record', fn ($e) => $e->subject_type ? class_basename($e->subject_type).' #'.$e->subject_id : ''],
-            'details' => ['Details', fn ($e) => $e->meta ? json_encode($e->meta) : '', false],
-            'ip' => ['IP address', fn ($e) => $e->ip, false],
+            'when' => [__('When (UTC)'), fn ($e) => $e->created_at->toDateTimeString()],
+            'who' => [__('Who'), fn ($e) => $e->actor?->email ?? __('System')],
+            'action' => [__('Action'), fn ($e) => $e->action],
+            'record' => [__('Record'), fn ($e) => $e->subject_type ? class_basename($e->subject_type).' #'.$e->subject_id : ''],
+            'details' => [__('Details'), fn ($e) => $e->meta ? json_encode($e->meta) : '', false],
+            'ip' => [__('IP address'), fn ($e) => $e->ip, false],
         ];
     }
 

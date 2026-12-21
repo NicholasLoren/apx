@@ -1,6 +1,6 @@
 <x-layouts::app :title="$name" :description="$lead">
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Services' => route('services.index'), $name => null]" />
+        <x-apx.breadcrumbs :items="[__('Services') => route('services.index'), $name => null]" />
     </div>
 
     <x-apx.page-header :title="$name" :lead="$lead" class="!pt-5 !pb-6">
@@ -15,7 +15,7 @@
         @endforelse
     </div>
 
-    @foreach (App\Models\Service::FAMILIES as $key => [$other])
+    @foreach (array_map(fn ($f) => array_map('__', $f), App\Models\Service::FAMILIES) as $key => [$other])
         @continue($key === $family)
         <p class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pb-12 text-muted-foreground">
             {{ __('Looking for something else? See') }} <a href="{{ route('services.family', $key) }}">{{ Str::lower($other) }}</a>{{ __(', or') }} <a href="{{ route('services.index') }}">{{ __('every service') }}</a>.

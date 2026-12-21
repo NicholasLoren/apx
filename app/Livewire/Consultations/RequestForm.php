@@ -86,7 +86,7 @@ class RequestForm extends Component
     #[On('choose-package')]
     public function choosePackage(string $name): void
     {
-        $line = 'I am interested in the package “'.Str::limit(trim(strip_tags($name)), 120).'”.';
+        $line = __('I am interested in the package “').Str::limit(trim(strip_tags($name)), 120).'”.';
         $this->sent = false;
         if (! str_contains($this->details, $line)) {
             $this->details = trim($line."\n\n".$this->details);
@@ -114,26 +114,26 @@ class RequestForm extends Component
     protected function messages(): array
     {
         return [
-            'name.required' => 'Enter your name.',
+            'name.required' => __('Enter your name.'),
             'email.required' => 'Enter an email address like name@company.com.',
             'email.email' => 'Enter an email address like name@company.com.',
-            'phone.phone' => 'Check the phone number: choose the country, then type the number, like 772 123456.',
-            'files.max' => 'Attach up to '.self::MAX_FILES.' files.',
-            'files.*.mimes' => 'Attach PDFs or photos (JPEG, PNG or WebP).',
-            'files.*.max' => 'Each file can be up to '.setting('uploads.document_mb').' MB.',
-            'service.required' => 'Choose a service.',
-            'service.in' => 'Choose a service from the list.',
-            'details.required' => 'Tell us a little about the project.',
-            'details.min' => 'Tell us a little more (at least 20 characters).',
-            'expert.in' => 'Choose a professional from the list.',
-            'date.required' => 'Choose a date.',
-            'date.date_format' => 'Choose a date.',
-            'date.after_or_equal' => 'Choose a date from tomorrow.',
-            'date.before_or_equal' => 'Choose a date within the next '.self::MONTHS_AHEAD.' months.',
-            'time.required' => 'Choose a time.',
-            'time.in' => 'Choose a time from the list.',
-            'district.required_if' => 'Choose the district for the meeting.',
-            'district.exists' => 'Choose a district from the list.',
+            'phone.phone' => __('Check the phone number: choose the country, then type the number, like 772 123456.'),
+            'files.max' => __('Attach up to ').self::MAX_FILES.' files.',
+            'files.*.mimes' => __('Attach PDFs or photos (JPEG, PNG or WebP).'),
+            'files.*.max' => __('Each file can be up to ').setting('uploads.document_mb').' MB.',
+            'service.required' => __('Choose a service.'),
+            'service.in' => __('Choose a service from the list.'),
+            'details.required' => __('Tell us a little about the project.'),
+            'details.min' => __('Tell us a little more (at least 20 characters).'),
+            'expert.in' => __('Choose a professional from the list.'),
+            'date.required' => __('Choose a date.'),
+            'date.date_format' => __('Choose a date.'),
+            'date.after_or_equal' => __('Choose a date from tomorrow.'),
+            'date.before_or_equal' => __('Choose a date within the next ').self::MONTHS_AHEAD.' months.',
+            'time.required' => __('Choose a time.'),
+            'time.in' => __('Choose a time from the list.'),
+            'district.required_if' => __('Choose the district for the meeting.'),
+            'district.exists' => __('Choose a district from the list.'),
         ];
     }
 
@@ -191,7 +191,7 @@ class RequestForm extends Component
     {
         $key = 'consultation:'.request()->ip();
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            $this->addError('details', 'Too many requests. Please try again in a few minutes.');
+            $this->addError('details', __('Too many requests. Please try again in a few minutes.'));
 
             return;
         }

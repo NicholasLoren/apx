@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Lists\Lists;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Service extends Model
 {
     /** The two families (FR-10): slug => [name, one-line description]. Each has its own page at /services/{family}. */
+    #[Translatable]
     public const FAMILIES = [
         'core' => ['Core services', 'Geology, modelling, processing and field work by registered geologists and engineers.'],
         'governance' => ['Corporate and governance', 'Traceability, compliance, ESG, financing and policy for companies, investors and development partners.'],
@@ -80,7 +82,7 @@ class Service extends Model
 
     public function familyName(): string
     {
-        return self::FAMILIES[$this->family][0] ?? ucfirst($this->family);
+        return __(self::FAMILIES[$this->family][0] ?? ucfirst($this->family));
     }
 
     /** The body as paragraphs, split on blank lines. @return list<string> */

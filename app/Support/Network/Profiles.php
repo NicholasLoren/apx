@@ -30,17 +30,17 @@ class Profiles
     {
         $this->allow($user->can('profiles.create'));
         if (! array_key_exists($kind, Profile::KINDS)) {
-            throw ValidationException::withMessages(['kind' => 'Choose a professional, company or supplier profile.']);
+            throw ValidationException::withMessages(['kind' => __('Choose a professional, company or supplier profile.')]);
         }
         if ($kind === 'supplier' && ! $user->can('listings.create')) {
-            throw ValidationException::withMessages(['kind' => 'A supplier profile is for accounts that list equipment. Ask for the Equipment supplier role first.']);
+            throw ValidationException::withMessages(['kind' => __('A supplier profile is for accounts that list equipment. Ask for the Equipment supplier role first.')]);
         }
         if ($user->profiles()->withTrashed()->where('kind', $kind)->exists()) {
-            throw ValidationException::withMessages(['kind' => 'You already have a '.strtolower(Profile::KINDS[$kind]).' profile.']);
+            throw ValidationException::withMessages(['kind' => __('You already have a :kind profile.', ['kind' => strtolower(__(Profile::KINDS[$kind]))])]);
         }
 
         $profile = $user->profiles()->create([
-            'kind' => $kind, 'name' => $kind === 'individual' ? $user->name : 'New company', 'status' => ProfileStatus::Draft,
+            'kind' => $kind, 'name' => $kind === 'individual' ? $user->name : __('New company'), 'status' => ProfileStatus::Draft,
         ]);
         $this->auditor->record('profile.created', $profile, ['kind' => $kind], actor: $user);
 
@@ -59,7 +59,7 @@ class Profiles
     {
         $this->allowOwner($user, $profile, 'profiles.update');
         if (! $profile->editable()) {
-            throw ValidationException::withMessages(['profile' => 'The profile is in review. Withdraw it to make changes.']);
+            throw ValidationException::withMessages(['profile' => __('The profile is in review. Withdraw it to make changes.')]);
         }
 
         return DB::transaction(function () use ($user, $profile, $data, $minerals, $districts) {
@@ -91,11 +91,11 @@ class Profiles
     public static function missing(Profile $profile): array
     {
         return array_values(array_filter([
-            mb_strlen(trim((string) $profile->headline)) < 10 ? 'a headline' : null,
-            mb_strlen(trim((string) $profile->bio)) < 120 ? 'an introduction of at least 120 characters' : null,
-            empty($profile->disciplines) ? ($profile->isSupplier() ? 'the kinds of equipment you supply' : 'at least one discipline') : null,
-            $profile->districts()->doesntExist() ? 'the districts you work in' : null,
-            ! $profile->isCompany() && $profile->years_experience === null ? 'your years of experience' : null,
+            mb_strlen(trim((string) $profile->headline)) < 10 ? __('a headline') : null,
+            mb_strlen(trim((string) $profile->bio)) < 120 ? __('an introduction of at least 120 characters') : null,
+            empty($profile->disciplines) ? ($profile->isSupplier() ? __('the kinds of equipment you supply') : __('at least one discipline')) : null,
+            $profile->districts()->doesntExist() ? __('the districts you work in') : null,
+            ! $profile->isCompany() && $profile->years_experience === null ? __('your years of experience') : null,
         ]));
     }
 
@@ -103,14 +103,14 @@ class Profiles
     {
         $this->allowOwner($user, $profile, 'profiles.update');
         if (! in_array($profile->status, [ProfileStatus::Draft, ProfileStatus::Rejected, ProfileStatus::TakenDown], true)) {
-            throw ValidationException::withMessages(['profile' => 'Only a draft, or a profile sent back, can be submitted.']);
+            throw ValidationException::withMessages(['profile' => __('Only a draft, or a profile sent back, can be submitted.')]);
         }
         if (! $user->hasVerifiedEmail()) {
-            throw ValidationException::withMessages(['profile' => 'Verify your email address before submitting your profile.']);
+            throw ValidationException::withMessages(['profile' => __('Verify your email address before submitting your profile.')]);
         }
-        Kyc::ensureVerified($user, 'profile', 'publish your profile'); // FR-112
+        Kyc::ensureVerified($user, 'profile', __('publish your profile')); // FR-112
         if ($missing = static::missing($profile)) {
-            throw ValidationException::withMessages(['profile' => 'Add '.implode(', ', $missing).' before submitting.']);
+            throw ValidationException::withMessages(['profile' => __('Add ').implode(', ', $missing).__(' before submitting.')]);
         }
 
         $profile->forceFill(['status' => ProfileStatus::Pending, 'submitted_at' => now()])->save();
@@ -132,7 +132,7 @@ class Profiles
     {
         $this->allowReviewer($staff, $profile);
         if ($profile->status !== ProfileStatus::Pending) {
-            throw ValidationException::withMessages(['profile' => 'Only a profile in review can be approved.']);
+            throw ValidationException::withMessages(['profile' => __('Only a profile in review can be approved.')]);
         }
         $profile->forceFill(['status' => ProfileStatus::Published, 'published_at' => now(), 'changed_at' => null, 'reviewed_by' => $staff->id, 'review_note' => null])->save();
         $this->decided($staff, $profile, 'profile.approved');
@@ -153,7 +153,7 @@ class Profiles
         $this->allowReviewer($staff, $profile);
         $this->needsReason($reason);
         if ($profile->status !== ProfileStatus::Pending) {
-            throw ValidationException::withMessages(['profile' => 'Only a profile in review can be sent back.']);
+            throw ValidationException::withMessages(['profile' => __('Only a profile in review can be sent back.')]);
         }
         $profile->forceFill(['status' => ProfileStatus::Rejected, 'reviewed_by' => $staff->id, 'review_note' => trim($reason)])->save();
         $this->decided($staff, $profile, 'profile.rejected', $reason);
@@ -164,7 +164,7 @@ class Profiles
         $this->allowReviewer($staff, $profile);
         $this->needsReason($reason);
         if ($profile->status !== ProfileStatus::Published) {
-            throw ValidationException::withMessages(['profile' => 'Only a live profile can be taken down.']);
+            throw ValidationException::withMessages(['profile' => __('Only a live profile can be taken down.')]);
         }
         $profile->forceFill(['status' => ProfileStatus::TakenDown, 'published_at' => null, 'changed_at' => null, 'reviewed_by' => $staff->id, 'review_note' => trim($reason)])->save();
         $this->decided($staff, $profile, 'profile.taken_down', $reason);
@@ -178,17 +178,17 @@ class Profiles
     {
         $this->allowOwner($user, $company, 'profiles.update');
         if (! $company->isCompany()) {
-            throw ValidationException::withMessages(['memberEmail' => 'Only a company profile has members.']);
+            throw ValidationException::withMessages(['memberEmail' => __('Only a company profile has members.')]);
         }
         $member = Profile::where('kind', 'individual')->whereHas('owner', fn ($q) => $q->where('email', trim($email)))->first();
         if (! $member) {
-            throw ValidationException::withMessages(['memberEmail' => 'No professional profile uses that email. Ask them to create one first.']);
+            throw ValidationException::withMessages(['memberEmail' => __('No professional profile uses that email. Ask them to create one first.')]);
         }
         if ($company->members()->whereKey($member->id)->exists()) {
-            throw ValidationException::withMessages(['memberEmail' => 'They are already invited or a member.']);
+            throw ValidationException::withMessages(['memberEmail' => __('They are already invited or a member.')]);
         }
         if ($company->members()->count() >= 100) {
-            throw ValidationException::withMessages(['memberEmail' => 'A company can list up to 100 people.']);
+            throw ValidationException::withMessages(['memberEmail' => __('A company can list up to 100 people.')]);
         }
 
         $company->members()->attach($member->id, ['role' => filled($role) ? mb_substr(trim($role), 0, 80) : null, 'invited_by' => $user->id]);
@@ -200,7 +200,7 @@ class Profiles
     public function respond(User $user, Profile $member, Profile $company, bool $accept): void
     {
         $this->allowOwner($user, $member, 'profiles.update');
-        $pivot = $member->companies()->whereKey($company->id)->first()?->pivot ?? throw ValidationException::withMessages(['profile' => 'The invitation is no longer there.']);
+        $pivot = $member->companies()->whereKey($company->id)->first()?->pivot ?? throw ValidationException::withMessages(['profile' => __('The invitation is no longer there.')]);
         if ($accept) {
             $member->companies()->updateExistingPivot($company->id, ['accepted_at' => now()]);
         } else {
@@ -228,7 +228,7 @@ class Profiles
     private function needsReason(string $reason): void
     {
         if (mb_strlen(trim($reason)) < 10) {
-            throw ValidationException::withMessages(['reason' => 'Tell them why, in at least 10 characters: they see this.']);
+            throw ValidationException::withMessages(['reason' => __('Tell them why, in at least 10 characters: they see this.')]);
         }
     }
 

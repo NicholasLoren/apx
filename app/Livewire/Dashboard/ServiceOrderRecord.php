@@ -86,7 +86,7 @@ class ServiceOrderRecord extends Component
 
     private function fileMessages(string $key): array
     {
-        return ["$key.max" => 'Attach up to 6 files at a time.', "$key.*.mimes" => 'Attach PDFs, photos, Word, Excel or CSV files.', "$key.*.max" => 'Each file can be up to '.setting('uploads.document_mb').' MB.'];
+        return ["$key.max" => __('Attach up to 6 files at a time.'), "$key.*.mimes" => __('Attach PDFs, photos, Word, Excel or CSV files.'), "$key.*.max" => __('Each file can be up to ').setting('uploads.document_mb').' MB.'];
     }
 
     public function send(ServiceOrders $orders): void
@@ -100,13 +100,13 @@ class ServiceOrderRecord extends Component
     {
         $user = $this->assignee === '' ? null : User::findOrFail((int) $this->assignee);
         $orders->assign(auth()->user(), $this->order(), $user);
-        $this->dispatch('toast', message: $user ? "Assigned to {$user->name}." : 'Taken into review.');
+        $this->dispatch('toast', message: $user ? "Assigned to {$user->name}." : __('Taken into review.'));
     }
 
     public function accept(ServiceOrders $orders): void
     {
         $this->validate(['price' => ['nullable', 'numeric', 'min:0', 'max:100000000000'], 'currency' => ['required', Rule::in((array) setting('formats.currencies'))], 'dueOn' => ['nullable', 'date']],
-            ['price.numeric' => 'Enter the price as a number.']);
+            ['price.numeric' => __('Enter the price as a number.')]);
         $minor = $this->price === '' ? null : (int) round(((float) $this->price) * 10 ** (Listing::CURRENCIES[$this->currency] ?? 2));
         $orders->accept(auth()->user(), $this->order(), $minor, $this->currency, $this->dueOn ?: null);
         $this->dispatch('toast', message: 'Accepted. The client has been told work has started.');

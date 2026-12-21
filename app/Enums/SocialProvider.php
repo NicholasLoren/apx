@@ -11,7 +11,7 @@ enum SocialProvider: string
     public function label(): string
     {
         return match ($this) {
-            self::Google => 'Google',
+            self::Google => __('Google'),
             self::X => 'X',
         };
     }

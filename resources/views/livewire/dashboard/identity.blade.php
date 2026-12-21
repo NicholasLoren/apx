@@ -21,7 +21,7 @@
                     <x-ui.alert variant="warning" class="mt-3" :title="__('From our team')">{{ $latest->reason }}</x-ui.alert>
                 @endif
                 @if ($level = App\Support\Identity\Levels::of(auth()->user()))
-                    <p class="mt-3 text-[15px]"><x-ui.icon name="badge-check" class="inline size-4 text-up" /> <b>{{ App\Support\Identity\Levels::LEVELS[$level] }}</b>{{ __(': :value. This is the badge others see on your offers and profile.', ['value' => App\Support\Identity\Levels::CHECKS[$level]]) }}</p>
+                    <p class="mt-3 text-[15px]"><x-ui.icon name="badge-check" class="inline size-4 text-up" /> <b>{{ __(App\Support\Identity\Levels::LEVELS[$level]) }}</b>{{ __(': :value. This is the badge others see on your offers and profile.', ['value' => __(App\Support\Identity\Levels::CHECKS[$level])]) }}</p>
                 @endif
                 @if ($latest->status === KycStatus::Verified && $latest->id_expires_on)
                     <p class="mt-3 text-sm text-muted-foreground">{{ __('Your document is valid until :apx_date. We remind you before then.', ['apx_date' => $latest->id_expires_on->apxDate()]) }}</p>

@@ -54,7 +54,7 @@
                                 @case('bool')
                                     <label class="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                                         <input type="checkbox" id="{{ $fid }}" wire:model="values.{{ $name }}" class="size-5 accent-primary" aria-describedby="{{ $fid }}-hint">
-                                        <span x-data x-text="$wire.values['{{ $name }}'] ? 'On' : 'Off'">{{ ($values[$name] ?? false) ? 'On' : __('Off') }}</span>
+                                        <span x-data x-text="$wire.values['{{ $name }}'] ? @js(__('On')) : @js(__('Off'))">{{ ($values[$name] ?? false) ? __('On') : __('Off') }}</span>
                                     </label>
                                     @break
                                 @case('select')

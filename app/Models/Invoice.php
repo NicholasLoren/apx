@@ -3,14 +3,17 @@
 namespace App\Models;
 
 use App\Support\Format;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** An invoice for a service order; once paid it doubles as the receipt (FR-81). */
 class Invoice extends Model
 {
+    #[Translatable]
     public const STATUSES = ['issued' => 'Waiting for payment', 'paid' => 'Paid', 'void' => 'Void'];
 
+    #[Translatable]
     public const METHODS = ['bank-transfer' => 'Bank transfer', 'card' => 'Card', 'cash' => 'Cash at our office'];
 
     protected $guarded = ['id'];

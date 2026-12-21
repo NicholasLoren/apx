@@ -24,6 +24,6 @@ class ServicePackage extends Model
     /** "From $4,500" or "Quote". */
     public function priceLabel(): string
     {
-        return $this->price_minor === null || ! $this->currency ? 'Quote' : 'From '.Format::money($this->price_minor, $this->currency);
+        return $this->price_minor === null || ! $this->currency ? __('Quote') : __('From ').Format::money($this->price_minor, $this->currency);
     }
 }

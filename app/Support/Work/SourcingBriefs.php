@@ -29,7 +29,7 @@ class SourcingBriefs
         $this->allowTeam($staff);
         $client = User::where('email', trim($clientEmail))->first();
         if (! $client) {
-            throw ValidationException::withMessages(['clientEmail' => 'No account uses that email. Ask the client to sign up first.']);
+            throw ValidationException::withMessages(['clientEmail' => __('No account uses that email. Ask the client to sign up first.')]);
         }
         $b = SourcingBrief::create(['client_id' => $client->id, 'title' => $this->text($title, 'title', 160, 5), 'brief' => $this->text($brief, 'brief', 5000, 20), 'created_by' => $staff->id]);
         $this->auditor->record('sourcing.created', $b, ['client' => $client->id], actor: $staff);
@@ -48,10 +48,10 @@ class SourcingBriefs
         $this->allowTeam($staff);
         $this->open($b);
         if (! $profile->isPublic()) {
-            throw ValidationException::withMessages(['candidate' => 'Only live profiles can go on a shortlist.']);
+            throw ValidationException::withMessages(['candidate' => __('Only live profiles can go on a shortlist.')]);
         }
         if ($b->candidates()->where('profile_id', $profile->id)->exists()) {
-            throw ValidationException::withMessages(['candidate' => "{$profile->name} is on the shortlist already."]);
+            throw ValidationException::withMessages(['candidate' => __(':name is on the shortlist already.', ['name' => $profile->name])]);
         }
         $c = $b->candidates()->create(['profile_id' => $profile->id, 'note' => trim($note) ?: null]);
         $this->auditor->record('sourcing.candidate_added', $b, ['profile' => $profile->id], actor: $staff);
@@ -63,7 +63,7 @@ class SourcingBriefs
     {
         $this->allowTeam($staff);
         if ($c->service_order_id) {
-            throw ValidationException::withMessages(['candidate' => 'The client hired this candidate: the order stays.']);
+            throw ValidationException::withMessages(['candidate' => __('The client hired this candidate: the order stays.')]);
         }
         $c->delete();
     }
@@ -73,7 +73,7 @@ class SourcingBriefs
         $this->allowTeam($staff);
         $this->open($b);
         if ($b->candidates()->doesntExist()) {
-            throw ValidationException::withMessages(['brief' => 'Add at least one candidate before sharing.']);
+            throw ValidationException::withMessages(['brief' => __('Add at least one candidate before sharing.')]);
         }
         $first = $b->shared_at === null;
         $b->update(['status' => 'shared', 'shared_at' => $b->shared_at ?? now()]);
@@ -87,7 +87,7 @@ class SourcingBriefs
         $this->allowClient($client, $b);
         $this->open($b);
         if (! $accept && mb_strlen(trim($comment)) < 5) {
-            throw ValidationException::withMessages(['comment.'.$c->id => 'Tell the team why, so the next suggestions fit better.']);
+            throw ValidationException::withMessages(['comment.'.$c->id => __('Tell the team why, so the next suggestions fit better.')]);
         }
         $c->update(['decision' => $accept ? 'accepted' : 'rejected', 'comment' => trim($comment) ?: null, 'decided_at' => now()]);
         $this->auditor->record('sourcing.decided', $b, ['profile' => $c->profile_id, 'decision' => $c->decision], actor: $client);
@@ -100,7 +100,7 @@ class SourcingBriefs
         $this->allowClient($client, $b);
         $this->open($b);
         if ($c->decision !== 'accepted' || $c->service_order_id) {
-            throw ValidationException::withMessages(['candidate' => 'Accept the candidate first; each can be hired once from a brief.']);
+            throw ValidationException::withMessages(['candidate' => __('Accept the candidate first; each can be hired once from a brief.')]);
         }
 
         return DB::transaction(function () use ($client, $c, $b) {
@@ -137,7 +137,7 @@ class SourcingBriefs
     private function open(SourcingBrief $b): void
     {
         if ($b->status === 'closed') {
-            throw ValidationException::withMessages(['brief' => 'This brief is closed.']);
+            throw ValidationException::withMessages(['brief' => __('This brief is closed.')]);
         }
     }
 
@@ -161,7 +161,7 @@ class SourcingBriefs
     {
         $value = trim($value);
         if (mb_strlen($value) < $min || mb_strlen($value) > $max) {
-            throw ValidationException::withMessages([$field => "Write between {$min} and {$max} characters."]);
+            throw ValidationException::withMessages([$field => __('Write between :min and :max characters.', ['min' => $min, 'max' => $max])]);
         }
 
         return $value;

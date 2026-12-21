@@ -14,7 +14,7 @@
             <h2 class="text-lg font-bold leading-snug [font-stretch:100%] tracking-normal">
                 <a href="{{ route('experts.show', $p) }}" class="text-foreground after:absolute after:inset-0 hover:no-underline">{{ $p->name }}</a>
             </h2>
-            <p class="text-[15px] text-muted-foreground">{{ $p->title ?: \App\Models\Profile::KINDS[$p->kind] }}</p>
+            <p class="text-[15px] text-muted-foreground">{{ $p->title ?: __(\App\Models\Profile::KINDS[$p->kind]) }}</p>
             @if ($level = App\Support\Identity\Levels::label($p->owner)) <p class="mt-0.5 inline-flex items-center gap-1 text-[13px] font-semibold text-up"><x-ui.icon name="badge-check" class="size-3.5" /> {{ $level }}</p> @endif
         </div>
     </div>

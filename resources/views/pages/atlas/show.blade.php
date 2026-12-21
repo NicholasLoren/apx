@@ -15,7 +15,7 @@
     @endif
 
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Atlas' => route('atlas.index'), $mineral['name'] => null]" />
+        <x-apx.breadcrumbs :items="[__('Atlas') => route('atlas.index'), $mineral['name'] => null]" />
     </div>
 
     <x-apx.page-header :title="$mineral['name']" class="!pt-5 !pb-6">

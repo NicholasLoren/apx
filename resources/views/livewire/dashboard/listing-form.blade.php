@@ -172,7 +172,7 @@
                         <fieldset>
                             <legend class="text-[15px] font-semibold">{{ __('How it changes hands') }}</legend>
                             <div class="mt-2 grid gap-1 sm:grid-cols-3">
-                                @foreach (App\Models\Listing::FULFILMENT as $slug => $name)
+                                @foreach (array_map('__', App\Models\Listing::FULFILMENT) as $slug => $name)
                                     <x-ui.checkbox :id="'l-ful-'.$slug" :value="$slug" wire:model="fulfilment" :label="$name" />
                                 @endforeach
                             </div>

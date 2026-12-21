@@ -24,7 +24,7 @@ class DownloadData extends Component
         $key = 'data-export:'.$user->id;
         if (RateLimiter::tooManyAttempts($key, self::MAX_PER_HOUR)) {
             $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
-            $this->addError('download', "You have downloaded your data a few times already. Try again in {$minutes} minutes.");
+            $this->addError('download', __('You have downloaded your data a few times already. Try again in :minutes minutes.', ['minutes' => $minutes]));
 
             return null;
         }

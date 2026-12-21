@@ -103,7 +103,7 @@
                 @if ($can['moderate'])
                     @foreach ($checks as $c)
                         <div class="mt-2 border-t border-border-soft pt-2 text-sm" wire:key="lc-{{ $c->id }}">
-                            <p><b>{{ App\Models\ListingCheck::KINDS[$c->kind] }}</b> {{ $c->byLine() }}@if ($c->reference) {{ __('· ref :reference', ['reference' => $c->reference]) }}@endif
+                            <p><b>{{ __(App\Models\ListingCheck::KINDS[$c->kind]) }}</b> {{ $c->byLine() }}@if ($c->reference) {{ __('· ref :reference', ['reference' => $c->reference]) }}@endif
                                 @if ($c->withdrawn_at) <x-ui.badge variant="outline">{{ __('Withdrawn') }}</x-ui.badge> @elseif ($c->expired()) <x-ui.badge variant="outline">{{ __('Expired') }}</x-ui.badge> @endif</p>
                             <p class="text-muted-foreground">{{ __('Recorded by :value', ['value' => $c->recorder?->name ?? 'someone']) }}@if ($c->note) · {{ $c->note }}@endif @if ($c->withdrawn_reason) {{ __('· withdrawn: :withdrawn_reason', ['withdrawn_reason' => $c->withdrawn_reason]) }}@endif</p>
                             @if (! $c->withdrawn_at)

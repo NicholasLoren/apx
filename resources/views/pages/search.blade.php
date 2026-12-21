@@ -18,7 +18,7 @@
             <nav aria-label="{{ __('Result types') }}" class="flex flex-wrap gap-2">
                 <a href="{{ route('search', ['q' => $q]) }}" @if (! $type) aria-current="page" @endif
                    class="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:no-underline aria-[current=page]:border-link aria-[current=page]:bg-link/10">{{ __('All') }} <span class="font-mono text-xs">{{ $counts->sum() }}</span></a>
-                @foreach (App\Support\Search\SiteSearch::TYPES as $key => $label)
+                @foreach (array_map('__', App\Support\Search\SiteSearch::TYPES) as $key => $label)
                     @if ($counts->get($key) || $type === $key)
                         <a href="{{ route('search', ['q' => $q, 'type' => $key]) }}" @if ($type === $key) aria-current="page" @endif
                            class="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:no-underline aria-[current=page]:border-link aria-[current=page]:bg-link/10">{{ $label }} <span class="font-mono text-xs">{{ $counts->get($key, 0) }}</span></a>
@@ -32,7 +32,7 @@
 
             @forelse ($result['groups'] as $key => $rows)
                 <section aria-labelledby="g-{{ $key }}">
-                    <h2 id="g-{{ $key }}" class="mb-2 flex items-center gap-2 text-lg font-bold"><x-ui.icon :name="$icons[$key]" class="size-5 text-muted-foreground" /> {{ App\Support\Search\SiteSearch::TYPES[$key] }}</h2>
+                    <h2 id="g-{{ $key }}" class="mb-2 flex items-center gap-2 text-lg font-bold"><x-ui.icon :name="$icons[$key]" class="size-5 text-muted-foreground" /> {{ __(App\Support\Search\SiteSearch::TYPES[$key]) }}</h2>
                     <ul class="overflow-hidden rounded border border-border bg-card shadow-panel">
                         @foreach ($rows as $r)
                             <li class="border-b border-border-soft last:border-0">
@@ -44,7 +44,7 @@
                         @endforeach
                     </ul>
                     @if (! $type && count($rows) >= 8)
-                        <a href="{{ route('search', ['q' => $q, 'type' => $key]) }}" class="mt-2 inline-block text-sm font-semibold">{{ __('More :value', ['value' => strtolower(App\Support\Search\SiteSearch::TYPES[$key])]) }}</a>
+                        <a href="{{ route('search', ['q' => $q, 'type' => $key]) }}" class="mt-2 inline-block text-sm font-semibold">{{ __('More :value', ['value' => strtolower(__(App\Support\Search\SiteSearch::TYPES[$key]))]) }}</a>
                     @endif
                 </section>
             @empty

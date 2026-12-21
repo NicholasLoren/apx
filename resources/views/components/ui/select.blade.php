@@ -1,6 +1,7 @@
 {{--
     APX UI · Select (native, so it works on every phone and screen reader).
-    Pass <option> elements in the slot, or an `options` array of value => label.
+    Pass <option> elements in the slot, or an `options` array of value => label. Labels go
+    through __(), so label lists kept in constants (marked #[Translatable]) are translated.
 --}}
 @props(['options' => [], 'placeholder' => null, 'invalid' => false])
 
@@ -15,7 +16,7 @@
             <option value="">{{ $placeholder }}</option>
         @endif
         @foreach ($options as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
+            <option value="{{ $value }}">{{ __($label) }}</option>
         @endforeach
         {{ $slot }}
     </select>

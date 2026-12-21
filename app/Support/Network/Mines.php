@@ -22,10 +22,10 @@ class Mines
     {
         $this->allow($user, 'mines.update');
         if (! $mine->hasConsent()) {
-            throw ValidationException::withMessages(['mine' => 'Record the owner\'s consent first: who agreed, when and how.']);
+            throw ValidationException::withMessages(['mine' => __('Record the owner\'s consent first: who agreed, when and how.')]);
         }
         if ($mine->minerals()->doesntExist() || ! $mine->district_id) {
-            throw ValidationException::withMessages(['mine' => 'Add the district and at least one mineral before publishing.']);
+            throw ValidationException::withMessages(['mine' => __('Add the district and at least one mineral before publishing.')]);
         }
         $mine->update(['published_at' => now(), 'updated_by' => $user->id]);
         $this->auditor->record('mine.published', $mine, ['name' => $mine->name, 'consent_by' => $mine->consent_by, 'consent_on' => $mine->consent_on->toDateString()]);
@@ -43,10 +43,10 @@ class Mines
     {
         $this->allow($user, 'mines.update');
         if (mb_strlen(trim($note)) < 10) {
-            throw ValidationException::withMessages(['withdrawNote' => 'Say who withdrew consent and how, in at least 10 characters.']);
+            throw ValidationException::withMessages(['withdrawNote' => __('Say who withdrew consent and how, in at least 10 characters.')]);
         }
         $mine->update(['consent_withdrawn_at' => now(), 'published_at' => null, 'latitude' => null, 'longitude' => null, 'show_coordinates' => false,
-            'consent_note' => trim(($mine->consent_note ? $mine->consent_note."\n" : '').'Withdrawn '.now()->toDateString().': '.trim($note)), 'updated_by' => $user->id]);
+            'consent_note' => trim(($mine->consent_note ? $mine->consent_note."\n" : '').__('Withdrawn ').now()->toDateString().': '.trim($note)), 'updated_by' => $user->id]);
         Listing::where('mine_id', $mine->id)->update(['mine_id' => null]);
         $this->auditor->record('mine.consent_withdrawn', $mine, ['name' => $mine->name, 'note' => trim($note)]);
     }

@@ -31,16 +31,16 @@ enum Resource: string
     public function label(): string
     {
         return match ($this) {
-            self::Kyc => 'KYC checks',
-            self::Minerals => 'Atlas content',
-            self::Services => 'Services catalogue',
-            self::Pages => 'Pages and Help',
-            self::News => 'Mineral news',
-            self::Mines => 'Mines register',
-            self::Audit => 'Audit log',
-            self::Orders => 'Exchange orders',
-            self::ServiceOrders => 'Service orders',
-            self::Profiles => 'Expert and company profiles',
+            self::Kyc => __('KYC checks'),
+            self::Minerals => __('Atlas content'),
+            self::Services => __('Services catalogue'),
+            self::Pages => __('Pages and Help'),
+            self::News => __('Mineral news'),
+            self::Mines => __('Mines register'),
+            self::Audit => __('Audit log'),
+            self::Orders => __('Exchange orders'),
+            self::ServiceOrders => __('Service orders'),
+            self::Profiles => __('Expert and company profiles'),
             default => ucfirst($this->value),
         };
     }

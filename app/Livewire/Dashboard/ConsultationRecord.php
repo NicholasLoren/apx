@@ -52,7 +52,7 @@ class ConsultationRecord extends Component
         abort_unless(auth()->user()->isTeamMember(), 403);
         $this->saveForm($c, $auditor);
         $this->fillForm($c->fresh());
-        $this->toast("Consultation #{$c->id} saved.");
+        $this->toast(__('Consultation #:id saved.', ['id' => $c->id]));
     }
 
     /** The menu actions change the record: keep the form in step. */
@@ -85,7 +85,7 @@ class ConsultationRecord extends Component
         abort_unless($me->mayOn('consultations.view', $c), 403);
         $team = $me->isTeamMember() && $me->grant('consultations.browse') === Scope::All;
 
-        $tabs = ['overview' => 'Overview'] + ($me->can('audit.browse') ? ['activity' => 'Activity'] : []);
+        $tabs = ['overview' => __('Overview')] + ($me->can('audit.browse') ? ['activity' => __('Activity')] : []);
         $tab = $this->pickTab($tabs);
         $scope = $me->grant('consultations.browse');
 

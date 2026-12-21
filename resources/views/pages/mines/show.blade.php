@@ -4,7 +4,7 @@
 @endphp
 <x-layouts::app :title="$mine->name" :description="Str::limit($mine->name.': '.$mine->minerals->pluck('name')->join(', ').__(' mine in ').$mine->district?->name.'.', 160)">
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] py-8">
-        <x-apx.breadcrumbs :items="['Mines register' => route('mines.index'), $mine->name => null]" />
+        <x-apx.breadcrumbs :items="[__('Mines register') => route('mines.index'), $mine->name => null]" />
         <div class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="grid gap-6">
                 <div>

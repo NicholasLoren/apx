@@ -7,6 +7,7 @@ use App\Enums\ListingStatus;
 use App\Support\Exchange\Alerts;
 use App\Support\Format;
 use App\Support\Lists\Lists;
+use App\Support\Strings\Translatable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,7 @@ class Listing extends Model implements HasMedia
      * key => [label, input (text, number, date, select), hint, options for a select].
      * A select's options are a const array or `list:<dropdown list>`.
      */
+    #[Translatable]
     public const FIELDS = [
         'ore' => [
             'grade' => ['Grade', 'text', 'e.g. 1.8% Cu or 65% Sn', null],
@@ -75,28 +77,34 @@ class Listing extends Model implements HasMedia
     ];
 
     /** Extra fields for gold (FR-49), on ore listings tagged with gold. */
+    #[Translatable]
     public const GOLD_FIELDS = [
         'gold_form' => ['Gold form', 'select', null, self::GOLD_FORMS],
         'purity' => ['Declared purity (%)', 'number', 'As assayed, e.g. 92.5', null],
         'gold_content' => ['Gold content (g)', 'number', null, null],
     ];
 
+    #[Translatable]
     public const GOLD_FORMS = ['dore' => 'Doré', 'refined' => 'Refined gold', 'concentrate' => 'Concentrate', 'bearing' => 'Gold-bearing material'];
 
+    #[Translatable]
     public const CONDITIONS = ['new' => 'New', 'used' => 'Used', 'refurbished' => 'Refurbished', 'hire' => 'For hire'];
 
     /** Types that can be ordered on the exchange (FR-73). Mines and claims stay offline (FR-82). */
     public const ORDERABLE = ['ore', 'tailings', 'equipment'];
 
     /** How goods change hands (FR-48). */
+    #[Translatable]
     public const FULFILMENT = ['collection' => 'Buyer collects', 'delivery' => 'Seller delivers', 'inspection' => 'Inspection before handover'];
 
     /** The specification fields for a type, with the gold fields when gold is one of the minerals. */
     public static function fieldsFor(?string $type, array $mineralSlugs = []): array
     {
         $fields = self::FIELDS[$type] ?? [];
+        $fields = $type === 'ore' && in_array('gold', $mineralSlugs, true) ? self::GOLD_FIELDS + $fields : $fields;
 
-        return $type === 'ore' && in_array('gold', $mineralSlugs, true) ? self::GOLD_FIELDS + $fields : $fields;
+        // Label and hint in the reader's language (NFR-09).
+        return array_map(fn (array $f) => [__($f[0]), $f[1], $f[2] === null ? null : __($f[2]), $f[3]], $fields);
     }
 
     /** value => label for a select field. */
@@ -217,7 +225,7 @@ class Listing extends Model implements HasMedia
     public function priceLabel(): string
     {
         if ($this->price_minor === null || ! $this->currency) {
-            return 'Offers';
+            return __('Offers');
         }
         $money = Format::money($this->price_minor, $this->currency);
 
@@ -295,7 +303,7 @@ class Listing extends Model implements HasMedia
             'kind' => $this->type?->name,
             'type' => $this->type?->slug,
             'variant' => $this->variant(),
-            'district' => $this->district?->name ?? 'Uganda',
+            'district' => $this->district?->name ?? __('Uganda'),
             'price' => $this->priceLabel(),
             'verified' => null, // KYC (FR-112) is not built yet
             'photo' => $image ? [

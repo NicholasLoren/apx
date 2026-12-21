@@ -76,7 +76,7 @@ class Invitations extends Component
             $done++;
         }
         $this->selected = [];
-        $this->toast(($done === 1 ? '1 invitation' : "{$done} invitations").' revoked. Their links no longer work.');
+        $this->toast(($done === 1 ? __('1 invitation') : __(':done invitations', ['done' => $done])).__(' revoked. Their links no longer work.'));
     }
 
     protected function matching(): Builder
@@ -102,12 +102,12 @@ class Invitations extends Component
     protected function exportColumns(): array
     {
         return [
-            'email' => ['Email', fn ($i) => $i->email],
-            'name' => ['Name', fn ($i) => $i->name],
-            'role' => ['Role', fn ($i) => $i->role->label()],
-            'status' => ['Status', fn ($i) => $i->status()],
-            'inviter' => ['Invited by', fn ($i) => $i->inviter?->name],
-            'sent' => ['Sent (UTC)', fn ($i) => $i->sent_at?->toDateTimeString()],
+            'email' => [__('Email'), fn ($i) => $i->email],
+            'name' => [__('Name'), fn ($i) => $i->name],
+            'role' => [__('Role'), fn ($i) => $i->role->label()],
+            'status' => [__('Status'), fn ($i) => $i->status()],
+            'inviter' => [__('Invited by'), fn ($i) => $i->inviter?->name],
+            'sent' => [__('Sent (UTC)'), fn ($i) => $i->sent_at?->toDateTimeString()],
         ];
     }
 
@@ -131,28 +131,28 @@ class Invitations extends Component
             'email' => ['required', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
             'role' => ['required', Rule::in($roles)],
-        ], ['role.in' => 'Choose a role you are allowed to give.']);
+        ], ['role.in' => __('Choose a role you are allowed to give.')]);
 
         $invitations->send(auth()->user(), $data['email'], $data['name'], Role::from($data['role']));
 
         $this->reset('email', 'name', 'role');
         $this->inviting = false;
         $this->status = 'pending';
-        $this->toast("Invitation sent to {$data['email']}. The link expires in 7 days.");
+        $this->toast(__('Invitation sent to :email. The link expires in 7 days.', ['email' => $data['email']]));
     }
 
     public function resend(int $id, InvitationService $invitations): void
     {
         $invitation = Invitation::findOrFail($id);
         $invitations->resend(auth()->user(), $invitation);
-        $this->toast("Invitation sent again to {$invitation->email}. The old link no longer works.");
+        $this->toast(__('Invitation sent again to :email. The old link no longer works.', ['email' => $invitation->email]));
     }
 
     public function revoke(int $id, InvitationService $invitations): void
     {
         $invitation = Invitation::findOrFail($id);
         $invitations->revoke(auth()->user(), $invitation);
-        $this->toast("Invitation to {$invitation->email} revoked. Its link no longer works.");
+        $this->toast(__('Invitation to :email revoked. Its link no longer works.', ['email' => $invitation->email]));
     }
 
     public function render()

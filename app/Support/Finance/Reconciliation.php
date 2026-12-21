@@ -11,6 +11,7 @@ use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Support\Auditor;
 use App\Support\Format;
+use App\Support\Strings\Translatable;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Reconciliation
 {
+    #[Translatable]
     public const ISSUES = [
         'payment_unconfirmed' => 'Payment reported, not confirmed by the seller',
         'payment_not_received' => 'Seller says the money did not arrive',
@@ -46,7 +48,7 @@ class Reconciliation
         $resolved = Resolved::get(['subject_type', 'subject_id', 'issue'])->map(fn ($r) => $r->subject_type.'#'.$r->subject_id.'#'.$r->issue)->flip();
         $add = function (string $issue, Model $subject, string $ref, string $who, ?string $amount, $since, string $url) use ($rows, $resolved) {
             if (! $resolved->has($subject->getMorphClass().'#'.$subject->getKey().'#'.$issue)) {
-                $rows->push(compact('issue', 'subject', 'ref', 'who', 'amount', 'since', 'url') + ['label' => self::ISSUES[$issue]]);
+                $rows->push(compact('issue', 'subject', 'ref', 'who', 'amount', 'since', 'url') + ['label' => __(self::ISSUES[$issue])]);
             }
         };
 
@@ -82,10 +84,10 @@ class Reconciliation
             throw new AuthorizationException;
         }
         if (! array_key_exists($issue, self::ISSUES)) {
-            throw ValidationException::withMessages(['note' => 'Unknown difference.']);
+            throw ValidationException::withMessages(['note' => __('Unknown difference.')]);
         }
         if (mb_strlen(trim($note)) < 10) {
-            throw ValidationException::withMessages(['note' => 'Say what you found or did, in at least 10 characters.']);
+            throw ValidationException::withMessages(['note' => __('Say what you found or did, in at least 10 characters.')]);
         }
         $r = Resolved::firstOrCreate(['subject_type' => $subject->getMorphClass(), 'subject_id' => $subject->getKey(), 'issue' => $issue], ['note' => trim($note), 'resolved_by' => $user->id]);
         $this->auditor->record('finance.resolved', $subject, ['issue' => $issue, 'note' => trim($note)], actor: $user);

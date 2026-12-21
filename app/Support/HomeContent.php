@@ -29,7 +29,7 @@ class HomeContent
     /** Group tabs for the atlas: "All", then each group that has a published mineral, in the groups' order. */
     public static function mineralGroups(): array
     {
-        return ['all' => 'All'] + collect(self::minerals())->sortBy('groupSort')->pluck('groupName', 'group')->all();
+        return ['all' => __('All')] + collect(self::minerals())->sortBy('groupSort')->pluck('groupName', 'group')->all();
     }
 
     /**
@@ -80,12 +80,12 @@ class HomeContent
     public static function priceNote(array $m): string
     {
         if ($m['priceQuote'] ?? false) {
-            return 'Manual quote by the '.config('app.name').' team, until '.Format::date(Carbon::parse($m['quoteUntil']));
+            return __('Manual quote by the :app team, until :date', ['app' => config('app.name'), 'date' => Format::date(Carbon::parse($m['quoteUntil']))]);
         }
 
         $basis = $m['priceBasis'] ?? null;
 
-        return ($m['priceSample'] ? 'Sample, not market data' : ($m['priceSource'] ?: config('app.name')))
+        return ($m['priceSample'] ? __('Sample, not market data') : ($m['priceSource'] ?: config('app.name')))
             .($basis ? ' ('.$basis.')' : '').', '.Format::date(Carbon::parse($m['priceDate']));
     }
 
@@ -109,10 +109,10 @@ class HomeContent
     public static function stage(string $stage): array
     {
         return match ($stage) {
-            'stated' => ['label' => 'Resource stated', 'variant' => 'success'],
-            'grades' => ['label' => 'Grades stated', 'variant' => 'success'],
-            'artisanal' => ['label' => 'Artisanal and exploration', 'variant' => 'claim'],
-            default => ['label' => 'Exploration', 'variant' => 'outline'],
+            'stated' => ['label' => __('Resource stated'), 'variant' => 'success'],
+            'grades' => ['label' => __('Grades stated'), 'variant' => 'success'],
+            'artisanal' => ['label' => __('Artisanal and exploration'), 'variant' => 'claim'],
+            default => ['label' => __('Exploration'), 'variant' => 'outline'],
         };
     }
 
@@ -133,7 +133,7 @@ class HomeContent
     /** Marketplace filter tabs (FR-40 types; industrial minerals shown on their own). */
     public static function listingTypes(): array
     {
-        return ['all' => 'All', 'ore' => 'Ore and concentrate', 'tailings' => 'Tailings', 'claim' => 'Mines and claims', 'equipment' => 'Equipment', 'industrial' => 'Industrial minerals'];
+        return ['all' => __('All'), 'ore' => __('Ore and concentrate'), 'tailings' => __('Tailings'), 'claim' => __('Mines and claims'), 'equipment' => __('Equipment'), 'industrial' => __('Industrial minerals')];
     }
 
     /** @return list<array{slug: string, title: string, image: string, kind: string, type: string, variant: string, mineral: string, district: string, price: string, verified: bool}> */
@@ -217,8 +217,8 @@ class HomeContent
     public static function services(): array
     {
         return [
-            ['title' => Service::FAMILIES['core'][0], 'text' => Service::FAMILIES['core'][1], 'icon' => 'mountain', 'url' => route('services.family', 'core')],
-            ['title' => Service::FAMILIES['governance'][0], 'text' => Service::FAMILIES['governance'][1], 'icon' => 'landmark', 'url' => route('services.family', 'governance')],
+            ['title' => __(Service::FAMILIES['core'][0]), 'text' => __(Service::FAMILIES['core'][1]), 'icon' => 'mountain', 'url' => route('services.family', 'core')],
+            ['title' => __(Service::FAMILIES['governance'][0]), 'text' => __(Service::FAMILIES['governance'][1]), 'icon' => 'landmark', 'url' => route('services.family', 'governance')],
             ...array_map(fn ($s) => $s + ['url' => route('services.show', $s['slug'])], self::deliveryServices()),
         ];
     }
@@ -232,8 +232,8 @@ class HomeContent
     public static function deliveryServices(): array
     {
         return [
-            ['title' => 'Project management', 'text' => 'One accountable manager for your programme: budget, contractors, reporting and site visits.', 'icon' => 'calendar-check', 'service' => 'project-management', 'slug' => 'project-management'],
-            ['title' => 'Expert sourcing', 'text' => 'Tell us the brief; we shortlist checked geologists, surveyors, metallurgists and lawyers.', 'icon' => 'users', 'service' => 'expert-sourcing', 'slug' => 'expert-sourcing'],
+            ['title' => __('Project management'), 'text' => __('One accountable manager for your programme: budget, contractors, reporting and site visits.'), 'icon' => 'calendar-check', 'service' => 'project-management', 'slug' => 'project-management'],
+            ['title' => __('Expert sourcing'), 'text' => __('Tell us the brief; we shortlist checked geologists, surveyors, metallurgists and lawyers.'), 'icon' => 'users', 'service' => 'expert-sourcing', 'slug' => 'expert-sourcing'],
         ];
     }
 

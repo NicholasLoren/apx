@@ -519,7 +519,7 @@ trait WithDataTable
         return array_values(array_filter([
             [setting('exports.organisation') ?: config('app.name'), 'title'],
             [ucfirst(str_replace('-', ' ', $this->exportName())).': '.$this->exportRowLabel(), 'plain'],
-            ['Exported by '.auth()->user()?->name.' on '.now()->apxDateTime().' '.Format::zone(), 'note'],
+            [__('Exported by ').auth()->user()?->name.' on '.now()->apxDateTime().' '.Format::zone(), 'note'],
             setting('exports.note') ? [setting('exports.note'), 'note'] : null,
         ]));
     }
@@ -529,7 +529,7 @@ trait WithDataTable
         return match ($this->exportRows) {
             'selected' => count($this->selectedIds()).' selected',
             'page' => 'page '.$this->getPage(),
-            default => 'all that match',
+            default => __('all that match'),
         };
     }
 }

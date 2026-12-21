@@ -4,7 +4,7 @@
     bar with the account menu, then breadcrumbs, the page heading and content.
     The menu can shrink to icons on desktop (remembered) and slides in on phones.
 
-    <x-layouts::dashboard title="Invitations" lead="…" :crumbs="['People' => null, 'Invitations' => null]">
+    <x-layouts::dashboard title="Invitations" lead="…" :crumbs="[__('People') => null, __('Invitations') => null]">
     Record pages pass :heading="false": x-ui.record draws their heading.
 --}}
 @props(['title', 'lead' => null, 'crumbs' => [], 'heading' => true])
@@ -200,7 +200,7 @@
                 <nav aria-label="{{ __('Breadcrumb') }}" class="flex min-h-8 items-center text-sm">
                     @if (! request()->routeIs('dashboard'))
                         <a href="{{ $backUrl }}" class="-ml-1.5 flex h-8 items-center gap-1.5 rounded px-1.5 text-muted-foreground hover:bg-card-head hover:text-foreground hover:no-underline sm:hidden">
-                            <x-ui.icon name="arrow-left" class="size-4" /> {{ $back ?? 'Overview' }}
+                            <x-ui.icon name="arrow-left" class="size-4" /> {{ $back ?? __('Overview') }}
                         </a>
                     @endif
                     <ol @class(['flex-wrap items-center gap-0.5 text-muted-foreground', 'hidden sm:flex' => ! request()->routeIs('dashboard'), 'flex' => request()->routeIs('dashboard')])>

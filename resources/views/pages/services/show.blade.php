@@ -1,6 +1,6 @@
 <x-layouts::app :title="$service->title" :description="$service->summary">
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Services' => route('services.index'), $service->familyName() => route('services.family', $service->family), $service->title => null]" />
+        <x-apx.breadcrumbs :items="[__('Services') => route('services.index'), $service->familyName() => route('services.family', $service->family), $service->title => null]" />
     </div>
 
     <x-apx.page-header :title="$service->title" :eyebrow="$service->categoryName() ?? $service->familyName()" :lead="$service->summary" class="!pt-5 !pb-6" />

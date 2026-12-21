@@ -121,26 +121,26 @@ class OrderRecord extends Component
     {
         $orders->propose(auth()->user(), $this->order(), $this->counter);
         $this->countering = false;
-        $this->toast('Your proposal is with the other side.');
+        $this->toast(__('Your proposal is with the other side.'));
     }
 
     public function accept(Orders $orders, int $proposalId): void
     {
         $order = $orders->accept(auth()->user(), $this->order(), $proposalId);
-        $this->toast("Terms agreed. Reference {$order->reference}.");
+        $this->toast(__('Terms agreed. Reference :reference.', ['reference' => $order->reference]));
     }
 
     public function cancel(Orders $orders): void
     {
         $orders->cancel(auth()->user(), $this->order(), $this->reason);
         $this->reset('reason');
-        $this->toast('Order cancelled.');
+        $this->toast(__('Order cancelled.'));
     }
 
     public function savePaymentDetails(Orders $orders): void
     {
         $order = $orders->setPaymentDetails(auth()->user(), $this->order(), $this->paymentDetails);
-        $this->toast($order->wasChanged('payment_details') ? 'Payment details sent to the buyer.' : 'No change.');
+        $this->toast($order->wasChanged('payment_details') ? __('Payment details sent to the buyer.') : __('No change.'));
     }
 
     public function recordPayment(Orders $orders): void
@@ -148,20 +148,20 @@ class OrderRecord extends Component
         $this->validate($this->fileRules('proofFiles'), $this->fileMessages('proofFiles'));
         $orders->recordPayment(auth()->user(), $this->order(), ['paid_on' => $this->paidOn, 'reference' => $this->paymentReference, 'note' => $this->paymentNote], $this->proofFiles);
         $this->reset('paymentReference', 'paymentNote', 'proofFiles');
-        $this->toast('Payment recorded. The seller will confirm when it arrives.');
+        $this->toast(__('Payment recorded. The seller will confirm when it arrives.'));
     }
 
     public function confirmPayment(Orders $orders): void
     {
         $orders->confirmPayment(auth()->user(), $this->order());
-        $this->toast('Payment confirmed. Next: the handover.');
+        $this->toast(__('Payment confirmed. Next: the handover.'));
     }
 
     public function paymentNotReceived(Orders $orders): void
     {
         $orders->paymentNotReceived(auth()->user(), $this->order(), $this->notReceivedReason);
         $this->reset('notReceivedReason');
-        $this->toast('The buyer has been told the payment has not arrived.');
+        $this->toast(__('The buyer has been told the payment has not arrived.'));
     }
 
     public function fulfil(Orders $orders): void
@@ -169,33 +169,33 @@ class OrderRecord extends Component
         $this->validate($this->fileRules('handoverFiles') + ['handoverNote' => ['nullable', 'string', 'max:2000']], $this->fileMessages('handoverFiles'));
         $orders->fulfil(auth()->user(), $this->order(), $this->handoverNote, $this->handoverFiles);
         $this->reset('handoverNote', 'handoverFiles');
-        $this->toast('Marked as handed over. The buyer has been told.');
+        $this->toast(__('Marked as handed over. The buyer has been told.'));
     }
 
     public function confirmReceipt(Orders $orders): void
     {
         $orders->confirmReceipt(auth()->user(), $this->order());
-        $this->toast('Order complete. Thank you.');
+        $this->toast(__('Order complete. Thank you.'));
     }
 
     public function dispute(Orders $orders): void
     {
         $orders->dispute(auth()->user(), $this->order(), $this->reason);
         $this->reset('reason');
-        $this->toast('Dispute opened. Our team has been told.');
+        $this->toast(__('Dispute opened. Our team has been told.'));
     }
 
     public function resolve(Orders $orders): void
     {
         $orders->resolve(auth()->user(), $this->order(), $this->outcome, $this->resolution);
         $this->reset('outcome', 'resolution');
-        $this->toast('Dispute settled. Both sides have been told.');
+        $this->toast(__('Dispute settled. Both sides have been told.'));
     }
 
     public function rate(Orders $orders): void
     {
         $orders->rate(auth()->user(), $this->order(), $this->stars, $this->comment);
-        $this->toast('Thank you for rating.');
+        $this->toast(__('Thank you for rating.'));
     }
 
     public function report(Orders $orders, int $messageId): void
@@ -203,7 +203,7 @@ class OrderRecord extends Component
         $message = OrderMessage::where('order_id', $this->orderId)->findOrFail($messageId);
         $orders->report(auth()->user(), $message, $this->reportReason);
         $this->reset('reportReason');
-        $this->toast('Reported. Our team will look at it.');
+        $this->toast(__('Reported. Our team will look at it.'));
     }
 
     public function block(Orders $orders, bool $block = true): void
@@ -211,7 +211,7 @@ class OrderRecord extends Component
         $order = $this->order();
         abort_unless($order->involves(auth()->user()) && $order->counterpart(auth()->user()), 403);
         $orders->block(auth()->user(), $order->counterpart(auth()->user()), $block);
-        $this->toast($block ? 'Blocked. Neither of you can start a new order with the other. This order stays on record.' : 'Unblocked.');
+        $this->toast($block ? __('Blocked. Neither of you can start a new order with the other. This order stays on record.') : __('Unblocked.'));
     }
 
     private function fileRules(string $key): array
@@ -221,7 +221,7 @@ class OrderRecord extends Component
 
     private function fileMessages(string $key): array
     {
-        return ["$key.max" => 'Attach up to 5 files at a time.', "$key.*.mimes" => 'Attach photos (JPEG, PNG, WebP) or PDFs.', "$key.*.max" => 'Each file can be up to '.setting('uploads.document_mb').' MB.'];
+        return ["$key.max" => __('Attach up to 5 files at a time.'), "$key.*.mimes" => __('Attach photos (JPEG, PNG, WebP) or PDFs.'), "$key.*.max" => __('Each file can be up to ').setting('uploads.document_mb').' MB.'];
     }
 
     private function toast(string $message): void

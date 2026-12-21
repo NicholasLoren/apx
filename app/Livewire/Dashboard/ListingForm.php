@@ -193,16 +193,16 @@ class ListingForm extends Component
     protected function messages(): array
     {
         return [
-            'title.min' => 'Use at least 10 characters, for example "Cassiterite tailings, 120 t".',
-            'minOrder.lte' => 'The smallest order cannot be more than the largest order or the quantity available.',
-            'maxOrder.lte' => 'The largest order cannot be more than the quantity available.',
-            'amount.required_if' => 'Enter the price, or choose "Offers".',
-            'photos.*.dimensions' => 'Each photo needs to be between '.setting('uploads.photo_min_width').' × '.setting('uploads.photo_min_height').' and 10,000 × 10,000 pixels.',
-            'photos.*.max' => 'Each photo can be up to '.setting('uploads.photo_mb').' MB.',
-            'video.max' => 'The video can be up to '.setting('uploads.video_mb').' MB.',
-            'model3d.extensions' => 'Upload the 3D model as a .glb file (binary glTF).',
-            'model3d.max' => 'The 3D model can be up to '.setting('uploads.model_mb').' MB.',
-            'documents.*.max' => 'Each report can be up to '.setting('uploads.document_mb').' MB.',
+            'title.min' => __('Use at least 10 characters, for example "Cassiterite tailings, 120 t".'),
+            'minOrder.lte' => __('The smallest order cannot be more than the largest order or the quantity available.'),
+            'maxOrder.lte' => __('The largest order cannot be more than the quantity available.'),
+            'amount.required_if' => __('Enter the price, or choose "Offers".'),
+            'photos.*.dimensions' => __('Each photo needs to be between ').setting('uploads.photo_min_width').' × '.setting('uploads.photo_min_height').__(' and 10,000 × 10,000 pixels.'),
+            'photos.*.max' => __('Each photo can be up to ').setting('uploads.photo_mb').' MB.',
+            'video.max' => __('The video can be up to ').setting('uploads.video_mb').' MB.',
+            'model3d.extensions' => __('Upload the 3D model as a .glb file (binary glTF).'),
+            'model3d.max' => __('The 3D model can be up to ').setting('uploads.model_mb').' MB.',
+            'documents.*.max' => __('Each report can be up to ').setting('uploads.document_mb').' MB.',
         ];
     }
 
@@ -218,7 +218,7 @@ class ListingForm extends Component
         abort_unless($listing?->isPublic() && $listing->paused_at === null, 403);
         $listing->forceFill(['paused_at' => now()])->save();
         $auditor->record('listing.paused', $listing);
-        $this->notice = 'Paused. The listing stays public but takes no new orders until you resume it.';
+        $this->notice = __('Paused. The listing stays public but takes no new orders until you resume it.');
     }
 
     public function resume(Auditor $auditor): void
@@ -227,13 +227,13 @@ class ListingForm extends Component
         abort_unless($listing?->isPublic() && $listing->paused_at !== null, 403);
         $listing->forceFill(['paused_at' => null])->save();
         $auditor->record('listing.resumed', $listing);
-        $this->notice = 'Taking orders again.';
+        $this->notice = __('Taking orders again.');
     }
 
     public function save(Auditor $auditor): void
     {
         $this->persist($auditor);
-        $this->notice = 'Draft saved.';
+        $this->notice = __('Draft saved.');
     }
 
     public function submit(Auditor $auditor, Listings $listings): void
@@ -248,7 +248,7 @@ class ListingForm extends Component
     public function withdraw(Listings $listings): void
     {
         $listings->withdraw(auth()->user(), $this->listing());
-        $this->notice = 'The listing is back to draft and no longer public. Edit it, then submit it again.';
+        $this->notice = __('The listing is back to draft and no longer public. Edit it, then submit it again.');
     }
 
     /** The editor uploads into $incoming; keep earlier unsaved photos and check the new ones at once. */
@@ -334,7 +334,7 @@ class ListingForm extends Component
 
         $existingImages = $listing?->getMedia('images')->count() ?? 0;
         if ($existingImages + count($this->photos) > setting('uploads.photos_max')) {
-            throw ValidationException::withMessages(['photos' => 'A listing can have up to '.setting('uploads.photos_max').' photos. Remove some first.']);
+            throw ValidationException::withMessages(['photos' => __('A listing can have up to ').setting('uploads.photos_max').__(' photos. Remove some first.')]);
         }
 
         $decimals = Listing::CURRENCIES[$data['currency']];
@@ -406,7 +406,7 @@ class ListingForm extends Component
             'fields' => Listing::fieldsFor($this->type, $this->minerals),
             'orderable' => in_array($this->type, Listing::ORDERABLE, true),
             'paymentOptions' => Lists::options('payment-methods'),
-            'missing' => $listing ? Listings::missing($listing) : ['a first save'],
+            'missing' => $listing ? Listings::missing($listing) : [__('a first save')],
             'editable' => ! $listing || $listing->status->editable(),
             'inquiries' => $listing ? $listing->inquiries()->whereNotNull('verified_at')->latest()->limit(20)->get() : collect(),
         ]);

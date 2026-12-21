@@ -20,7 +20,7 @@ class KycFileController extends Controller
             'Content-Type' => $file->mime,
             'Content-Disposition' => ($image || $file->mime === 'application/pdf' ? 'inline' : 'attachment').'; filename="'.$file->kind.'"',
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'no-store, private',
+            'Cache-Control' => __('no-store, private'),
             'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
         ]);
     }

@@ -39,9 +39,9 @@ class Inquiry extends Model
     public function recipientLabel(): string
     {
         return match (true) {
-            $this->subject instanceof Profile && $this->subject->isCompany() => 'the company',
-            $this->subject instanceof Profile => 'the expert',
-            default => 'the seller',
+            $this->subject instanceof Profile && $this->subject->isCompany() => __('the company'),
+            $this->subject instanceof Profile => __('the expert'),
+            default => __('the seller'),
         };
     }
 

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One professional or company on a brief's shortlist (FR-101). */
 class SourcingCandidate extends Model
 {
+    #[Translatable]
     public const DECISIONS = ['pending' => 'Waiting for you', 'accepted' => 'Accepted', 'rejected' => 'Not suitable'];
 
     protected $guarded = ['id'];

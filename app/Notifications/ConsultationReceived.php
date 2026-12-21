@@ -21,7 +21,7 @@ class ConsultationReceived extends Notification
     {
         return [
             'icon' => 'message-circle',
-            'title' => 'New consultation from '.$this->consultation->name,
+            'title' => __('New consultation from ').$this->consultation->name,
             'body' => $this->consultation->serviceLabel(),
             'url' => route('dashboard.consultations.show', $this->consultation),
         ];
@@ -32,15 +32,15 @@ class ConsultationReceived extends Notification
         $c = $this->consultation;
 
         $mail = Mail::make()
-            ->subject("New consultation #{$c->id}: {$c->serviceLabel()}")
-            ->greeting("Hello {$notifiable->name},")
-            ->line(Mail::text($c->name).' asked for '.Mail::text(mb_strtolower($c->serviceLabel())).'.')
-            ->line('Reply within one working day.');
+            ->subject(__('New consultation #:id: :service', ['id' => $c->id, 'service' => $c->serviceLabel()]))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(__(':name asked for :service.', ['name' => Mail::text($c->name), 'service' => Mail::text(mb_strtolower($c->serviceLabel()))]))
+            ->line(__('Reply within one working day.'));
 
-        foreach (array_filter(['Professional' => $c->expertLabel(), 'Preferred time' => $c->preferredTime(), 'Meeting' => $c->meeting()]) as $label => $value) {
+        foreach (array_filter([__('Professional') => $c->expertLabel(), __('Preferred time') => $c->preferredTime(), __('Meeting') => $c->meeting()]) as $label => $value) {
             $mail->line("{$label}: ".Mail::text($value));
         }
 
-        return $mail->action('Open the consultation', route('dashboard.consultations.show', $c));
+        return $mail->action(__('Open the consultation'), route('dashboard.consultations.show', $c));
     }
 }

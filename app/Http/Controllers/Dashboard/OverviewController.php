@@ -40,12 +40,12 @@ class OverviewController
 
         return view('dashboard.overview', $data + [
             'tiles' => array_values(array_filter([
-                $user->grant('consultations.browse') ? ['My consultations', Consultation::where('user_id', $user->id)
+                $user->grant('consultations.browse') ? [__('My consultations'), Consultation::where('user_id', $user->id)
                     ->whereIn('status', array_map(fn ($s) => $s->value, array_filter(ConsultationStatus::cases(), fn ($s) => $s->isOpen())))->count(), 'open', route('dashboard.consultations'), 'message-square'] : null,
-                $user->grant('listings.browse') ? ['My listings', (clone $mine)->where('status', ListingStatus::Approved)->count(),
-                    'live, '.(clone $mine)->where('status', ListingStatus::Pending)->count().' waiting for review', route('dashboard.listings'), 'package'] : null,
-                $user->grant('listings.browse') ? ['Enquiries', Inquiry::whereNotNull('verified_at')->whereHasMorph('subject', [Listing::class], fn ($q) => $q->where('owner_id', $user->id))->count(),
-                    'on your listings', route('dashboard.listings'), 'inbox'] : null,
+                $user->grant('listings.browse') ? [__('My listings'), (clone $mine)->where('status', ListingStatus::Approved)->count(),
+                    'live, '.(clone $mine)->where('status', ListingStatus::Pending)->count().__(' waiting for review'), route('dashboard.listings'), 'package'] : null,
+                $user->grant('listings.browse') ? [__('Enquiries'), Inquiry::whereNotNull('verified_at')->whereHasMorph('subject', [Listing::class], fn ($q) => $q->where('owner_id', $user->id))->count(),
+                    __('on your listings'), route('dashboard.listings'), 'inbox'] : null,
             ])),
             'mine' => $user->grant('consultations.browse') ? Consultation::where('user_id', $user->id)->latest()->limit(5)->get() : collect(),
             'activity' => AuditLog::with('actor')->where('actor_id', $user->id)->latest('id')->limit(6)->get(),

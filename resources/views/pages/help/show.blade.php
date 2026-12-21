@@ -1,7 +1,7 @@
 {{-- A Help Center article (FR-03, FR-122). --}}
 <x-layouts::app :title="$page->title.__(' · Help')" :description="$page->summary">
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Help Center' => route('help.index'), $page->title => null]" />
+        <x-apx.breadcrumbs :items="[__('Help Center') => route('help.index'), $page->title => null]" />
     </div>
 
     <x-apx.page-header :title="$page->title" :eyebrow="$page->sectionName()" :lead="$page->summary" class="!pt-5 !pb-6" />

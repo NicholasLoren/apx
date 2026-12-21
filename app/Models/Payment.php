@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\Format;
 use App\Support\Lists\Lists;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -20,6 +21,7 @@ class Payment extends Model implements HasMedia
 {
     use InteractsWithMedia;
 
+    #[Translatable]
     public const STATUSES = ['sent' => 'Sent, waiting for the seller', 'confirmed' => 'Received', 'not_received' => 'Not received', 'refunded' => 'Refunded'];
 
     protected $guarded = ['id'];
@@ -56,7 +58,7 @@ class Payment extends Model implements HasMedia
 
     public function statusLabel(): string
     {
-        return self::STATUSES[$this->status] ?? $this->status;
+        return __(self::STATUSES[$this->status] ?? $this->status);
     }
 
     public function registerMediaCollections(): void

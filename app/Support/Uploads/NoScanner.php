@@ -12,6 +12,6 @@ final class NoScanner implements VirusScanner
 
     public function name(): string
     {
-        return 'Off';
+        return __('Off');
     }
 }

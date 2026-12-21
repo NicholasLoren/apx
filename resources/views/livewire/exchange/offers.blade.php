@@ -3,7 +3,7 @@
 <div class="mx-auto grid max-w-[1240px] gap-4 px-[max(16px,3vw)] pb-12">
     {{-- Category tabs --}}
     <div class="flex flex-wrap items-center gap-1 border-b border-border" role="group" aria-label="{{ __('Category') }}">
-        @foreach (App\Livewire\Exchange\Offers::CATEGORIES as $key => $label)
+        @foreach (array_map('__', App\Livewire\Exchange\Offers::CATEGORIES) as $key => $label)
             @php $n = $key === 'all' ? array_sum($counts) : ($counts[$key] ?? 0); @endphp
             <button type="button" wire:click="$set('category', '{{ $key }}')" aria-pressed="{{ $category === $key ? 'true' : 'false' }}"
                     class="-mb-px flex min-h-11 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 text-[15px] font-semibold text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground">
@@ -18,9 +18,9 @@
     {{-- Filters (in the URL) --}}
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end">
         <x-ui.search id="ex-q" :label="__('Search offers')" wire:model.live.debounce.300ms="search" />
-        <x-ui.field :label="__('Mineral')" for="ex-mineral"><x-ui.select id="ex-mineral" wire:model.live="mineral" :options="['' => 'Any mineral'] + $minerals" /></x-ui.field>
-        <x-ui.field :label="__('District')" for="ex-district"><x-ui.select id="ex-district" wire:model.live="district" :options="['' => 'Anywhere'] + $districts" /></x-ui.field>
-        <x-ui.field :label="__('Payment')" for="ex-pay"><x-ui.select id="ex-pay" wire:model.live="payment" :options="['' => 'Any method'] + $payments" /></x-ui.field>
+        <x-ui.field :label="__('Mineral')" for="ex-mineral"><x-ui.select id="ex-mineral" wire:model.live="mineral" :options="['' => __('Any mineral')] + $minerals" /></x-ui.field>
+        <x-ui.field :label="__('District')" for="ex-district"><x-ui.select id="ex-district" wire:model.live="district" :options="['' => __('Anywhere')] + $districts" /></x-ui.field>
+        <x-ui.field :label="__('Payment')" for="ex-pay"><x-ui.select id="ex-pay" wire:model.live="payment" :options="['' => __('Any method')] + $payments" /></x-ui.field>
         <x-ui.field :label="__('Sort')" for="ex-sort"><x-ui.select id="ex-sort" wire:model.live="sort" :options="$sorts" /></x-ui.field>
         <x-ui.button variant="ghost" wire:click="clear">{{ __('Clear') }}</x-ui.button>
     </div>

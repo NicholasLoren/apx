@@ -19,13 +19,13 @@ class KycUpdated extends Notification
     private function headline(): string
     {
         return match ($this->event) {
-            'submitted' => 'New identity check to review',
-            'verified' => 'Your identity is verified',
-            'rejected' => 'Your identity check was not accepted',
-            'more_info' => 'Your identity check needs more information',
-            'expiring' => 'Your identity document expires soon',
-            'expired' => 'Your identity document has expired',
-            default => 'Identity check updated',
+            'submitted' => __('New identity check to review'),
+            'verified' => __('Your identity is verified'),
+            'rejected' => __('Your identity check was not accepted'),
+            'more_info' => __('Your identity check needs more information'),
+            'expiring' => __('Your identity document expires soon'),
+            'expired' => __('Your identity document has expired'),
+            default => __('Identity check updated'),
         };
     }
 
@@ -36,21 +36,21 @@ class KycUpdated extends Notification
                 'verified' => 'badge-check', 'submitted' => 'id-card', default => 'triangle-alert'
             },
             'title' => $this->headline(),
-            'body' => $this->forTeam ? $this->check->legal_name : ($this->check->reason ?? 'Open your identity check for details.'),
+            'body' => $this->forTeam ? $this->check->legal_name : ($this->check->reason ?? __('Open your identity check for details.')),
             'url' => $this->forTeam ? route('dashboard.kyc', ['check' => $this->check->id]) : route('dashboard.identity'),
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = Mail::make()->subject($this->headline())->greeting("Hello {$notifiable->name},");
+        $mail = Mail::make()->subject($this->headline())->greeting(__('Hello :name,', ['name' => $notifiable->name]));
         $mail = match ($this->event) {
-            'verified' => $mail->line('Our team has verified your identity. You can now publish listings and profiles and take paid work.'),
-            'expiring' => $mail->line('The identity document on your check expires on '.$this->check->id_expires_on?->apxDate().'. Send a new check with a valid document before then to stay verified.'),
-            'expired' => $mail->line('The identity document on your check has expired, so your account is no longer verified. Send a new check with a valid document.'),
-            default => $mail->line('Our team looked at your identity check. What to do next:')->line(Mail::text((string) $this->check->reason)),
+            'verified' => $mail->line(__('Our team has verified your identity. You can now publish listings and profiles and take paid work.')),
+            'expiring' => $mail->line(__('The identity document on your check expires on ').$this->check->id_expires_on?->apxDate().__('. Send a new check with a valid document before then to stay verified.')),
+            'expired' => $mail->line(__('The identity document on your check has expired, so your account is no longer verified. Send a new check with a valid document.')),
+            default => $mail->line(__('Our team looked at your identity check. What to do next:'))->line(Mail::text((string) $this->check->reason)),
         };
 
-        return $mail->action('Open your identity check', route('dashboard.identity'));
+        return $mail->action(__('Open your identity check'), route('dashboard.identity'));
     }
 }

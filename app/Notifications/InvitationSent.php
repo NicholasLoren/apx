@@ -22,16 +22,16 @@ class InvitationSent extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $inviter = $this->invitation->inviter?->name ?? 'The '.config('app.name').' team';
+        $inviter = $this->invitation->inviter?->name ?? __('The ').config('app.name').' team';
         $role = $this->invitation->role->label();
 
         return Mail::make()
-            ->subject("You're invited to join ".config('app.name')." as {$role}")
-            ->greeting($this->invitation->name ? "Hello {$this->invitation->name}," : 'Hello,')
-            ->line("{$inviter} has invited you to join ".config('app.name').", Uganda's minerals platform, as {$role}.")
+            ->subject(__('You\'re invited to join :app as :role', ['app' => config('app.name'), 'role' => $role]))
+            ->greeting($this->invitation->name ? __('Hello :name,', ['name' => $this->invitation->name]) : __('Hello,'))
+            ->line(__(':inviter has invited you to join :app, Uganda\'s minerals platform, as :role.', ['inviter' => $inviter, 'app' => config('app.name'), 'role' => $role]))
             ->line($this->invitation->role->describe())
-            ->action('Accept the invitation', route('invitations.show', $this->token))
-            ->line('The link works once and expires on '.$this->invitation->expires_at->apxDate().'.')
-            ->line('If you were not expecting this, ignore this email. No account is created unless you accept.');
+            ->action(__('Accept the invitation'), route('invitations.show', $this->token))
+            ->line(__('The link works once and expires on ').$this->invitation->expires_at->apxDate().'.')
+            ->line(__('If you were not expecting this, ignore this email. No account is created unless you accept.'));
     }
 }

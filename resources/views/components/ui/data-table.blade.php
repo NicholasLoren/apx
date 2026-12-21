@@ -129,7 +129,7 @@
         @endif
         <button type="button" @click="dense = ! dense" :aria-pressed="dense.toString()" title="{{ __('Row height') }}"
                 class="hidden h-[38px] cursor-pointer items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold hover:bg-card-head sm:inline-flex">
-            <x-ui.icon name="rows-3" class="size-4" /> <span x-text="dense ? 'Compact' : 'Comfortable'">{{ __('Comfortable') }}</span>
+            <x-ui.icon name="rows-3" class="size-4" /> <span x-text="dense ? @js(__('Compact')) : @js(__('Comfortable'))">{{ __('Comfortable') }}</span>
         </button>
         @if ($export)
             <button type="button" x-on:click="$wire.openExport(hidden)" class="{{ $tool }} max-sm:hidden"><x-ui.icon name="download" class="size-4" /> {{ __('Export') }}</button>
@@ -150,7 +150,7 @@
             <x-ui.menu-item icon="rows-3" x-on:click="dense = ! dense" class="max-sm:hidden"><span x-text="dense ? 'Comfortable rows' : 'Compact rows'">{{ __('Compact rows') }}</span></x-ui.menu-item>
             @if ($nSel) <x-ui.menu-item icon="x" wire:click="clearSelection">{{ __('Clear selection') }}</x-ui.menu-item> @endif
             <hr class="my-1.5 border-border-soft">
-            <x-ui.menu-item icon="link" x-on:click="navigator.clipboard.writeText(location.href).then(() => $dispatch('toast', { message: 'Link copied' }), () => $dispatch('toast', { message: 'Copying is blocked here. Copy the address from the address bar.' }))">{{ __('Copy link to this view') }}</x-ui.menu-item>
+            <x-ui.menu-item icon="link" copy-here>{{ __('Copy link to this view') }}</x-ui.menu-item>
         </x-ui.menu>
     </div>
 

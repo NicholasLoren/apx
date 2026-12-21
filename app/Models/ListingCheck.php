@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ListingCheck extends Model
 {
     /** Every check a listing can show. "identity" is the seller's KYC and is not stored here. */
+    #[Translatable]
     public const KINDS = ['identity' => 'Seller identity', 'licence' => 'Licence', 'assay' => 'Assay', 'inspection' => 'Inspection'];
 
     public const RECORDED = ['licence', 'assay', 'inspection'];

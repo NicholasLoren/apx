@@ -2,11 +2,11 @@
     @error('invitation')
         <x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert>
     @enderror
-    <x-ui.data-table id="invitations" :rows="$rows" :columns="['role' => 'Role', 'status' => 'Status', 'inviter' => 'Invited by', 'sent' => 'Sent']"
-                     search="Search by email or name" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
-                     :label="__('Invitations')" :sorts="['sent_at' => 'Sent', 'email' => 'Email']" :sorted="$this->sortList()">
+    <x-ui.data-table id="invitations" :rows="$rows" :columns="['role' => __('Role'), 'status' => __('Status'), 'inviter' => __('Invited by'), 'sent' => __('Sent')]"
+                     :search="__('Search by email or name')" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
+                     :label="__('Invitations')" :sorts="['sent_at' => __('Sent'), 'email' => __('Email')]" :sorted="$this->sortList()">
         <x-slot:views>
-            <x-ui.dt-views model="status" :current="$status" :items="['all' => 'All', 'pending' => 'Pending']" :counts="$counts" :label="__('Invitation views')" />
+            <x-ui.dt-views model="status" :current="$status" :items="['all' => __('All'), 'pending' => __('Pending')]" :counts="$counts" :label="__('Invitation views')" />
         </x-slot:views>
         @if ($roles)
             <x-slot:menu><x-ui.menu-item icon="user-plus" wire:click="$set('inviting', true)">{{ __('Invite user') }}</x-ui.menu-item></x-slot:menu>

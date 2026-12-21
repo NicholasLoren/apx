@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,7 @@ use Illuminate\Support\Str;
 /** A client's sourcing brief and its shortlist (FR-101). Never public. */
 class SourcingBrief extends Model
 {
+    #[Translatable]
     public const STATUSES = ['draft' => 'Draft', 'shared' => 'Shared with the client', 'closed' => 'Closed'];
 
     protected $guarded = ['id'];

@@ -65,7 +65,7 @@ class ListEditor extends Component
         $this->validate([
             'newName' => $this->nameRules(),
             'newSlug' => $typed ? ['required', 'string', 'max:20', 'regex:/^[\pL\pN][\pL\pN .\/-]*$/u', Rule::unique('list_options', 'slug')->where('list', $this->list)] : [],
-        ], ['newSlug.regex' => 'Use letters, numbers, spaces, dots, dashes or slashes.', 'newSlug.unique' => 'That short form is in the list already.'], ['newName' => $typed ? 'label' : 'name', 'newSlug' => 'short form']);
+        ], ['newSlug.regex' => __('Use letters, numbers, spaces, dots, dashes or slashes.'), 'newSlug.unique' => __('That short form is in the list already.')], ['newName' => $typed ? 'label' : 'name', 'newSlug' => __('short form')]);
 
         $name = trim($this->newName);
         $slug = $typed ? trim($this->newSlug) : $this->uniqueSlug($name);

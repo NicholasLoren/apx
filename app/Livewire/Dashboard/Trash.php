@@ -160,7 +160,7 @@ class Trash extends Component
             $this->restore(...[...$this->ref($key), $auditor]);
         }
         $this->selected = [];
-        $this->toast((count($ids) === 1 ? '1 item' : count($ids).' items').' restored.');
+        $this->toast((count($ids) === 1 ? __('1 item') : count($ids).' items').' restored.');
     }
 
     public function forceDeleteSelected(PersonalData $data, Auditor $auditor): void
@@ -174,7 +174,7 @@ class Trash extends Component
             $this->forceDelete(...[...$this->ref($key), $data, $auditor]);
         }
         $this->selected = [];
-        $this->toast((count($ids) === 1 ? '1 item' : count($ids).' items').' deleted for good.');
+        $this->toast((count($ids) === 1 ? __('1 item') : count($ids).' items').__(' deleted for good.'));
     }
 
     /** Types the user may restore. */
@@ -217,7 +217,7 @@ class Trash extends Component
             $record->forceDelete();
         }
         $this->viewing = null;
-        $this->toast("{$title} deleted for good.");
+        $this->toast(__(':title deleted for good.', ['title' => $title]));
     }
 
     private function singular(string $type): string
@@ -229,9 +229,9 @@ class Trash extends Component
     {
         return match (true) {
             $record instanceof User => $record->name,
-            $record instanceof Listing => "Listing \"{$record->title}\"",
-            $record instanceof Page => "Help article \"{$record->title}\"",
-            default => "Consultation #{$record->getKey()} from {$record->name}",
+            $record instanceof Listing => __('Listing ":title"', ['title' => $record->title]),
+            $record instanceof Page => __('Help article ":title"', ['title' => $record->title]),
+            default => __('Consultation #:id from :name', ['id' => $record->getKey(), 'name' => $record->name]),
         };
     }
 
@@ -257,7 +257,7 @@ class Trash extends Component
         foreach ($rows->getCollection()->groupBy('kind') as $type => $items) {
             $names = AuditLog::with('actor:id,name')->where('subject_type', (new (self::TYPES[$type][0]))->getMorphClass())
                 ->whereIn('subject_id', $items->pluck('record.id'))->where('action', $this->singular($type).'.trashed')
-                ->latest('id')->get()->unique('subject_id')->mapWithKeys(fn ($e) => [$e->subject_id => $e->actor?->name ?? 'System']);
+                ->latest('id')->get()->unique('subject_id')->mapWithKeys(fn ($e) => [$e->subject_id => $e->actor?->name ?? __('System')]);
             foreach ($items as $item) {
                 $by[$item['key']] = $names[$item['record']->id] ?? null;
             }
@@ -274,7 +274,7 @@ class Trash extends Component
         $counts = array_map(fn ($type) => $this->scoped($type)->count(), array_combine(array_keys($types), array_keys($types)));
 
         return view('livewire.dashboard.trash', [
-            'types' => ['all' => 'All'] + array_map(fn ($t) => $t[1], $types),
+            'types' => ['all' => __('All')] + array_map(fn ($t) => $t[1], $types),
             'counts' => ['all' => array_sum($counts)] + $counts,
             'rows' => $rows,
             'by' => $by,

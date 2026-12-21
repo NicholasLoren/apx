@@ -93,7 +93,7 @@ class Settings extends Component
         $field = $this->fields()[$name] ?? null;
         abort_unless($field && $field->type === 'image', 422);
         $this->validate(["images.$name" => ['required', 'image', 'mimes:jpeg,png,webp', 'max:10240', 'dimensions:min_width='.$field->minSize[0].',min_height='.$field->minSize[1].',max_width=10000,max_height=10000']],
-            ['images.*.dimensions' => 'The picture must be between '.$field->minSize[0].' × '.$field->minSize[1].' and 10,000 × 10,000 pixels.'], ["images.$name" => strtolower($field->label)]);
+            ['images.*.dimensions' => __('The picture must be between ').$field->minSize[0].' × '.$field->minSize[1].__(' and 10,000 × 10,000 pixels.')], ["images.$name" => strtolower($field->label)]);
 
         $file = $this->images[$name];
         $key = "{$this->group}.$name";
@@ -105,7 +105,7 @@ class Settings extends Component
         } else {
             app(Store::class)->saveImage($key, WebpImage::make($file->getRealPath(), 1200, 90), Str::random(24).'.webp', auth()->user());
         }
-        app(Auditor::class)->record('settings.updated', null, ['group' => $this->group, 'changes' => [$name => ['from' => null, 'to' => 'new picture']]]);
+        app(Auditor::class)->record('settings.updated', null, ['group' => $this->group, 'changes' => [$name => ['from' => null, 'to' => __('new picture')]]]);
         unset($this->images[$name]);
         $this->dispatch('toast', message: $field->label.' saved.');
     }
@@ -175,20 +175,20 @@ class Settings extends Component
         $errors = [];
         if ($this->group === 'formats') {
             if ($data['thousands'] === $data['decimal']) {
-                $errors['values.decimal'] = 'Use a different character for decimals than for thousands.';
+                $errors['values.decimal'] = __('Use a different character for decimals than for thousands.');
             }
             if (! in_array($data['currency'], $data['currencies'], true)) {
-                $errors['values.currency'] = 'The default currency must be one sellers can use.';
+                $errors['values.currency'] = __('The default currency must be one sellers can use.');
             }
             if (! in_array($data['phone_country'], array_keys(Countries::all()), true)) {
-                $errors['values.phone_country'] = 'Choose a country.';
+                $errors['values.phone_country'] = __('Choose a country.');
             }
         }
         if ($this->group === 'exports' && (int) $data['now_rows'] > (int) $data['max_rows']) {
-            $errors['values.now_rows'] = 'This cannot be more than the most rows in one export.';
+            $errors['values.now_rows'] = __('This cannot be more than the most rows in one export.');
         }
         if ($this->group === 'uploads' && (int) $data['photo_min_width'] > (int) $data['photo_max_side']) {
-            $errors['values.photo_min_width'] = 'The smallest width cannot be more than the size photos are scaled to.';
+            $errors['values.photo_min_width'] = __('The smallest width cannot be more than the size photos are scaled to.');
         }
         if ($errors) {
             throw ValidationException::withMessages($errors);

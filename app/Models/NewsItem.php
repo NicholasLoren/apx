@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
 class NewsItem extends Model
 {
     /** Uganda and its region: ISO 3166 code => name. */
+    #[Translatable]
     public const COUNTRIES = [
         'UG' => 'Uganda', 'KE' => 'Kenya', 'TZ' => 'Tanzania', 'RW' => 'Rwanda', 'BI' => 'Burundi',
         'SS' => 'South Sudan', 'CD' => 'DR Congo', 'ET' => 'Ethiopia', 'SO' => 'Somalia',
@@ -53,7 +55,7 @@ class NewsItem extends Model
 
     public function countryName(): string
     {
-        return self::COUNTRIES[$this->country] ?? $this->country;
+        return __(self::COUNTRIES[$this->country] ?? $this->country);
     }
 
     /** The source's site, for the link text: "newvision.co.ug". */

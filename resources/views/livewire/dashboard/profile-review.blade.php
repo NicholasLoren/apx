@@ -3,7 +3,7 @@
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
     <nav aria-label="{{ __('Profiles') }}" class="grid gap-3">
         <div class="grid grid-cols-2 gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="{{ __('Show') }}">
-            @foreach (App\Livewire\Dashboard\ProfileReview::QUEUES as $key => $label)
+            @foreach (array_map('__', App\Livewire\Dashboard\ProfileReview::QUEUES) as $key => $label)
                 <button type="button" wire:click="$set('show', '{{ $key }}')" aria-pressed="{{ $show === $key ? 'true' : 'false' }}"
                         class="flex cursor-pointer items-center justify-between gap-1.5 rounded-[3px] px-2 py-1.5 text-left text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
                     {{ $label }} <span class="font-mono text-xs">{{ $counts[$key] }}</span>

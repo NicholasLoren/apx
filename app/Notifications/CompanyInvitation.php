@@ -21,18 +21,18 @@ class CompanyInvitation extends Notification
     {
         return [
             'icon' => 'building-2',
-            'title' => $this->company->name.' invited you to their team',
-            'body' => 'Accept to appear on their company profile.',
+            'title' => $this->company->name.__(' invited you to their team'),
+            'body' => __('Accept to appear on their company profile.'),
             'url' => route('dashboard.profile', ['kind' => 'individual']),
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        return Mail::make()->subject($this->company->name.' invited you to their team')
-            ->greeting("Hello {$notifiable->name},")
-            ->line(Mail::text($this->company->name).' would like to list you as one of their people on '.config('app.name').'.')
-            ->line('You appear on their profile only if you accept. You can leave at any time.')
-            ->action('Answer the invitation', route('dashboard.profile', ['kind' => 'individual']));
+        return Mail::make()->subject($this->company->name.__(' invited you to their team'))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(Mail::text($this->company->name).__(' would like to list you as one of their people on ').config('app.name').'.')
+            ->line(__('You appear on their profile only if you accept. You can leave at any time.'))
+            ->action(__('Answer the invitation'), route('dashboard.profile', ['kind' => 'individual']));
     }
 }

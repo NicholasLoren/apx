@@ -62,158 +62,158 @@ class Catalogue
         return [
             'general' => [
                 'site_name' => Field::text('Platform name', 'APXTRACT', 60)->required()->config('app.name')
-                    ->hint('Shown in the header, page titles, emails and exports.'),
+                    ->hint(__('Shown in the header, page titles, emails and exports.')),
                 'tagline' => Field::text('Tagline', 'Uganda\'s minerals, markets and experts', 120)
-                    ->hint('Follows the name in the title of the home page.'),
-                'description' => Field::textarea('Description for search engines', 'Uganda\'s minerals, markets and experts in one place: a mineral atlas with prices, a moderated marketplace for ore, tailings, claims and equipment, and checked geology and governance professionals.', 300)
-                    ->hint('Used when a page has no description of its own. Up to 300 characters; search engines show about 155.'),
-                'contact_email' => Field::email('Contact email', 'hello@apxtract.com')->hint('Shown in the footer and in emails.'),
-                'support_email' => Field::email('Support email', 'support@apxtract.com')->required()
-                    ->hint('Given to people whose account is suspended or closed.'),
-                'contact_phone' => Field::phone('Contact phone'),
-                'address' => Field::textarea('Postal address', 'Kampala, Uganda', 300),
+                    ->hint(__('Follows the name in the title of the home page.')),
+                'description' => Field::textarea(__('Description for search engines'), __('Uganda\'s minerals, markets and experts in one place: a mineral atlas with prices, a moderated marketplace for ore, tailings, claims and equipment, and checked geology and governance professionals.'), 300)
+                    ->hint(__('Used when a page has no description of its own. Up to 300 characters; search engines show about 155.')),
+                'contact_email' => Field::email(__('Contact email'), 'hello@apxtract.com')->hint(__('Shown in the footer and in emails.')),
+                'support_email' => Field::email(__('Support email'), 'support@apxtract.com')->required()
+                    ->hint(__('Given to people whose account is suspended or closed.')),
+                'contact_phone' => Field::phone(__('Contact phone')),
+                'address' => Field::textarea(__('Postal address'), __('Kampala, Uganda'), 300),
                 'consultation_fee' => Field::text('Consultation fee', '', 120)
-                    ->hint('Shown on the booking form, for example "First call free, then USD 50 an hour". Leave empty to say the fee is quoted before anyone confirms.'),
-                'registration_open' => Field::bool('Let people create accounts', true)
+                    ->hint(__('Shown on the booking form, for example "First call free, then USD 50 an hour". Leave empty to say the fee is quoted before anyone confirms.')),
+                'registration_open' => Field::bool(__('Let people create accounts'), true)
                     ->hint('When off, the sign-up page is closed. Invitations and Google or X sign-in for existing accounts still work.'),
                 'announcement' => Field::text('Notice across the top of the site', '', 200)
-                    ->hint('For planned maintenance or news. Leave empty to show nothing.'),
+                    ->hint(__('For planned maintenance or news. Leave empty to show nothing.')),
                 'per_page' => Field::select('Rows per page in dashboard lists', '25', ['10' => '10', '25' => '25', '50' => '50', '100' => '100'])
-                    ->hint('People can still change it on each list.'),
-                'undo_minutes' => Field::number('Time to undo a delete', 2, 1, 30, 'minutes')
-                    ->hint('How long the "Undo" button stays after deleting from a list.'),
+                    ->hint(__('People can still change it on each list.')),
+                'undo_minutes' => Field::number(__('Time to undo a delete'), 2, 1, 30, 'minutes')
+                    ->hint(__('How long the "Undo" button stays after deleting from a list.')),
             ],
 
             'branding' => [
-                'logo' => Field::image('Logo', null, [64, 16])
+                'logo' => Field::image(__('Logo'), null, [64, 16])
                     ->hint('Shown in place of the crystal mark and name. PNG, JPEG or WebP with a transparent or plain background, at least 64 × 16 pixels. Saved as WebP.'),
-                'logo_dark' => Field::image('Logo for dark mode', null, [64, 16])->hint('Optional. Light lettering for the dark theme; the main logo is used if empty.'),
-                'show_name' => Field::bool('Show the platform name beside the logo', true),
-                'favicon' => Field::image('Site icon (favicon)', [1, 1], [64, 64])
-                    ->hint('The small picture on browser tabs and phone home screens. Square, at least 64 × 64 pixels; 512 × 512 looks best.'),
-                'accent' => Field::color('Action colour, light mode', '#337ab7')
-                    ->hint('Buttons and highlights. Text on it is set to white or black, whichever reads better.'),
-                'accent_dark' => Field::color('Action colour, dark mode', '#2563eb'),
-                'font_body' => Field::font('Text typeface', 'archivo')->hint('All typefaces are kept on this server. Visitors download only the ones in use.'),
-                'font_heading' => Field::font('Heading typeface', 'archivo'),
-                'font_mono' => Field::font('Figures and code typeface', 'plex-mono', 'mono')->hint('Used for prices, IDs and tables of numbers.'),
+                'logo_dark' => Field::image(__('Logo for dark mode'), null, [64, 16])->hint(__('Optional. Light lettering for the dark theme; the main logo is used if empty.')),
+                'show_name' => Field::bool(__('Show the platform name beside the logo'), true),
+                'favicon' => Field::image(__('Site icon (favicon)'), [1, 1], [64, 64])
+                    ->hint(__('The small picture on browser tabs and phone home screens. Square, at least 64 × 64 pixels; 512 × 512 looks best.')),
+                'accent' => Field::color(__('Action colour, light mode'), '#337ab7')
+                    ->hint(__('Buttons and highlights. Text on it is set to white or black, whichever reads better.')),
+                'accent_dark' => Field::color(__('Action colour, dark mode'), '#2563eb'),
+                'font_body' => Field::font(__('Text typeface'), 'archivo')->hint(__('All typefaces are kept on this server. Visitors download only the ones in use.')),
+                'font_heading' => Field::font(__('Heading typeface'), 'archivo'),
+                'font_mono' => Field::font(__('Figures and code typeface'), 'plex-mono', 'mono')->hint(__('Used for prices, IDs and tables of numbers.')),
             ],
 
             'formats' => [
-                'thousands' => Field::select('Thousands separator', ',', [',' => 'Comma: 1,250,000', '.' => 'Full stop: 1.250.000', ' ' => 'Space: 1 250 000', "'" => 'Apostrophe: 1\'250\'000', '' => 'None: 1250000']),
-                'decimal' => Field::select('Decimal separator', '.', ['.' => 'Full stop: 12.5', ',' => 'Comma: 12,5'])
-                    ->hint('Must differ from the thousands separator.'),
-                'currency' => Field::select('Default currency', 'USD', $currencies)->hint('Selected first when someone sets a price.'),
-                'currencies' => Field::multiselect('Currencies sellers can use', ['USD', 'UGX'], $currencies, 1),
-                'currency_display' => Field::select('Show prices with', 'symbol', ['symbol' => 'A symbol where there is one: $1,250', 'code' => 'The currency code: USD 1,250']),
-                'date' => Field::select('Date format', 'j M Y', ['j M Y' => '15 Dec 2026', 'j F Y' => '15 December 2026', 'd/m/Y' => '15/12/2026', 'm/d/Y' => '12/15/2026', 'Y-m-d' => '2026-12-15']),
+                'thousands' => Field::select('Thousands separator', ',', [',' => __('Comma: 1,250,000'), '.' => __('Full stop: 1.250.000'), ' ' => __('Space: 1 250 000'), "'" => __('Apostrophe: 1\'250\'000'), '' => __('None: 1250000')]),
+                'decimal' => Field::select('Decimal separator', '.', ['.' => __('Full stop: 12.5'), ',' => __('Comma: 12,5')])
+                    ->hint(__('Must differ from the thousands separator.')),
+                'currency' => Field::select('Default currency', 'USD', $currencies)->hint(__('Selected first when someone sets a price.')),
+                'currencies' => Field::multiselect(__('Currencies sellers can use'), ['USD', 'UGX'], $currencies, 1),
+                'currency_display' => Field::select('Show prices with', 'symbol', ['symbol' => 'A symbol where there is one: $1,250', 'code' => __('The currency code: USD 1,250')]),
+                'date' => Field::select('Date format', 'j M Y', ['j M Y' => __('15 Dec 2026'), 'j F Y' => __('15 December 2026'), 'd/m/Y' => '15/12/2026', 'm/d/Y' => '12/15/2026', 'Y-m-d' => '2026-12-15']),
                 'time' => Field::select('Time format', 'H:i', ['H:i' => '24-hour: 14:30', 'g:i a' => '12-hour: 2:30 pm']),
                 'timezone' => Field::select('Show times in', 'Africa/Kampala', array_combine(\DateTimeZone::listIdentifiers(), array_map(fn ($z) => str_replace(['_', '/'], [' ', ' / '], $z), \DateTimeZone::listIdentifiers())))
-                    ->hint('Times are stored in UTC and shown in this timezone across the site, emails and exports.'),
+                    ->hint(__('Times are stored in UTC and shown in this timezone across the site, emails and exports.')),
                 'phone_country' => Field::select('Default country for phone numbers', 'UG', Countries::options())
-                    ->hint('Picked first in phone fields. People can choose any country.'),
-                'phone_countries' => Field::multiselect('Countries at the top of the phone list', ['UG', 'KE', 'TZ', 'RW', 'CD', 'SS', 'BI'], Countries::options()),
+                    ->hint(__('Picked first in phone fields. People can choose any country.')),
+                'phone_countries' => Field::multiselect(__('Countries at the top of the phone list'), ['UG', 'KE', 'TZ', 'RW', 'CD', 'SS', 'BI'], Countries::options()),
             ],
 
             'notifications' => [
                 'from_name' => Field::text('Emails come from (name)', 'APXTRACT', 80)->required()->config('mail.from.name'),
-                'reply_to' => Field::email('Replies go to')->hint('Optional. Without it, replies go to the sending address.'),
+                'reply_to' => Field::email(__('Replies go to'))->hint(__('Optional. Without it, replies go to the sending address.')),
                 'signature' => Field::text('Sign-off at the end of emails', 'The APXTRACT team', 120),
-                'consultation_received' => Field::bool('Email the team about a new consultation request', true)
-                    ->hint('Goes to team members who can work on every consultation.'),
-                'consultation_booked' => Field::bool('Email clients when a consultation is booked or its time moves', true),
-                'inquiry_received' => Field::bool('Email sellers about a new enquiry', true),
-                'listing_decided' => Field::bool('Email sellers when a listing is approved or sent back', true),
-                'profile_decided' => Field::bool('Email professionals and companies when their profile is approved or sent back', true),
-                'profile_inquiry' => Field::bool('Email professionals and companies about a new enquiry or hire request', true),
-                'service_order_updated' => Field::bool('Email clients and whoever delivers when a service order moves on', true)
-                    ->hint('Submitted, accepted, delivered, revision asked, approved, closed and cancelled. Messages show in the bell only.'),
-                'offer_alerts' => Field::bool('Email offer alerts', true)
-                    ->hint('A followed seller lists a new offer, or a saved offer gets cheaper or takes orders again (FR-77). They always show in the bell.'),
-                'order_updated' => Field::bool('Email buyers and sellers when an exchange order moves on', true)
-                    ->hint('New orders, proposals, agreement, payment details, payments sent and confirmed, handover, completion, cancellation and disputes. Chat messages show in the bell only.'),
-                'export_ready' => Field::bool('Email people when a big export is ready', true)
-                    ->hint('Exports are always listed under My exports as well. Emails that confirm an address, reset a password or invite someone are always sent.'),
+                'consultation_received' => Field::bool(__('Email the team about a new consultation request'), true)
+                    ->hint(__('Goes to team members who can work on every consultation.')),
+                'consultation_booked' => Field::bool(__('Email clients when a consultation is booked or its time moves'), true),
+                'inquiry_received' => Field::bool(__('Email sellers about a new enquiry'), true),
+                'listing_decided' => Field::bool(__('Email sellers when a listing is approved or sent back'), true),
+                'profile_decided' => Field::bool(__('Email professionals and companies when their profile is approved or sent back'), true),
+                'profile_inquiry' => Field::bool(__('Email professionals and companies about a new enquiry or hire request'), true),
+                'service_order_updated' => Field::bool(__('Email clients and whoever delivers when a service order moves on'), true)
+                    ->hint(__('Submitted, accepted, delivered, revision asked, approved, closed and cancelled. Messages show in the bell only.')),
+                'offer_alerts' => Field::bool(__('Email offer alerts'), true)
+                    ->hint(__('A followed seller lists a new offer, or a saved offer gets cheaper or takes orders again (FR-77). They always show in the bell.')),
+                'order_updated' => Field::bool(__('Email buyers and sellers when an exchange order moves on'), true)
+                    ->hint(__('New orders, proposals, agreement, payment details, payments sent and confirmed, handover, completion, cancellation and disputes. Chat messages show in the bell only.')),
+                'export_ready' => Field::bool(__('Email people when a big export is ready'), true)
+                    ->hint(__('Exports are always listed under My exports as well. Emails that confirm an address, reset a password or invite someone are always sent.')),
             ],
 
             'uploads' => [
-                'photos_max' => Field::number('Photos per listing', 12, 1, 40),
-                'photo_mb' => Field::number('Largest photo', 10, 1, 25, 'MB'),
-                'photo_min_width' => Field::number('Smallest photo width', 640, 200, 4000, 'pixels'),
-                'photo_min_height' => Field::number('Smallest photo height', 480, 200, 4000, 'pixels'),
-                'photo_max_side' => Field::number('Photos are scaled down to', 2400, 800, 6000, 'pixels on the longest side'),
-                'photo_quality' => Field::number('WebP quality', 82, 40, 100, '%')->hint('82 keeps photos sharp at about a tenth of the size of a camera JPEG.'),
-                'video_mb' => Field::number('Largest video', 50, 1, 500, 'MB'),
-                'document_mb' => Field::number('Largest report (PDF)', 20, 1, 100, 'MB'),
-                'model_mb' => Field::number('Largest 3D model (.glb)', 25, 1, 200, 'MB'),
-                'avatar_mb' => Field::number('Largest profile photo', 5, 1, 20, 'MB'),
+                'photos_max' => Field::number(__('Photos per listing'), 12, 1, 40),
+                'photo_mb' => Field::number(__('Largest photo'), 10, 1, 25, 'MB'),
+                'photo_min_width' => Field::number(__('Smallest photo width'), 640, 200, 4000, 'pixels'),
+                'photo_min_height' => Field::number(__('Smallest photo height'), 480, 200, 4000, 'pixels'),
+                'photo_max_side' => Field::number(__('Photos are scaled down to'), 2400, 800, 6000, __('pixels on the longest side')),
+                'photo_quality' => Field::number(__('WebP quality'), 82, 40, 100, '%')->hint(__('82 keeps photos sharp at about a tenth of the size of a camera JPEG.')),
+                'video_mb' => Field::number(__('Largest video'), 50, 1, 500, 'MB'),
+                'document_mb' => Field::number(__('Largest report (PDF)'), 20, 1, 100, 'MB'),
+                'model_mb' => Field::number(__('Largest 3D model (.glb)'), 25, 1, 200, 'MB'),
+                'avatar_mb' => Field::number(__('Largest profile photo'), 5, 1, 20, 'MB'),
             ],
 
             'prices' => [
-                'stale_hours' => Field::number('Flag a price as out of date', 24, 1, 2160, 'hours after its day ends')
-                    ->hint('The site marks older prices “Out of date” instead of hiding them.'),
-                'quote_max_days' => Field::number('Longest a manual quote can last', 14, 1, 90, 'days')
-                    ->hint('Every quote needs an end date no further away than this.'),
+                'stale_hours' => Field::number(__('Flag a price as out of date'), 24, 1, 2160, __('hours after its day ends'))
+                    ->hint(__('The site marks older prices “Out of date” instead of hiding them.')),
+                'quote_max_days' => Field::number(__('Longest a manual quote can last'), 14, 1, 90, 'days')
+                    ->hint(__('Every quote needs an end date no further away than this.')),
             ],
 
             'exports' => [
-                'now_rows' => Field::number('Rows downloaded straight away', 5000, 100, 50000, 'rows')->config('exports.now')
-                    ->hint('Bigger exports are prepared in the background and emailed.'),
-                'max_rows' => Field::number('Most rows in one export', 100000, 1000, 1000000, 'rows')->config('exports.max'),
-                'keep_days' => Field::number('Keep background exports for', 7, 1, 90, 'days'),
+                'now_rows' => Field::number(__('Rows downloaded straight away'), 5000, 100, 50000, 'rows')->config('exports.now')
+                    ->hint(__('Bigger exports are prepared in the background and emailed.')),
+                'max_rows' => Field::number(__('Most rows in one export'), 100000, 1000, 1000000, 'rows')->config('exports.max'),
+                'keep_days' => Field::number(__('Keep background exports for'), 7, 1, 90, 'days'),
                 'format' => Field::select('Format chosen first', 'csv', ['csv' => 'CSV', 'xlsx' => 'Excel (.xlsx)']),
-                'heading' => Field::bool('Start spreadsheets with a heading', true)
-                    ->hint('Excel files get the organisation, list name, who exported it and when, above the table. CSV files stay plain so other programs can read them.'),
+                'heading' => Field::bool(__('Start spreadsheets with a heading'), true)
+                    ->hint(__('Excel files get the organisation, list name, who exported it and when, above the table. CSV files stay plain so other programs can read them.')),
                 'organisation' => Field::text('Organisation in the heading', 'APXTRACT', 120),
                 'note' => Field::text('Note under the heading', 'Confidential: for the named recipient only.', 200),
-                'date_in_name' => Field::bool('Put the date in file names', true)->hint('listings-2026-12-15.csv instead of listings.csv'),
+                'date_in_name' => Field::bool(__('Put the date in file names'), true)->hint('listings-2026-12-15.csv instead of listings.csv'),
             ],
 
             'exchange' => [
-                'payment_days' => Field::number('Buyers pay within', 5, 1, 60, 'days of agreeing terms')
-                    ->hint('Shown on the order as the date to pay by. After it, the seller can cancel an unpaid order.'),
+                'payment_days' => Field::number(__('Buyers pay within'), 5, 1, 60, __('days of agreeing terms'))
+                    ->hint(__('Shown on the order as the date to pay by. After it, the seller can cancel an unpaid order.')),
                 // FR-113: limits by verification level, in the default currency; 0 = no limit. They apply only while identity checks are on.
-                'limit_unverified' => Field::number('Largest order for people not verified', 0, 0, 100000000, null)
+                'limit_unverified' => Field::number(__('Largest order for people not verified'), 0, 0, 100000000, null)
                     ->hint('In the default currency. 0 = no limit. Applies only while identity checks are turned on; larger orders ask the buyer or seller to verify.'),
-                'limit_individual' => Field::number('Largest order for verified individuals', 0, 0, 100000000, null)
-                    ->hint('Businesses, producers, suppliers and service providers have no limit.'),
-                'alert_over' => Field::number('Tell the team about orders over', 0, 0, 100000000, null)
+                'limit_individual' => Field::number(__('Largest order for verified individuals'), 0, 0, 100000000, null)
+                    ->hint(__('Businesses, producers, suppliers and service providers have no limit.')),
+                'alert_over' => Field::number(__('Tell the team about orders over'), 0, 0, 100000000, null)
                     ->hint('In the default currency. 0 = off. People who settle disputes get a note in the dashboard.'),
             ],
 
             'kyc' => [
-                'open' => Field::bool('Ask people to verify their identity', false)
+                'open' => Field::bool(__('Ask people to verify their identity'), false)
                     ->hint('Shows the identity check after sign-up and on the dashboard. Turn on only once the DPIA is done and retention is agreed (docs/06-privacy.md).'),
-                'enforce' => Field::bool('Require a verified identity to publish', false)
-                    ->hint('Listings, expert and company profiles, and accepting paid work need a verified identity. Needs the identity check turned on.'),
-                'expiry_reminder_days' => Field::number('Remind people before their document expires', 30, 1, 180, 'days'),
+                'enforce' => Field::bool(__('Require a verified identity to publish'), false)
+                    ->hint(__('Listings, expert and company profiles, and accepting paid work need a verified identity. Needs the identity check turned on.')),
+                'expiry_reminder_days' => Field::number(__('Remind people before their document expires'), 30, 1, 180, 'days'),
             ],
 
             'invoices' => [
-                'enabled' => Field::bool('Issue invoices', false)
-                    ->hint('Turn on once our accountant confirms what an invoice must show, including whether it must go through URA EFRIS.'),
+                'enabled' => Field::bool(__('Issue invoices'), false)
+                    ->hint(__('Turn on once our accountant confirms what an invoice must show, including whether it must go through URA EFRIS.')),
                 'legal_name' => Field::text('Legal name of the seller', '', 160),
                 'tin' => Field::text('Tax identification number (TIN)', '', 40),
-                'address' => Field::textarea('Address', '', 500),
-                'bank_details' => Field::textarea('Bank details for payment', '', 1000)->hint('Shown on each invoice: bank, account name and number, branch, SWIFT.'),
+                'address' => Field::textarea(__('Address'), '', 500),
+                'bank_details' => Field::textarea(__('Bank details for payment'), '', 1000)->hint(__('Shown on each invoice: bank, account name and number, branch, SWIFT.')),
                 'prefix' => Field::text('Invoice number prefix', 'INV', 10),
-                'vat_rate' => Field::number('VAT rate', 0, 0, 30, '%', 1)->hint('0 while we are not VAT-registered. Uganda\'s standard rate is 18%.'),
+                'vat_rate' => Field::number(__('VAT rate'), 0, 0, 30, '%', 1)->hint(__('0 while we are not VAT-registered. Uganda\'s standard rate is 18%.')),
                 'vat_label' => Field::text('Tax line label', 'VAT', 40),
-                'terms_days' => Field::number('Payment due after', 14, 0, 90, 'days'),
-                'footer' => Field::textarea('Footer note', '', 500),
+                'terms_days' => Field::number(__('Payment due after'), 14, 0, 90, 'days'),
+                'footer' => Field::textarea(__('Footer note'), '', 500),
             ],
 
             'retention' => [
-                'kyc_rejected_days' => Field::number('Delete identity files of rejected or replaced checks after', 90, 1, 730, 'days')
-                    ->hint('The decision and its reason stay; the selfie and documents go. Files of a verified check stay while it is current.'),
-                'trash_days' => Field::number('Empty the trash after', 30, 1, 365, 'days')->config('privacy.trash_days')
-                    ->hint('Deleted listings, users and enquiries can be restored until then.'),
-                'consultations_months' => Field::number('Keep closed consultations for', 24, 1, 120, 'months')->config('privacy.consultations_months'),
-                'audit_network_days' => Field::number('Keep IP addresses in the audit log for', 90, 7, 730, 'days')->config('privacy.audit_network_days'),
-                'unverified_account_days' => Field::number('Remove accounts never verified after', 30, 1, 365, 'days')->config('privacy.unverified_account_days'),
-                'invitation_days' => Field::number('Remove old invitations after', 90, 7, 730, 'days')->config('privacy.invitation_days'),
-                'notification_days' => Field::number('Remove notifications after', 180, 7, 730, 'days')->config('privacy.notification_days')
-                    ->hint('Notifications in the bell and on the Notifications page, read or not.'),
+                'kyc_rejected_days' => Field::number(__('Delete identity files of rejected or replaced checks after'), 90, 1, 730, 'days')
+                    ->hint(__('The decision and its reason stay; the selfie and documents go. Files of a verified check stay while it is current.')),
+                'trash_days' => Field::number(__('Empty the trash after'), 30, 1, 365, 'days')->config('privacy.trash_days')
+                    ->hint(__('Deleted listings, users and enquiries can be restored until then.')),
+                'consultations_months' => Field::number(__('Keep closed consultations for'), 24, 1, 120, 'months')->config('privacy.consultations_months'),
+                'audit_network_days' => Field::number(__('Keep IP addresses in the audit log for'), 90, 7, 730, 'days')->config('privacy.audit_network_days'),
+                'unverified_account_days' => Field::number(__('Remove accounts never verified after'), 30, 1, 365, 'days')->config('privacy.unverified_account_days'),
+                'invitation_days' => Field::number(__('Remove old invitations after'), 90, 7, 730, 'days')->config('privacy.invitation_days'),
+                'notification_days' => Field::number(__('Remove notifications after'), 180, 7, 730, 'days')->config('privacy.notification_days')
+                    ->hint(__('Notifications in the bell and on the Notifications page, read or not.')),
             ],
         ];
     }

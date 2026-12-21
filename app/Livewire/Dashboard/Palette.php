@@ -24,12 +24,12 @@ class Palette extends Component
         $match = fn (string $text) => $q === '' || str_contains(mb_strtolower($text), mb_strtolower($q));
 
         $pages = collect(Menu::for($user))->flatMap(fn ($s) => $s['items'])->filter(fn ($i) => $i['url'] && $match($i['label']))
-            ->map(fn ($i) => ['title' => $i['label'], 'sub' => 'Page', 'url' => $i['url'], 'icon' => $i['icon']]);
+            ->map(fn ($i) => ['title' => $i['label'], 'sub' => __('Page'), 'url' => $i['url'], 'icon' => $i['icon']]);
 
         $actions = collect([
-            $user->can('listings.create') ? ['title' => 'New listing', 'sub' => 'Action', 'url' => route('dashboard.listings.create'), 'icon' => 'plus'] : null,
-            $user->can('invitations.create') ? ['title' => 'Invite someone', 'sub' => 'Action', 'url' => route('dashboard.invitations', ['invite' => 1]), 'icon' => 'mail-plus'] : null,
-            ['title' => 'Account settings', 'sub' => 'Action', 'url' => route('account'), 'icon' => 'user-round-cog'],
+            $user->can('listings.create') ? ['title' => __('New listing'), 'sub' => __('Action'), 'url' => route('dashboard.listings.create'), 'icon' => 'plus'] : null,
+            $user->can('invitations.create') ? ['title' => __('Invite someone'), 'sub' => __('Action'), 'url' => route('dashboard.invitations', ['invite' => 1]), 'icon' => 'mail-plus'] : null,
+            ['title' => __('Account settings'), 'sub' => __('Action'), 'url' => route('account'), 'icon' => 'user-round-cog'],
         ])->filter(fn ($a) => $a && $match($a['title']));
 
         $records = collect();
@@ -38,16 +38,16 @@ class Palette extends Component
 
             if ($user->can('users.browse')) {
                 $records = $records->merge(User::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like))->limit(5)->get()
-                    ->map(fn ($u) => ['title' => $u->name, 'sub' => 'User · '.$u->email, 'url' => route('dashboard.users.show', $u), 'icon' => 'user']));
+                    ->map(fn ($u) => ['title' => $u->name, 'sub' => __('User · ').$u->email, 'url' => route('dashboard.users.show', $u), 'icon' => 'user']));
             }
             if ($scope = $user->grant('listings.browse')) {
                 $records = $records->merge(Listing::where('title', 'like', $like)->when($scope === Scope::Own, fn ($w) => $w->where('owner_id', $user->id))->limit(5)->get()
-                    ->map(fn ($l) => ['title' => $l->title, 'sub' => 'Listing · L-'.$l->id.' · '.$l->status->label(), 'url' => route('dashboard.listings.show', $l), 'icon' => 'package']));
+                    ->map(fn ($l) => ['title' => $l->title, 'sub' => __('Listing · L-').$l->id.' · '.$l->status->label(), 'url' => route('dashboard.listings.show', $l), 'icon' => 'package']));
             }
             if ($scope = $user->grant('consultations.browse')) {
                 $records = $records->merge(Consultation::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like))
                     ->when($scope === Scope::Own, fn ($w) => $w->where('user_id', $user->id))->limit(5)->get()
-                    ->map(fn ($c) => ['title' => '#'.$c->id.' '.$c->name, 'sub' => 'Consultation · '.$c->serviceLabel(), 'url' => route('dashboard.consultations.show', $c), 'icon' => 'message-square']));
+                    ->map(fn ($c) => ['title' => '#'.$c->id.' '.$c->name, 'sub' => __('Consultation · ').$c->serviceLabel(), 'url' => route('dashboard.consultations.show', $c), 'icon' => 'message-square']));
             }
         }
 

@@ -350,7 +350,7 @@
                     @if ($staff)
                         <form wire:submit="resolve" class="mt-4 grid gap-3">
                             <x-ui.field :label="__('Outcome')" for="r-outcome" :error="$err('resolution')">
-                                <x-ui.select id="r-outcome" wire:model="outcome" :placeholder="__('Choose')" :options="['completed' => 'Complete the order', 'cancelled' => 'Cancel the order (no money moved)', 'refunded' => 'Refunded: the seller paid the buyer back']" />
+                                <x-ui.select id="r-outcome" wire:model="outcome" :placeholder="__('Choose')" :options="['completed' => __('Complete the order'), 'cancelled' => __('Cancel the order (no money moved)'), 'refunded' => __('Refunded: the seller paid the buyer back')]" />
                             </x-ui.field>
                             <x-ui.field :label="__('What you decided and why')" for="r-note">
                                 <x-ui.textarea id="r-note" wire:model="resolution" rows="3" maxlength="2000" />

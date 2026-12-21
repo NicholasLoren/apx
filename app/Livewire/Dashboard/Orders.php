@@ -43,9 +43,9 @@ class Orders extends Component
     /** @return array<string, string> */
     private function tabs(): array
     {
-        $tabs = ['open' => 'Open', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'all' => 'All'];
+        $tabs = ['open' => __('Open'), 'completed' => __('Completed'), 'cancelled' => __('Cancelled'), 'all' => __('All')];
         if (auth()->user()->can(Permission::OrdersResolve->value)) {
-            $tabs = ['disputed' => 'Disputed', 'reported' => 'Reported messages'] + $tabs;
+            $tabs = ['disputed' => __('Disputed'), 'reported' => __('Reported messages')] + $tabs;
         }
 
         return $tabs;

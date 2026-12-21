@@ -42,7 +42,7 @@
         @forelse ($invoices as $i)
             <a href="{{ route('dashboard.invoices.show', $i) }}" wire:navigate wire:key="mi-{{ $i->id }}" class="flex flex-wrap gap-x-3 border-b border-border-soft px-[15px] py-2.5 text-foreground last:border-0 hover:bg-card-head hover:no-underline">
                 <span class="min-w-0 flex-1"><b class="font-mono">{{ $i->number }}</b> <span class="text-sm text-muted-foreground">{{ $i->issued_on->apxDate() }}</span></span>
-                <span class="font-mono">{{ $i->money($i->total_minor) }}</span> <span class="text-sm text-muted-foreground">{{ $i->overdue() ? __('Overdue') : App\Models\Invoice::STATUSES[$i->status] }}</span>
+                <span class="font-mono">{{ $i->money($i->total_minor) }}</span> <span class="text-sm text-muted-foreground">{{ $i->overdue() ? __('Overdue') : __(App\Models\Invoice::STATUSES[$i->status]) }}</span>
             </a>
         @empty
             <p class="px-[15px] py-3 text-sm text-muted-foreground">{{ __('None yet.') }}</p>

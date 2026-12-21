@@ -26,8 +26,8 @@ class RequestRole extends Component
             'role' => ['required', Rule::in(array_map(fn (Role $r) => $r->value, $open))],
             'note' => ['required', 'string', 'min:20', 'max:2000'],
         ], [
-            'role.in' => 'Choose one of the roles listed.',
-            'note.min' => 'Tell us a little more: at least 20 characters.',
+            'role.in' => __('Choose one of the roles listed.'),
+            'note.min' => __('Tell us a little more: at least 20 characters.'),
         ]);
 
         $request = RoleRequest::create(['user_id' => $user->id, 'role' => $data['role'], 'note' => $data['note']]);

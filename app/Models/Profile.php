@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProfileStatus;
 use App\Support\Lists\Lists;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,13 +25,16 @@ class Profile extends Model implements HasMedia
 {
     use InteractsWithMedia, SoftDeletes;
 
+    #[Translatable]
     public const KINDS = ['individual' => 'Professional', 'company' => 'Company', 'supplier' => 'Equipment supplier'];
 
     /** Kinds listed in the experts directory; suppliers have their own (FR-55). */
     public const EXPERT_KINDS = ['individual', 'company'];
 
+    #[Translatable]
     public const AVAILABILITY = ['available' => 'Taking new work', 'limited' => 'Limited availability', 'unavailable' => 'Not taking new work'];
 
+    #[Translatable]
     public const LANGUAGES = ['en' => 'English', 'sw' => 'Swahili', 'lg' => 'Luganda', 'fr' => 'French', 'ar' => 'Arabic', 'zh' => 'Chinese', 'rn' => 'Runyankole-Rukiga', 'ac' => 'Acholi', 'lu' => 'Lusoga', 'ln' => 'Lingala'];
 
     protected $guarded = ['id'];
@@ -175,12 +179,12 @@ class Profile extends Model implements HasMedia
     /** @return list<string> */
     public function languageNames(): array
     {
-        return array_values(array_filter(array_map(fn ($c) => self::LANGUAGES[$c] ?? null, $this->languages ?? [])));
+        return array_values(array_filter(array_map(fn ($c) => isset(self::LANGUAGES[$c]) ? __(self::LANGUAGES[$c]) : null, $this->languages ?? [])));
     }
 
     public function availabilityLabel(): string
     {
-        return self::AVAILABILITY[$this->availability] ?? self::AVAILABILITY['available'];
+        return __(self::AVAILABILITY[$this->availability] ?? self::AVAILABILITY['available']);
     }
 
     public function experienceLabel(): ?string
@@ -190,7 +194,7 @@ class Profile extends Model implements HasMedia
         }
         $years = $this->years_experience.' '.Str::plural('year', $this->years_experience);
 
-        return $this->isCompany() ? $years.' in operation' : $years.' of experience';
+        return $this->isCompany() ? $years.__(' in operation') : $years.__(' of experience');
     }
 
     /** Where the profile is: the first district it covers. */
@@ -201,7 +205,7 @@ class Profile extends Model implements HasMedia
             return null;
         }
 
-        return $districts->count() > 2 ? $districts->first()->name.' and '.($districts->count() - 1).' more districts' : $districts->pluck('name')->join(' and ');
+        return $districts->count() > 2 ? $districts->first()->name.' and '.($districts->count() - 1).__(' more districts') : $districts->pluck('name')->join(' and ');
     }
 
     public function registerMediaCollections(): void

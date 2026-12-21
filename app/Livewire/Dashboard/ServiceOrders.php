@@ -41,9 +41,9 @@ class ServiceOrders extends Component
     /** @return array<string, string> */
     private function tabs(bool $team): array
     {
-        $tabs = ['open' => 'Open', 'waiting' => 'Needs me', 'closed' => 'Closed', 'cancelled' => 'Cancelled', 'all' => 'All'];
+        $tabs = ['open' => __('Open'), 'waiting' => __('Needs me'), 'closed' => __('Closed'), 'cancelled' => __('Cancelled'), 'all' => __('All')];
 
-        return $team ? ['unassigned' => 'Unassigned'] + $tabs : $tabs;
+        return $team ? ['unassigned' => __('Unassigned')] + $tabs : $tabs;
     }
 
     public function render()

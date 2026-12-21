@@ -121,7 +121,7 @@
             @if ($invoices->isNotEmpty() || $canInvoice)
                 <x-ui.card :title="__('Invoices')">
                     @foreach ($invoices as $inv)
-                        <p class="text-[15px]"><a href="{{ route('dashboard.invoices.show', $inv) }}" wire:navigate class="font-mono">{{ $inv->number }}</a> · {{ $inv->money($inv->total_minor) }} · {{ $inv->overdue() ? __('Overdue') : App\Models\Invoice::STATUSES[$inv->status] }}</p>
+                        <p class="text-[15px]"><a href="{{ route('dashboard.invoices.show', $inv) }}" wire:navigate class="font-mono">{{ $inv->number }}</a> · {{ $inv->money($inv->total_minor) }} · {{ $inv->overdue() ? __('Overdue') : __(App\Models\Invoice::STATUSES[$inv->status]) }}</p>
                     @endforeach
                     @if ($canInvoice) <x-ui.button size="sm" variant="default" class="mt-2" :href="route('dashboard.service-orders.invoice', $order)"><x-ui.icon name="receipt" /> {{ __('Issue an invoice') }}</x-ui.button> @endif
                 </x-ui.card>
@@ -132,10 +132,10 @@
                 <x-ui.card :title="__('Dispute')">
                     <p class="text-[15px]"><b>{{ __('Opened :apx_date', ['apx_date' => $order->disputed_at->apxDate()]) }}</b>. {{ $order->dispute_reason }}</p>
                     @if ($order->dispute_settled_at)
-                        <p class="mt-3 border-t border-border-soft pt-3 text-[15px]"><b>{{ App\Models\ServiceOrder::DISPUTE_OUTCOMES[$order->dispute_outcome] }}</b>@if ($order->dispute_refund_minor) <span class="font-mono">({{ $order->currency }} {{ number_format($order->dispute_refund_minor / 10 ** (App\Models\Listing::CURRENCIES[$order->currency] ?? 2), App\Models\Listing::CURRENCIES[$order->currency] ?? 2) }})</span>@endif, {{ $order->dispute_settled_at->apxDate() }}. {{ $order->dispute_decision }}</p>
+                        <p class="mt-3 border-t border-border-soft pt-3 text-[15px]"><b>{{ __(App\Models\ServiceOrder::DISPUTE_OUTCOMES[$order->dispute_outcome]) }}</b>@if ($order->dispute_refund_minor) <span class="font-mono">({{ $order->currency }} {{ number_format($order->dispute_refund_minor / 10 ** (App\Models\Listing::CURRENCIES[$order->currency] ?? 2), App\Models\Listing::CURRENCIES[$order->currency] ?? 2) }})</span>@endif, {{ $order->dispute_settled_at->apxDate() }}. {{ $order->dispute_decision }}</p>
                     @elseif ($canSettle)
                         <form wire:submit="settle" class="mt-3 grid gap-3 border-t border-border-soft pt-3">
-                            <x-ui.field :label="__('Outcome')" for="dp-out" :error="$errors->first('outcome')"><x-ui.select id="dp-out" wire:model.live="outcome" :options="['' => 'Choose'] + App\Models\ServiceOrder::DISPUTE_OUTCOMES" /></x-ui.field>
+                            <x-ui.field :label="__('Outcome')" for="dp-out" :error="$errors->first('outcome')"><x-ui.select id="dp-out" wire:model.live="outcome" :options="['' => __('Choose')] + App\Models\ServiceOrder::DISPUTE_OUTCOMES" /></x-ui.field>
                             @if ($outcome === 'part-refund')
                                 <x-ui.field :label="__('Refund')" for="dp-ref" :error="$errors->first('refund')"><x-ui.money-input id="dp-ref" wire:model="refund" :currency="$order->currency ?? 'USD'" /></x-ui.field>
                             @endif
@@ -163,7 +163,7 @@
                 <x-ui.card :title="__('Assign')">
                     <form wire:submit="assign" class="grid gap-3">
                         <x-ui.field :label="__('Who delivers')" for="so-assignee" :error="$err('assignee')">
-                            <x-ui.select id="so-assignee" wire:model="assignee" :options="['' => 'Nobody yet: take into review'] + $workers" />
+                            <x-ui.select id="so-assignee" wire:model="assignee" :options="['' => __('Nobody yet: take into review')] + $workers" />
                         </x-ui.field>
                         <x-ui.button type="submit" variant="default">{{ __('Save') }}</x-ui.button>
                     </form>

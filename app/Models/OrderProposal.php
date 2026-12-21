@@ -34,6 +34,6 @@ class OrderProposal extends Model
     public function summary(Order $order): string
     {
         return $order->quantityLabel($this->quantity).' at '.$order->money($this->price_minor).' /'.$order->unit
-            .', total '.$order->money($this->totalMinor());
+            .__(', total ').$order->money($this->totalMinor());
     }
 }

@@ -6,9 +6,9 @@
 @endphp
 
 <div>
-    <x-ui.data-table id="listings" :label="__('Listings')" :rows="$rows" :columns="$columns" :hidden="['district']" search="Search listings or L-number"
+    <x-ui.data-table id="listings" :label="__('Listings')" :rows="$rows" :columns="$columns" :hidden="['district']" :search="__('Search listings or L-number')"
                      :filters="3" :active="$active" :selected="$selected" :export="$this->exportDialog()"
-                     :sorts="['title' => 'Title', 'price_minor' => 'Price', 'updated_at' => 'Updated']" :sorted="$this->sortList()">
+                     :sorts="['title' => __('Title'), 'price_minor' => __('Price'), 'updated_at' => __('Updated')]" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" :label="__('Listing views')">
                 @if ($trashed)

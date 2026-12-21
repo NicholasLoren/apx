@@ -38,46 +38,46 @@ class Overview
 
         if ($user->isTeamMember() && $user->can('consultations.browse')) {
             $q = Consultation::where('status', 'new');
-            $tiles[] = self::tile('consultations', 'New consultations', 'message-square', $q->count(), $q->min('created_at'),
-                'reply within 1 working day', 1, route('dashboard.consultations', ['status' => 'new']));
+            $tiles[] = self::tile('consultations', __('New consultations'), 'message-square', $q->count(), $q->min('created_at'),
+                __('reply within 1 working day'), 1, route('dashboard.consultations', ['status' => 'new']));
         }
         if ($user->can(Permission::ListingsModerate->value)) {
             $q = Listing::where('status', 'pending')->where('owner_id', '!=', $user->id);
-            $tiles[] = self::tile('moderation', 'Listings to review', 'shield-check', $q->count(), $q->min('submitted_at'),
-                'target 24 h', 1, route('dashboard.moderation'));
+            $tiles[] = self::tile('moderation', __('Listings to review'), 'shield-check', $q->count(), $q->min('submitted_at'),
+                __('target 24 h'), 1, route('dashboard.moderation'));
         }
         if ($user->can(Permission::RoleRequestsDecide->value)) {
             $q = RoleRequest::pending()->where('user_id', '!=', $user->id);
-            $tiles[] = self::tile('role-requests', 'Role requests', 'user-check', $q->count(), $q->min('created_at'),
-                'target 48 h', 2, route('dashboard.role-requests'));
+            $tiles[] = self::tile('role-requests', __('Role requests'), 'user-check', $q->count(), $q->min('created_at'),
+                __('target 48 h'), 2, route('dashboard.role-requests'));
         }
         // FR-121: the other queues, each linking to where it is worked.
         if ($user->can(Permission::KycDecide->value)) {
             $q = KycCheck::where('status', 'pending')->where('user_id', '!=', $user->id);
-            $tiles[] = self::tile('kyc', 'Identity checks', 'id-card', $q->count(), $q->min('submitted_at'), 'target 1 working day', 1, route('dashboard.kyc'));
+            $tiles[] = self::tile('kyc', __('Identity checks'), 'id-card', $q->count(), $q->min('submitted_at'), __('target 1 working day'), 1, route('dashboard.kyc'));
         }
         if ($user->can(Permission::ProfilesModerate->value)) {
             $q = Profile::where('user_id', '!=', $user->id)->where('status', 'pending');
             $services = ProviderService::where('status', 'pending')->whereHas('profile', fn ($p) => $p->where('user_id', '!=', $user->id));
-            $tiles[] = self::tile('profile-review', 'Profiles and services to review', 'badge-check', $q->count() + $services->count(),
-                collect([$q->min('submitted_at'), $services->min('submitted_at')])->filter()->min(), 'target 48 h', 2, route('dashboard.profile-review'));
+            $tiles[] = self::tile('profile-review', __('Profiles and services to review'), 'badge-check', $q->count() + $services->count(),
+                collect([$q->min('submitted_at'), $services->min('submitted_at')])->filter()->min(), __('target 48 h'), 2, route('dashboard.profile-review'));
         }
         if ($user->grant('service-orders.update') === Scope::All) {
             $q = ServiceOrder::whereNull('assignee_id')->whereIn('status', ['submitted', 'in_review']);
-            $tiles[] = self::tile('service-orders', 'Service orders to assign', 'briefcase-business', $q->count(), $q->min('submitted_at'), 'target 1 working day', 1, route('dashboard.service-orders', ['show' => 'unassigned']));
+            $tiles[] = self::tile('service-orders', __('Service orders to assign'), 'briefcase-business', $q->count(), $q->min('submitted_at'), __('target 1 working day'), 1, route('dashboard.service-orders', ['show' => 'unassigned']));
         }
         if ($user->can(Permission::FinanceView->value)) {
             $rows = app(Reconciliation::class)->differences();
             $payments = $rows->whereIn('issue', ['payment_unconfirmed', 'payment_not_received', 'payment_amount']);
-            $tiles[] = self::tile('reconciliation', 'Payments to check', 'scale', $payments->count(), $payments->min('since'), 'not confirmed, not received or not matching', 3, route('dashboard.reconciliation'));
+            $tiles[] = self::tile('reconciliation', __('Payments to check'), 'scale', $payments->count(), $payments->min('since'), __('not confirmed, not received or not matching'), 3, route('dashboard.reconciliation'));
         }
         if ($user->can('prices.update')) {
             $stale = collect(HomeContent::ticker())->where('priceStale', true);
-            $tiles[] = self::tile('prices', 'Prices out of date', 'trending-up', $stale->count(), null, 'no automatic feed yet: update by hand', null, route('dashboard.prices'));
+            $tiles[] = self::tile('prices', __('Prices out of date'), 'trending-up', $stale->count(), null, __('no automatic feed yet: update by hand'), null, route('dashboard.prices'));
         }
         if ($user->can('invitations.browse')) {
-            $tiles[] = self::tile('invitations', 'Pending invitations', 'mail', Invitation::pending()->count(), null,
-                'links expire after 7 days', null, route('dashboard.invitations', ['status' => 'pending']));
+            $tiles[] = self::tile('invitations', __('Pending invitations'), 'mail', Invitation::pending()->count(), null,
+                __('links expire after 7 days'), null, route('dashboard.invitations', ['status' => 'pending']));
         }
 
         return $tiles;
@@ -89,13 +89,13 @@ class Overview
         $queues = array_filter($tiles, fn ($t) => $t['queue']);
         $total = array_sum(array_column($queues, 'count'));
         if ($total === 0) {
-            return 'Nothing is waiting.';
+            return __('Nothing is waiting.');
         }
 
         $late = array_map(fn ($t) => mb_strtolower($t['label']), array_values(array_filter($queues, fn ($t) => $t['late'])));
-        $lead = $total === 1 ? '1 item waits for your team' : "{$total} items wait for your team";
+        $lead = $total === 1 ? __('1 item waits for your team') : __(':total items wait for your team', ['total' => $total]);
 
-        return $lead.($late ? '; '.self::join($late).' are past target' : '').'.';
+        return $lead.($late ? '; '.self::join($late).__(' are past target') : '').'.';
     }
 
     /**
@@ -140,12 +140,12 @@ class Overview
         $today = end($flow);
         $net = $today['in'] - $today['out'];
         $change = match (true) {
-            $net > 0 => "so the queues grew by {$net}",
-            $net < 0 => 'so the queues shrank by '.abs($net),
-            default => 'so the queues held steady',
+            $net > 0 => __('so the queues grew by :net', ['net' => $net]),
+            $net < 0 => __('so the queues shrank by ').abs($net),
+            default => __('so the queues held steady'),
         };
 
-        return "Today {$today['in']} arrived and {$today['out']} ".($today['out'] === 1 ? 'was' : 'were')." resolved, {$change}.";
+        return __('Today :in arrived and :out ', ['in' => $today['in'], 'out' => $today['out']]).($today['out'] === 1 ? 'was' : 'were').__(' resolved, :change.', ['change' => $change]);
     }
 
     private static function tile(string $key, string $label, string $icon, int $count, mixed $oldest, string $target, ?int $days, string $url): array

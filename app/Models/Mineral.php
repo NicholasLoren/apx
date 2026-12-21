@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\HomeContent;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,7 @@ class Mineral extends Model implements HasMedia
     use InteractsWithMedia;
 
     /** Where a mineral stands, as shown on its atlas page. */
+    #[Translatable]
     public const STAGES = [
         'stated' => 'Resource stated',
         'grades' => 'Grades stated',
@@ -163,12 +165,12 @@ class Mineral extends Model implements HasMedia
             'name' => $this->name,
             'formula' => (string) $this->formula,
             'group' => $this->group?->slug ?? 'other',
-            'groupName' => $this->group?->name ?? 'Other',
+            'groupName' => $this->group?->name ?? __('Other'),
             'groupSort' => $this->group?->sort ?? 999,
             'districts' => $districts->pluck('name')->implode(', '),
             'districtList' => $districts->pluck('name')->all(),
             'districtSlugs' => $districts->pluck('slug')->all(),
-            'resource' => $this->resource ?: ($this->stage === 'exploration' ? 'Exploration required' : 'Not yet sourced'),
+            'resource' => $this->resource ?: ($this->stage === 'exploration' ? __('Exploration required') : __('Not yet sourced')),
             'stage' => $this->stage,
             'summary' => $this->summary,
             'source' => $this->source,

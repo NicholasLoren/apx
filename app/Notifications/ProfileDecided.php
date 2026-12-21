@@ -21,10 +21,10 @@ class ProfileDecided extends Notification
     private function headline(): string
     {
         return match ($this->profile->status) {
-            ProfileStatus::Published => 'Your profile is live',
-            ProfileStatus::Rejected => 'Changes needed to your profile',
-            ProfileStatus::TakenDown => 'Your profile was taken down',
-            default => 'Your profile is now '.$this->profile->status->label(),
+            ProfileStatus::Published => __('Your profile is live'),
+            ProfileStatus::Rejected => __('Changes needed to your profile'),
+            ProfileStatus::TakenDown => __('Your profile was taken down'),
+            default => __('Your profile is now ').$this->profile->status->label(),
         };
     }
 
@@ -43,16 +43,16 @@ class ProfileDecided extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $p = $this->profile;
-        $mail = Mail::make()->subject($this->headline())->greeting("Hello {$notifiable->name},");
+        $mail = Mail::make()->subject($this->headline())->greeting(__('Hello :name,', ['name' => $notifiable->name]));
 
         return match ($p->status) {
-            ProfileStatus::Published => $mail->line('Your profile "'.Mail::text($p->name).'" passed review and now shows in the '.config('app.name').' experts directory.')
-                ->action('View your profile', route('experts.show', $p)),
-            ProfileStatus::Rejected, ProfileStatus::TakenDown => $mail->line('Our team could not show "'.Mail::text($p->name).'". Their reason:')
+            ProfileStatus::Published => $mail->line(__('Your profile "').Mail::text($p->name).__('" passed review and now shows in the ').config('app.name').__(' experts directory.'))
+                ->action(__('View your profile'), route('experts.show', $p)),
+            ProfileStatus::Rejected, ProfileStatus::TakenDown => $mail->line(__('Our team could not show "').Mail::text($p->name).__('". Their reason:'))
                 ->line(Mail::text($p->review_note))
-                ->line('Change the profile and submit it again.')
-                ->action('Edit your profile', route('dashboard.profile', ['kind' => $p->kind])),
-            default => $mail->line('Your profile is now '.$p->status->label().'.'),
+                ->line(__('Change the profile and submit it again.'))
+                ->action(__('Edit your profile'), route('dashboard.profile', ['kind' => $p->kind])),
+            default => $mail->line(__('Your profile is now ').$p->status->label().'.'),
         };
     }
 }

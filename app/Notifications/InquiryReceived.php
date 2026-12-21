@@ -23,7 +23,7 @@ class InquiryReceived extends Notification
 
     private function headline(): string
     {
-        return ($this->inquiry->isHire() ? 'New hire request from ' : 'New enquiry from ').$this->inquiry->name;
+        return ($this->inquiry->isHire() ? __('New hire request from ') : __('New enquiry from ')).$this->inquiry->name;
     }
 
     /** The bell and the Notifications page (escaped when shown). */
@@ -41,12 +41,12 @@ class InquiryReceived extends Notification
     {
         $i = $this->inquiry;
         $mail = Mail::make()
-            ->subject(($i->isHire() ? 'Hire request: ' : 'New enquiry: ').$i->subjectTitle())
-            ->greeting("Hello {$notifiable->name},")
-            ->line(Mail::text($i->name).($i->isHire() ? ' would like to hire you' : ' asked about "'.Mail::text($i->subjectTitle()).'"').':')
+            ->subject(($i->isHire() ? __('Hire request: ') : __('New enquiry: ')).$i->subjectTitle())
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(Mail::text($i->name).($i->isHire() ? __(' would like to hire you') : __(' asked about "').Mail::text($i->subjectTitle()).'"').':')
             ->line(Mail::text($i->body))
-            ->line('Reply to '.Mail::text($i->email).($i->phone ? ' or call '.Mail::text($i->phone) : '').'.');
+            ->line(__('Reply to ').Mail::text($i->email).($i->phone ? __(' or call ').Mail::text($i->phone) : '').'.');
 
-        return $i->dashboardUrl() ? $mail->action('See all enquiries', $i->dashboardUrl()) : $mail;
+        return $i->dashboardUrl() ? $mail->action(__('See all enquiries'), $i->dashboardUrl()) : $mail;
     }
 }

@@ -1,6 +1,6 @@
 {{--
     APX · Breadcrumbs with schema.org BreadcrumbList markup. The last item is the current page.
-    <x-apx.breadcrumbs :items="['Atlas' => route('atlas.index'), 'Copper' => null]" />
+    <x-apx.breadcrumbs :items="[__('Atlas') => route('atlas.index'), __('Copper') => null]" />
 --}}
 @props(['items'])
 

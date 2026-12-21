@@ -11,7 +11,7 @@
                 :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'" aria-label="{{ __('Switch colour theme') }}">
             <x-lucide-moon class="size-3.5" x-show="!dark" aria-hidden="true" />
             <x-lucide-sun class="size-3.5" x-show="dark" x-cloak aria-hidden="true" />
-            <span x-text="dark ? 'Light' : 'Dark'">{{ __('Dark') }}</span>
+            <span x-text="dark ? @js(__('Light')) : @js(__('Dark'))">{{ __('Dark') }}</span>
         </button>
         {{-- FR-03: help for the page you are on, or the Help Center --}}
         <a href="{{ App\Support\Content\Help::url() }}" class="inline-flex items-center gap-1.5 text-white"><x-ui.icon name="circle-help" class="size-3.5" /> {{ __('Help') }}</a>

@@ -8,6 +8,7 @@ use App\Models\Profile;
 use App\Models\ProviderService;
 use App\Support\Network\Profiles;
 use App\Support\Network\ProviderServices;
+use App\Support\Strings\Translatable;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -18,6 +19,7 @@ use Livewire\Component;
  */
 class ProfileReview extends Component
 {
+    #[Translatable]
     public const QUEUES = ['pending' => 'In review', 'changed' => 'Changed while live', 'services' => 'Services to review', 'live' => 'Live', 'other' => 'Sent back or taken down'];
 
     /** FR-13: the provider service open in the services queue. */

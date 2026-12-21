@@ -17,7 +17,7 @@ class LargeOrderAlert extends Notification
 
     public function toArray(object $notifiable): array
     {
-        return ['icon' => 'triangle-alert', 'title' => 'Large order agreed: '.$this->order->money($this->order->total_minor),
+        return ['icon' => 'triangle-alert', 'title' => __('Large order agreed: ').$this->order->money($this->order->total_minor),
             'body' => $this->order->reference.' · '.$this->order->title, 'url' => route('dashboard.orders.show', $this->order)];
     }
 }

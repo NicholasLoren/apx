@@ -31,7 +31,7 @@ class ConsultationBooked extends Notification
     {
         return [
             'icon' => 'calendar',
-            'title' => ($this->moved ? 'Consultation moved to ' : 'Consultation booked for ').$this->when(),
+            'title' => ($this->moved ? __('Consultation moved to ') : __('Consultation booked for ')).$this->when(),
             'body' => $this->consultation->serviceLabel(),
             'url' => route('dashboard.consultations.show', $this->consultation),
         ];
@@ -41,11 +41,11 @@ class ConsultationBooked extends Notification
     {
         $c = $this->consultation;
         $mail = Mail::make()
-            ->subject($this->moved ? 'Your consultation has a new time' : 'Your consultation is booked')
-            ->greeting('Hello '.Mail::text($c->name).',')
-            ->line('Your '.Mail::text(mb_strtolower($c->serviceLabel())).' consultation is '.($this->moved ? 'now' : 'booked').' for '.$this->when().'.')
-            ->line('If the time does not suit you, reply to this email.');
+            ->subject($this->moved ? __('Your consultation has a new time') : __('Your consultation is booked'))
+            ->greeting(__('Hello ').Mail::text($c->name).',')
+            ->line(__('Your ').Mail::text(mb_strtolower($c->serviceLabel())).__(' consultation is ').($this->moved ? 'now' : 'booked').' for '.$this->when().'.')
+            ->line(__('If the time does not suit you, reply to this email.'));
 
-        return $c->user_id ? $mail->action('See your consultation', route('dashboard.consultations.show', $c)) : $mail;
+        return $c->user_id ? $mail->action(__('See your consultation'), route('dashboard.consultations.show', $c)) : $mail;
     }
 }

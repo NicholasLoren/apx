@@ -12,9 +12,9 @@ enum ListingIntent: string
     public function label(): string
     {
         return match ($this) {
-            self::Sale => 'For sale',
-            self::Lease => 'For lease',
-            self::JointVenture => 'Joint venture',
+            self::Sale => __('For sale'),
+            self::Lease => __('For lease'),
+            self::JointVenture => __('Joint venture'),
         };
     }
 }

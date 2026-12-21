@@ -23,7 +23,7 @@ class DeleteAccount extends Component
         return [
             'password' => auth()->user()?->hasPassword()
                 ? ['required', 'string', 'current_password:web']
-                : ['required', 'string', fn ($attribute, $value, $fail) => strcasecmp(trim($value), auth()->user()->email) === 0 || $fail('Type the email address of this account.')],
+                : ['required', 'string', fn ($attribute, $value, $fail) => strcasecmp(trim($value), auth()->user()->email) === 0 || $fail(__('Type the email address of this account.'))],
             'confirm' => ['accepted'],
         ];
     }
@@ -31,9 +31,9 @@ class DeleteAccount extends Component
     protected function messages(): array
     {
         return [
-            'password.required' => 'Enter your current password.',
-            'password.current_password' => 'That password is not correct.',
-            'confirm.accepted' => 'Tick the box to confirm you want to delete your account.',
+            'password.required' => __('Enter your current password.'),
+            'password.current_password' => __('That password is not correct.'),
+            'confirm.accepted' => __('Tick the box to confirm you want to delete your account.'),
         ];
     }
 
@@ -45,7 +45,7 @@ class DeleteAccount extends Component
         // Slow down password guessing on a signed-in session.
         $key = 'delete-account:'.$user->id;
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            $this->addError('password', 'Too many attempts. Try again in a few minutes.');
+            $this->addError('password', __('Too many attempts. Try again in a few minutes.'));
 
             return;
         }

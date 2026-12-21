@@ -95,13 +95,13 @@ class Mines extends Component
             'form.minerals' => ['array', 'max:20'],
             'form.minerals.*' => ['integer', Rule::exists('minerals', 'id')],
         ], [
-            'form.latitude.between' => 'Enter a latitude inside Uganda, between -1.6 and 4.3.',
-            'form.longitude.between' => 'Enter a longitude inside Uganda, between 29.5 and 35.1.',
-            'form.consent_on.before_or_equal' => 'The consent date cannot be in the future.',
-        ], ['form.name' => 'name', 'form.consent_by' => 'who agreed', 'form.consent_on' => 'date', 'form.consent_method' => 'how'])['form'];
+            'form.latitude.between' => __('Enter a latitude inside Uganda, between -1.6 and 4.3.'),
+            'form.longitude.between' => __('Enter a longitude inside Uganda, between 29.5 and 35.1.'),
+            'form.consent_on.before_or_equal' => __('The consent date cannot be in the future.'),
+        ], ['form.name' => 'name', 'form.consent_by' => __('who agreed'), 'form.consent_on' => 'date', 'form.consent_method' => 'how'])['form'];
 
         if ($data['show_coordinates'] && ($data['latitude'] === null || $data['latitude'] === '' || $data['longitude'] === null || $data['longitude'] === '')) {
-            $this->addError('form.latitude', 'Enter both coordinates, or untick showing them.');
+            $this->addError('form.latitude', __('Enter both coordinates, or untick showing them.'));
 
             return;
         }

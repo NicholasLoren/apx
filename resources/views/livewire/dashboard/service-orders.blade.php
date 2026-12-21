@@ -9,7 +9,7 @@
             @endforeach
         </div>
         <x-ui.field :label="__('Kind')" for="so-type" class="w-56">
-            <x-ui.select id="so-type" wire:model.live="type" :options="['' => 'Every kind'] + App\Models\ServiceOrder::TYPES" />
+            <x-ui.select id="so-type" wire:model.live="type" :options="['' => __('Every kind')] + App\Models\ServiceOrder::TYPES" />
         </x-ui.field>
         <div class="w-full max-w-xs"><x-ui.search id="so-search" :label="__('Find an order')" wire:model.live.debounce.300ms="search" /></div>
         <div class="ml-auto flex gap-2">

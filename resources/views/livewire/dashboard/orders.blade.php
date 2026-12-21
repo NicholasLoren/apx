@@ -9,7 +9,7 @@
             @endforeach
         </div>
         <x-ui.field :label="__('Side')" for="o-side" class="w-56">
-            <x-ui.select id="o-side" wire:model.live="side" :options="['' => $own ? 'Buying and selling' : 'All', 'buying' => 'I am buying', 'selling' => 'I am selling']" />
+            <x-ui.select id="o-side" wire:model.live="side" :options="['' => $own ? 'Buying and selling' : 'All', 'buying' => __('I am buying'), 'selling' => __('I am selling')]" />
         </x-ui.field>
         <div class="w-full max-w-xs"><x-ui.search id="o-search" :label="__('Find an order')" wire:model.live.debounce.300ms="search" /></div>
         <x-ui.button variant="default" class="ml-auto" :href="route('exchange.index')"><x-ui.icon name="arrow-left-right" /> {{ __('Browse the exchange') }}</x-ui.button>

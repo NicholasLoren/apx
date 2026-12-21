@@ -20,9 +20,9 @@ class SourcingBriefUpdated extends Notification
     private function headline(): string
     {
         return match ($this->event) {
-            'shared' => 'Your shortlist is ready',
-            'updated' => 'Your shortlist was updated',
-            default => ($this->actor?->name ?? 'The client').' answered the shortlist',
+            'shared' => __('Your shortlist is ready'),
+            'updated' => __('Your shortlist was updated'),
+            default => ($this->actor?->name ?? __('The client')).__(' answered the shortlist'),
         };
     }
 
@@ -34,8 +34,8 @@ class SourcingBriefUpdated extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return Mail::make()->subject($this->headline())->greeting('Hello '.Mail::text($notifiable->name).',')
-            ->line('We have suggested people for "'.Mail::text($this->brief->title).'". Look through them, accept or turn down each, and hire the one you want.')
-            ->action('Open the shortlist', route('dashboard.sourcing.show', $this->brief));
+        return Mail::make()->subject($this->headline())->greeting(__('Hello ').Mail::text($notifiable->name).',')
+            ->line(__('We have suggested people for "').Mail::text($this->brief->title).__('". Look through them, accept or turn down each, and hire the one you want.'))
+            ->action(__('Open the shortlist'), route('dashboard.sourcing.show', $this->brief));
     }
 }

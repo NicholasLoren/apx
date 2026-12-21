@@ -14,9 +14,9 @@ enum ListingStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'In review',
-            self::Approved => 'Live',
-            self::TakenDown => 'Taken down',
+            self::Pending => __('In review'),
+            self::Approved => __('Live'),
+            self::TakenDown => __('Taken down'),
             default => ucfirst($this->value),
         };
     }

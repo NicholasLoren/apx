@@ -61,7 +61,7 @@
 
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-ui.field :label="__('Group')" for="at-group" :error="$err('mineral_group_id')">
-                            <x-ui.select id="at-group" wire:model="form.mineral_group_id" :options="['' => 'Choose a group'] + $groups" :invalid="(bool) $err('mineral_group_id')" />
+                            <x-ui.select id="at-group" wire:model="form.mineral_group_id" :options="['' => __('Choose a group')] + $groups" :invalid="(bool) $err('mineral_group_id')" />
                         </x-ui.field>
                         <x-ui.field :label="__('Stage')" for="at-stage" :error="$err('stage')" :hint="__('Shown as a badge next to the name.')">
                             <x-ui.select id="at-stage" wire:model="form.stage" :options="App\Models\Mineral::STAGES" />
@@ -101,7 +101,7 @@
                     </div>
 
                     <x-ui.field :label="__('Built-in specimen photo')" for="at-specimen" :hint="__('Used when no photo is uploaded. Credited to its photographer on the page.')">
-                        <x-ui.select id="at-specimen" wire:model="form.specimen" :options="['' => 'None'] + $specimens" class="max-w-md" />
+                        <x-ui.select id="at-specimen" wire:model="form.specimen" :options="['' => __('None')] + $specimens" class="max-w-md" />
                     </x-ui.field>
 
                     <label class="inline-flex min-h-11 w-fit cursor-pointer items-center gap-3 text-[15px]">

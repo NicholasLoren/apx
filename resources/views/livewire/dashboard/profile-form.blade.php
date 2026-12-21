@@ -85,7 +85,7 @@
                                 <div class="grid gap-4 sm:grid-cols-2">
                                     <x-ui.field :label="__('Name')" for="ps-title" :error="$err('svc.title')"><x-ui.input id="ps-title" wire:model="svc.title" maxlength="140" :placeholder="__('Grade control sampling')" /></x-ui.field>
                                     <x-ui.field :label="__('Falls under (optional)')" for="ps-cat" :hint="__('Lists you on that service\'s page.')" :error="$err('svc.service_id')">
-                                        <x-ui.select id="ps-cat" wire:model="svc.service_id" :options="['' => 'None'] + $catalogue" />
+                                        <x-ui.select id="ps-cat" wire:model="svc.service_id" :options="['' => __('None')] + $catalogue" />
                                     </x-ui.field>
                                 </div>
                                 <x-ui.field :label="__('Scope')" for="ps-scope" :hint="__('What it covers, and what it does not.')" :error="$err('svc.scope')"><x-ui.textarea id="ps-scope" wire:model="svc.scope" rows="4" maxlength="5000" /></x-ui.field>
@@ -275,7 +275,7 @@
                                 <fieldset>
                                     <legend class="text-[15px] font-semibold">{{ __('Languages') }}</legend>
                                     <div class="mt-2 flex flex-wrap gap-2">
-                                        @foreach (Profile::LANGUAGES as $code => $label)
+                                        @foreach (array_map('__', Profile::LANGUAGES) as $code => $label)
                                             <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-checked:border-link has-checked:bg-link/10 has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
                                                 <input type="checkbox" value="{{ $code }}" wire:model.live="languages" class="sr-only"> {{ $label }}
                                             </label>

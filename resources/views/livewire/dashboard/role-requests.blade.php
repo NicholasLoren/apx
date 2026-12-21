@@ -5,7 +5,7 @@
 
     <x-ui.card flush>
         <div x-data="{ status: $wire.entangle('status').live }">
-            <x-ui.tabs model="status" :selected="$status" :items="['pending' => 'Waiting', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All']"
+            <x-ui.tabs model="status" :selected="$status" :items="['pending' => __('Waiting'), 'approved' => __('Approved'), 'rejected' => __('Rejected'), 'all' => __('All')]"
                        :counts="['pending' => $counts['pending'], 'all' => $counts['all']]" :label="__('Request status')" controls="request-rows" class="border-b border-border px-[7px]" />
         </div>
         <div id="request-rows" role="tabpanel">

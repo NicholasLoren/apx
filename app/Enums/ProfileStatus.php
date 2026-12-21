@@ -18,11 +18,11 @@ enum ProfileStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'In review',
-            self::Published => 'Live',
-            self::Rejected => 'Changes needed',
-            self::TakenDown => 'Taken down',
-            default => 'Draft',
+            self::Pending => __('In review'),
+            self::Published => __('Live'),
+            self::Rejected => __('Changes needed'),
+            self::TakenDown => __('Taken down'),
+            default => __('Draft'),
         };
     }
 

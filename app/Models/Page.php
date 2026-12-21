@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Content\Markdown;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,9 +21,11 @@ class Page extends Model
 {
     use SoftDeletes;
 
+    #[Translatable]
     public const KINDS = ['page' => 'Site pages', 'legal' => 'Legal', 'help' => 'Help Center'];
 
     /** Help Center topics (FR-03), in the order the Help Center shows them. */
+    #[Translatable]
     public const SECTIONS = [
         'getting-started' => 'Accounts and getting started',
         'buying' => 'Buying and enquiries',
@@ -102,7 +105,7 @@ class Page extends Model
 
     public function sectionName(): ?string
     {
-        return $this->section ? (self::SECTIONS[$this->section] ?? null) : null;
+        return $this->section && isset(self::SECTIONS[$this->section]) ? __(self::SECTIONS[$this->section]) : null;
     }
 
     /** The fields a draft holds. */

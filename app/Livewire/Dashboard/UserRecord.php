@@ -39,7 +39,7 @@ class UserRecord extends Component
     {
         $user = $this->person();
         $admin->suspend(auth()->user(), $user, $suspend);
-        $this->toast($suspend ? "{$user->name} is suspended and signed out everywhere." : "{$user->name} can sign in again.");
+        $this->toast($suspend ? __(':name is suspended and signed out everywhere.', ['name' => $user->name]) : __(':name can sign in again.', ['name' => $user->name]));
     }
 
     public function trash(UserAdmin $admin)
@@ -55,10 +55,10 @@ class UserRecord extends Component
     {
         $me = auth()->user();
         $user = $this->person();
-        $tabs = ['overview' => 'Overview']
-            + ($me->can('audit.browse') ? ['activity' => 'Activity'] : [])
-            + ($me->grant('listings.browse') === Scope::All ? ['listings' => 'Listings'] : [])
-            + ($me->grant('consultations.browse') === Scope::All ? ['consultations' => 'Consultations'] : []);
+        $tabs = ['overview' => __('Overview')]
+            + ($me->can('audit.browse') ? ['activity' => __('Activity')] : [])
+            + ($me->grant('listings.browse') === Scope::All ? ['listings' => __('Listings')] : [])
+            + ($me->grant('consultations.browse') === Scope::All ? ['consultations' => __('Consultations')] : []);
         $tab = $this->pickTab($tabs);
         $near = $this->neighbours($me->can('users.browse') ? User::query()->latest()->orderByDesc('id') : null, $user->id);
 

@@ -80,10 +80,10 @@ class Reputation
     {
         return match (true) {
             $minutes === null => null,
-            $minutes < 15 => 'Usually replies within 15 minutes',
-            $minutes < 60 => 'Usually replies within an hour',
-            $minutes < 24 * 60 => 'Usually replies within '.(int) ceil($minutes / 60).' hours',
-            default => 'Usually replies within '.(int) ceil($minutes / 1440).' days',
+            $minutes < 15 => __('Usually replies within 15 minutes'),
+            $minutes < 60 => __('Usually replies within an hour'),
+            $minutes < 24 * 60 => __('Usually replies within ').(int) ceil($minutes / 60).' hours',
+            default => __('Usually replies within ').(int) ceil($minutes / 1440).' days',
         };
     }
 }

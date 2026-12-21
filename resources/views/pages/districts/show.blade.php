@@ -3,7 +3,7 @@
 <x-layouts::app :title="$district->name.' district'"
     :description="$district->name.__(' district, Uganda: minerals recorded here').($minerals ? ' ('.implode(', ', array_column($minerals, 'name')).')' : '').__(', counties and sub-counties, listings and experts.')">
     <div class="mx-auto max-w-[1240px] px-[max(16px,3vw)] pt-6">
-        <x-apx.breadcrumbs :items="['Districts' => route('districts.index'), $district->name => null]" />
+        <x-apx.breadcrumbs :items="[__('Districts') => route('districts.index'), $district->name => null]" />
     </div>
 
     <x-apx.page-header :title="$district->name.' district'" class="!pt-5 !pb-6"

@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\KycCheck;
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\Strings\Translatable;
 
 /**
  * Verification levels (FR-113, D-29 step B). A level is what a verified
@@ -18,6 +19,7 @@ use App\Models\User;
  */
 class Levels
 {
+    #[Translatable]
     public const LEVELS = [
         'producer' => 'Verified mineral producer',
         'supplier' => 'Verified equipment supplier',
@@ -27,6 +29,7 @@ class Levels
     ];
 
     /** What each level is checked on: shown in Help and on the identity page. */
+    #[Translatable]
     public const CHECKS = [
         'individual' => 'Selfie, identity document and proof of address',
         'business' => 'As individual, plus the company registration',
@@ -57,7 +60,7 @@ class Levels
     {
         $level = self::of($user);
 
-        return $level ? self::LEVELS[$level] : null;
+        return $level ? __(self::LEVELS[$level]) : null;
     }
 
     /**

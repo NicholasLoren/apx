@@ -55,9 +55,9 @@ class Districts extends Component
             'form.longitude' => ['nullable', 'numeric', 'between:29.5,35.1'],
         ], [
             'form.slug.regex' => 'Use lower-case letters, numbers and single hyphens, like fort-portal.',
-            'form.slug.unique' => 'Another district uses this address.',
-            'form.latitude.between' => 'Enter a latitude inside Uganda, between -1.6 and 4.3.',
-            'form.longitude.between' => 'Enter a longitude inside Uganda, between 29.5 and 35.1.',
+            'form.slug.unique' => __('Another district uses this address.'),
+            'form.latitude.between' => __('Enter a latitude inside Uganda, between -1.6 and 4.3.'),
+            'form.longitude.between' => __('Enter a longitude inside Uganda, between 29.5 and 35.1.'),
         ], ['form.name' => 'name', 'form.slug' => 'address', 'form.region' => 'region'])['form'];
 
         $district->fill([

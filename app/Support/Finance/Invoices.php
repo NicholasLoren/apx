@@ -30,13 +30,13 @@ class Invoices
     {
         $this->allow($user);
         if (! setting('invoices.enabled')) {
-            throw ValidationException::withMessages(['invoice' => 'Invoices are turned off in Settings → Invoices.']);
+            throw ValidationException::withMessages(['invoice' => __('Invoices are turned off in Settings → Invoices.')]);
         }
         if (! $order->client) {
-            throw ValidationException::withMessages(['invoice' => 'This order has no client account to invoice.']);
+            throw ValidationException::withMessages(['invoice' => __('This order has no client account to invoice.')]);
         }
         if (blank(setting('invoices.legal_name'))) {
-            throw ValidationException::withMessages(['invoice' => 'Add the seller\'s legal name in Settings → Invoices first.']);
+            throw ValidationException::withMessages(['invoice' => __('Add the seller\'s legal name in Settings → Invoices first.')]);
         }
         $currency = $order->currency ?: (string) setting('formats.currency');
         $decimals = Listing::CURRENCIES[$currency] ?? 2;
@@ -49,16 +49,16 @@ class Invoices
             $qty = (float) ($line['quantity'] ?? 1);
             $unit = is_numeric($line['unit'] ?? null) ? (int) round((float) $line['unit'] * 10 ** $decimals) : -1;
             if (mb_strlen($desc) < 3 || $qty <= 0 || $qty > 10000 || $unit < 0) {
-                throw ValidationException::withMessages(["lines.$i.description" => 'Each line needs a description, a quantity and a price.']);
+                throw ValidationException::withMessages(["lines.$i.description" => __('Each line needs a description, a quantity and a price.')]);
             }
             $clean[] = ['description' => mb_substr($desc, 0, 300), 'quantity' => $qty, 'unit_minor' => $unit];
         }
         if (! $clean) {
-            throw ValidationException::withMessages(['lines.0.description' => 'Add at least one line.']);
+            throw ValidationException::withMessages(['lines.0.description' => __('Add at least one line.')]);
         }
         $subtotal = (int) array_sum(array_map(fn ($l) => (int) round($l['quantity'] * $l['unit_minor']), $clean));
         if ($subtotal <= 0) {
-            throw ValidationException::withMessages(['lines.0.unit' => 'The total must be more than zero.']);
+            throw ValidationException::withMessages(['lines.0.unit' => __('The total must be more than zero.')]);
         }
         $rate = (float) setting('invoices.vat_rate');
         $vat = (int) round($subtotal * $rate / 100);
@@ -88,14 +88,14 @@ class Invoices
     {
         $this->allow($user);
         if ($invoice->status !== 'issued') {
-            throw ValidationException::withMessages(['paidOn' => 'Only an unpaid invoice can be marked paid.']);
+            throw ValidationException::withMessages(['paidOn' => __('Only an unpaid invoice can be marked paid.')]);
         }
         if (! array_key_exists($method, Invoice::METHODS)) {
-            throw ValidationException::withMessages(['paidMethod' => 'Choose how it was paid.']);
+            throw ValidationException::withMessages(['paidMethod' => __('Choose how it was paid.')]);
         }
         $on = Carbon::parse($paidOn);
         if ($on->isAfter(today()) || $on->isBefore($invoice->issued_on->copy()->subYear())) {
-            throw ValidationException::withMessages(['paidOn' => 'Enter the date the money arrived.']);
+            throw ValidationException::withMessages(['paidOn' => __('Enter the date the money arrived.')]);
         }
         $invoice->update(['status' => 'paid', 'paid_on' => $on->toDateString(), 'paid_method' => $method, 'paid_ref' => trim($reference) ?: null, 'recorded_by' => $user->id]);
         $this->auditor->record('invoice.paid', $invoice, ['number' => $invoice->number, 'method' => $method, 'reference' => trim($reference)], actor: $user);
@@ -108,10 +108,10 @@ class Invoices
     {
         $this->allow($user);
         if ($invoice->status === 'void') {
-            throw ValidationException::withMessages(['voidReason' => 'This invoice is void already.']);
+            throw ValidationException::withMessages(['voidReason' => __('This invoice is void already.')]);
         }
         if (mb_strlen(trim($reason)) < 10) {
-            throw ValidationException::withMessages(['voidReason' => 'Say why, in at least 10 characters.']);
+            throw ValidationException::withMessages(['voidReason' => __('Say why, in at least 10 characters.')]);
         }
         $invoice->update(['status' => 'void', 'voided_at' => now(), 'void_reason' => trim($reason)]);
         $this->auditor->record('invoice.voided', $invoice, ['number' => $invoice->number, 'reason' => trim($reason), 'was_paid' => $invoice->paid_on !== null], actor: $user);

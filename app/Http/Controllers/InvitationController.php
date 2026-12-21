@@ -52,7 +52,7 @@ class InvitationController
             $request->session()->regenerate();
         }
 
-        $welcome = "Welcome. You now have the {$invitation->role->label()} role.";
+        $welcome = __('Welcome. You now have the :role role.', ['role' => $invitation->role->label()]);
 
         if ($user->isTeamMember() && ! $user->hasPassword()) {
             return redirect()->route('account')->with('status', $welcome.' Team accounts sign in with email and password, so set a password now.');

@@ -24,7 +24,7 @@ class Avatar extends Component
         $max = (int) setting('uploads.avatar_mb', 5);
         $this->validate(
             ['photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:'.$max * 1024, 'dimensions:min_width=96,min_height=96,max_width=10000,max_height=10000']],
-            ['photo.max' => "The photo can be up to $max MB.", 'photo.dimensions' => 'The photo needs to be between 96 × 96 and 10,000 × 10,000 pixels.'],
+            ['photo.max' => __('The photo can be up to :max MB.', ['max' => $max]), 'photo.dimensions' => __('The photo needs to be between 96 × 96 and 10,000 × 10,000 pixels.')],
         );
 
         $user = auth()->user();

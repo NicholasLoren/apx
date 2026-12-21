@@ -2,7 +2,7 @@
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
     <nav aria-label="{{ __('Checks') }}" class="grid gap-3">
         <div class="grid grid-cols-2 gap-1 rounded border border-border bg-card p-1 shadow-panel" role="group" aria-label="{{ __('Show') }}">
-            @foreach (App\Livewire\Dashboard\KycReview::QUEUES as $key => $label)
+            @foreach (array_map('__', App\Livewire\Dashboard\KycReview::QUEUES) as $key => $label)
                 <button type="button" wire:click="$set('show', '{{ $key }}')" aria-pressed="{{ $show === $key ? 'true' : 'false' }}"
                         class="flex cursor-pointer items-center justify-between gap-1.5 rounded-[3px] px-2 py-1.5 text-left text-sm font-semibold text-muted-foreground aria-pressed:bg-card-head aria-pressed:text-foreground">
                     {{ $label }} <span class="font-mono text-xs">{{ $counts[$key] }}</span>
@@ -34,8 +34,8 @@
                     <span>{{ __('Account :value (:value2)', ['value' => $current->user?->name, 'value2' => $current->user?->email]) }}</span>
                 </p>
                 <dl class="grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-[180px_1fr]">
-                    <dt class="text-muted-foreground">{{ __('Identity document') }}</dt><dd>{{ KycCheck::ID_TYPES[$current->id_type] ?? $current->id_type }}{{ $current->id_expires_on ? __(', valid until ').$current->id_expires_on->apxDate() : __(', no expiry') }}</dd>
-                    <dt class="text-muted-foreground">{{ __('Proof of address') }}</dt><dd>{{ __(':value, dated :value2', ['value' => KycCheck::ADDRESS_TYPES[$current->address_type] ?? $current->address_type, 'value2' => $current->address_dated?->apxDate()]) }}</dd>
+                    <dt class="text-muted-foreground">{{ __('Identity document') }}</dt><dd>{{ __(KycCheck::ID_TYPES[$current->id_type] ?? $current->id_type) }}{{ $current->id_expires_on ? __(', valid until ').$current->id_expires_on->apxDate() : __(', no expiry') }}</dd>
+                    <dt class="text-muted-foreground">{{ __('Proof of address') }}</dt><dd>{{ __(':value, dated :value2', ['value' => __(KycCheck::ADDRESS_TYPES[$current->address_type] ?? $current->address_type), 'value2' => $current->address_dated?->apxDate()]) }}</dd>
                     @if ($current->isCompany())
                         <dt class="text-muted-foreground">{{ __('Company') }}</dt><dd>{{ __(':company_name, registration :registration_number', ['company_name' => $current->company_name, 'registration_number' => $current->registration_number]) }}</dd>
                     @endif
@@ -48,7 +48,7 @@
                 @else
                     <ul class="mt-2 grid gap-2 sm:grid-cols-2">
                         @foreach ($current->files as $f)
-                            <li><a href="{{ route('dashboard.kyc.file', $f) }}" target="_blank" class="flex items-center gap-2 rounded border border-border-soft px-3 py-2"><x-ui.icon name="{{ $f->kind === 'selfie' ? 'camera' : 'file-text' }}" /> {{ KycCheck::FILE_KINDS[$f->kind] ?? $f->kind }} <span class="ml-auto text-xs text-muted-foreground">{{ __('opening is recorded') }}</span></a></li>
+                            <li><a href="{{ route('dashboard.kyc.file', $f) }}" target="_blank" class="flex items-center gap-2 rounded border border-border-soft px-3 py-2"><x-ui.icon name="{{ $f->kind === 'selfie' ? 'camera' : 'file-text' }}" /> {{ __(KycCheck::FILE_KINDS[$f->kind] ?? $f->kind) }} <span class="ml-auto text-xs text-muted-foreground">{{ __('opening is recorded') }}</span></a></li>
                         @endforeach
                     </ul>
                 @endif

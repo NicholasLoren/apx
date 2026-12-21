@@ -32,7 +32,7 @@ class ProviderServices
             throw new AuthorizationException;
         }
         if ($service?->status === 'pending') {
-            throw ValidationException::withMessages(['service' => 'It is in review. Withdraw it to make changes.']);
+            throw ValidationException::withMessages(['service' => __('It is in review. Withdraw it to make changes.')]);
         }
 
         return DB::transaction(function () use ($user, $profile, $service, $data) {
@@ -54,11 +54,11 @@ class ProviderServices
     {
         $this->allowOwner($user, $service->profile);
         if (! in_array($service->status, ['draft', 'rejected'], true)) {
-            throw ValidationException::withMessages(['service' => 'Only a draft, or a service sent back, can be submitted.']);
+            throw ValidationException::withMessages(['service' => __('Only a draft, or a service sent back, can be submitted.')]);
         }
-        Kyc::ensureVerified($user, 'service', 'offer a service');
+        Kyc::ensureVerified($user, 'service', __('offer a service'));
         if (! $service->profile->isPublic()) {
-            throw ValidationException::withMessages(['service' => 'Your profile needs to be live before you can offer services.']);
+            throw ValidationException::withMessages(['service' => __('Your profile needs to be live before you can offer services.')]);
         }
         $service->update(['status' => 'pending', 'submitted_at' => now()]);
         $this->auditor->record('provider_service.submitted', $service, actor: $user);
@@ -92,7 +92,7 @@ class ProviderServices
         $this->allowReviewer($staff, $service);
         $this->expectPending($service);
         if (mb_strlen(trim($reason)) < 10) {
-            throw ValidationException::withMessages(['reason' => 'Tell them why, in at least 10 characters: they see this.']);
+            throw ValidationException::withMessages(['reason' => __('Tell them why, in at least 10 characters: they see this.')]);
         }
         $service->update(['status' => 'rejected', 'published_at' => null, 'reviewed_by' => $staff->id, 'review_note' => trim($reason)]);
         $this->auditor->record('provider_service.rejected', $service, ['reason' => trim($reason)]);
@@ -116,7 +116,7 @@ class ProviderServices
     private function expectPending(ProviderService $service): void
     {
         if ($service->status !== 'pending') {
-            throw ValidationException::withMessages(['service' => 'This service is not waiting for review.']);
+            throw ValidationException::withMessages(['service' => __('This service is not waiting for review.')]);
         }
     }
 }

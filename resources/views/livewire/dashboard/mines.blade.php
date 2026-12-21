@@ -51,7 +51,7 @@
                         <legend class="sr-only">{{ __('Mine') }}</legend>
                         <div class="grid gap-5 sm:grid-cols-2">
                             <x-ui.field :label="__('Name')" for="mn-name" :error="$err('name')"><x-ui.input id="mn-name" wire:model="form.name" maxlength="160" /></x-ui.field>
-                            <x-ui.field :label="__('District')" for="mn-d" :error="$err('district_id')"><x-ui.select id="mn-d" wire:model="form.district_id" :options="['' => 'Choose'] + $districts" /></x-ui.field>
+                            <x-ui.field :label="__('District')" for="mn-d" :error="$err('district_id')"><x-ui.select id="mn-d" wire:model="form.district_id" :options="['' => __('Choose')] + $districts" /></x-ui.field>
                         </div>
                         <x-ui.field :label="__('Sub-county, parish or village')" for="mn-loc" :error="$err('locality')"><x-ui.input id="mn-loc" wire:model="form.locality" maxlength="160" /></x-ui.field>
                         <x-ui.field :label="__('About the mine')" for="mn-sum" :error="$err('summary')" :hint="__('What is mined, how, since when. Only what the owner agreed to share.')">
@@ -83,7 +83,7 @@
                                 <x-ui.field :label="__('Who agreed')" for="mn-cby" :error="$err('consent_by')"><x-ui.input id="mn-cby" wire:model="form.consent_by" maxlength="160" /></x-ui.field>
                                 <x-ui.field :label="__('Their role')" for="mn-crole" :error="$err('consent_role')"><x-ui.input id="mn-crole" wire:model="form.consent_role" maxlength="120" :placeholder="__('Licence holder, director')" /></x-ui.field>
                                 <x-ui.field :label="__('When')" for="mn-con" :error="$err('consent_on')"><x-ui.input id="mn-con" type="date" wire:model="form.consent_on" /></x-ui.field>
-                                <x-ui.field :label="__('How')" for="mn-cm" :error="$err('consent_method')"><x-ui.select id="mn-cm" wire:model="form.consent_method" :options="['' => 'Choose'] + App\Models\Mine::METHODS" /></x-ui.field>
+                                <x-ui.field :label="__('How')" for="mn-cm" :error="$err('consent_method')"><x-ui.select id="mn-cm" wire:model="form.consent_method" :options="['' => __('Choose')] + App\Models\Mine::METHODS" /></x-ui.field>
                             </div>
                             <x-ui.field :label="__('Note')" for="mn-cn" :error="$err('consent_note')" :hint="__('Where the letter or email is kept, and anything they asked us not to show.')">
                                 <x-ui.textarea id="mn-cn" wire:model="form.consent_note" rows="2" maxlength="1000" />

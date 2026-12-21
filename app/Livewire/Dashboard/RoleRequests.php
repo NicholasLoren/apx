@@ -37,7 +37,7 @@ class RoleRequests extends Component
     {
         $request = RoleRequest::with('user')->findOrFail($id);
         $admin->decide(auth()->user(), $request, true);
-        $this->notice = "{$request->user->name} is now {$request->role->label()}.";
+        $this->notice = __(':name is now :role.', ['name' => $request->user->name, 'role' => $request->role->label()]);
     }
 
     public function startReject(int $id): void
@@ -49,11 +49,11 @@ class RoleRequests extends Component
 
     public function reject(UserAdmin $admin): void
     {
-        $this->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => 'Say why, so the person knows what to change.']);
+        $this->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => __('Say why, so the person knows what to change.')]);
         $request = RoleRequest::with('user')->findOrFail($this->rejecting);
         $admin->decide(auth()->user(), $request, false, $this->reason);
         $this->rejecting = null;
-        $this->notice = "Request from {$request->user->name} rejected. They can see your reason.";
+        $this->notice = __('Request from :name rejected. They can see your reason.', ['name' => $request->user->name]);
     }
 
     public function render()

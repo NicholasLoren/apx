@@ -201,11 +201,11 @@ class ProfileForm extends Component
     protected function messages(): array
     {
         return [
-            'name.required' => $this->kind === 'company' ? 'Enter the company name.' : 'Enter your name as clients should see it.',
-            'disciplines.max' => 'Choose up to 8 disciplines: the ones you are best at.',
-            'minerals.max' => 'Choose up to 12 commodities.',
+            'name.required' => $this->kind === 'company' ? __('Enter the company name.') : __('Enter your name as clients should see it.'),
+            'disciplines.max' => __('Choose up to 8 disciplines: the ones you are best at.'),
+            'minerals.max' => __('Choose up to 12 commodities.'),
             'website.url' => 'Enter the full address, starting with https://',
-            'yearsExperience.integer' => 'Enter a whole number of years.',
+            'yearsExperience.integer' => __('Enter a whole number of years.'),
         ];
     }
 
@@ -221,7 +221,7 @@ class ProfileForm extends Component
             }
         }
         if (count($links) > 5) {
-            $this->addError('links', 'Add up to 5 links.');
+            $this->addError('links', __('Add up to 5 links.'));
 
             return [];
         }
@@ -286,7 +286,7 @@ class ProfileForm extends Component
         $max = (int) setting('uploads.avatar_mb', 5);
         $this->validate(
             ['logo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:'.$max * 1024, 'dimensions:min_width=96,min_height=96,max_width=10000,max_height=10000']],
-            ['logo.max' => "The logo can be up to $max MB.", 'logo.dimensions' => 'The logo needs to be at least 96 × 96 pixels.'],
+            ['logo.max' => __('The logo can be up to :max MB.', ['max' => $max]), 'logo.dimensions' => __('The logo needs to be at least 96 × 96 pixels.')],
         );
         $profile->addMedia(WebpImage::make($this->logo->getRealPath(), 512))->usingFileName(Str::random(40).'.webp')->toMediaCollection('logo');
         $auditor->record('profile.logo_changed', $profile);
@@ -307,10 +307,10 @@ class ProfileForm extends Component
         $max = (int) setting('uploads.document_mb', 20);
         $this->validate(
             ['work' => ['required', 'file', 'mimes:pdf', 'max:'.$max * 1024]],
-            ['work.mimes' => 'Add a PDF.', 'work.max' => "The PDF can be up to $max MB."],
+            ['work.mimes' => __('Add a PDF.'), 'work.max' => __('The PDF can be up to :max MB.', ['max' => $max])],
         );
         if ($profile->getMedia('work')->count() >= self::MAX_WORK_FILES) {
-            $this->addError('work', 'Add up to '.self::MAX_WORK_FILES.' files. Remove one first.');
+            $this->addError('work', __('Add up to ').self::MAX_WORK_FILES.__(' files. Remove one first.'));
 
             return;
         }
@@ -357,8 +357,8 @@ class ProfileForm extends Component
             'svc.price' => ['nullable', 'numeric', 'min:0', 'max:100000000000'],
             'svc.currency' => ['required', Rule::in((array) setting('formats.currencies'))],
         ], [
-            'svc.title.required' => 'Name the service.', 'svc.scope.required' => 'Describe what the service covers.',
-            'svc.scope.min' => 'Describe the scope in at least 40 characters.', 'svc.deliverables.required' => 'Say what the client receives.',
+            'svc.title.required' => __('Name the service.'), 'svc.scope.required' => __('Describe what the service covers.'),
+            'svc.scope.min' => __('Describe the scope in at least 40 characters.'), 'svc.deliverables.required' => __('Say what the client receives.'),
         ]);
         $price = $this->svc['price'] === '' ? null : (int) round((float) $this->svc['price'] * 10 ** (Listing::CURRENCIES[$this->svc['currency']] ?? 2));
         $service = $services->save(auth()->user(), $profile, $this->editing > 0 ? $profile->services()->findOrFail($this->editing) : null, [
@@ -385,7 +385,7 @@ class ProfileForm extends Component
 
     public function invite(Profiles $profiles): void
     {
-        $this->validate(['memberEmail' => ['required', 'email'], 'memberRole' => ['nullable', 'string', 'max:80']], ['memberEmail.required' => 'Enter the email they use on '.config('app.name').'.', 'memberEmail.email' => 'Enter an email address like name@company.com.']);
+        $this->validate(['memberEmail' => ['required', 'email'], 'memberRole' => ['nullable', 'string', 'max:80']], ['memberEmail.required' => __('Enter the email they use on ').config('app.name').'.', 'memberEmail.email' => 'Enter an email address like name@company.com.']);
         $profiles->invite(auth()->user(), $this->mine(), $this->memberEmail, $this->memberRole);
         $this->reset('memberEmail', 'memberRole');
         $this->dispatch('toast', message: 'Invitation sent. They appear on your profile once they accept.');

@@ -8,9 +8,9 @@
 
 <div>
     @php $roleNames = collect($roleFacet)->whereIn(0, $roleFilter)->pluck(1)->implode(', '); @endphp
-    <x-ui.data-table id="users" :rows="$rows" :columns="['roles' => 'Roles', 'status' => 'Status', 'joined' => 'Joined', 'seen' => 'Last seen', 'id' => 'ID']" :hidden="['id']"
-                     search="Search by name or email" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
-                     :label="__('Users')" :sorts="['name' => 'Name', 'created_at' => 'Joined', 'last_seen_at' => 'Last seen']" :sorted="$this->sortList()">
+    <x-ui.data-table id="users" :rows="$rows" :columns="['roles' => __('Roles'), 'status' => __('Status'), 'joined' => __('Joined'), 'seen' => __('Last seen'), 'id' => 'ID']" :hidden="['id']"
+                     :search="__('Search by name or email')" :filters="1" :active="count($roleFilter)" :selected="$selected" :export="$this->exportDialog()"
+                     :label="__('Users')" :sorts="['name' => __('Name'), 'created_at' => __('Joined'), 'last_seen_at' => __('Last seen')]" :sorted="$this->sortList()">
         <x-slot:views>
             <x-ui.dt-views model="status" :current="$status" :items="$tabs" :counts="$counts" :label="__('User views')">
                 @if ($trashed)

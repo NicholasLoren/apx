@@ -19,21 +19,21 @@ class ServiceOrderUpdated extends Notification
 
     private function headline(): string
     {
-        $who = $this->actor?->name ?? 'Someone';
+        $who = $this->actor?->name ?? __('Someone');
 
         return match ($this->event) {
-            'submitted' => $this->forTeam ? "New service order from {$who}" : ($this->order->type === 'expert-hire' ? "{$who} wants to hire you" : "New service order from {$who}"),
-            'opened' => 'We opened an order for your consultation',
-            'assigned' => 'A service order was assigned to you',
-            'accepted' => 'Your order was accepted: work has started',
-            'delivered' => 'Work delivered: please review it',
-            'revision' => "{$who} asked for changes",
-            'approved' => "{$who} approved the work",
-            'closed' => 'Order closed',
-            'cancelled' => 'Order cancelled',
-            'disputed' => "{$who} opened a dispute",
-            'settled' => 'The dispute was settled',
-            default => "New message from {$who}",
+            'submitted' => $this->forTeam ? __('New service order from :who', ['who' => $who]) : ($this->order->type === 'expert-hire' ? __(':who wants to hire you', ['who' => $who]) : __('New service order from :who', ['who' => $who])),
+            'opened' => __('We opened an order for your consultation'),
+            'assigned' => __('A service order was assigned to you'),
+            'accepted' => __('Your order was accepted: work has started'),
+            'delivered' => __('Work delivered: please review it'),
+            'revision' => __(':who asked for changes', ['who' => $who]),
+            'approved' => __(':who approved the work', ['who' => $who]),
+            'closed' => __('Order closed'),
+            'cancelled' => __('Order cancelled'),
+            'disputed' => __(':who opened a dispute', ['who' => $who]),
+            'settled' => __('The dispute was settled'),
+            default => __('New message from :who', ['who' => $who]),
         };
     }
 
@@ -55,9 +55,9 @@ class ServiceOrderUpdated extends Notification
         $o = $this->order;
 
         return Mail::make()->subject($this->headline().": {$o->reference}")
-            ->greeting("Hello {$notifiable->name},")
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
             ->line($this->headline().' on '.$o->reference.', '.Mail::text($o->title).'.')
-            ->line('Open the order to see the details and reply there, so everything stays on record.')
-            ->action('Open the order', route('dashboard.service-orders.show', $o));
+            ->line(__('Open the order to see the details and reply there, so everything stays on record.'))
+            ->action(__('Open the order'), route('dashboard.service-orders.show', $o));
     }
 }

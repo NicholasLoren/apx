@@ -34,10 +34,10 @@ class Invitations
         $email = mb_strtolower(trim($email));
 
         if (Invitation::pending()->where('email', $email)->exists()) {
-            throw ValidationException::withMessages(['email' => 'This person already has a pending invitation. Resend it from the list instead.']);
+            throw ValidationException::withMessages(['email' => __('This person already has a pending invitation. Resend it from the list instead.')]);
         }
         if (User::where('email', $email)->first()?->hasRole($role->value)) {
-            throw ValidationException::withMessages(['email' => "This person already has an account with the {$role->label()} role."]);
+            throw ValidationException::withMessages(['email' => __('This person already has an account with the :role role.', ['role' => $role->label()])]);
         }
 
         $invitation = new Invitation(['email' => $email, 'name' => $name ?: null, 'role' => $role, 'invited_by' => $inviter->id]);
@@ -54,7 +54,7 @@ class Invitations
     {
         $this->authorizeRole($inviter, $invitation->role);
         if ($invitation->accepted_at || $invitation->revoked_at) {
-            throw ValidationException::withMessages(['invitation' => 'Only pending or expired invitations can be resent.']);
+            throw ValidationException::withMessages(['invitation' => __('Only pending or expired invitations can be resent.')]);
         }
 
         $token = $invitation->issueToken();
@@ -86,7 +86,7 @@ class Invitations
         return DB::transaction(function () use ($invitation, $user, $details) {
             $invitation = Invitation::lockForUpdate()->findOrFail($invitation->id);
             if (! $invitation->isPending()) {
-                throw ValidationException::withMessages(['invitation' => 'This invitation can no longer be used.']);
+                throw ValidationException::withMessages(['invitation' => __('This invitation can no longer be used.')]);
             }
 
             if (! $user) {

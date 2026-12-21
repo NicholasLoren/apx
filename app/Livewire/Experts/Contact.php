@@ -63,14 +63,14 @@ class Contact extends Component
     protected function messages(): array
     {
         return [
-            'name.required' => 'Enter your name.',
+            'name.required' => __('Enter your name.'),
             'email.required' => 'Enter an email address like name@company.com.',
             'email.email' => 'Enter an email address like name@company.com.',
-            'phone.phone' => 'Check the phone number: choose the country, then type the number, like 772 123456.',
-            'body.required' => $this->intent === 'hire' ? 'Describe the work.' : 'Write your question.',
+            'phone.phone' => __('Check the phone number: choose the country, then type the number, like 772 123456.'),
+            'body.required' => $this->intent === 'hire' ? __('Describe the work.') : __('Write your question.'),
             'body.min' => $this->intent === 'hire'
-                ? 'Tell them a little more (at least 20 characters): the work, where, and when.'
-                : 'Tell them a little more (at least 20 characters).',
+                ? __('Tell them a little more (at least 20 characters): the work, where, and when.')
+                : __('Tell them a little more (at least 20 characters).'),
         ];
     }
 
@@ -85,20 +85,20 @@ class Contact extends Component
     {
         $profile = Profile::published()->findOrFail($this->profileId);
         if ($profile->user_id === auth()->id()) {
-            $this->addError('body', 'This is your own profile.');
+            $this->addError('body', __('This is your own profile.'));
 
             return;
         }
         if ($this->intent === 'hire' && ! $profile->takesWork()) {
             $this->intent = 'enquiry';
-            $this->addError('intent', 'They are not taking new work just now. You can still send a question.');
+            $this->addError('intent', __('They are not taking new work just now. You can still send a question.'));
 
             return;
         }
 
         $keys = ['enquiry:'.request()->ip(), 'enquiry:'.request()->ip().':profile:'.$profile->id];
         if (RateLimiter::tooManyAttempts($keys[0], 6) || RateLimiter::tooManyAttempts($keys[1], 2)) {
-            $this->addError('body', 'Too many messages from this connection. Try again in an hour.');
+            $this->addError('body', __('Too many messages from this connection. Try again in an hour.'));
 
             return;
         }
@@ -121,10 +121,10 @@ class Contact extends Component
         }
 
         $direct = auth()->user()?->hasVerifiedEmail() && strcasecmp(auth()->user()->email, $data['email']) === 0;
-        $who = $profile->isCompany() ? 'The company' : 'They';
+        $who = $profile->isCompany() ? __('The company') : __('They');
         $this->sent = $direct
-            ? "Sent. {$who} have your message and reply to {$data['email']}."
-            : 'Almost done: we emailed '.$data['email'].' a link. Open it to send your message.';
+            ? __('Sent. :who have your message and reply to :email.', ['who' => $who, 'email' => $data['email']])
+            : __('Almost done: we emailed ').$data['email'].__(' a link. Open it to send your message.');
         $this->reset('body');
     }
 
@@ -134,7 +134,7 @@ class Contact extends Component
         $user = auth()->user();
         abort_unless($user && $user->can('service-orders.create'), 403);
         $this->validate(['title' => ['required', 'string', 'min:5', 'max:160'], 'body' => ['required', 'string', 'min:20', 'max:10000']],
-            ['title.required' => 'Give the work a short title.', 'title.min' => 'Give the work a short title (at least 5 characters).'] + $this->messages());
+            ['title.required' => __('Give the work a short title.'), 'title.min' => __('Give the work a short title (at least 5 characters).')] + $this->messages());
         RateLimiter::hit($keys[0], 3600);
         RateLimiter::hit($keys[1], 3600);
         $order = app(ServiceOrders::class)->hire($user, $profile, $this->title, $this->body);

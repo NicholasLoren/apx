@@ -14,7 +14,7 @@
                         <b class="block truncate">{{ $b->title }}</b>
                         <span class="mt-0.5 block text-[13px] text-muted-foreground"><span class="font-mono">{{ $b->reference }}</span>@if ($team) · {{ $b->client?->name ?? 'Deleted account' }}@endif · {{ $b->candidates_count }} {{ Str::plural('candidate', $b->candidates_count) }}</span>
                     </span>
-                    <x-ui.badge :variant="$b->status === 'shared' ? 'primary' : 'outline'" class="w-fit">{{ App\Models\SourcingBrief::STATUSES[$b->status] }}</x-ui.badge>
+                    <x-ui.badge :variant="$b->status === 'shared' ? 'primary' : 'outline'" class="w-fit">{{ __(App\Models\SourcingBrief::STATUSES[$b->status]) }}</x-ui.badge>
                 </a>
             @empty
                 <p class="px-[15px] py-4 text-sm text-muted-foreground">{{ __('No briefs here.') }}</p>

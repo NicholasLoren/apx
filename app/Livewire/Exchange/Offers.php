@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Support\Exchange\Reputation;
 use App\Support\HomeContent;
 use App\Support\Lists\Lists;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -25,8 +26,10 @@ class Offers extends Component
 {
     use WithPagination;
 
+    #[Translatable]
     public const CATEGORIES = ['all' => 'All', 'ore' => 'Minerals', 'tailings' => 'Tailings', 'equipment' => 'Equipment'];
 
+    #[Translatable]
     public const SORTS = ['newest' => 'Newest', 'price' => 'Price, low to high', 'price-desc' => 'Price, high to low', 'rated' => 'Most completed orders'];
 
     #[Url(except: 'all')]

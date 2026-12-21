@@ -37,7 +37,7 @@ class PmWorkspace extends Component
     public function addMilestone(): void
     {
         $order = $this->writable();
-        $data = $this->validate(['milestone' => ['required', 'string', 'min:3', 'max:160'], 'dueOn' => ['nullable', 'date_format:Y-m-d']], [], ['milestone' => 'milestone', 'dueOn' => 'due date']);
+        $data = $this->validate(['milestone' => ['required', 'string', 'min:3', 'max:160'], 'dueOn' => ['nullable', 'date_format:Y-m-d']], [], ['milestone' => 'milestone', 'dueOn' => __('due date')]);
         $order->milestones()->create(['title' => trim($data['milestone']), 'due_on' => $data['dueOn'] ?: null, 'sort' => (int) $order->milestones()->max('sort') + 1]);
         $this->reset('milestone', 'dueOn');
     }
@@ -59,7 +59,7 @@ class PmWorkspace extends Component
     public function saveNote(): void
     {
         $order = $this->writable();
-        $this->validate(['note' => ['required', 'string', 'min:10', 'max:5000']], [], ['note' => 'weekly note']);
+        $this->validate(['note' => ['required', 'string', 'min:10', 'max:5000']], [], ['note' => __('weekly note')]);
         $order->notes()->updateOrCreate(['week_of' => $this->monday()], ['body' => trim($this->note), 'user_id' => auth()->id()]);
         $this->dispatch('toast', message: 'Weekly note saved. The client can read it.');
     }

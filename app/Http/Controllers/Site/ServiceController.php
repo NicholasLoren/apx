@@ -30,8 +30,8 @@ class ServiceController extends Controller
     {
         return view('pages.services.family', [
             'family' => $family,
-            'name' => Service::FAMILIES[$family][0],
-            'lead' => Service::FAMILIES[$family][1],
+            'name' => __(Service::FAMILIES[$family][0]),
+            'lead' => __(Service::FAMILIES[$family][1]),
             'services' => $this->families()[$family] ?? collect(),
         ]);
     }
@@ -72,7 +72,7 @@ class ServiceController extends Controller
         $sections = collect($names)->filter(fn ($name, $slug) => $groups->has($slug))
             ->map(fn ($name, $slug) => ['slug' => $slug, 'name' => $name, 'services' => $groups[$slug]])->values()->all();
         if ($groups->has('')) {
-            $sections[] = ['slug' => 'other', 'name' => 'Other services', 'services' => $groups['']];
+            $sections[] = ['slug' => 'other', 'name' => __('Other services'), 'services' => $groups['']];
         }
 
         return $sections;

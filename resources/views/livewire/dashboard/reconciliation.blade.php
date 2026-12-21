@@ -7,7 +7,7 @@
             @endforeach
         </div>
         @if ($show === 'open')
-            <x-ui.field :label="__('Difference')" for="rc-issue" class="w-80"><x-ui.select id="rc-issue" wire:model.live="issue" :options="['' => 'Every kind'] + App\Support\Finance\Reconciliation::ISSUES" /></x-ui.field>
+            <x-ui.field :label="__('Difference')" for="rc-issue" class="w-80"><x-ui.select id="rc-issue" wire:model.live="issue" :options="['' => __('Every kind')] + App\Support\Finance\Reconciliation::ISSUES" /></x-ui.field>
         @endif
     </div>
 
@@ -35,7 +35,7 @@
         @else
             @forelse ($resolved as $r)
                 <div wire:key="rs-{{ $r->id }}" class="border-b border-border-soft px-[15px] py-3 text-[15px] last:border-0">
-                    <b>{{ App\Support\Finance\Reconciliation::ISSUES[$r->issue] ?? $r->issue }}</b>
+                    <b>{{ __(App\Support\Finance\Reconciliation::ISSUES[$r->issue] ?? $r->issue) }}</b>
                     <span class="block text-[13px] text-muted-foreground">{{ $r->resolver?->name ?? 'Someone' }} · {{ $r->created_at->apxDate() }}</span>
                     <p class="mt-1">{{ $r->note }}</p>
                 </div>

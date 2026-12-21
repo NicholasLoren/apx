@@ -26,7 +26,7 @@ class ExportReady extends Notification
 
         return [
             'icon' => 'download',
-            'title' => 'Your export is ready',
+            'title' => __('Your export is ready'),
             'body' => ucfirst(str_replace('-', ' ', $e->name)).', '.Format::number($e->rows).' rows, '.strtoupper($e->format),
             'url' => route('dashboard.exports'),
         ];
@@ -36,10 +36,10 @@ class ExportReady extends Notification
     {
         $e = $this->export;
 
-        return Mail::make()->subject('Your export is ready: '.ucfirst(str_replace('-', ' ', $e->name)))
-            ->greeting("Hello {$notifiable->name},")
-            ->line('Your export of '.str_replace('-', ' ', $e->name).' ('.Format::number($e->rows).' rows, '.strtoupper($e->format).') is ready.')
-            ->action('Download it', route('dashboard.exports'))
-            ->line('Sign in to download. The file is deleted on '.$e->expires_at->apxDate().'.');
+        return Mail::make()->subject(__('Your export is ready: ').ucfirst(str_replace('-', ' ', $e->name)))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(__('Your export of ').str_replace('-', ' ', $e->name).' ('.Format::number($e->rows).' rows, '.strtoupper($e->format).__(') is ready.'))
+            ->action(__('Download it'), route('dashboard.exports'))
+            ->line(__('Sign in to download. The file is deleted on ').$e->expires_at->apxDate().'.');
     }
 }

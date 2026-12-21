@@ -3,7 +3,7 @@
     $first = strtok($user->name, ' ');
 @endphp
 
-<x-layouts::dashboard :title="$team ? $headline : __('Welcome back, ').$first.'.'" :crumbs="['Overview' => null]"
+<x-layouts::dashboard :title="$team ? $headline : __('Welcome back, ').$first.'.'" :crumbs="[__('Overview') => null]"
     :lead="$team ? __('Signed in as ').$user->name.' ('.$roles.__('). These are the queues your permissions let you act on.') : __('This is the same dashboard the APXTRACT team uses. You see only your own things.')">
 
     @unless ($team)

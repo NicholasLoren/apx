@@ -29,10 +29,10 @@ class ListingDecided extends Notification
                 ListingStatus::Approved => 'circle-check', ListingStatus::Rejected => 'pencil', default => 'circle-alert'
             },
             'title' => match ($l->status) {
-                ListingStatus::Approved => 'Your listing is live',
-                ListingStatus::Rejected => 'Changes needed to your listing',
-                ListingStatus::TakenDown => 'Your listing was taken down',
-                default => 'Your listing is now '.$l->status->label(),
+                ListingStatus::Approved => __('Your listing is live'),
+                ListingStatus::Rejected => __('Changes needed to your listing'),
+                ListingStatus::TakenDown => __('Your listing was taken down'),
+                default => __('Your listing is now ').$l->status->label(),
             },
             'body' => $l->title,
             'url' => route('dashboard.listings.show', $l),
@@ -42,22 +42,22 @@ class ListingDecided extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $l = $this->listing;
-        $mail = Mail::make()->greeting("Hello {$notifiable->name},");
+        $mail = Mail::make()->greeting(__('Hello :name,', ['name' => $notifiable->name]));
 
         return match ($l->status) {
-            ListingStatus::Approved => $mail->subject("Your listing is live: {$l->title}")
-                ->line("\"{$l->title}\" passed moderation and is now public on the ".config('app.name').' marketplace.')
-                ->action('View the listing', route('marketplace.show', $l->slug)),
-            ListingStatus::Rejected => $mail->subject("Changes needed: {$l->title}")
-                ->line("Our moderators could not publish \"{$l->title}\" yet. Their reason:")
+            ListingStatus::Approved => $mail->subject(__('Your listing is live: :title', ['title' => $l->title]))
+                ->line(__('":title" passed moderation and is now public on the :app marketplace.', ['title' => $l->title, 'app' => config('app.name')]))
+                ->action(__('View the listing'), route('marketplace.show', $l->slug)),
+            ListingStatus::Rejected => $mail->subject(__('Changes needed: :title', ['title' => $l->title]))
+                ->line(__('Our moderators could not publish ":title" yet. Their reason:', ['title' => $l->title]))
                 ->line($l->rejection_reason)
-                ->line('Edit the listing and submit it again.')
-                ->action('Edit the listing', route('dashboard.listings.edit', $l)),
-            ListingStatus::TakenDown => $mail->subject("Listing taken down: {$l->title}")
-                ->line("\"{$l->title}\" was removed from the marketplace. The reason:")
+                ->line(__('Edit the listing and submit it again.'))
+                ->action(__('Edit the listing'), route('dashboard.listings.edit', $l)),
+            ListingStatus::TakenDown => $mail->subject(__('Listing taken down: :title', ['title' => $l->title]))
+                ->line(__('":title" was removed from the marketplace. The reason:', ['title' => $l->title]))
                 ->line($l->rejection_reason)
-                ->line('Reply to this email if you think this is a mistake.'),
-            default => $mail->subject("Update on {$l->title}")->line("Your listing is now {$l->status->label()}."),
+                ->line(__('Reply to this email if you think this is a mistake.')),
+            default => $mail->subject(__('Update on :title', ['title' => $l->title]))->line(__('Your listing is now :status.', ['status' => $l->status->label()])),
         };
     }
 }

@@ -11,8 +11,8 @@ enum MeetingMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Online => 'Online',
-            self::InPerson => 'In person',
+            self::Online => __('Online'),
+            self::InPerson => __('In person'),
         };
     }
 }

@@ -17,9 +17,9 @@ enum Ability: string
     public function label(): string
     {
         return match ($this) {
-            self::Browse => 'Browse all',
-            self::Update => 'Edit',
-            self::ForceDelete => 'Delete forever',
+            self::Browse => __('Browse all'),
+            self::Update => __('Edit'),
+            self::ForceDelete => __('Delete forever'),
             default => ucfirst($this->value),
         };
     }
@@ -27,14 +27,14 @@ enum Ability: string
     public function describe(): string
     {
         return match ($this) {
-            self::Browse => 'See the list',
-            self::View => 'Open one record',
-            self::Create => 'Add new records',
-            self::Update => 'Change records',
-            self::Delete => 'Move records to the trash',
-            self::Restore => 'Bring records back from the trash',
-            self::ForceDelete => 'Delete from the trash for good',
-            self::Export => 'Download as a spreadsheet',
+            self::Browse => __('See the list'),
+            self::View => __('Open one record'),
+            self::Create => __('Add new records'),
+            self::Update => __('Change records'),
+            self::Delete => __('Move records to the trash'),
+            self::Restore => __('Bring records back from the trash'),
+            self::ForceDelete => __('Delete from the trash for good'),
+            self::Export => __('Download as a spreadsheet'),
         };
     }
 }

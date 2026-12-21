@@ -47,7 +47,7 @@ trait WorksOnConsultations
             'form.assigned_to' => ['nullable', Rule::in($this->teamIds()->map(fn ($id) => (string) $id)->all())],
             'form.booked_for' => ['nullable', 'date', Rule::requiredIf(fn () => $this->form['status'] === ConsultationStatus::Booked->value)],
             'form.notes' => ['nullable', 'string', 'max:5000'],
-        ], ['form.booked_for.required' => 'Add the booked time: the client sees it.'])['form'];
+        ], ['form.booked_for.required' => __('Add the booked time: the client sees it.')])['form'];
 
         $before = ['status' => $c->status->value, 'assigned_to' => $c->assigned_to, 'booked_for' => $c->booked_for?->toIso8601String()];
         $c->forceFill([
@@ -73,7 +73,7 @@ trait WorksOnConsultations
         $c = $this->consultation($id, 'consultations.update');
         abort_unless(auth()->user()->isTeamMember(), 403);
         $this->changeConsultation($c, ['assigned_to' => auth()->id()], $auditor);
-        $this->toast("#{$c->id} is now yours.");
+        $this->toast(__('#:id is now yours.', ['id' => $c->id]));
     }
 
     /** One-step status move from a menu: New → Qualified, Booked → Completed. */
@@ -84,7 +84,7 @@ trait WorksOnConsultations
         $next = $c->status->next();
         abort_if($next === null, 422);
         $this->changeConsultation($c, ['status' => $next->value], $auditor);
-        $this->toast("#{$c->id} marked as ".mb_strtolower($next->label()).'.');
+        $this->toast(__('#:id marked as ', ['id' => $c->id]).mb_strtolower($next->label()).'.');
     }
 
     /** Save a change and audit what moved, the same way the form does. */

@@ -45,7 +45,7 @@ class SocialAuthController extends Controller
     public function callback(Request $request, SocialProvider $provider, Auditor $auditor): RedirectResponse
     {
         if ($request->filled('error')) {
-            return $this->fail("You cancelled signing in with {$provider->label()}. Choose another way to continue.");
+            return $this->fail(__('You cancelled signing in with :provider. Choose another way to continue.', ['provider' => $provider->label()]));
         }
 
         try {
@@ -55,7 +55,7 @@ class SocialAuthController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->fail("We could not reach {$provider->label()}. Try again, or use your email.");
+            return $this->fail(__('We could not reach :provider. Try again, or use your email.', ['provider' => $provider->label()]));
         }
 
         $email = Str::lower((string) $remote->getEmail()) ?: null;
@@ -72,7 +72,7 @@ class SocialAuthController extends Controller
         $account = $user->socialAccounts()->where('provider', $provider->value)->first();
 
         if ($account && ! $user->hasPassword() && $user->socialAccounts()->count() === 1) {
-            return to_route('account')->withErrors(['social' => "Set a password before you disconnect {$provider->label()}, so you can still sign in."]);
+            return to_route('account')->withErrors(['social' => __('Set a password before you disconnect :provider, so you can still sign in.', ['provider' => $provider->label()])]);
         }
 
         $account?->delete();
@@ -90,34 +90,34 @@ class SocialAuthController extends Controller
             $existing = User::where('email', $email)->first();
 
             if ($existing && ! $verified) {
-                return $this->fail("An account with this email already exists. Log in with your password, then connect {$provider->label()} from your account page.");
+                return $this->fail(__('An account with this email already exists. Log in with your password, then connect :provider from your account page.', ['provider' => $provider->label()]));
             }
             // An account whose email was never confirmed may have been opened by someone else
             // with this address; linking would sign the real owner into it (pre-hijacking).
             if ($existing && ! $existing->hasVerifiedEmail()) {
-                return $this->fail('An account with this email was opened but its email was never confirmed. Use "Forgot password" to take it over with a link sent to this address, then connect '.$provider->label().' from your account page.');
+                return $this->fail(__('An account with this email was opened but its email was never confirmed. Use "Forgot password" to take it over with a link sent to this address, then connect ').$provider->label().__(' from your account page.'));
             }
             $user = $existing;
         }
 
         if (! $user && $email && User::onlyTrashed()->where('email', $email)->exists()) {
-            return $this->fail('This account was closed by our team. Write to '.setting('general.support_email').' to ask about it.');
+            return $this->fail(__('This account was closed by our team. Write to ').setting('general.support_email').__(' to ask about it.'));
         }
 
         if (! $user && ! $email) {
-            return $this->fail("{$provider->label()} did not share an email address with us. Continue with another option, or sign up with your email.");
+            return $this->fail(__(':provider did not share an email address with us. Continue with another option, or sign up with your email.', ['provider' => $provider->label()]));
         }
 
         if ($user?->isSuspended()) {
-            return $this->fail('This account is suspended. Write to '.setting('general.support_email').' if you think this is a mistake.');
+            return $this->fail(__('This account is suspended. Write to ').setting('general.support_email').__(' if you think this is a mistake.'));
         }
 
         if ($user?->isTeamMember()) {
-            return $this->fail('Staff accounts sign in with email and password.');
+            return $this->fail(__('Staff accounts sign in with email and password.'));
         }
 
         if (! $user && ! setting('general.registration_open')) {
-            return $this->fail('New accounts are closed for now. If you already have an account, sign in with the email it uses.');
+            return $this->fail(__('New accounts are closed for now. If you already have an account, sign in with the email it uses.'));
         }
 
         $user = DB::transaction(function () use ($user, $provider, $remote, $email, $verified) {
@@ -153,7 +153,7 @@ class SocialAuthController extends Controller
         $owner = SocialAccount::where('provider', $provider->value)->where('provider_user_id', (string) $remote->getId())->value('user_id');
 
         if ($owner && $owner !== $user->id) {
-            return to_route('account')->withErrors(['social' => "That {$provider->label()} account is already connected to another APXTRACT account."]);
+            return to_route('account')->withErrors(['social' => __('That :provider account is already connected to another APXTRACT account.', ['provider' => $provider->label()])]);
         }
 
         $user->socialAccounts()->updateOrCreate(

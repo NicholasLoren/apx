@@ -26,50 +26,50 @@ class Menu
 
         $groups = [
             [null, [
-                ['overview', 'Overview', 'layout-dashboard', 'dashboard', true],
+                ['overview', __('Overview'), 'layout-dashboard', 'dashboard', true],
             ]],
-            ['Work', [
-                ['service-orders', $own('service-orders.browse', 'Service orders', 'My service orders'), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
-                ['reconciliation', 'Reconciliation', 'scale', 'dashboard.reconciliation', $user->can(Permission::FinanceView->value)],
-                ['money', 'My money', 'wallet', 'dashboard.money', ! $user->isTeamMember()],
-                ['saved', 'Saved', 'bookmark', 'dashboard.saved', ! $user->isTeamMember()],
-                ['invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) ? 'Invoices' : 'My invoices', 'receipt', 'dashboard.invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) || Invoice::where('client_id', $user->id)->exists()],
-                ['sourcing', 'Sourcing briefs', 'list-checks', 'dashboard.sourcing', $user->grant('service-orders.update') === Scope::All || SourcingBrief::where('client_id', $user->id)->whereNotNull('shared_at')->exists()],
-                ['orders', $own('orders.browse', 'Exchange orders', 'My trades'), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],
-                ['consultations', $own('consultations.browse', 'Consultations', 'My consultations'), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
-                ['role-requests', 'Role requests', 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
-                ['moderation', 'Listing moderation', 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
-                ['kyc', 'KYC checks', 'id-card', 'dashboard.kyc', $user->can('kyc.browse')],
-                ['profile-review', 'Profile review', 'badge-check', 'dashboard.profile-review', $user->can(Permission::ProfilesModerate->value)],
+            [__('Work'), [
+                ['service-orders', $own('service-orders.browse', __('Service orders'), __('My service orders')), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
+                ['reconciliation', __('Reconciliation'), 'scale', 'dashboard.reconciliation', $user->can(Permission::FinanceView->value)],
+                ['money', __('My money'), 'wallet', 'dashboard.money', ! $user->isTeamMember()],
+                ['saved', __('Saved'), 'bookmark', 'dashboard.saved', ! $user->isTeamMember()],
+                ['invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) ? __('Invoices') : __('My invoices'), 'receipt', 'dashboard.invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) || Invoice::where('client_id', $user->id)->exists()],
+                ['sourcing', __('Sourcing briefs'), 'list-checks', 'dashboard.sourcing', $user->grant('service-orders.update') === Scope::All || SourcingBrief::where('client_id', $user->id)->whereNotNull('shared_at')->exists()],
+                ['orders', $own('orders.browse', __('Exchange orders'), __('My trades')), 'clipboard-list', 'dashboard.orders', $user->grant('orders.browse') !== null],
+                ['consultations', $own('consultations.browse', __('Consultations'), __('My consultations')), 'message-square', 'dashboard.consultations', $user->grant('consultations.browse') !== null],
+                ['role-requests', __('Role requests'), 'user-check', 'dashboard.role-requests', $user->can(Permission::RoleRequestsDecide->value)],
+                ['moderation', __('Listing moderation'), 'shield-check', 'dashboard.moderation', $user->can(Permission::ListingsModerate->value)],
+                ['kyc', __('KYC checks'), 'id-card', 'dashboard.kyc', $user->can('kyc.browse')],
+                ['profile-review', __('Profile review'), 'badge-check', 'dashboard.profile-review', $user->can(Permission::ProfilesModerate->value)],
             ]],
-            ['Records', [
-                ['listings', $own('listings.browse', 'Listings', 'My listings'), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
-                ['identity', $user->identity_verified_at ? 'Identity: verified' : 'Verify your identity', 'badge-check', 'dashboard.identity', Kyc::open() && ! $user->isTeamMember()],
-                ['profile', 'My profile', 'user-round-pen', 'dashboard.profile', $user->can('profiles.create') || $user->profiles()->exists()],
-                ['minerals', 'Atlas content', 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
-                ['prices', 'Prices', 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
-                ['services', 'Services', 'briefcase', 'dashboard.services', $user->can('services.browse')],
-                ['pages', 'Pages and Help', 'file-text', 'dashboard.pages', $user->can('pages.browse')],
-                ['news', 'Mineral news', 'newspaper', 'dashboard.news', $user->can('news.browse')],
-                ['mines', 'Mines register', 'pickaxe', 'dashboard.mines', $user->can('mines.browse')],
+            [__('Records'), [
+                ['listings', $own('listings.browse', __('Listings'), __('My listings')), 'package', 'dashboard.listings', $user->grant('listings.browse') !== null],
+                ['identity', $user->identity_verified_at ? __('Identity: verified') : __('Verify your identity'), 'badge-check', 'dashboard.identity', Kyc::open() && ! $user->isTeamMember()],
+                ['profile', __('My profile'), 'user-round-pen', 'dashboard.profile', $user->can('profiles.create') || $user->profiles()->exists()],
+                ['minerals', __('Atlas content'), 'gem', 'dashboard.atlas', $user->can('minerals.browse')],
+                ['prices', __('Prices'), 'trending-up', 'dashboard.prices', $user->can('prices.browse')],
+                ['services', __('Services'), 'briefcase', 'dashboard.services', $user->can('services.browse')],
+                ['pages', __('Pages and Help'), 'file-text', 'dashboard.pages', $user->can('pages.browse')],
+                ['news', __('Mineral news'), 'newspaper', 'dashboard.news', $user->can('news.browse')],
+                ['mines', __('Mines register'), 'pickaxe', 'dashboard.mines', $user->can('mines.browse')],
             ]],
-            ['People', [
-                ['users', 'Users', 'users', 'dashboard.users', $user->can('users.browse')],
-                ['invitations', 'Invitations', 'mail', 'dashboard.invitations', $user->can('invitations.browse')],
-                ['roles', 'Roles and permissions', 'shield', 'dashboard.roles', $user->can('roles.browse')],
+            [__('People'), [
+                ['users', __('Users'), 'users', 'dashboard.users', $user->can('users.browse')],
+                ['invitations', __('Invitations'), 'mail', 'dashboard.invitations', $user->can('invitations.browse')],
+                ['roles', __('Roles and permissions'), 'shield', 'dashboard.roles', $user->can('roles.browse')],
             ]],
-            ['Platform', [
-                ['reports', 'Reports', 'chart-column', 'dashboard.reports', $user->can(Permission::ReportsView->value)],
-                ['audit', 'Audit log', 'history', 'dashboard.audit', $user->can('audit.browse')],
-                ['settings', 'Settings', 'settings', Settings::visibleGroups($user) === [] ? 'dashboard.settings.lists' : 'dashboard.settings', Settings::visibleGroups($user) !== [] || Lists::visibleTo($user)],
-                ['trash', 'Trash', 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings', 'pages'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
+            [__('Platform'), [
+                ['reports', __('Reports'), 'chart-column', 'dashboard.reports', $user->can(Permission::ReportsView->value)],
+                ['audit', __('Audit log'), 'history', 'dashboard.audit', $user->can('audit.browse')],
+                ['settings', __('Settings'), 'settings', Settings::visibleGroups($user) === [] ? 'dashboard.settings.lists' : 'dashboard.settings', Settings::visibleGroups($user) !== [] || Lists::visibleTo($user)],
+                ['trash', __('Trash'), 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings', 'pages'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
             ]],
-            ['Design', [
-                ['components', 'Components', 'component', 'styleguide', $user->isTeamMember()],
+            [__('Design'), [
+                ['components', __('Components'), 'component', 'styleguide', $user->isTeamMember()],
             ]],
             // Screens not built yet, with the phase that brings them (docs/IMPLEMENTATION.md).
-            ['Coming later', [
-                ['payments', 'Payments', 'wallet', 'P5', $user->isTeamMember()],
+            [__('Coming later'), [
+                ['payments', __('Payments'), 'wallet', 'P5', $user->isTeamMember()],
             ]],
         ];
 

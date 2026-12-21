@@ -10,7 +10,7 @@
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         <a href="{{ route('experts.show', $c->profile) }}" target="_blank" class="text-[17px] font-bold">{{ $c->profile->name }}</a>
                         <span class="text-sm text-muted-foreground">{{ $c->profile->headline }}</span>
-                        <x-ui.badge :variant="['accepted' => 'success', 'rejected' => 'outline', 'pending' => 'primary'][$c->decision]" class="ml-auto">{{ App\Models\SourcingCandidate::DECISIONS[$c->decision] }}</x-ui.badge>
+                        <x-ui.badge :variant="['accepted' => 'success', 'rejected' => 'outline', 'pending' => 'primary'][$c->decision]" class="ml-auto">{{ __(App\Models\SourcingCandidate::DECISIONS[$c->decision]) }}</x-ui.badge>
                     </div>
                     @if ($c->note) <p class="text-[15px]"><span class="text-muted-foreground">{{ __('Why we suggest them:') }}</span> {{ $c->note }}</p> @endif
                     @if ($c->comment) <p class="text-[15px]"><span class="text-muted-foreground">{{ $team ? __('Client') : __('You') }}:</span> {{ $c->comment }}</p> @endif
@@ -64,7 +64,7 @@
             <dl class="mt-4 grid grid-cols-[90px_1fr] gap-y-1.5 border-t border-border-soft pt-3 text-sm [&>dt]:text-muted-foreground">
                 <dt>{{ __('Reference') }}</dt><dd class="font-mono">{{ $b->reference }}</dd>
                 @if ($team) <dt>{{ __('Client') }}</dt><dd>{{ $b->client?->name ?? 'Deleted account' }}</dd> @endif
-                <dt>{{ __('Status') }}</dt><dd>{{ App\Models\SourcingBrief::STATUSES[$b->status] }}</dd>
+                <dt>{{ __('Status') }}</dt><dd>{{ __(App\Models\SourcingBrief::STATUSES[$b->status]) }}</dd>
                 @if ($b->shared_at) <dt>{{ __('Shared') }}</dt><dd>{{ $b->shared_at->apxDate() }}</dd> @endif
             </dl>
             @unless ($closed)

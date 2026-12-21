@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,7 @@ class Mine extends Model
 {
     use SoftDeletes;
 
+    #[Translatable]
     public const METHODS = ['letter' => 'Signed letter', 'email' => 'Email', 'in-person' => 'In person, witnessed', 'phone' => 'Phone call, noted'];
 
     protected $guarded = ['id'];

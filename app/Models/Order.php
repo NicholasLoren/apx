@@ -189,6 +189,6 @@ class Order extends Model
 
     public static function handoverName(?string $slug): ?string
     {
-        return Listing::FULFILMENT[$slug] ?? $slug;
+        return __(Listing::FULFILMENT[$slug] ?? $slug);
     }
 }

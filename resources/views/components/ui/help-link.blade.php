@@ -5,9 +5,11 @@
     <x-ui.help-link slug="exchange-orders">How ordering works</x-ui.help-link>
     <x-ui.help-link icon-only />
 --}}
-@props(['slug' => null, 'iconOnly' => false, 'label' => 'Help for this page'])
-
-@php $href = App\Support\Content\Help::url($slug); @endphp
+@props(['slug' => null, 'iconOnly' => false, 'label' => null])
+@php
+    $label ??= __('Help for this page');
+    $href = App\Support\Content\Help::url($slug);
+@endphp
 
 @if ($iconOnly)
     <a href="{{ $href }}" aria-label="{{ $label }}" title="{{ $label }}"

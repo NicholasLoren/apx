@@ -90,7 +90,7 @@
                             <label for="pg-body" class="font-semibold">{{ __('Text') }}</label>
                             <span class="flex-1"></span>
                             <div x-data="{ tab: $wire.entangle('tab').live }">
-                                <x-ui.tabs model="tab" :selected="$tab" :items="['write' => 'Write', 'preview' => 'Preview']" :label="__('Write or preview')" controls="pg-body-panel" />
+                                <x-ui.tabs model="tab" :selected="$tab" :items="['write' => __('Write'), 'preview' => __('Preview')]" :label="__('Write or preview')" controls="pg-body-panel" />
                             </div>
                         </div>
                         <div id="pg-body-panel" role="tabpanel">

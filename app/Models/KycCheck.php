@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\KycStatus;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,10 +11,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** One identity check submission (FR-112). Its files are encrypted at rest (KycFile). */
 class KycCheck extends Model
 {
+    #[Translatable]
     public const ID_TYPES = ['national-id' => 'National ID', 'passport' => 'Passport', 'driving-licence' => 'Driving licence'];
 
+    #[Translatable]
     public const ADDRESS_TYPES = ['bank-statement' => 'Bank statement (last three months)', 'utility-bill' => 'Utility bill', 'official-letter' => 'Official letter'];
 
+    #[Translatable]
     public const FILE_KINDS = ['selfie' => 'Selfie', 'identity' => 'Identity document', 'address' => 'Proof of address', 'registration' => 'Company registration'];
 
     protected $guarded = ['id'];

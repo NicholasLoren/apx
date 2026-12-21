@@ -50,12 +50,12 @@ class Enquire extends Component
     protected function messages(): array
     {
         return [
-            'name.required' => 'Enter your name.',
+            'name.required' => __('Enter your name.'),
             'email.required' => 'Enter an email address like name@company.com.',
             'email.email' => 'Enter an email address like name@company.com.',
-            'phone.phone' => 'Check the phone number: choose the country, then type the number, like 772 123456.',
-            'body.required' => 'Write your question for the seller.',
-            'body.min' => 'Tell the seller a little more (at least 20 characters): quantity, delivery, inspection.',
+            'phone.phone' => __('Check the phone number: choose the country, then type the number, like 772 123456.'),
+            'body.required' => __('Write your question for the seller.'),
+            'body.min' => __('Tell the seller a little more (at least 20 characters): quantity, delivery, inspection.'),
         ];
     }
 
@@ -70,14 +70,14 @@ class Enquire extends Component
     {
         $listing = Listing::published()->findOrFail($this->listingId);
         if ($listing->owner_id === auth()->id()) {
-            $this->addError('body', 'This is your own listing.');
+            $this->addError('body', __('This is your own listing.'));
 
             return;
         }
 
         $keys = ['enquiry:'.request()->ip(), 'enquiry:'.request()->ip().':'.$listing->id];
         if (RateLimiter::tooManyAttempts($keys[0], 6) || RateLimiter::tooManyAttempts($keys[1], 2)) {
-            $this->addError('body', 'Too many enquiries from this connection. Try again in an hour.');
+            $this->addError('body', __('Too many enquiries from this connection. Try again in an hour.'));
 
             return;
         }
@@ -92,8 +92,8 @@ class Enquire extends Component
 
         $direct = auth()->user()?->hasVerifiedEmail() && strcasecmp(auth()->user()->email, $data['email']) === 0;
         $this->sent = $direct
-            ? 'Sent. The seller has your message and replies to '.$data['email'].'.'
-            : 'Almost done: we emailed '.$data['email'].' a link. Open it to send your enquiry to the seller.';
+            ? __('Sent. The seller has your message and replies to ').$data['email'].'.'
+            : __('Almost done: we emailed ').$data['email'].__(' a link. Open it to send your enquiry to the seller.');
         $this->reset('body');
     }
 

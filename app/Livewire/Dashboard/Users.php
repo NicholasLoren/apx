@@ -75,8 +75,8 @@ class Users extends Component
         }
         $skipped = count($this->selectedIds()) - count($moved);
         $this->selected = [];
-        $this->toast((count($moved) === 1 ? '1 person' : count($moved).' people').' moved to the trash and signed out.'
-            .($skipped ? " {$skipped} you may not manage stayed." : ''), $moved);
+        $this->toast((count($moved) === 1 ? __('1 person') : count($moved).' people').__(' moved to the trash and signed out.')
+            .($skipped ? __(' :skipped you may not manage stayed.', ['skipped' => $skipped]) : ''), $moved);
     }
 
     protected function restoreTrashed(array $ids): int
@@ -108,7 +108,7 @@ class Users extends Component
         $this->validate([
             'bulkMode' => ['required', 'in:add,remove'],
             'bulkRole' => ['required', 'in:'.implode(',', $allowed)],
-        ], ['bulkRole.required' => 'Choose a role.', 'bulkRole.in' => 'Choose a role you are allowed to give.']);
+        ], ['bulkRole.required' => __('Choose a role.'), 'bulkRole.in' => __('Choose a role you are allowed to give.')]);
 
         $done = 0;
         foreach (User::with('roles')->whereKey($this->selectedIds())->get() as $user) {
@@ -124,14 +124,14 @@ class Users extends Component
         }
         $label = Role::from($this->bulkRole)->label();
         [$this->bulkRoles, $this->bulkRole, $this->selected] = [false, '', []];
-        $this->toast($done === 0 ? 'No roles changed.' : ($this->bulkMode === 'add' ? "{$label} added to " : "{$label} removed from ").($done === 1 ? '1 person.' : "{$done} people."));
+        $this->toast($done === 0 ? __('No roles changed.') : ($this->bulkMode === 'add' ? __(':value added to ', ['value' => $label]) : __(':value removed from ', ['value' => $label])).($done === 1 ? __('1 person.') : __(':done people.', ['done' => $done])));
     }
 
     public function suspend(int $id, bool $suspend, UserAdmin $admin): void
     {
         $user = User::findOrFail($id);
         $admin->suspend(auth()->user(), $user, $suspend);
-        $this->toast($suspend ? "{$user->name} is suspended and signed out everywhere." : "{$user->name} can sign in again.");
+        $this->toast($suspend ? __(':name is suspended and signed out everywhere.', ['name' => $user->name]) : __(':name can sign in again.', ['name' => $user->name]));
     }
 
     public function trash(int $id, UserAdmin $admin): void
@@ -140,7 +140,7 @@ class Users extends Component
         $admin->trash(auth()->user(), $user);
         $this->viewing = null;
         $this->selected = array_values(array_diff($this->selectedIds(), [$id]));
-        $this->toast("{$user->name} moved to the trash and signed out.", [$user->id]);
+        $this->toast(__(':name moved to the trash and signed out.', ['name' => $user->name]), [$user->id]);
     }
 
     protected function exportPermission(): string
@@ -161,12 +161,12 @@ class Users extends Component
     protected function exportColumns(): array
     {
         return [
-            'name' => ['Name', fn ($u) => $u->name],
-            'email' => ['Email', fn ($u) => $u->email],
-            'roles' => ['Roles', fn ($u) => $u->getRoleNames()->implode(', ')],
-            'status' => ['Status', fn ($u) => $this->statusOf($u)],
-            'joined' => ['Joined', fn ($u) => $u->created_at?->toDateString()],
-            'seen' => ['Last seen (UTC)', fn ($u) => $u->last_seen_at?->toDateTimeString()],
+            'name' => [__('Name'), fn ($u) => $u->name],
+            'email' => [__('Email'), fn ($u) => $u->email],
+            'roles' => [__('Roles'), fn ($u) => $u->getRoleNames()->implode(', ')],
+            'status' => [__('Status'), fn ($u) => $this->statusOf($u)],
+            'joined' => [__('Joined'), fn ($u) => $u->created_at?->toDateString()],
+            'seen' => [__('Last seen (UTC)'), fn ($u) => $u->last_seen_at?->toDateTimeString()],
             'id' => ['ID', fn ($u) => $u->id],
         ];
     }
@@ -206,7 +206,7 @@ class Users extends Component
         $actor = auth()->user();
         $viewed = $this->viewing ? User::with('roles', 'socialAccounts')->find($this->viewing) : null;
 
-        $tabs = ['' => 'All', 'staff' => 'Team', 'active' => 'Active', 'unverified' => 'Unverified', 'suspended' => 'Suspended'];
+        $tabs = ['' => __('All'), 'staff' => __('Team'), 'active' => __('Active'), 'unverified' => __('Unverified'), 'suspended' => __('Suspended')];
         $roleCounts = Role::cases();
         $byRole = $this->withStatus($this->base(false), $this->status)->join('model_has_roles', fn ($j) => $j->on('model_has_roles.model_id', '=', 'users.id')
             ->where('model_has_roles.model_type', (new User)->getMorphClass()))

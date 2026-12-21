@@ -42,7 +42,7 @@ class Kyc
     public static function ensureVerified(User $user, string $field, string $what): void
     {
         if (self::enforced() && ! $user->identity_verified_at) {
-            throw ValidationException::withMessages([$field => "Verify your identity before you {$what}. It takes a few minutes: Dashboard → Verify your identity."]);
+            throw ValidationException::withMessages([$field => __('Verify your identity before you :what. It takes a few minutes: Dashboard → Verify your identity.', ['what' => $what])]);
         }
     }
 
@@ -58,24 +58,24 @@ class Kyc
     public function submit(User $user, array $data, array $files): KycCheck
     {
         if (! self::open()) {
-            throw ValidationException::withMessages(['kyc' => 'Identity checks are not open yet.']);
+            throw ValidationException::withMessages(['kyc' => __('Identity checks are not open yet.')]);
         }
         $latest = self::latest($user);
         if ($latest?->status === KycStatus::Pending) {
-            throw ValidationException::withMessages(['kyc' => 'Your check is being reviewed. You can send a new one once it is decided.']);
+            throw ValidationException::withMessages(['kyc' => __('Your check is being reviewed. You can send a new one once it is decided.')]);
         }
         $expires = filled($data['id_expires_on'] ?? null) ? Carbon::parse($data['id_expires_on']) : null;
         if ($expires && $expires->isBefore(today())) {
-            throw ValidationException::withMessages(['idExpiresOn' => 'This document has expired. Use one that is still valid.']);
+            throw ValidationException::withMessages(['idExpiresOn' => __('This document has expired. Use one that is still valid.')]);
         }
         $dated = filled($data['address_dated'] ?? null) ? Carbon::parse($data['address_dated']) : null;
         if (! $dated || $dated->isAfter(today()) || $dated->isBefore(today()->subMonths(3))) {
-            throw ValidationException::withMessages(['addressDated' => 'The proof of address must be dated within the last three months.']);
+            throw ValidationException::withMessages(['addressDated' => __('The proof of address must be dated within the last three months.')]);
         }
         $required = ['selfie', 'identity', 'address', ...($data['kind'] === 'company' ? ['registration'] : [])];
         foreach ($required as $kind) {
             if (! ($files[$kind] ?? null) instanceof UploadedFile) {
-                throw ValidationException::withMessages([$kind => 'Add the '.strtolower(KycCheck::FILE_KINDS[$kind]).'.']);
+                throw ValidationException::withMessages([$kind => __('Add the :file.', ['file' => strtolower(__(KycCheck::FILE_KINDS[$kind]))])]);
             }
         }
 
@@ -115,15 +115,15 @@ class Kyc
             throw new AuthorizationException;
         }
         if ($check->status !== KycStatus::Pending) {
-            throw ValidationException::withMessages(['decision' => 'This check has already been decided.']);
+            throw ValidationException::withMessages(['decision' => __('This check has already been decided.')]);
         }
         $status = match ($outcome) {
             'verified' => KycStatus::Verified, 'rejected' => KycStatus::Rejected, 'more_info' => KycStatus::MoreInfo,
-            default => throw ValidationException::withMessages(['decision' => 'Choose a decision.']),
+            default => throw ValidationException::withMessages(['decision' => __('Choose a decision.')]),
         };
         $reason = trim((string) $reason);
         if ($status !== KycStatus::Verified && mb_strlen($reason) < 10) {
-            throw ValidationException::withMessages(['reason' => 'Tell them what to fix, in at least 10 characters: they see this.']);
+            throw ValidationException::withMessages(['reason' => __('Tell them what to fix, in at least 10 characters: they see this.')]);
         }
 
         return DB::transaction(function () use ($officer, $check, $status, $reason) {
@@ -134,7 +134,7 @@ class Kyc
                 Reputation::forget($user); // the level badge (FR-113)
                 // An earlier verified check is replaced: its files go at the next prune.
                 $user->kycChecks()->where('id', '!=', $check->id)->where('status', KycStatus::Verified->value)
-                    ->update(['status' => KycStatus::Expired->value, 'decided_at' => now(), 'reason' => 'Replaced by a newer check.']);
+                    ->update(['status' => KycStatus::Expired->value, 'decided_at' => now(), 'reason' => __('Replaced by a newer check.')]);
             }
             $this->auditor->record('kyc.decided', $check, ['outcome' => $status->value]);
             if (! $user->trashed()) {
@@ -154,7 +154,7 @@ class Kyc
         $counts = ['reminded' => 0, 'expired' => 0];
         KycCheck::where('status', KycStatus::Verified->value)->whereNotNull('id_expires_on')->with('user')->each(function (KycCheck $check) use (&$counts) {
             if ($check->id_expires_on->isBefore(today())) {
-                $check->update(['status' => KycStatus::Expired, 'reason' => 'The identity document expired on '.$check->id_expires_on->apxDate().'.']);
+                $check->update(['status' => KycStatus::Expired, 'reason' => __('The identity document expired on ').$check->id_expires_on->apxDate().'.']);
                 $check->user?->forceFill(['identity_verified_at' => null])->save();
                 Reputation::forget($check->user);
                 $check->user?->notify(new KycUpdated($check, 'expired'));

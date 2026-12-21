@@ -86,7 +86,7 @@ class Consultations extends Component
             }
         }
         $this->selected = [];
-        $this->toast((count($moved) === 1 ? '1 consultation' : count($moved).' consultations').' moved to the trash.', $moved);
+        $this->toast((count($moved) === 1 ? __('1 consultation') : count($moved).' consultations').__(' moved to the trash.'), $moved);
     }
 
     protected function restoreTrashed(array $ids): int
@@ -112,7 +112,7 @@ class Consultations extends Component
     {
         $user = auth()->user();
         abort_unless($user->grant('consultations.update') === Scope::All && $user->isTeamMember(), 403);
-        $this->validate(['assignTo' => ['required', Rule::in($this->teamIds()->map(fn ($id) => (string) $id)->all())]], ['assignTo.required' => 'Choose who takes them.']);
+        $this->validate(['assignTo' => ['required', Rule::in($this->teamIds()->map(fn ($id) => (string) $id)->all())]], ['assignTo.required' => __('Choose who takes them.')]);
 
         $n = 0;
         foreach (Consultation::whereKey($this->selectedIds())->get() as $c) {
@@ -121,7 +121,7 @@ class Consultations extends Component
         }
         $name = User::find((int) $this->assignTo)?->name;
         [$this->assigning, $this->assignTo, $this->selected] = [false, '', []];
-        $this->toast(($n === 1 ? '1 consultation' : "{$n} consultations")." assigned to {$name}.");
+        $this->toast(($n === 1 ? __('1 consultation') : __(':n consultations', ['n' => $n])).__(' assigned to :name.', ['name' => $name]));
     }
 
     public function updatedViewing(): void
@@ -133,7 +133,7 @@ class Consultations extends Component
     {
         $c = $this->consultation((int) $this->viewing, 'consultations.update');
         $this->saveForm($c, $auditor);
-        $this->toast("Consultation #{$c->id} saved.");
+        $this->toast(__('Consultation #:id saved.', ['id' => $c->id]));
         $this->viewing = null;
     }
 
@@ -144,7 +144,7 @@ class Consultations extends Component
         $auditor->record('consultation.trashed', $c);
         $this->viewing = null;
         $this->selected = array_values(array_diff($this->selectedIds(), [$id]));
-        $this->toast("Consultation #{$c->id} moved to the trash.", [$c->id]);
+        $this->toast(__('Consultation #:id moved to the trash.', ['id' => $c->id]), [$c->id]);
     }
 
     protected function exportPermission(): string
@@ -168,17 +168,17 @@ class Consultations extends Component
 
         return array_filter([
             'ref' => ['ID', fn ($c) => $c->id],
-            'received' => ['Received ('.Format::zone().')', fn ($c) => $c->created_at->timezone(setting('formats.timezone'))->toDateTimeString()],
-            'name' => ['Name', fn ($c) => $c->name],
-            'email' => ['Email', fn ($c) => $c->email],
-            'service' => ['Service', fn ($c) => $c->serviceLabel()],
-            'status' => ['Status', fn ($c) => $c->status->label()],
-            'owner' => $team ? ['Owner', fn ($c) => $c->assignee?->name] : ['Booked for ('.Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString()],
-            'booked' => $team ? ['Booked for ('.Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString(), false] : null,
-            'expert' => ['Professional', fn ($c) => $c->expertLabel(), false],
-            'preferred' => ['Preferred time ('.Format::zone().')', fn ($c) => $c->preferred_at?->timezone(setting('formats.timezone'))->toDateTimeString(), false],
-            'meeting' => ['Meeting', fn ($c) => $c->meeting(), false],
-            'details' => ['Details', fn ($c) => $c->details, false],
+            'received' => [__('Received (').Format::zone().')', fn ($c) => $c->created_at->timezone(setting('formats.timezone'))->toDateTimeString()],
+            'name' => [__('Name'), fn ($c) => $c->name],
+            'email' => [__('Email'), fn ($c) => $c->email],
+            'service' => [__('Service'), fn ($c) => $c->serviceLabel()],
+            'status' => [__('Status'), fn ($c) => $c->status->label()],
+            'owner' => $team ? [__('Owner'), fn ($c) => $c->assignee?->name] : [__('Booked for (').Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString()],
+            'booked' => $team ? [__('Booked for (').Format::zone().')', fn ($c) => $c->booked_for?->timezone(setting('formats.timezone'))->toDateTimeString(), false] : null,
+            'expert' => [__('Professional'), fn ($c) => $c->expertLabel(), false],
+            'preferred' => [__('Preferred time (').Format::zone().')', fn ($c) => $c->preferred_at?->timezone(setting('formats.timezone'))->toDateTimeString(), false],
+            'meeting' => [__('Meeting'), fn ($c) => $c->meeting(), false],
+            'details' => [__('Details'), fn ($c) => $c->details, false],
         ]);
     }
 
@@ -213,7 +213,7 @@ class Consultations extends Component
         $team = $user->grant('consultations.browse') === Scope::All;
         $base = Consultation::query()->when(! $team, fn ($q) => $q->where('user_id', $user->id));
 
-        $tabs = ['all' => 'All', 'open' => 'Open'] + ($team ? ['mine' => 'Assigned to me', 'unassigned' => 'Unassigned'] : [])
+        $tabs = ['all' => __('All'), 'open' => __('Open')] + ($team ? ['mine' => __('Assigned to me'), 'unassigned' => __('Unassigned')] : [])
             + collect(ConsultationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all();
         $counts = [
             'all' => (clone $base)->count(),
@@ -232,7 +232,7 @@ class Consultations extends Component
             'team' => $team,
             'serviceFacet' => collect(Lists::names('services'))->map(fn ($label, $key) => [$key, $label, $serviceCounts[$key] ?? 0])->values()->all(),
             'ownerFacet' => $team ? array_merge(
-                [['none', 'Unassigned', $ownerCounts[''] ?? 0]],
+                [['none', __('Unassigned'), $ownerCounts[''] ?? 0]],
                 $ownerNames->map(fn ($name, $id) => [(string) $id, $name, $ownerCounts[(string) $id] ?? 0])->values()->all(),
             ) : [],
             'trashed' => $user->grant('consultations.restore')

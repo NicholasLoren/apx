@@ -23,7 +23,7 @@
 
     <div class="mx-auto grid max-w-[1240px] gap-6 px-[max(16px,3vw)] pb-14 md:grid-cols-2">
         @forelse ($sections as $section => $articles)
-            <x-ui.card :title="App\Models\Page::SECTIONS[$section] ?? 'More help'">
+            <x-ui.card :title="isset(App\Models\Page::SECTIONS[$section]) ? __(App\Models\Page::SECTIONS[$section]) : __('More help')">
                 <ul class="grid gap-4">
                     @foreach ($articles as $article)
                         <li>

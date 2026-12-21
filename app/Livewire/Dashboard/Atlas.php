@@ -97,7 +97,7 @@ class Atlas extends Component
             $auditor->record('mineral.created', $mineral, ['title' => $mineral->name]);
             $this->creating = false;
             $this->slug = $mineral->slug;
-            $message = $mineral->name.' added to the atlas.';
+            $message = $mineral->name.__(' added to the atlas.');
         } else {
             $before = $mineral->only(array_keys($data));
             $districtsBefore = $mineral->districts()->pluck('name')->all();
@@ -114,7 +114,7 @@ class Atlas extends Component
             if ($changes) {
                 $auditor->record('mineral.updated', $mineral, ['title' => $mineral->name, 'changes' => $changes]);
             }
-            $message = $changes ? $mineral->name.' saved.' : 'No changes to save.';
+            $message = $changes ? $mineral->name.' saved.' : __('No changes to save.');
         }
 
         $this->loadForm();
@@ -128,7 +128,7 @@ class Atlas extends Component
         $mb = (int) setting('uploads.photo_mb', 10);
         $this->validate(
             ['photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:'.$mb * 1024, 'dimensions:min_width=400,min_height=400,max_width=10000,max_height=10000']],
-            ['photo.max' => "The photo can be up to $mb MB.", 'photo.dimensions' => 'The photo needs to be at least 400 × 400 pixels.'],
+            ['photo.max' => __('The photo can be up to :mb MB.', ['mb' => $mb]), 'photo.dimensions' => __('The photo needs to be at least 400 × 400 pixels.')],
         );
 
         $mineral->addMedia(WebpImage::make($this->photo->getRealPath(), 1600))
@@ -151,7 +151,7 @@ class Atlas extends Component
                     $fail($problem);
                 }
             }]],
-            ['model3d.extensions' => 'Upload the 3D model as a .glb file (binary glTF).', 'model3d.max' => "The 3D model can be up to $mb MB."],
+            ['model3d.extensions' => __('Upload the 3D model as a .glb file (binary glTF).'), 'model3d.max' => __('The 3D model can be up to :mb MB.', ['mb' => $mb])],
         );
 
         $mineral->addMedia($this->model3d->getRealPath())->usingFileName(Str::random(40).'.glb')
@@ -269,7 +269,7 @@ class Atlas extends Component
 
     private function attributes(): array
     {
-        return ['form.name' => 'name', 'form.mineral_group_id' => 'group', 'form.districts.*' => 'district', 'form.resource' => 'stated resource', 'form.source' => 'source'];
+        return ['form.name' => 'name', 'form.mineral_group_id' => 'group', 'form.districts.*' => 'district', 'form.resource' => __('stated resource'), 'form.source' => 'source'];
     }
 
     private function uniqueSlug(string $name): string

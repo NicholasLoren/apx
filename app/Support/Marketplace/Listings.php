@@ -51,15 +51,15 @@ class Listings
         $listing->loadMissing('type', 'minerals', 'intentRows');
 
         return array_values(array_filter([
-            mb_strlen((string) $listing->title) < 10 ? 'a title of at least 10 characters' : null,
-            mb_strlen(strip_tags((string) $listing->body)) < 80 ? 'a description of at least 80 characters' : null,
-            ! $listing->district_id ? 'the district' : null,
-            $listing->intentRows->isEmpty() ? 'what you offer: sale, lease or joint venture' : null,
-            $listing->type?->slug !== 'equipment' && $listing->minerals->isEmpty() ? 'at least one mineral' : null,
-            $listing->getMedia('images')->isEmpty() ? 'at least one photo' : null,
+            mb_strlen((string) $listing->title) < 10 ? __('a title of at least 10 characters') : null,
+            mb_strlen(strip_tags((string) $listing->body)) < 80 ? __('a description of at least 80 characters') : null,
+            ! $listing->district_id ? __('the district') : null,
+            $listing->intentRows->isEmpty() ? __('what you offer: sale, lease or joint venture') : null,
+            $listing->type?->slug !== 'equipment' && $listing->minerals->isEmpty() ? __('at least one mineral') : null,
+            $listing->getMedia('images')->isEmpty() ? __('at least one photo') : null,
             // FR-48: an offer that can be ordered needs its trading terms.
-            $listing->isOrderableType() && ! $listing->payment_methods ? 'how buyers can pay' : null,
-            $listing->isOrderableType() && ! $listing->fulfilment ? 'how the goods change hands' : null,
+            $listing->isOrderableType() && ! $listing->payment_methods ? __('how buyers can pay') : null,
+            $listing->isOrderableType() && ! $listing->fulfilment ? __('how the goods change hands') : null,
             ...self::missingDocuments($listing),
         ]));
     }
@@ -70,7 +70,7 @@ class Listings
         $have = $listing->getMedia('documents')->map(fn ($m) => $m->getCustomProperty('kind', 'other'))->all();
         $names = Lists::names('document-kinds');
 
-        return array_values(array_map(fn ($k) => 'a PDF of the '.mb_strtolower($names[$k] ?? $k),
+        return array_values(array_map(fn ($k) => __('a PDF of the ').mb_strtolower($names[$k] ?? $k),
             array_diff($listing->type?->required_documents ?? [], $have)));
     }
 
@@ -78,14 +78,14 @@ class Listings
     {
         $this->ownerGuard($owner, $listing, 'listings.update');
         if (! $listing->status->editable()) {
-            throw ValidationException::withMessages(['listing' => 'Only drafts and rejected listings can be submitted.']);
+            throw ValidationException::withMessages(['listing' => __('Only drafts and rejected listings can be submitted.')]);
         }
         if (! $owner->hasVerifiedEmail()) {
-            throw ValidationException::withMessages(['listing' => 'Verify your email address before submitting a listing.']);
+            throw ValidationException::withMessages(['listing' => __('Verify your email address before submitting a listing.')]);
         }
-        Kyc::ensureVerified($owner, 'listing', 'submit a listing'); // FR-112
+        Kyc::ensureVerified($owner, 'listing', __('submit a listing')); // FR-112
         if ($missing = static::missing($listing)) {
-            throw ValidationException::withMessages(['listing' => 'Add '.implode(', ', $missing).' before submitting.']);
+            throw ValidationException::withMessages(['listing' => __('Add ').implode(', ', $missing).__(' before submitting.')]);
         }
 
         $listing->forceFill(['status' => ListingStatus::Pending, 'submitted_at' => now()])->save();
@@ -108,7 +108,7 @@ class Listings
     {
         $this->moderatorGuard($moderator, $listing);
         if ($listing->status !== ListingStatus::Pending) {
-            throw ValidationException::withMessages(['listing' => 'Only listings in review can be approved.']);
+            throw ValidationException::withMessages(['listing' => __('Only listings in review can be approved.')]);
         }
 
         $listing->forceFill([
@@ -124,7 +124,7 @@ class Listings
         $this->moderatorGuard($moderator, $listing);
         $this->needsReason($reason);
         if ($listing->status !== ListingStatus::Pending) {
-            throw ValidationException::withMessages(['listing' => 'Only listings in review can be rejected.']);
+            throw ValidationException::withMessages(['listing' => __('Only listings in review can be rejected.')]);
         }
 
         $listing->forceFill(['status' => ListingStatus::Rejected, 'rejection_reason' => trim($reason), 'moderated_by' => $moderator->id])->save();
@@ -137,7 +137,7 @@ class Listings
         $this->moderatorGuard($moderator, $listing);
         $this->needsReason($reason);
         if ($listing->status !== ListingStatus::Approved) {
-            throw ValidationException::withMessages(['listing' => 'Only live listings can be taken down.']);
+            throw ValidationException::withMessages(['listing' => __('Only live listings can be taken down.')]);
         }
 
         $listing->forceFill([
@@ -156,7 +156,7 @@ class Listings
     private function needsReason(string $reason): void
     {
         if (mb_strlen(trim($reason)) < 10) {
-            throw ValidationException::withMessages(['reason' => 'Give a reason the seller can act on (at least 10 characters).']);
+            throw ValidationException::withMessages(['reason' => __('Give a reason the seller can act on (at least 10 characters).')]);
         }
     }
 

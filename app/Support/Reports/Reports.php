@@ -11,6 +11,7 @@ use App\Models\Profile;
 use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Support\Format;
+use App\Support\Strings\Translatable;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -22,8 +23,10 @@ use Illuminate\Support\Collection;
  */
 class Reports
 {
+    #[Translatable]
     public const GRAINS = ['month' => 'By month', 'quarter' => 'By quarter', 'year' => 'By year'];
 
+    #[Translatable]
     public const COUNTS = [
         'users' => 'People who signed up',
         'verified' => 'Identities verified',
@@ -38,6 +41,7 @@ class Reports
         'sellers' => 'Sellers with an agreed order',
     ];
 
+    #[Translatable]
     public const MONEY = [
         'exchange_value' => 'Value of completed exchange orders',
         'service_fees' => 'Fees on approved service orders',
@@ -72,15 +76,15 @@ class Reports
             'services' => fn () => $between(ServiceOrder::withTrashed(), 'approved_at')->pluck('approved_at'),
         ];
         foreach ($sources as $key => $source) {
-            $rows[$key] = ['label' => self::COUNTS[$key]] + $count($source());
+            $rows[$key] = ['label' => __(self::COUNTS[$key])] + $count($source());
         }
         // FR-125: orders started, and distinct buyers and sellers who agreed an order, per period.
-        $rows['orders_started'] = ['label' => self::COUNTS['orders_started']] + $count($between(Order::query(), 'created_at')->pluck('created_at'));
+        $rows['orders_started'] = ['label' => __(self::COUNTS['orders_started'])] + $count($between(Order::query(), 'created_at')->pluck('created_at'));
         $agreed = $between(Order::query(), 'agreed_at')->get(['agreed_at', 'buyer_id', 'seller_id']);
         foreach (['buyers' => 'buyer_id', 'sellers' => 'seller_id'] as $key => $col) {
             $by = $agreed->groupBy(fn ($o) => $bucket($o->agreed_at))->map(fn ($g) => $g->pluck($col)->unique()->count());
             $values = array_map(fn ($p) => (int) ($by[$p] ?? 0), $periods);
-            $rows[$key] = ['label' => self::COUNTS[$key], 'values' => $values, 'total' => $agreed->pluck($col)->unique()->count()];
+            $rows[$key] = ['label' => __(self::COUNTS[$key]), 'values' => $values, 'total' => $agreed->pluck($col)->unique()->count()];
         }
 
         if ($money) {
@@ -92,7 +96,7 @@ class Reports
                         $by[$p] = ($by[$p] ?? 0) + (int) $r->{$amountCol};
                     }
                     $values = array_map(fn ($p) => Format::money((int) ($by[$p] ?? 0), $currency), $periods);
-                    $rows[$label.'_'.$currency] = ['label' => self::MONEY[$label].' ('.$currency.')', 'values' => $values, 'total' => Format::money((int) array_sum($by), $currency), 'money' => true];
+                    $rows[$label.'_'.$currency] = ['label' => __(self::MONEY[$label]).' ('.$currency.')', 'values' => $values, 'total' => Format::money((int) array_sum($by), $currency), 'money' => true];
                 }
             };
             $sum($between(Order::query(), 'completed_at')->whereNotNull('total_minor')->get(['completed_at', 'total_minor', 'currency']), 'completed_at', 'total_minor', 'exchange_value');
@@ -105,7 +109,7 @@ class Reports
                         $p = $bucket($o->completed_at);
                         $by[$p] = ($by[$p] ?? 0) + (int) $o->total_minor;
                     }
-                    $rows['exchange_type_'.$type.'_'.$currency] = ['label' => 'Completed '.mb_strtolower($type).' orders ('.$currency.')', 'values' => array_map(fn ($p) => Format::money((int) ($by[$p] ?? 0), $currency), $periods),
+                    $rows['exchange_type_'.$type.'_'.$currency] = ['label' => __('Completed ').mb_strtolower($type).__(' orders (').$currency.')', 'values' => array_map(fn ($p) => Format::money((int) ($by[$p] ?? 0), $currency), $periods),
                         'total' => Format::money((int) array_sum($by), $currency), 'money' => true];
                 }
             }
@@ -130,7 +134,7 @@ class Reports
     /** @return list<list<string>> rows for a spreadsheet, headings first */
     public function table(array $report): array
     {
-        $out = [array_merge(['Figure'], $report['periods'], ['Total'])];
+        $out = [array_merge([__('Figure')], $report['periods'], [__('Total')])];
         foreach ($report['rows'] as $row) {
             $out[] = array_merge([$row['label']], array_map('strval', $row['values']), [(string) $row['total']]);
         }

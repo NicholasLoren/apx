@@ -36,6 +36,9 @@ it('finds text between tags and in text attributes, and leaves code alone', func
 it('lists the strings and writes a fake language that marks every one', function () {
     $keys = Catalogue::keys();
     expect($keys)->toContain('Request consultation')->toContain('Actions for :title')
+        ->toContain('Waiting for payment')     // a label in a #[Translatable] constant (Invoice::STATUSES)
+        ->toContain('Particle size distribution')  // nested in Listing::FIELDS
+        ->not->toContain('select')              // field types in the same constant are not text
         ->and(Catalogue::pseudo('Choose a :thing'))->toBe('[Çĥööšé á :thing]');
 
     $this->artisan('apx:strings --pseudo')->assertSuccessful();

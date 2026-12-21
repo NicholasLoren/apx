@@ -45,7 +45,7 @@
             </div>
 
             <x-apx.specimen-viewer
-                image="copper" name="Native copper" district="Kasese district" :href="route('atlas.show', 'copper')"
+                image="copper" name="Native copper" :district="__('Kasese district')" :href="route('atlas.show', 'copper')"
                 :facts="['Formula' => 'Cu', 'Hardness' => '2.5–3', 'Density' => '8.9 g/cm³', 'Stated resource' => '6.5 Mt @ 1.77%']"
                 :price="HomeContent::price($copper['price'], $copper['unit'])" :change="$copper['change']" />
         </div>

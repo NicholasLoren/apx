@@ -19,7 +19,7 @@ class Brand
         [$light, $dark] = [$hex(setting('branding.accent'), '#337ab7'), $hex(setting('branding.accent_dark'), '#2563eb')];
         if ($light !== '#337ab7' || $dark !== '#2563eb') {
             $vars['--apx-cta'] = "light-dark($light, $dark)";
-            $vars['--apx-cta-hover'] = 'color-mix(in oklab, var(--apx-cta) 82%, black)';
+            $vars['--apx-cta-hover'] = __('color-mix(in oklab, var(--apx-cta) 82%, black)');
             $vars['--apx-cta-ink'] = 'light-dark('.self::ink($light).', '.self::ink($dark).')';
         }
         foreach (['body' => 'font_body', 'heading' => 'font_heading', 'mono' => 'font_mono'] as $role => $key) {

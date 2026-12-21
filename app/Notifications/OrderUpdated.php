@@ -24,26 +24,26 @@ class OrderUpdated extends Notification
 
     private function headline(): string
     {
-        $who = $this->actor?->name ?? 'The other side';
+        $who = $this->actor?->name ?? __('The other side');
 
         return match ($this->event) {
-            'placed' => "New order from {$who}",
-            'proposed' => "{$who} proposed new terms",
-            'agreed' => 'Terms agreed: next, payment',
-            'payment_details' => 'Payment details added',
-            'payment_details_changed' => 'Warning: payment details changed',
-            'paid' => "{$who} recorded a payment",
-            'payment_confirmed' => 'Payment received by the seller',
-            'payment_not_received' => 'The seller has not received your payment',
-            'payment_due' => 'Payment due by '.$this->order->pay_by?->apxDate(),
-            'payment_overdue' => 'The date to pay by has passed',
-            'cancelled' => 'Order cancelled',
-            'fulfilled' => 'Order handed over: please inspect',
-            'completed' => 'Order complete',
-            'disputed' => $this->forTeam ? 'Order disputed: needs the team' : 'Order disputed',
-            'resolved' => 'Dispute settled',
-            'reported' => 'A message was reported',
-            default => "New message from {$who}",
+            'placed' => __('New order from :who', ['who' => $who]),
+            'proposed' => __(':who proposed new terms', ['who' => $who]),
+            'agreed' => __('Terms agreed: next, payment'),
+            'payment_details' => __('Payment details added'),
+            'payment_details_changed' => __('Warning: payment details changed'),
+            'paid' => __(':who recorded a payment', ['who' => $who]),
+            'payment_confirmed' => __('Payment received by the seller'),
+            'payment_not_received' => __('The seller has not received your payment'),
+            'payment_due' => __('Payment due by ').$this->order->pay_by?->apxDate(),
+            'payment_overdue' => __('The date to pay by has passed'),
+            'cancelled' => __('Order cancelled'),
+            'fulfilled' => __('Order handed over: please inspect'),
+            'completed' => __('Order complete'),
+            'disputed' => $this->forTeam ? __('Order disputed: needs the team') : __('Order disputed'),
+            'resolved' => __('Dispute settled'),
+            'reported' => __('A message was reported'),
+            default => __('New message from :who', ['who' => $who]),
         };
     }
 
@@ -66,11 +66,11 @@ class OrderUpdated extends Notification
         $o = $this->order;
 
         return Mail::make()->subject($this->headline().": {$o->reference}")
-            ->greeting("Hello {$notifiable->name},")
-            ->line($this->headline().' on order '.$o->reference.', '.Mail::text($o->title).'.')
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line($this->headline().__(' on order ').$o->reference.', '.Mail::text($o->title).'.')
             ->line($this->event === 'payment_details_changed'
-                ? 'If you have not paid yet, confirm the new details with the seller by a phone number you already know before you pay. Changed bank details are the most common way payments are stolen.'
-                : 'Open the order to see the details and reply. Keep the conversation in the order chat, so it stays on record if anything goes wrong.')
-            ->action('Open the order', route('dashboard.orders.show', $o));
+                ? __('If you have not paid yet, confirm the new details with the seller by a phone number you already know before you pay. Changed bank details are the most common way payments are stolen.')
+                : __('Open the order to see the details and reply. Keep the conversation in the order chat, so it stays on record if anything goes wrong.'))
+            ->action(__('Open the order'), route('dashboard.orders.show', $o));
     }
 }

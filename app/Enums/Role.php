@@ -36,12 +36,12 @@ enum Role: string
     public function label(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Super admin',
-            self::Staff => 'Staff moderator',
-            self::Analyst => 'Market analyst',
-            self::KycOfficer => 'KYC officer',
-            self::FinanceOfficer => 'Finance officer',
-            self::EquipmentSupplier => 'Equipment supplier',
+            self::SuperAdmin => __('Super admin'),
+            self::Staff => __('Staff moderator'),
+            self::Analyst => __('Market analyst'),
+            self::KycOfficer => __('KYC officer'),
+            self::FinanceOfficer => __('Finance officer'),
+            self::EquipmentSupplier => __('Equipment supplier'),
             default => ucfirst($this->value),
         };
     }
@@ -49,17 +49,17 @@ enum Role: string
     public function describe(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Owns the platform. Passes every check and is the only role that manages admins and roles.',
-            self::Admin => 'Runs the platform day to day. Cannot change roles, invite admins or change how long data is kept.',
-            self::Staff => 'Works the queues: consultations, service orders, listing and profile moderation.',
-            self::KycOfficer => 'Checks identities: opens KYC documents and decides each check (D-24).',
-            self::FinanceOfficer => 'Follows the money: payments on orders, disputes and their settlement (D-24).',
-            self::EquipmentSupplier => 'Sells or hires out mining equipment on the marketplace. Needs KYC.',
-            self::Analyst => 'Keeps prices, atlas content and mineral news up to date.',
-            self::Professional => 'Geologist, lawyer or specialist with a public expert profile. Needs KYC.',
-            self::Company => 'Company profile and team. Needs KYC.',
-            self::Lister => 'Posts marketplace listings. Needs KYC.',
-            self::Client => 'Every account that signs up. Books and enquires.',
+            self::SuperAdmin => __('Owns the platform. Passes every check and is the only role that manages admins and roles.'),
+            self::Admin => __('Runs the platform day to day. Cannot change roles, invite admins or change how long data is kept.'),
+            self::Staff => __('Works the queues: consultations, service orders, listing and profile moderation.'),
+            self::KycOfficer => __('Checks identities: opens KYC documents and decides each check (D-24).'),
+            self::FinanceOfficer => __('Follows the money: payments on orders, disputes and their settlement (D-24).'),
+            self::EquipmentSupplier => __('Sells or hires out mining equipment on the marketplace. Needs KYC.'),
+            self::Analyst => __('Keeps prices, atlas content and mineral news up to date.'),
+            self::Professional => __('Geologist, lawyer or specialist with a public expert profile. Needs KYC.'),
+            self::Company => __('Company profile and team. Needs KYC.'),
+            self::Lister => __('Posts marketplace listings. Needs KYC.'),
+            self::Client => __('Every account that signs up. Books and enquires.'),
         };
     }
 

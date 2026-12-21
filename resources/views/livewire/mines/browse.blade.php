@@ -1,8 +1,8 @@
 <div class="grid gap-5">
     <div class="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
         <x-ui.search id="mine-q" :label="__('Search mines')" wire:model.live.debounce.300ms="search" />
-        <x-ui.field :label="__('Mineral')" for="mine-m"><x-ui.select id="mine-m" wire:model.live="mineral" :options="['' => 'Any mineral'] + $mineralOptions" /></x-ui.field>
-        <x-ui.field :label="__('District')" for="mine-d"><x-ui.select id="mine-d" wire:model.live="district" :options="['' => 'Anywhere'] + $districtOptions" /></x-ui.field>
+        <x-ui.field :label="__('Mineral')" for="mine-m"><x-ui.select id="mine-m" wire:model.live="mineral" :options="['' => __('Any mineral')] + $mineralOptions" /></x-ui.field>
+        <x-ui.field :label="__('District')" for="mine-d"><x-ui.select id="mine-d" wire:model.live="district" :options="['' => __('Anywhere')] + $districtOptions" /></x-ui.field>
     </div>
     @if ($mines->isEmpty())
         <x-ui.empty icon="pickaxe" :title="__('No mines match')">{{ __('Mines appear here once their owners agree to be listed.') }}</x-ui.empty>

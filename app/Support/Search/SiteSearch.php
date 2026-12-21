@@ -8,6 +8,7 @@ use App\Models\Mineral;
 use App\Models\Page;
 use App\Models\Profile;
 use App\Models\Service;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -21,6 +22,7 @@ use Illuminate\Support\Str;
  */
 class SiteSearch
 {
+    #[Translatable]
     public const TYPES = ['minerals' => 'Minerals', 'services' => 'Services', 'listings' => 'Marketplace', 'experts' => 'Experts', 'districts' => 'Districts', 'help' => 'Help'];
 
     /** Trade and common names people search for, and the mineral they mean (by slug). */

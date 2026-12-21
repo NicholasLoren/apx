@@ -13,7 +13,7 @@
             @endif
         </div>
         <div class="max-h-[70dvh] overflow-y-auto rounded border border-border bg-card shadow-panel max-lg:max-h-72">
-            @foreach (App\Models\Service::FAMILIES as $key => [$familyName])
+            @foreach (array_map(fn ($f) => array_map('__', $f), App\Models\Service::FAMILIES) as $key => [$familyName])
                 @continue(! $services->has($key))
                 <h2 class="border-b border-border-soft bg-card-head px-3.5 py-2 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{{ $familyName }}</h2>
                 <ul>
@@ -85,7 +85,7 @@
                             <x-ui.select id="sv-icon" wire:model.live="form.icon" :options="App\Models\Service::ICONS" />
                         </x-ui.field>
                         <x-ui.field :label="__('Booking form asks about')" for="sv-book" :error="$err('consultation_service')" :hint="__('Chosen for the visitor on the service page\'s booking form.')">
-                            <x-ui.select id="sv-book" wire:model="form.consultation_service" :options="['' => 'Let the visitor choose'] + $bookAs" />
+                            <x-ui.select id="sv-book" wire:model="form.consultation_service" :options="['' => __('Let the visitor choose')] + $bookAs" />
                         </x-ui.field>
                     </div>
 

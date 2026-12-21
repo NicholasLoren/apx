@@ -102,7 +102,7 @@ class News extends Component
         }
 
         $auditor->record($this->creating ? 'news.created' : 'news.updated', $item, ['title' => $item->title, 'fields' => array_values(array_diff($changed, ['updated_by', 'created_by']))]);
-        $message = $this->creating ? 'Draft saved. It waits for review.' : ($item->isPublished() ? 'Changes are live.' : 'Draft saved.');
+        $message = $this->creating ? __('Draft saved. It waits for review.') : ($item->isPublished() ? __('Changes are live.') : __('Draft saved.'));
         $this->creating = false;
         $this->editing = $item->id;
         $this->loadForm();
@@ -180,11 +180,11 @@ class News extends Component
             'form.minerals' => ['array', 'max:20'],
             'form.minerals.*' => ['integer', Rule::exists('minerals', 'id')],
         ], [
-            'form.summary.min' => 'Write a summary of at least 40 characters, in your own words.',
-            'form.claimed_by.required_if_accepted' => 'Say who claims the discovery, for example the company or the ministry.',
-            'form.source_url.unique' => 'There is a news item for this article already.',
+            'form.summary.min' => __('Write a summary of at least 40 characters, in your own words.'),
+            'form.claimed_by.required_if_accepted' => __('Say who claims the discovery, for example the company or the ministry.'),
+            'form.source_url.unique' => __('There is a news item for this article already.'),
             'form.source_url.url' => 'Enter the full address of the article, starting with https://.',
-            'form.source_date.before_or_equal' => 'The date cannot be in the future.',
+            'form.source_date.before_or_equal' => __('The date cannot be in the future.'),
         ], ['form.title' => 'headline', 'form.summary' => 'summary', 'form.country' => 'country', 'form.source_name' => 'source',
             'form.source_url' => 'link', 'form.source_date' => 'date', 'form.minerals.*' => 'mineral'])['form'];
     }

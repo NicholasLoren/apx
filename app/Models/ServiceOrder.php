@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ServiceOrderStatus;
 use App\Support\Format;
+use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class ServiceOrder extends Model
 {
     use SoftDeletes;
 
+    #[Translatable]
     public const TYPES = [
         'package' => 'Service package',
         'custom' => 'Custom work',
@@ -127,7 +129,7 @@ class ServiceOrder extends Model
 
     public function typeLabel(): string
     {
-        return self::TYPES[$this->type] ?? ucfirst($this->type);
+        return __(self::TYPES[$this->type] ?? ucfirst($this->type));
     }
 
     public function priceLabel(): ?string
@@ -142,6 +144,7 @@ class ServiceOrder extends Model
     }
 
     /** FR-72 outcomes. */
+    #[Translatable]
     public const DISPUTE_OUTCOMES = ['refund' => 'Full refund', 'part-refund' => 'Part refund', 'none' => 'No refund'];
 
     public function disputeOpen(): bool

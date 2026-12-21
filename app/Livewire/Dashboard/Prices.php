@@ -107,8 +107,8 @@ class Prices extends Component
                 Rule::unique('prices', 'recorded_on')->where('mineral_id', $mineral->id)->where('sample', false)->ignore($entry?->id)],
             'form.source' => ['nullable', 'string', 'max:255'],
         ], [
-            'form.recorded_on.unique' => 'There is a price for this day already. Correct that entry instead.',
-            'form.recorded_on.before_or_equal' => 'The date cannot be in the future.',
+            'form.recorded_on.unique' => __('There is a price for this day already. Correct that entry instead.'),
+            'form.recorded_on.before_or_equal' => __('The date cannot be in the future.'),
         ], ['form.amount' => 'price', 'form.unit' => 'unit', 'form.basis' => 'basis', 'form.recorded_on' => 'date', 'form.source' => 'source'])['form'];
 
         $values = [
@@ -134,11 +134,11 @@ class Prices extends Component
             if ($changes) {
                 $auditor->record('price.corrected', $entry, ['title' => $title, 'changes' => $changes]);
             }
-            $message = $changes ? 'Entry corrected.' : 'No changes to save.';
+            $message = $changes ? __('Entry corrected.') : __('No changes to save.');
         } else {
             $entry = $mineral->prices()->create($values + ['created_by' => auth()->id()]);
             $auditor->record('price.recorded', $entry, ['title' => $title, 'amount' => $entry->amount, 'unit' => $entry->unit]);
-            $message = 'Price recorded for '.$mineral->name.'.';
+            $message = __('Price recorded for ').$mineral->name.'.';
         }
 
         $this->editing = null;
@@ -189,9 +189,9 @@ class Prices extends Component
             'quote.reason' => ['required', 'string', 'min:5', 'max:500'],
             'quote.expires_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$today, 'before_or_equal:'.now(self::zone())->addDays($max)->toDateString()],
         ], [
-            'quote.expires_on.after_or_equal' => 'The quote must last until today at least.',
-            'quote.expires_on.before_or_equal' => 'A quote can last '.$max.' '.Str::plural('day', $max).' at most (Settings → Prices).',
-        ], ['quote.amount' => 'price', 'quote.unit' => 'unit', 'quote.basis' => 'basis', 'quote.reason' => 'reason', 'quote.expires_on' => 'end date'])['quote'];
+            'quote.expires_on.after_or_equal' => __('The quote must last until today at least.'),
+            'quote.expires_on.before_or_equal' => __('A quote can last ').$max.' '.Str::plural('day', $max).__(' at most (Settings → Prices).'),
+        ], ['quote.amount' => 'price', 'quote.unit' => 'unit', 'quote.basis' => 'basis', 'quote.reason' => 'reason', 'quote.expires_on' => __('end date')])['quote'];
 
         $mineral->quotes()->active()->get()->each(fn (PriceQuote $q) => $q->update(['ended_at' => now(), 'ended_by' => auth()->id()]));
 

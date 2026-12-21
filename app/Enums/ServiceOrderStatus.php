@@ -21,8 +21,8 @@ enum ServiceOrderStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::InReview => 'In review',
-            self::InRevision => 'In revision',
+            self::InReview => __('In review'),
+            self::InRevision => __('In revision'),
             default => ucfirst($this->value),
         };
     }

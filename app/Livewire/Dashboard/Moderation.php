@@ -57,7 +57,7 @@ class Moderation extends Component
         $next = $this->nextAfter($id);
         $listings->approve(auth()->user(), $listing);
         $this->viewing = $next;
-        $this->notice = "L-{$listing->id} \"{$listing->title}\" is live. The seller has been emailed.";
+        $this->notice = __('L-:id ":title" is live. The seller has been emailed.', ['id' => $listing->id, 'title' => $listing->title]);
     }
 
     public function decide(string $kind): void
@@ -87,8 +87,8 @@ class Moderation extends Component
             default => abort(422),
         };
         $this->notice = $this->deciding === 'reject'
-            ? "L-{$listing->id} sent back to the seller with your reason."
-            : "L-{$listing->id} was taken down and is no longer public.";
+            ? __('L-:id sent back to the seller with your reason.', ['id' => $listing->id])
+            : __('L-:id was taken down and is no longer public.', ['id' => $listing->id]);
         $this->deciding = null;
         $this->viewing = $next;
     }
@@ -96,7 +96,7 @@ class Moderation extends Component
     /** @return array<string, string> */
     private function tabs(): array
     {
-        return ['pending' => 'Waiting', 'approved' => 'Live', 'rejected' => 'Sent back', 'taken_down' => 'Taken down'];
+        return ['pending' => __('Waiting'), 'approved' => __('Live'), 'rejected' => __('Sent back'), 'taken_down' => __('Taken down')];
     }
 
     /** @return Collection<int, Listing> */
@@ -129,11 +129,11 @@ class Moderation extends Component
         $text = $listing->title.' '.strip_tags((string) $listing->body);
 
         return array_values(array_filter([
-            preg_match('/[\w.+-]+@[\w-]+\.[\w.]+/', $text) ? 'The text contains an email address.' : null,
-            preg_match('/(\+?\d[\s-]?){9,}/', $text) ? 'The text contains what looks like a phone number.' : null,
-            preg_match('/(https?:\/\/|www\.)\S+/i', $text) ? 'The text contains a link.' : null,
-            $listing->owner && ! $listing->owner->hasVerifiedEmail() ? 'The seller has not verified their email.' : null,
-            ($missing = Listings::missing($listing)) ? 'Still missing: '.implode(', ', $missing).'.' : null,
+            preg_match('/[\w.+-]+@[\w-]+\.[\w.]+/', $text) ? __('The text contains an email address.') : null,
+            preg_match('/(\+?\d[\s-]?){9,}/', $text) ? __('The text contains what looks like a phone number.') : null,
+            preg_match('/(https?:\/\/|www\.)\S+/i', $text) ? __('The text contains a link.') : null,
+            $listing->owner && ! $listing->owner->hasVerifiedEmail() ? __('The seller has not verified their email.') : null,
+            ($missing = Listings::missing($listing)) ? __('Still missing: ').implode(', ', $missing).'.' : null,
         ]));
     }
 

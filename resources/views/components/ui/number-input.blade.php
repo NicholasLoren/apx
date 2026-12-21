@@ -24,7 +24,7 @@
                :value="shown" @keydown="guard($event)" @input="type($event)" @blur="blur(); $root.dispatchEvent(new Event('blur')); $root.dispatchEvent(new Event('change'))"
                @keydown.arrow-up.prevent="step($event.shiftKey ? 10 : 1)" @keydown.arrow-down.prevent="step($event.shiftKey ? -10 : -1)"
                @if ($placeholder) placeholder="{{ $placeholder }}" @endif @disabled($disabled) @if ($invalid) aria-invalid="true" @endif
-               @if ($prefix || $suffix) aria-description="{{ trim(($prefix ? 'In '.$prefix : '').' '.($suffix ? 'in '.$suffix : '')) }}" @endif
+               @if ($prefix || $suffix) aria-description="{{ trim(($prefix ? __('In :unit', ['unit' => $prefix]) : '').' '.($suffix ? __('in :unit', ['unit' => $suffix]) : '')) }}" @endif
                class="h-full min-w-0 flex-1 bg-transparent px-3 text-base text-foreground tabular-nums placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed">
         @if ($suffix) <span class="{{ $affix }} border-l border-border" aria-hidden="true">{{ $suffix }}</span> @endif
     </div>

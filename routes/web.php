@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\Dashboard\BackupDownloadController;
 use App\Http\Controllers\Dashboard\ConsultationFileController;
 use App\Http\Controllers\Dashboard\ExportDownloadController;
 use App\Http\Controllers\Dashboard\KycFileController;
@@ -155,6 +156,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return redirect()->route('dashboard.settings.list', array_key_first(Lists::LISTS));
     })->name('dashboard.settings');
     Route::view('/dashboard/reports', 'dashboard.reports')->middleware('can:reports.view')->name('dashboard.reports'); // FR-124
+    Route::view('/dashboard/backups', 'dashboard.backups')->middleware('can:system.backups')->name('dashboard.backups'); // NFR-07
     Route::get('/dashboard/reports/export', function (Request $request, Reports $reports, Auditor $auditor) {
         [$from, $to] = App\Livewire\Dashboard\Reports::range((string) $request->query('from'), (string) $request->query('to'));
         $money = $request->user()->can('finance.view');
@@ -199,6 +201,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/pages', 'dashboard.pages')->name('dashboard.pages'); // pages.browse: checked inside
     Route::view('/dashboard/news', 'dashboard.news')->name('dashboard.news'); // news.browse: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
+    Route::get('/dashboard/backups/{backup}/download', BackupDownloadController::class)->name('dashboard.backups.download'); // system.backupsDownload: checked inside
 });
 
 // Invitations (D-08): open to guests; accepting adds the role or creates the account.

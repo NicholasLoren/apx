@@ -41,6 +41,6 @@ trait EditsUserRoles
         $this->validate(['roles' => ['array'], 'roles.*' => ['string', 'in:'.implode(',', array_column(Role::cases(), 'value'))]]);
         $admin->setRoles(auth()->user(), $user, $this->roles);
         $this->editing = null;
-        $this->dispatch('toast', message: "Roles of {$user->name} saved.");
+        $this->dispatch('toast', message: __('Roles of :name saved.', ['name' => $user->name]));
     }
 }

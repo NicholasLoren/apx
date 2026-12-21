@@ -46,6 +46,7 @@ class Help
         'dashboard.settings*' => 'team-settings',
         'dashboard.audit' => 'team-settings',
         'dashboard.trash' => 'team-settings',
+        'dashboard.backups' => 'team-settings',
         'marketplace.*' => 'how-apxtract-works',
         'experts.*' => 'find-an-expert',
         'suppliers' => 'find-an-expert',

@@ -61,6 +61,7 @@ class Menu
             [__('Platform'), [
                 ['reports', __('Reports'), 'chart-column', 'dashboard.reports', $user->can(Permission::ReportsView->value)],
                 ['audit', __('Audit log'), 'history', 'dashboard.audit', $user->can('audit.browse')],
+                ['backups', __('Backups'), 'database-backup', 'dashboard.backups', $user->can(Permission::SystemBackups->value)],
                 ['settings', __('Settings'), 'settings', Settings::visibleGroups($user) === [] ? 'dashboard.settings.lists' : 'dashboard.settings', Settings::visibleGroups($user) !== [] || Lists::visibleTo($user)],
                 ['trash', __('Trash'), 'trash-2', 'dashboard.trash', collect(['users', 'consultations', 'listings', 'pages'])->contains(fn ($r) => $user->grant("{$r}.restore"))],
             ]],

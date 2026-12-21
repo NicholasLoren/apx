@@ -32,7 +32,7 @@ class VettingRules extends Component
     public function save(Vetting $vetting): void
     {
         $vetting->saveRules(auth()->user(), $this->types, $this->groups, $this->documents);
-        $this->dispatch('toast', message: 'Saved. Listings show these checks as needed from now on.');
+        $this->dispatch('toast', message: __('Saved. Listings show these checks as needed from now on.'));
     }
 
     public function render()

@@ -22,5 +22,9 @@ Schedule::command('apx:orders:complete-inspected')->everyFifteenMinutes()->witho
 Schedule::command('apx:kyc:expiries')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 Schedule::command('apx:orders:payment-reminders')->hourly()->withoutOverlapping()->onOneServer();
 
+// NFR-07: daily encrypted backup; once a week, check the newest one can be read back.
+Schedule::command('apx:backup --scheduled')->dailyAt(config('backup.time'))->withoutOverlapping()->onOneServer()->when(fn () => config('backup.enabled'));
+Schedule::command('apx:backup:restore latest --check')->weeklyOn(0, '05:00')->withoutOverlapping()->onOneServer()->when(fn () => config('backup.enabled'));
+
 // NFR-05: if the virus scanner stops, uploads are refused; this puts it in the error log within the hour.
 Schedule::command('apx:uploads:check')->hourly()->withoutOverlapping()->onOneServer()->when(fn () => config('uploads.scan.driver') !== 'none');

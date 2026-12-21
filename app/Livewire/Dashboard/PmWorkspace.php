@@ -61,7 +61,7 @@ class PmWorkspace extends Component
         $order = $this->writable();
         $this->validate(['note' => ['required', 'string', 'min:10', 'max:5000']], [], ['note' => __('weekly note')]);
         $order->notes()->updateOrCreate(['week_of' => $this->monday()], ['body' => trim($this->note), 'user_id' => auth()->id()]);
-        $this->dispatch('toast', message: 'Weekly note saved. The client can read it.');
+        $this->dispatch('toast', message: __('Weekly note saved. The client can read it.'));
     }
 
     public function render(ServiceOrders $orders)

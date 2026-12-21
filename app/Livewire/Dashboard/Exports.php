@@ -16,7 +16,7 @@ class Exports extends Component
             Storage::disk('local')->delete($export->path);
         }
         $export->delete();
-        $this->dispatch('toast', message: 'Export deleted.');
+        $this->dispatch('toast', message: __('Export deleted.'));
     }
 
     public function render()

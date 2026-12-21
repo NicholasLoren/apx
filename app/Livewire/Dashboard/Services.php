@@ -201,7 +201,7 @@ class Services extends Component
         $service->delete();
         $this->slug = '';
         $this->mount();
-        $this->dispatch('toast', message: $service->title.' removed from the services.');
+        $this->dispatch('toast', message: $service->title.__(' removed from the services.'));
     }
 
     public function render()

@@ -53,7 +53,7 @@ class ListEditor extends Component
         if ($from !== $to) {
             $row->update(['name' => $to]);
             $auditor->record('list.renamed', null, ['title' => $this->title().': '.$to, 'list' => $this->list, 'changes' => ['name' => ['from' => $from, 'to' => $to]]]);
-            $this->dispatch('toast', message: 'Renamed to “'.Str::limit($to, 60).'”.');
+            $this->dispatch('toast', message: __('Renamed to “').Str::limit($to, 60).'”.');
         }
         $this->names[$id] = $to;
     }
@@ -77,7 +77,7 @@ class ListEditor extends Component
         $auditor->record('list.added', null, ['title' => $this->title().': '.$name, 'list' => $this->list, 'slug' => $slug]);
         $this->reset('newName', 'newSlug');
         $this->loadNames();
-        $this->dispatch('toast', message: 'Added “'.Str::limit($name, 60).'”.');
+        $this->dispatch('toast', message: __('Added “').Str::limit($name, 60).'”.');
     }
 
     /** Move a value up (-1) or down (1). */
@@ -106,13 +106,13 @@ class ListEditor extends Component
         $this->authorizeEdit();
         $row = $this->row($id);
         if (! $row->hidden && $this->list !== 'reasons' && Lists::query($this->list)->where('hidden', false)->count() <= 1) {
-            $this->dispatch('toast', message: 'Keep at least one value showing in the dropdown.');
+            $this->dispatch('toast', message: __('Keep at least one value showing in the dropdown.'));
 
             return;
         }
         $row->update(['hidden' => ! $row->hidden]);
         $auditor->record($row->hidden ? 'list.hidden' : 'list.shown', null, ['title' => $this->title().': '.$row->name, 'list' => $this->list]);
-        $this->dispatch('toast', message: $row->hidden ? '“'.Str::limit($row->name, 60).'” no longer shows in the dropdown.' : '“'.Str::limit($row->name, 60).'” shows in the dropdown again.');
+        $this->dispatch('toast', message: $row->hidden ? '“'.Str::limit($row->name, 60).__('” no longer shows in the dropdown.') : '“'.Str::limit($row->name, 60).__('” shows in the dropdown again.'));
     }
 
     public function remove(int $id, Auditor $auditor): void
@@ -120,19 +120,19 @@ class ListEditor extends Component
         $this->authorizeEdit();
         $row = $this->row($id);
         if ((Lists::usage($this->list)[$row->id] ?? 0) > 0) {
-            $this->dispatch('toast', message: 'Records use “'.Str::limit($row->name, 60).'”. Hide it instead.');
+            $this->dispatch('toast', message: __('Records use “').Str::limit($row->name, 60).__('”. Hide it instead.'));
 
             return;
         }
         if ($this->list !== 'reasons' && Lists::query($this->list)->where('hidden', false)->whereKeyNot($row->id)->doesntExist()) {
-            $this->dispatch('toast', message: 'Keep at least one value showing in the dropdown.');
+            $this->dispatch('toast', message: __('Keep at least one value showing in the dropdown.'));
 
             return;
         }
         $auditor->record('list.removed', null, ['title' => $this->title().': '.$row->name, 'list' => $this->list, 'slug' => $row->slug]);
         $row->delete();
         $this->loadNames();
-        $this->dispatch('toast', message: 'Removed “'.Str::limit($row->name, 60).'”.');
+        $this->dispatch('toast', message: __('Removed “').Str::limit($row->name, 60).'”.');
     }
 
     public function render()

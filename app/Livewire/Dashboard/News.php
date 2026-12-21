@@ -118,7 +118,7 @@ class News extends Component
         $item = $this->item();
         $item->update(['published_at' => now(), 'published_by' => auth()->id()]);
         $auditor->record('news.published', $item, ['title' => $item->title]);
-        $this->dispatch('toast', message: 'Published on the news page.');
+        $this->dispatch('toast', message: __('Published on the news page.'));
     }
 
     public function unpublish(Auditor $auditor): void
@@ -127,7 +127,7 @@ class News extends Component
         $item = $this->item();
         $item->update(['published_at' => null, 'published_by' => null, 'updated_by' => auth()->id()]);
         $auditor->record('news.unpublished', $item, ['title' => $item->title]);
-        $this->dispatch('toast', message: 'Taken off the news page. It is a draft again.');
+        $this->dispatch('toast', message: __('Taken off the news page. It is a draft again.'));
     }
 
     public function delete(Auditor $auditor): void
@@ -137,7 +137,7 @@ class News extends Component
         $auditor->record('news.deleted', null, ['title' => $item->title, 'source_url' => $item->source_url]);
         $item->delete();
         $this->close();
-        $this->dispatch('toast', message: 'News item removed.');
+        $this->dispatch('toast', message: __('News item removed.'));
     }
 
     public function render()

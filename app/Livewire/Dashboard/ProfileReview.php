@@ -76,7 +76,7 @@ class ProfileReview extends Component
     public function approveService(ProviderServices $services): void
     {
         $services->approve(auth()->user(), ProviderService::findOrFail($this->service));
-        $this->dispatch('toast', message: 'Approved. The service is live.');
+        $this->dispatch('toast', message: __('Approved. The service is live.'));
     }
 
     public function sendBackService(ProviderServices $services): void
@@ -84,33 +84,33 @@ class ProfileReview extends Component
         $this->resetErrorBag();
         $services->reject(auth()->user(), ProviderService::findOrFail($this->service), $this->reason);
         $this->reset('reason');
-        $this->dispatch('toast', message: 'Sent back with your reason.');
+        $this->dispatch('toast', message: __('Sent back with your reason.'));
     }
 
     public function approve(Profiles $profiles): void
     {
         $profiles->approve(auth()->user(), $this->current());
-        $this->dispatch('toast', message: 'Approved. The profile is live and its owner has been told.');
+        $this->dispatch('toast', message: __('Approved. The profile is live and its owner has been told.'));
     }
 
     public function reviewed(Profiles $profiles): void
     {
         $profiles->markReviewed(auth()->user(), $this->current());
-        $this->dispatch('toast', message: 'Changes marked as reviewed.');
+        $this->dispatch('toast', message: __('Changes marked as reviewed.'));
     }
 
     public function sendBack(Profiles $profiles): void
     {
         $profiles->reject(auth()->user(), $this->current(), $this->reason);
         $this->reset('reason');
-        $this->dispatch('toast', message: 'Sent back with your reason.');
+        $this->dispatch('toast', message: __('Sent back with your reason.'));
     }
 
     public function takeDown(Profiles $profiles): void
     {
         $profiles->takeDown(auth()->user(), $this->current(), $this->reason);
         $this->reset('reason');
-        $this->dispatch('toast', message: 'Taken down. Its owner has been told why.');
+        $this->dispatch('toast', message: __('Taken down. Its owner has been told why.'));
     }
 
     public function render()

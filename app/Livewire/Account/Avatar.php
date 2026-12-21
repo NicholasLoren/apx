@@ -32,7 +32,7 @@ class Avatar extends Component
             ->usingFileName(Str::random(40).'.webp')->toMediaCollection('avatar');
         $auditor->record('user.avatar_changed', $user);
         $this->reset('photo');
-        $this->dispatch('toast', message: 'Profile photo saved.');
+        $this->dispatch('toast', message: __('Profile photo saved.'));
     }
 
     public function remove(Auditor $auditor): void
@@ -40,7 +40,7 @@ class Avatar extends Component
         $user = auth()->user();
         $user->clearMediaCollection('avatar');
         $auditor->record('user.avatar_removed', $user);
-        $this->dispatch('toast', message: 'Profile photo removed.');
+        $this->dispatch('toast', message: __('Profile photo removed.'));
     }
 
     public function render()

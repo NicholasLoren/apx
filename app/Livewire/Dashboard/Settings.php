@@ -83,7 +83,7 @@ class Settings extends Component
             ])->all()]);
         }
         $this->load($store);
-        $this->dispatch('toast', message: $changed ? 'Saved '.count($changed).' '.Str::plural('change', count($changed)).'.' : 'Nothing had changed.');
+        $this->dispatch('toast', message: $changed ? __('Saved ').count($changed).' '.Str::plural('change', count($changed)).'.' : __('Nothing had changed.'));
     }
 
     /** A picture arrived from the editor: check it, convert it and save it straight away. */
@@ -128,7 +128,7 @@ class Settings extends Component
         }
         $this->confirmReset = false;
         $this->load($store);
-        $this->dispatch('toast', message: 'Defaults restored for '.strtolower(Catalogue::GROUPS[$this->group][0]).'.');
+        $this->dispatch('toast', message: __('Defaults restored for ').strtolower(Catalogue::GROUPS[$this->group][0]).'.');
     }
 
     public function render(Store $store)

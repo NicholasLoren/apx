@@ -146,7 +146,7 @@ class ProfileForm extends Component
     {
         $profile = $profiles->create(auth()->user(), $kind);
         $this->switchKind($profile->kind);
-        $this->dispatch('toast', message: 'Profile started. Fill it in, then submit it for review.');
+        $this->dispatch('toast', message: __('Profile started. Fill it in, then submit it for review.'));
     }
 
     public function updatedAddDistrict(): void
@@ -259,8 +259,8 @@ class ProfileForm extends Component
         ], Mineral::whereIn('slug', $this->minerals)->pluck('id')->all(), District::whereIn('id', $this->districtIds)->pluck('id')->all());
 
         $this->dispatch('toast', message: $profile->fresh()->status === ProfileStatus::Published
-            ? 'Saved. Your changes are live; our team reviews them.'
-            : 'Saved.');
+            ? __('Saved. Your changes are live; our team reviews them.')
+            : __('Saved.'));
     }
 
     public function submit(Profiles $profiles): void
@@ -270,13 +270,13 @@ class ProfileForm extends Component
             return;
         }
         $profiles->submit(auth()->user(), $this->mine());
-        $this->dispatch('toast', message: 'Submitted. Our team usually reviews profiles within one working day.');
+        $this->dispatch('toast', message: __('Submitted. Our team usually reviews profiles within one working day.'));
     }
 
     public function withdraw(Profiles $profiles): void
     {
         $profiles->withdraw(auth()->user(), $this->mine());
-        $this->dispatch('toast', message: 'Your profile is back to draft and no longer listed.');
+        $this->dispatch('toast', message: __('Your profile is back to draft and no longer listed.'));
     }
 
     public function updatedLogo(Auditor $auditor): void
@@ -291,7 +291,7 @@ class ProfileForm extends Component
         $profile->addMedia(WebpImage::make($this->logo->getRealPath(), 512))->usingFileName(Str::random(40).'.webp')->toMediaCollection('logo');
         $auditor->record('profile.logo_changed', $profile);
         $this->reset('logo');
-        $this->dispatch('toast', message: 'Logo saved.');
+        $this->dispatch('toast', message: __('Logo saved.'));
     }
 
     public function removeLogo(Auditor $auditor): void
@@ -370,7 +370,7 @@ class ProfileForm extends Component
             $services->submit(auth()->user(), $service);
         }
         $this->editing = -1;
-        $this->dispatch('toast', message: $service->fresh()->status === 'pending' ? 'Saved and sent for review.' : 'Saved.');
+        $this->dispatch('toast', message: $service->fresh()->status === 'pending' ? __('Saved and sent for review.') : __('Saved.'));
     }
 
     public function serviceAction(ProviderServices $services, int $id, string $action): void
@@ -388,7 +388,7 @@ class ProfileForm extends Component
         $this->validate(['memberEmail' => ['required', 'email'], 'memberRole' => ['nullable', 'string', 'max:80']], ['memberEmail.required' => __('Enter the email they use on ').config('app.name').'.', 'memberEmail.email' => 'Enter an email address like name@company.com.']);
         $profiles->invite(auth()->user(), $this->mine(), $this->memberEmail, $this->memberRole);
         $this->reset('memberEmail', 'memberRole');
-        $this->dispatch('toast', message: 'Invitation sent. They appear on your profile once they accept.');
+        $this->dispatch('toast', message: __('Invitation sent. They appear on your profile once they accept.'));
     }
 
     public function removeMember(Profiles $profiles, int $memberId): void
@@ -399,13 +399,13 @@ class ProfileForm extends Component
     public function respond(Profiles $profiles, int $companyId, bool $accept): void
     {
         $profiles->respond(auth()->user(), $this->mine(), Profile::findOrFail($companyId), $accept);
-        $this->dispatch('toast', message: $accept ? 'You now appear on their company profile.' : 'Invitation declined.');
+        $this->dispatch('toast', message: $accept ? __('You now appear on their company profile.') : __('Invitation declined.'));
     }
 
     public function leave(Profiles $profiles, int $companyId): void
     {
         $profiles->removeMember(auth()->user(), Profile::findOrFail($companyId), $this->mine());
-        $this->dispatch('toast', message: 'You have left the company profile.');
+        $this->dispatch('toast', message: __('You have left the company profile.'));
     }
 
     public function render()

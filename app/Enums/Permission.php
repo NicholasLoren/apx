@@ -23,6 +23,8 @@ enum Permission: string
     case UsersSuspend = 'users.suspend';
     case RoleRequestsDecide = 'roleRequests.decide';
     case SystemQueues = 'system.queues';
+    case SystemBackups = 'system.backups';
+    case SystemBackupsDownload = 'system.backupsDownload';
     case SettingsView = 'settings.view';
     case SettingsGeneral = 'settings.general';
     case SettingsBranding = 'settings.branding';
@@ -57,6 +59,8 @@ enum Permission: string
             self::UsersSuspend => __('Suspend and reactivate accounts'),
             self::RoleRequestsDecide => __('Approve or reject role requests'),
             self::SystemQueues => __('Open the queue monitor (Horizon)'),
+            self::SystemBackups => __('See backups and start one'),
+            self::SystemBackupsDownload => __('Download backup files (they hold all the platform\'s data, encrypted)'),
             self::SettingsView => __('See the platform settings'),
             self::SettingsGeneral => __('Change general settings: name, contact details, sign-up, site notice'),
             self::SettingsBranding => __('Change branding: logo, site icon, colours, typefaces'),

@@ -100,7 +100,7 @@ class ServiceOrderRecord extends Component
     {
         $user = $this->assignee === '' ? null : User::findOrFail((int) $this->assignee);
         $orders->assign(auth()->user(), $this->order(), $user);
-        $this->dispatch('toast', message: $user ? "Assigned to {$user->name}." : __('Taken into review.'));
+        $this->dispatch('toast', message: $user ? __('Assigned to :name.', ['name' => $user->name]) : __('Taken into review.'));
     }
 
     public function accept(ServiceOrders $orders): void
@@ -109,7 +109,7 @@ class ServiceOrderRecord extends Component
             ['price.numeric' => __('Enter the price as a number.')]);
         $minor = $this->price === '' ? null : (int) round(((float) $this->price) * 10 ** (Listing::CURRENCIES[$this->currency] ?? 2));
         $orders->accept(auth()->user(), $this->order(), $minor, $this->currency, $this->dueOn ?: null);
-        $this->dispatch('toast', message: 'Accepted. The client has been told work has started.');
+        $this->dispatch('toast', message: __('Accepted. The client has been told work has started.'));
     }
 
     public function deliver(ServiceOrders $orders): void
@@ -117,21 +117,21 @@ class ServiceOrderRecord extends Component
         $this->validate($this->fileRules('deliveryFiles') + ['note' => ['nullable', 'string', 'max:4000']], $this->fileMessages('deliveryFiles'));
         $orders->deliver(auth()->user(), $this->order(), $this->note, $this->deliveryFiles);
         $this->reset('note', 'deliveryFiles');
-        $this->dispatch('toast', message: 'Delivered. The client has been asked to review it.');
+        $this->dispatch('toast', message: __('Delivered. The client has been asked to review it.'));
     }
 
     public function revise(ServiceOrders $orders): void
     {
         $orders->requestRevision(auth()->user(), $this->order(), $this->comments);
         $this->reset('comments');
-        $this->dispatch('toast', message: 'Sent. They will deliver again.');
+        $this->dispatch('toast', message: __('Sent. They will deliver again.'));
     }
 
     public function approve(ServiceOrders $orders): void
     {
         $orders->approve(auth()->user(), $this->order(), $this->rating, $this->feedback, $this->publicConsent);
         $this->reset('rating', 'feedback', 'publicConsent');
-        $this->dispatch('toast', message: 'Approved. Thank you for the review.');
+        $this->dispatch('toast', message: __('Approved. Thank you for the review.'));
     }
 
     public function close(ServiceOrders $orders): void
@@ -143,7 +143,7 @@ class ServiceOrderRecord extends Component
     {
         $orders->cancel(auth()->user(), $this->order(), $this->reason);
         $this->reset('reason');
-        $this->dispatch('toast', message: 'Cancelled.');
+        $this->dispatch('toast', message: __('Cancelled.'));
     }
 
     public function dispute(ServiceOrders $orders): void
@@ -152,7 +152,7 @@ class ServiceOrderRecord extends Component
         $this->validate($this->fileRules('disputeFiles'), $this->fileMessages('disputeFiles'));
         $orders->dispute(auth()->user(), $this->order(), $this->disputeReason, $this->disputeFiles);
         $this->reset('disputeReason', 'disputeFiles');
-        $this->dispatch('toast', message: 'Dispute opened. Our team will look at it and write to you both.');
+        $this->dispatch('toast', message: __('Dispute opened. Our team will look at it and write to you both.'));
     }
 
     public function settle(ServiceOrders $orders): void
@@ -162,7 +162,7 @@ class ServiceOrderRecord extends Component
         $minor = is_numeric($this->refund) ? (int) round((float) $this->refund * 10 ** (Listing::CURRENCIES[$order->currency ?? 'USD'] ?? 2)) : null;
         $orders->settleDispute(auth()->user(), $order, $this->outcome, $minor, $this->decision);
         $this->reset('outcome', 'refund', 'decision');
-        $this->dispatch('toast', message: 'Dispute settled. Both sides are told.');
+        $this->dispatch('toast', message: __('Dispute settled. Both sides are told.'));
     }
 
     public function render(ServiceOrders $orders)

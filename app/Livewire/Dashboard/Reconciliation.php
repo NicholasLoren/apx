@@ -47,7 +47,7 @@ class Reconciliation extends Component
         abort_unless(in_array($class, [Payment::class, Order::class, Invoice::class, ServiceOrder::class], true), 404);
         $finance->resolve(auth()->user(), $issue, $class::findOrFail((int) $id), $this->note);
         $this->reset('resolving', 'note');
-        $this->dispatch('toast', message: 'Resolved. It moves to the resolved list.');
+        $this->dispatch('toast', message: __('Resolved. It moves to the resolved list.'));
     }
 
     public function render(Finance $finance)

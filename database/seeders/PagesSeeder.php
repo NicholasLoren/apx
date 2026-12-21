@@ -798,6 +798,7 @@ MD, true],
 - **Settings**: every adjustable value, grouped (general, uploads, exchange, identity checks, invoices, notifications and more), each with a hint. Lists such as districts, standards, payment methods and document kinds are edited under Settings too.
 - **Audit log**: a read-only record of every staff action and every money, identity, vetting, mines and dispute decision. Filter and export it.
 - **Trash**: deleted users, consultations, listings and pages wait here for a set number of days before they are removed for good. People with the restore permission can bring them back until then.
+- **Backups**: every night the database and all uploaded files are saved in one encrypted file, kept for 14 days unless your host set another period. The screen shows each backup, warns when one failed or is overdue, and has **Back up now**. The people who look after backups get an email if one fails. Downloading a backup needs its own permission, and every download is recorded.
 MD, true],
         ];
 

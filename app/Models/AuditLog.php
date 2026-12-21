@@ -68,10 +68,11 @@ class AuditLog extends Model
             'service.deleted' => __('removed a service'),
             'page.created' => __('added a Help article'), 'page.saved' => __('saved a page draft'), 'page.published' => __('published a page'),
             'page.unpublished' => __('took a Help article off the site'), 'page.draft_discarded' => __('discarded a page draft'),
+            'backup.started' => __('started a backup'), 'backup.downloaded' => __('downloaded a backup'),
             'page.reordered' => __('reordered Help articles'), 'page.trashed' => __('moved a Help article to the trash'), 'page.restored' => __('restored a Help article'),
         ];
         $meta = $this->meta ?? [];
-        $detail = $meta['title'] ?? $meta['email'] ?? $meta['county'] ?? (isset($meta['role']) ? str_replace('_', ' ', ucfirst((string) $meta['role'])) : null);
+        $detail = $meta['title'] ?? $meta['file'] ?? $meta['email'] ?? $meta['county'] ?? (isset($meta['role']) ? str_replace('_', ' ', ucfirst((string) $meta['role'])) : null);
 
         return [$known[$this->action] ?? trim(str_replace('_', ' ', "{$verb} {$area}")), is_string($detail) ? $detail : null];
     }

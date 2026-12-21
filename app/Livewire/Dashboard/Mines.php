@@ -126,20 +126,20 @@ class Mines extends Component
         $this->creating = false;
         $this->editing = $mine->id;
         $this->loadForm();
-        $this->dispatch('toast', message: $mine->isPublic() ? 'Changes are live.' : 'Saved. Not public yet.');
+        $this->dispatch('toast', message: $mine->isPublic() ? __('Changes are live.') : __('Saved. Not public yet.'));
     }
 
     public function publish(MinesService $mines): void
     {
         $this->authorize('mines.update');
         $mines->publish(auth()->user(), $this->mine());
-        $this->dispatch('toast', message: 'Published in the mines register.');
+        $this->dispatch('toast', message: __('Published in the mines register.'));
     }
 
     public function unpublish(MinesService $mines): void
     {
         $mines->unpublish(auth()->user(), $this->mine());
-        $this->dispatch('toast', message: 'Taken off the register.');
+        $this->dispatch('toast', message: __('Taken off the register.'));
     }
 
     public function withdrawConsent(MinesService $mines): void
@@ -147,13 +147,13 @@ class Mines extends Component
         $mines->withdrawConsent(auth()->user(), $this->mine(), $this->withdrawNote);
         $this->reset('withdrawNote');
         $this->loadForm();
-        $this->dispatch('toast', message: 'Consent withdrawn. The mine is off the register and its coordinates are cleared.');
+        $this->dispatch('toast', message: __('Consent withdrawn. The mine is off the register and its coordinates are cleared.'));
     }
 
     public function saveLinks(MinesService $mines): void
     {
         $mines->linkListings(auth()->user(), $this->mine(), array_map('intval', $this->linked));
-        $this->dispatch('toast', message: 'Listings linked.');
+        $this->dispatch('toast', message: __('Listings linked.'));
     }
 
     public function delete(Auditor $auditor): void
@@ -164,7 +164,7 @@ class Mines extends Component
         Listing::where('mine_id', $mine->id)->update(['mine_id' => null]);
         $mine->delete();
         $this->close();
-        $this->dispatch('toast', message: 'Mine removed.');
+        $this->dispatch('toast', message: __('Mine removed.'));
     }
 
     public function render()

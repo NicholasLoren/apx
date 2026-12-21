@@ -24,6 +24,19 @@ class Format
         return number_format((float) $value, $decimals, setting('formats.decimal', '.'), setting('formats.thousands', ','));
     }
 
+    /** A file size: "820 KB", "14.2 MB", "1.3 GB". */
+    public static function bytes(int|float $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $i = 0;
+        while ($bytes >= 1024 && $i < count($units) - 1) {
+            $bytes /= 1024;
+            $i++;
+        }
+
+        return self::number($bytes, $i >= 2 && $bytes < 100 ? 1 : 0).' '.$units[$i];
+    }
+
     /** A quantity with only the decimals it needs, at most three: "12", "12.5", "0.125". */
     public static function quantity(int|float|string|null $value): string
     {

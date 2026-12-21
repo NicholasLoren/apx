@@ -39,7 +39,7 @@ class SourcingBriefRecord extends Component
     {
         $this->resetErrorBag();
         $briefs->update(auth()->user(), $this->record(), $this->title, $this->brief);
-        $this->dispatch('toast', message: 'Brief saved.');
+        $this->dispatch('toast', message: __('Brief saved.'));
     }
 
     public function add(Briefs $briefs, int $profileId): void
@@ -59,14 +59,14 @@ class SourcingBriefRecord extends Component
     {
         $this->resetErrorBag();
         $briefs->share(auth()->user(), $this->record());
-        $this->dispatch('toast', message: 'Shared with the client. They get an email.');
+        $this->dispatch('toast', message: __('Shared with the client. They get an email.'));
     }
 
     public function decide(Briefs $briefs, int $id, bool $accept): void
     {
         $this->resetErrorBag();
         $briefs->decide(auth()->user(), $this->candidate($id), $accept, $this->comment[$id] ?? '');
-        $this->dispatch('toast', message: $accept ? 'Accepted. You can hire them now.' : 'Noted. The team sees your comment.');
+        $this->dispatch('toast', message: $accept ? __('Accepted. You can hire them now.') : __('Noted. The team sees your comment.'));
     }
 
     public function hire(Briefs $briefs, int $id)
@@ -81,7 +81,7 @@ class SourcingBriefRecord extends Component
     {
         $this->resetErrorBag();
         $briefs->close(auth()->user(), $this->record());
-        $this->dispatch('toast', message: 'Brief closed.');
+        $this->dispatch('toast', message: __('Brief closed.'));
     }
 
     public function render(Briefs $briefs)

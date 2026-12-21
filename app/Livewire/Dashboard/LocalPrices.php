@@ -125,7 +125,7 @@ class LocalPrices extends Component
         if ($this->editing === $id) {
             $this->cancelEdit();
         }
-        $this->dispatch('toast', message: 'Local price removed.');
+        $this->dispatch('toast', message: __('Local price removed.'));
     }
 
     public function render()

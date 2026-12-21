@@ -41,7 +41,7 @@ class KycReview extends Component
         $this->resetErrorBag();
         $kyc->decide(auth()->user(), KycCheck::findOrFail($this->check), $outcome, $this->reason);
         $this->reset('reason');
-        $this->dispatch('toast', message: 'Decided. They have been told.');
+        $this->dispatch('toast', message: __('Decided. They have been told.'));
     }
 
     public function render()

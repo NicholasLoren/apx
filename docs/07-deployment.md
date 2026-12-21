@@ -15,6 +15,7 @@ Everything lives in one folder outside `public_html`:
   current -> releases/…            the release the site runs
   shared/.env                      production settings (chmod 600)
   shared/storage/                  uploads, logs, sessions, kept across releases
+  shared/storage/backups/          the daily encrypted backups, 14 days (chmod 700)
   backup/                          database dumps (last 10) and the old public_html (chmod 700)
   deploy.log                       one line per deploy, rollback and failure
 ~/domains/example.com/public_html -> ~/apxtract/current/public
@@ -141,6 +142,29 @@ A rollback switches the code only, to the newest older release that `deploy.log`
 cd ~/apxtract/releases/<the newer release> && php artisan migrate:rollback --force
 gunzip < ~/apxtract/backup/<the newer release>-before.sql.gz | mysql -u <user> -p <database>
 ```
+
+## Daily backups
+
+Every night at 02:30 the scheduler runs `php artisan apx:backup` (NFR-07). It saves the database (with `mysqldump`, the password in a private options file) and every uploaded file (`storage/app/private` and `storage/app/public`, without upload scratch space and expiring exports) in one file, `storage/backups/<app>-<date>-<id>.apxbak`. The file is gzipped and encrypted with `BACKUP_KEY` (libsodium secretstream: each chunk is authenticated, so a changed or cut-off file is refused). Backups are kept 14 days (`BACKUP_KEEP_DAYS`); the newest good one is never removed. Every Sunday the newest backup is decrypted and checked (`apx:backup:restore latest --check`).
+
+These are separate from the dumps `deploy.sh` takes before each migration, which stay in `backup/`.
+
+- **The key.** `deploy.sh` creates `BACKUP_KEY` in `shared/.env` on the first deploy that lacks one, and says so. **Copy it somewhere safe off the server** (a password manager the owners can reach). Without it no backup can be read; anyone with it and a backup file can read everything. `php artisan apx:backup:key` prints a new one; after changing it, keep the old one for 14 days for the backups made with it.
+- **A second copy.** Backups on the same server go down with it. Set `BACKUP_DISK` to a filesystem disk elsewhere (an S3 bucket or SFTP server, defined in `config/filesystems.php`) and each backup is copied there and pruned there too. Without one, a super admin should download a backup now and then from Dashboard → Backups. Hostinger's own backups, if your plan has them, are a further layer, not a replacement.
+- **Dashboard → Backups** (`system.backups`, admins by default) lists every run with its size and contents, warns when the key is missing or the last good backup is over 26 hours old, and has **Back up now** (run by the queue worker). Downloading a file needs `system.backupsDownload`, which only super admins have by default; downloads are audited. A failed backup, or a failed off-site copy, emails everyone with `system.backups`.
+
+### Restoring
+
+```bash
+cd ~/apxtract/current
+php artisan apx:backup:restore latest              # or a file: storage/backups/….apxbak; unpacks into storage/restore/<name>
+mysql -u <user> -p <database> < storage/restore/<name>/database.sql
+cp -a storage/restore/<name>/files/private/. storage/app/private/
+cp -a storage/restore/<name>/files/public/.  storage/app/public/
+rm -rf storage/restore/<name>                      # it holds personal data, unencrypted
+```
+
+`apx:backup:restore` only unpacks: nothing in the live site changes until you load the dump and copy the files. On a new server, deploy first, put the old `BACKUP_KEY` in `shared/.env`, copy the backup file over, then restore as above. Run a restore drill on staging before launch and after any change to the backup set-up (FR acceptance 8).
 
 ## Virus scanning of uploads
 

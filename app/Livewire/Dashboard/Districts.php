@@ -69,7 +69,7 @@ class Districts extends Component
         $district->save();
         $auditor->record('district.updated', $district, ['before' => array_map(fn ($v) => $v instanceof \BackedEnum ? $v->value : $v, $before), 'after' => $changed]);
         $this->loadForm();
-        $this->dispatch('toast', message: $changed ? 'Saved. The district page shows it now.' : 'Nothing changed.');
+        $this->dispatch('toast', message: $changed ? __('Saved. The district page shows it now.') : __('Nothing changed.'));
     }
 
     public function render()

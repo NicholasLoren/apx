@@ -47,7 +47,7 @@ class Notifications extends Component
     public function markAllRead(): void
     {
         auth()->user()->unreadNotifications()->update(['read_at' => now()]);
-        $this->dispatch('toast', message: 'All notifications marked as read.');
+        $this->dispatch('toast', message: __('All notifications marked as read.'));
     }
 
     public function delete(string $id): void

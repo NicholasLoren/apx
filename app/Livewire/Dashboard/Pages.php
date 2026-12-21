@@ -89,7 +89,7 @@ class Pages extends Component
             $this->creating = false;
             $this->slug = $page->slug;
             $this->loadForm();
-            $this->dispatch('toast', message: 'Article saved. It is not on the site until it is published.');
+            $this->dispatch('toast', message: __('Article saved. It is not on the site until it is published.'));
 
             return;
         }
@@ -128,7 +128,7 @@ class Pages extends Component
         $auditor->record('page.published', $page, ['title' => $page->title, 'changed' => $changes]);
 
         $this->loadForm();
-        $this->dispatch('toast', message: $page->title.' is published.');
+        $this->dispatch('toast', message: $page->title.__(' is published.'));
     }
 
     public function discardDraft(Auditor $auditor): void
@@ -141,7 +141,7 @@ class Pages extends Component
         $auditor->record('page.draft_discarded', $page, ['title' => $page->title]);
         $this->resetValidation();
         $this->loadForm();
-        $this->dispatch('toast', message: 'Draft discarded. The form shows the published version again.');
+        $this->dispatch('toast', message: __('Draft discarded. The form shows the published version again.'));
     }
 
     /** Take a Help article off the site. Site and legal pages always stay published. */
@@ -154,7 +154,7 @@ class Pages extends Component
         $page->update(['published_at' => null, 'updated_by' => auth()->id()]);
         $auditor->record('page.unpublished', $page, ['title' => $page->title]);
         $this->loadForm();
-        $this->dispatch('toast', message: $page->title.' is off the site. It is kept here as a draft.');
+        $this->dispatch('toast', message: $page->title.__(' is off the site. It is kept here as a draft.'));
     }
 
     /** Move a Help article up or down within its topic. */
@@ -186,7 +186,7 @@ class Pages extends Component
         $auditor->record('page.trashed', $page, ['title' => $page->title]);
         $this->slug = '';
         $this->mount();
-        $this->dispatch('toast', message: $page->title.' moved to the trash.');
+        $this->dispatch('toast', message: $page->title.__(' moved to the trash.'));
     }
 
     public function render()

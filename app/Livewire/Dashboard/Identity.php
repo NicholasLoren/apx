@@ -79,7 +79,7 @@ class Identity extends Component
             'registration_number' => $this->registrationNumber, 'licence_number' => $this->licenceNumber,
         ], array_filter(['selfie' => $this->selfie, 'identity' => $this->identity, 'address' => $this->address, 'registration' => $this->kind === 'company' ? $this->registration : null]));
         $this->reset('selfie', 'identity', 'address', 'registration');
-        $this->dispatch('toast', message: 'Sent. Our team checks it, usually within one working day.');
+        $this->dispatch('toast', message: __('Sent. Our team checks it, usually within one working day.'));
     }
 
     public function skip(Kyc $kyc)

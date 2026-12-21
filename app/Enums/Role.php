@@ -91,7 +91,7 @@ enum Role: string
                 + $grant(Resource::Roles, [$B, $V]) + $every(Resource::Consultations) + $every(Resource::Listings) + $grant(Resource::Orders, [$B, $V, $E]) + $every(Resource::ServiceOrders) + $grant(Resource::Profiles, [$B, $V, $U, $D, $E])
                 + $every(Resource::Kyc) + $every(Resource::Prices) + $every(Resource::Minerals) + $every(Resource::Services) + $every(Resource::Pages) + $every(Resource::News) + $every(Resource::Mines) + $every(Resource::Audit)
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::KycDecide, Permission::PricesOverride, Permission::PagesPublish, Permission::NewsPublish,
-                    Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::RoleRequestsDecide,
+                    Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::SystemBackups, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
                     Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc, Permission::SettingsInvoices, Permission::InvoicesIssue, Permission::FinanceView, Permission::ReportsView),

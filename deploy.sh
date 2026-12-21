@@ -492,6 +492,12 @@ init_env() {
     if [ "$(env_value DB_CONNECTION)" = "mysql" ] && [ -z "$(env_value DB_PASSWORD)" ]; then
         die "The database password is not set. Run $SELF setup."
     fi
+    # NFR-07: the daily backups are encrypted with their own key. Make one once; it must also be kept off the server.
+    if [ -z "$(env_value BACKUP_KEY)" ]; then
+        set_env BACKUP_KEY "base64:$("$PHP" -r 'echo base64_encode(random_bytes(32));')"
+        warn "Created BACKUP_KEY in $SHARED/.env for the daily encrypted backups."
+        warn "Copy it somewhere safe off this server (a password manager): without it no backup can be read."
+    fi
 }
 
 # After the first deploy: point the domain at the app, create the first admin, show the cron lines.

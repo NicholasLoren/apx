@@ -136,7 +136,7 @@ class Atlas extends Component
         $mineral->touch();
         $auditor->record('mineral.photo_changed', $mineral, ['title' => $mineral->name]);
         $this->reset('photo');
-        $this->dispatch('toast', message: 'Photo saved. It shows on the '.$mineral->name.' page.');
+        $this->dispatch('toast', message: __('Photo saved. It shows on the ').$mineral->name.' page.');
     }
 
     /** T-21: check and store a 3D model as soon as it arrives. */
@@ -159,7 +159,7 @@ class Atlas extends Component
         $mineral->touch();
         $auditor->record('mineral.model_changed', $mineral, ['title' => $mineral->name]);
         $this->reset('model3d');
-        $this->dispatch('toast', message: '3D model saved. It shows on the '.$mineral->name.' page.');
+        $this->dispatch('toast', message: __('3D model saved. It shows on the ').$mineral->name.' page.');
     }
 
     public function removeModel(Auditor $auditor): void
@@ -169,7 +169,7 @@ class Atlas extends Component
         $mineral->clearMediaCollection('model');
         $mineral->touch();
         $auditor->record('mineral.model_changed', $mineral, ['title' => $mineral->name, 'removed' => true]);
-        $this->dispatch('toast', message: '3D model removed.');
+        $this->dispatch('toast', message: __('3D model removed.'));
     }
 
     public function removePhoto(Auditor $auditor): void
@@ -179,7 +179,7 @@ class Atlas extends Component
         $mineral->clearMediaCollection('photo');
         $mineral->touch();
         $auditor->record('mineral.photo_changed', $mineral, ['title' => $mineral->name, 'removed' => true]);
-        $this->dispatch('toast', message: 'Photo removed.');
+        $this->dispatch('toast', message: __('Photo removed.'));
     }
 
     public function delete(Auditor $auditor): void
@@ -188,7 +188,7 @@ class Atlas extends Component
         $mineral = $this->mineral();
 
         if ($mineral->listings()->withTrashed()->exists()) {
-            $this->dispatch('toast', message: 'Listings are tagged with '.$mineral->name.'. Hide it from the atlas instead.');
+            $this->dispatch('toast', message: __('Listings are tagged with ').$mineral->name.__('. Hide it from the atlas instead.'));
 
             return;
         }
@@ -199,7 +199,7 @@ class Atlas extends Component
         $mineral->delete();
         $this->slug = '';
         $this->mount();
-        $this->dispatch('toast', message: $mineral->name.' removed from the atlas.');
+        $this->dispatch('toast', message: $mineral->name.__(' removed from the atlas.'));
     }
 
     public function render()

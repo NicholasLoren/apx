@@ -34,7 +34,7 @@ class InvoiceRecord extends Component
     {
         $this->resetErrorBag();
         $invoices->recordPayment(auth()->user(), Invoice::findOrFail($this->invoiceId), $this->paidOn, $this->paidMethod, $this->paidRef);
-        $this->dispatch('toast', message: 'Payment recorded. The client gets the receipt.');
+        $this->dispatch('toast', message: __('Payment recorded. The client gets the receipt.'));
     }
 
     public function void(Invoices $invoices): void
@@ -42,7 +42,7 @@ class InvoiceRecord extends Component
         $this->resetErrorBag();
         $invoices->void(auth()->user(), Invoice::findOrFail($this->invoiceId), $this->voidReason);
         $this->reset('voidReason');
-        $this->dispatch('toast', message: 'Invoice voided. Its number is not reused.');
+        $this->dispatch('toast', message: __('Invoice voided. Its number is not reused.'));
     }
 
     public function render()

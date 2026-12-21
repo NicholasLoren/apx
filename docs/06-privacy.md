@@ -73,6 +73,7 @@ Applied daily at 03:15 by `php artisan apx:prune-personal-data` (scheduled in `r
 | KYC files | Files of rejected, unanswered, expired or replaced checks deleted after `retention.kyc_rejected_days` (90 by default); the decision and reason stay. A verified check keeps its files while current | `kyc_rejected_days` = 90 |
 | Deleted accounts | Removed at once on request (hard delete), with their identity checks and files, their profiles, the enquiries those profiles received, and company memberships | n/a |
 | Exchange orders, chats, files and ratings | Kept for good as the trail of each trade (D-30); not removed when an account is erased | n/a |
+| Backups | The daily encrypted backup (database and uploads) is kept 14 days, then deleted, here and on the off-site disk. Data erased or anonymised on the live site stays in backups until they age out; a restore must re-apply erasures made since the backup (re-run `apx:prune-personal-data` and repeat deletions recorded in the audit log). Readable only with `BACKUP_KEY`, kept off the server | `BACKUP_KEEP_DAYS` = 14 |
 | Background export files | Deleted with their row 7 days after they are ready (unfinished or failed ones after a day), by `model:prune` for `App\Models\Export` at 03:30 | `Export::KEEP_DAYS` = 7 |
 
 The command is idempotent and prints what it changed.

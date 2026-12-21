@@ -175,7 +175,7 @@ trait WithDataTable
         $restored = $this->restoreTrashed($this->undoable);
         $this->undoable = [];
         $this->undoUntil = 0;
-        $this->dispatch('toast', message: $restored === 1 ? 'Restored.' : "{$restored} restored.");
+        $this->dispatch('toast', message: $restored === 1 ? __('Restored.') : __(':restored restored.', ['restored' => $restored]));
     }
 
     /**
@@ -428,8 +428,8 @@ trait WithDataTable
         $rows = min($this->exportCounts()[0], config('exports.max'));
         $this->auditExport($auditor, $meta + ['background' => $export->id]);
         RunExport::dispatch($export);
-        $this->dispatch('toast', message: 'Preparing your export of '.Format::number($rows)
-            .' rows. It will be under My exports, and we will email you when it is ready.');
+        $this->dispatch('toast', message: __('Preparing your export of ').Format::number($rows)
+            .__(' rows. It will be under My exports, and we will email you when it is ready.'));
     }
 
     /**

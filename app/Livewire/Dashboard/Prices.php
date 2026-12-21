@@ -155,7 +155,7 @@ class Prices extends Component
         if ($this->editing === $id) {
             $this->cancelEdit();
         }
-        $this->dispatch('toast', message: 'Entry removed.');
+        $this->dispatch('toast', message: __('Entry removed.'));
     }
 
     /** Remove the install-time sample prices of this mineral, once real prices are in. */
@@ -171,7 +171,7 @@ class Prices extends Component
         $this->editing = null;
         $this->resetPage();
         $this->loadForm();
-        $this->dispatch('toast', message: $count ? 'Removed '.$count.' sample '.Str::plural('price', $count).'.' : 'No sample prices to remove.');
+        $this->dispatch('toast', message: $count ? __('Removed ').$count.' sample '.Str::plural('price', $count).'.' : __('No sample prices to remove.'));
     }
 
     /** Set a manual quote (FR-33). It replaces any quote in force for this mineral. */
@@ -207,7 +207,7 @@ class Prices extends Component
             'reason' => $quote->reason, 'expires_at' => $quote->expires_at->toIso8601String()]);
 
         $this->loadQuote();
-        $this->dispatch('toast', message: 'Quote set for '.$mineral->name.'.');
+        $this->dispatch('toast', message: __('Quote set for ').$mineral->name.'.');
     }
 
     /** End a quote before it expires; the latest entry shows again. */
@@ -218,7 +218,7 @@ class Prices extends Component
         $quote = $mineral->quotes()->active()->whereKey($id)->firstOrFail();
         $quote->update(['ended_at' => now(), 'ended_by' => auth()->id()]);
         $auditor->record('price.quote_ended', $quote, ['title' => $mineral->name, 'amount' => $quote->amount, 'unit' => $quote->unit]);
-        $this->dispatch('toast', message: 'Quote ended. The site shows the latest entry again.');
+        $this->dispatch('toast', message: __('Quote ended. The site shows the latest entry again.'));
     }
 
     /** Reported global demand (FR-32): every part is required, so the site never shows a figure without its year and source. */
@@ -244,7 +244,7 @@ class Prices extends Component
         ]);
         $auditor->record('mineral.demand_updated', $mineral, ['title' => $mineral->name, 'from' => $before, 'to' => $mineral->demand()]);
         $this->loadDemand();
-        $this->dispatch('toast', message: 'Demand saved.');
+        $this->dispatch('toast', message: __('Demand saved.'));
     }
 
     public function clearDemand(Auditor $auditor): void
@@ -257,7 +257,7 @@ class Prices extends Component
         }
         $this->resetValidation();
         $this->loadDemand();
-        $this->dispatch('toast', message: 'Demand removed.');
+        $this->dispatch('toast', message: __('Demand removed.'));
     }
 
     public function render()

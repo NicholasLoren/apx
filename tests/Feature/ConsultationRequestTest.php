@@ -9,7 +9,9 @@ use App\Models\District;
 use App\Notifications\ConsultationReceived;
 use App\Support\PersonalData;
 use App\Support\Settings\Settings;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(fn () => RateLimiter::clear('consultation:127.0.0.1'));
@@ -138,4 +140,68 @@ it('does not keep a district for an online meeting, and says the fee is quoted w
         ->call('submit')->assertHasNoErrors();
 
     expect(Consultation::sole())->district_id->toBeNull()->expert->toBeNull()->fee_shown->toBeNull();
+});
+
+it('takes an optional phone number and files with a request, shown only to the client and the team (FR-60)', function () {
+    Storage::fake('local');
+    $client = userWithRole(Role::Client);
+    $admin = userWithRole(Role::Admin);
+
+    Livewire::actingAs($client)->test(RequestForm::class)
+        ->set('phone', '+256 77 212 3456')
+        ->set('files', [UploadedFile::fake()->create('licence.exe', 10, 'application/x-msdownload')])
+        ->assertHasErrors('files')->assertSee('licence.exe: Attach PDFs or photos')->assertCount('files', 0)
+        ->set('files', array_map(fn ($i) => UploadedFile::fake()->create("r$i.pdf", 10, 'application/pdf'), range(1, 6)))
+        ->assertSee('Attach up to 5 files.')->assertCount('files', 5)
+        ->call('removeFile', 0)->assertCount('files', 4)->assertHasNoErrors()
+        ->set('files', [])
+        ->set('files', [UploadedFile::fake()->createWithContent('Assay report.pdf', "%PDF-1.4\n%%EOF\n"), UploadedFile::fake()->image('adit.jpg', 800, 600)])
+        ->assertHasNoErrors()->assertCount('files', 2)
+        ->set('service', 'geology')
+        ->set('details', 'Copper prospect near Kasese, need a sampling plan.')
+        ->set('date', now('Africa/Kampala')->addWeek()->toDateString())->set('time', '09:00')
+        ->call('submit')
+        ->assertHasNoErrors()->assertSet('sent', true)->assertSet('files', []);
+
+    $c = Consultation::sole();
+    $files = $c->getMedia('files');
+    expect($c->phone)->toBe('+256772123456')
+        ->and($files->pluck('name')->all())->toBe(['Assay report', 'adit'])
+        ->and($files->first()->disk)->toBe('local');
+
+    $url = route('dashboard.consultations.file', [$c, $files->first()->uuid]);
+    $this->actingAs($admin)->get(route('dashboard.consultations.show', $c))->assertOk()
+        ->assertSee('Assay report.pdf')->assertSee('tel:+256772123456', false);
+    $this->actingAs($admin)->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertDownload('Assay report.pdf');
+    $this->actingAs($client)->get($url)->assertOk();
+    $this->actingAs(userWithRole(Role::Client))->get($url)->assertNotFound();
+    auth()->logout();
+    $this->get($url)->assertRedirect(route('login'));
+
+    // Another consultation's file id does not open through this one.
+    $other = Consultation::create(['name' => 'B', 'email' => 'b@example.com', 'service' => 'geology', 'details' => 'x']);
+    $this->actingAs($admin)->get(route('dashboard.consultations.file', [$other, $files->first()->uuid]))->assertNotFound();
+});
+
+it('removes the phone number and files when a request is anonymised or purged from the trash', function () {
+    Storage::fake('local');
+    $c = Consultation::create(['name' => 'A', 'email' => 'a@example.com', 'phone' => '+256772123456', 'service' => 'geology', 'details' => 'x']);
+    $c->addMedia(UploadedFile::fake()->createWithContent('report.pdf', "%PDF-1.4\n%%EOF\n"))->toMediaCollection('files');
+    $path = $c->getFirstMedia('files')->getPathRelativeToRoot();
+    Storage::disk('local')->assertExists($path);
+
+    app(PersonalData::class)->anonymiseConsultations(Consultation::whereKey($c->id));
+    expect($c->fresh()->phone)->toBeNull()->and($c->fresh()->getMedia('files'))->toBeEmpty();
+    Storage::disk('local')->assertMissing($path);
+
+    $trashed = Consultation::create(['name' => 'B', 'email' => 'b@example.com', 'service' => 'geology', 'details' => 'x']);
+    $trashed->addMedia(UploadedFile::fake()->createWithContent('map.pdf', "%PDF-1.4\n%%EOF\n"))->toMediaCollection('files');
+    $path = $trashed->getFirstMedia('files')->getPathRelativeToRoot();
+    $trashed->delete();
+    Consultation::onlyTrashed()->whereKey($trashed->id)->update(['deleted_at' => now()->subYears(2)]);
+
+    $this->artisan('apx:prune-personal-data')->assertSuccessful();
+    expect(Consultation::withTrashed()->find($trashed->id))->toBeNull();
+    Storage::disk('local')->assertMissing($path);
 });

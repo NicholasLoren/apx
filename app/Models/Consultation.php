@@ -13,12 +13,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Notification;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
-#[Fillable(['user_id', 'name', 'email', 'service', 'expert', 'details', 'preferred_at', 'mode', 'district_id', 'fee_shown', 'source'])]
-class Consultation extends Model
+#[Fillable(['user_id', 'name', 'email', 'phone', 'service', 'expert', 'details', 'preferred_at', 'mode', 'district_id', 'fee_shown', 'source'])]
+class Consultation extends Model implements HasMedia
 {
-    use SoftDeletes;
+    use InteractsWithMedia, SoftDeletes;
+
+    /** Files sent with the request (FR-60): private; the client and the team see them. */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('files')->useDisk('local')
+            ->acceptsMimeTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+    }
 
     protected function casts(): array
     {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\Dashboard\ConsultationFileController;
 use App\Http\Controllers\Dashboard\ExportDownloadController;
 use App\Http\Controllers\Dashboard\KycFileController;
 use App\Http\Controllers\Dashboard\OrderFileController;
@@ -107,6 +108,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/listings/{listing}/edit', fn (Listing $listing) => view('dashboard.listing-form', ['listing' => $listing]))->name('dashboard.listings.edit'); // owner or all: checked inside
     Route::get('/dashboard/users/{user}', fn (User $user) => view('dashboard.user', ['user' => $user]))->name('dashboard.users.show'); // own or all: checked inside
     Route::get('/dashboard/consultations/{consultation}', fn (Consultation $consultation) => view('dashboard.consultation', ['consultation' => $consultation]))->name('dashboard.consultations.show'); // own or all: checked inside
+    Route::get('/dashboard/consultations/{consultation}/files/{uuid}', ConsultationFileController::class)->middleware('throttle:120,1')->name('dashboard.consultations.file');
     Route::view('/dashboard/moderation', 'dashboard.moderation')->middleware('can:listings.moderate')->name('dashboard.moderation');
     Route::view('/dashboard/role-requests', 'dashboard.role-requests')->middleware('can:roleRequests.decide')->name('dashboard.role-requests');
     Route::view('/dashboard/users', 'dashboard.users')->middleware('can:users.browse')->name('dashboard.users');

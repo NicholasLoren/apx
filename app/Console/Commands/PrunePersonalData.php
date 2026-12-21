@@ -57,7 +57,12 @@ class PrunePersonalData extends Command
                 $trashedUsers++;
             }
         });
-        $trashedConsultations = Consultation::onlyTrashed()->where('deleted_at', '<', $cutoff)->forceDelete();
+        // One by one, so files sent with a request leave the disk too.
+        $trashedConsultations = 0;
+        Consultation::onlyTrashed()->where('deleted_at', '<', $cutoff)->each(function (Consultation $c) use (&$trashedConsultations) {
+            $c->forceDelete();
+            $trashedConsultations++;
+        });
         // One by one, so each listing's photos and reports leave the disk too.
         $trashedListings = 0;
         Listing::onlyTrashed()->where('deleted_at', '<', $cutoff)->each(function (Listing $l) use (&$trashedListings) {

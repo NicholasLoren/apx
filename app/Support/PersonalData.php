@@ -44,7 +44,8 @@ class PersonalData
             'profile_photo' => $user->getFirstMedia('avatar')?->getFullUrl(),
             'roles' => $user->getRoleNames()->values()->all(),
             'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
-            'consultations' => Consultation::withTrashed()->where('user_id', $user->id)->orderBy('id')->get()->toArray(),
+            'consultations' => Consultation::withTrashed()->with('media')->where('user_id', $user->id)->orderBy('id')->get()
+                ->map(fn (Consultation $c) => [...$c->withoutRelations()->toArray(), 'files' => $c->media->map(fn ($m) => $m->name.'.'.$m->extension)->all()])->all(),
             'listings' => Listing::withTrashed()->with('type:id,slug', 'minerals:id,slug')->where('owner_id', $user->id)->orderBy('id')->get()
                 ->map(fn (Listing $l) => $l->attributesToArray() + [
                     'type' => $l->type?->slug,
@@ -96,7 +97,8 @@ class PersonalData
 
     /**
      * Anonymise consultations in place: the request stays for counts, the
-     * person behind it does not. Returns the number of rows changed.
+     * person behind it does not, nor do the files they sent. Returns the
+     * number of rows changed.
      */
     public function anonymiseConsultations(Builder $query): int
     {
@@ -105,9 +107,12 @@ class PersonalData
         (clone $query)->where('email', 'not like', 'deleted-%@invalid')
             ->select('id')->chunkById(500, function ($rows) use (&$count) {
                 foreach ($rows as $row) {
+                    $consultation = Consultation::withTrashed()->find($row->id);
+                    $consultation?->clearMediaCollection('files');
                     $count += Consultation::withTrashed()->whereKey($row->id)->update([
                         'name' => self::DELETED_NAME,
                         'email' => "deleted-{$row->id}@invalid",
+                        'phone' => null,
                         'details' => self::REMOVED_DETAILS,
                         'preferred_at' => null,
                         'district_id' => null,

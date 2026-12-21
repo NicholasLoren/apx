@@ -10,19 +10,29 @@ use App\Support\Lists\Lists;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use Propaganistas\LaravelPhone\PhoneNumber;
 
 /**
  * FR-60, FR-63: request a consultation, with the professional, time and place
  * the client would like. Guests can submit; signed-in users are linked. The
- * time is a request: only the one the team books (FR-61) is fixed.
+ * time is a request: only the one the team books (FR-61) is fixed. A phone
+ * number and files (reports, licences, photos) are optional.
  */
 class RequestForm extends Component
 {
+    use WithFileUploads;
+
+    /** Files one request can carry. */
+    public const MAX_FILES = 5;
+
     /** Start times offered, in the display timezone (Settings). */
     public const TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
 
@@ -32,6 +42,12 @@ class RequestForm extends Component
     public string $name = '';
 
     public string $email = '';
+
+    /** Optional; one international number from the phone input. */
+    public string $phone = '';
+
+    /** @var list<TemporaryUploadedFile> */
+    public array $files = [];
 
     public string $service = '';
 
@@ -82,6 +98,9 @@ class RequestForm extends Component
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30', 'phone:INTERNATIONAL,'.setting('formats.phone_country', 'UG')],
+            'files' => ['array', 'max:'.self::MAX_FILES],
+            'files.*' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:'.setting('uploads.document_mb') * 1024],
             'service' => ['required', Rule::in(array_keys(Lists::options('services')))],
             'expert' => ['nullable', Rule::in(array_keys(Lists::options('experts')))],
             'details' => ['required', 'string', 'min:20', 'max:2000'],
@@ -98,6 +117,10 @@ class RequestForm extends Component
             'name.required' => 'Enter your name.',
             'email.required' => 'Enter an email address like name@company.com.',
             'email.email' => 'Enter an email address like name@company.com.',
+            'phone.phone' => 'Check the phone number: choose the country, then type the number, like 772 123456.',
+            'files.max' => 'Attach up to '.self::MAX_FILES.' files.',
+            'files.*.mimes' => 'Attach PDFs or photos (JPEG, PNG or WebP).',
+            'files.*.max' => 'Each file can be up to '.setting('uploads.document_mb').' MB.',
             'service.required' => 'Choose a service.',
             'service.in' => 'Choose a service from the list.',
             'details.required' => 'Tell us a little about the project.',
@@ -126,7 +149,42 @@ class RequestForm extends Component
 
     public function updated(string $property): void
     {
-        $this->validateOnly($property);
+        if (! str_starts_with($property, 'files')) {
+            $this->validateOnly($property);
+        }
+    }
+
+    /**
+     * New files are added to those already chosen. Any that cannot be sent are
+     * dropped at once with a message naming them, so the rest can still go.
+     */
+    public function updatedFiles(): void
+    {
+        $this->resetErrorBag('files');
+        $messages = $this->messages();
+        $kept = [];
+        foreach ($this->files as $file) {
+            $check = Validator::make(['file' => $file], ['file' => $this->rules()['files.*']],
+                ['file.mimes' => $messages['files.*.mimes'], 'file.max' => $messages['files.*.max']]);
+            if ($check->fails()) {
+                $this->addError('files', Str::limit($file->getClientOriginalName(), 40).': '.$check->errors()->first('file'));
+
+                continue;
+            }
+            $kept[] = $file;
+        }
+        if (count($kept) > self::MAX_FILES) {
+            $kept = array_slice($kept, 0, self::MAX_FILES);
+            $this->addError('files', $messages['files.max']);
+        }
+        $this->files = $kept;
+    }
+
+    public function removeFile(int $index): void
+    {
+        unset($this->files[$index]);
+        $this->files = array_values($this->files);
+        $this->resetErrorBag('files');
     }
 
     public function submit(): void
@@ -145,6 +203,7 @@ class RequestForm extends Component
             'user_id' => auth()->id(),
             'name' => $data['name'],
             'email' => $data['email'],
+            'phone' => ($data['phone'] ?? '') !== '' ? (new PhoneNumber($data['phone'], setting('formats.phone_country', 'UG')))->formatE164() : null,
             'service' => $data['service'],
             'expert' => $data['expert'] ?: null,
             'details' => $data['details'],
@@ -154,9 +213,15 @@ class RequestForm extends Component
             'fee_shown' => setting('general.consultation_fee') ?: null,
             'source' => $this->source,
         ]);
+        foreach ($data['files'] ?? [] as $file) {
+            $consultation->addMedia($file->getRealPath())
+                ->usingFileName(Str::random(40).'.'.strtolower($file->guessExtension() ?: $file->getClientOriginalExtension()))
+                ->usingName(Str::limit(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 120, ''))
+                ->toMediaCollection('files');
+        }
         Notification::send(Consultation::team(), new ConsultationReceived($consultation));
 
-        $this->reset('service', 'expert', 'details', 'date', 'time', 'mode', 'district');
+        $this->reset('service', 'expert', 'details', 'date', 'time', 'mode', 'district', 'files');
         $this->sent = true;
     }
 

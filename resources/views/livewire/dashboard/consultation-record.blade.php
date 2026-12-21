@@ -37,7 +37,7 @@
             </ol>
             @if ($at === -1) <x-ui.alert variant="info" class="mb-5">Marked as lost: the client did not go ahead.</x-ui.alert> @endif
             <dl class="{{ $dl }}">
-                @if ($team) <dt>From</dt><dd>{{ $c->name }} · <a href="mailto:{{ $c->email }}">{{ $c->email }}</a></dd> @endif
+                @if ($team) <dt>From</dt><dd>{{ $c->name }} · <a href="mailto:{{ $c->email }}">{{ $c->email }}</a>@if ($c->phone) · <a href="tel:{{ $c->phone }}">{{ App\Support\Format::phone($c->phone) }}</a>@endif</dd> @endif
                 <dt>Service</dt><dd>{{ $c->serviceLabel() }}</dd>
                 @if ($c->expert) <dt>Professional</dt><dd>{{ $c->expertLabel() }}</dd> @endif
                 @if ($c->preferred_at) <dt>Preferred time</dt><dd>{{ $c->preferredTime() }}</dd> @endif
@@ -49,6 +49,16 @@
             </dl>
             <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">Request</h2>
             <p class="mt-1.5 max-w-[75ch] text-[15px] whitespace-pre-line">{{ $c->details }}</p>
+            @if ($c->getMedia('files')->isNotEmpty())
+                <h2 class="mt-6 text-base font-bold [font-stretch:100%] tracking-normal">Files</h2>
+                <ul class="mt-1.5 grid gap-1.5 text-[15px]">
+                    @foreach ($c->getMedia('files') as $file)
+                        <li><a href="{{ route('dashboard.consultations.file', [$c, $file->uuid]) }}" @if (str_starts_with($file->mime_type, 'image/')) target="_blank" @endif class="inline-flex items-center gap-2 text-link underline underline-offset-[3px]">
+                            <x-ui.icon :name="str_starts_with($file->mime_type, 'image/') ? 'image' : 'file-text'" /> {{ $file->name }}.{{ $file->extension }}</a>
+                            <span class="text-sm text-muted-foreground">{{ $file->human_readable_size }}</span></li>
+                    @endforeach
+                </ul>
+            @endif
 
             @if ($can['update'])
                 <form wire:submit="save" class="mt-6 grid gap-4 border-t border-border pt-5" novalidate>

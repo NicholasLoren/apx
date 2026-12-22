@@ -50,6 +50,12 @@
                 </form>
             </x-ui.card>
 
+            @if (setting('sms.enabled'))
+                <x-ui.card :title="__('Text messages')" :description="__('Get important updates on your phone as well as by email.')">
+                    <livewire:account.text-messages />
+                </x-ui.card>
+            @endif
+
             <x-ui.card :title="__('Sign-in methods')" :description="__('Log in with Google or X as well as your email.')" flush>
                 @error('social')
                     <div class="px-[15px] pt-3"><x-ui.alert variant="danger" role="alert">{{ $message }}</x-ui.alert></div>

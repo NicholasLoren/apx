@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Support\Sms\TextMessages;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -16,7 +17,7 @@ class ListingDecided extends Notification
     public function via(object $notifiable): array
     {
         // Always in the bell; by email unless Settings → Notifications turns it off.
-        return setting('notifications.listing_decided') ? ['database', 'mail'] : ['database'];
+        return [...(setting('notifications.listing_decided') ? ['database', 'mail'] : ['database']), ...TextMessages::via($notifiable, $this)];
     }
 
     /** The bell and the Notifications page (escaped when shown). */

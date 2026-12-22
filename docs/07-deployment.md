@@ -43,7 +43,7 @@ The repository is public, so it clones over HTTPS without a key. The script crea
 
 1. **Site address:** it lists the domains on the account; pick one.
 2. **Database:** name, user, password (typed hidden), host and port. It tries the login before going on, so a typo is caught now, not halfway through a deploy.
-3. **Email:** the mailbox from step 3 and its password, or no email for now.
+3. **Email:** the mailbox from step 3 and its password, or no email for now. Admins can also set or change the mail server later in **Dashboard → Settings → Email delivery** (FR-130), which overrides these `.env` values and has a **Send test email** button. Text messages are set up there too, under **Text messages** (Africa's Talking).
 4. **Demo data:** on by default. Choose a password for the demo accounts (12+ characters), or leave it empty for a random one printed once. See [Demo data](#demo-data).
 5. **Sign in with Google or X:** optional; it shows the callback URLs to register.
 

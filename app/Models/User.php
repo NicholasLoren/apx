@@ -71,6 +71,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime', 'identity_verified_at' => 'datetime', 'kyc_skipped_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'sms_consented_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'password' => 'hashed',
         ];
@@ -103,6 +104,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     }
 
     /** People who joined with Google or X have no password until they set one. */
+    /** Whether updates may go to this person by text (FR-130): a number, and their agreement. */
+    public function textable(): bool
+    {
+        return filled($this->phone) && $this->sms_consented_at !== null;
+    }
+
     public function hasPassword(): bool
     {
         return filled($this->password);

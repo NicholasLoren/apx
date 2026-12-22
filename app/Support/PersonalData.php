@@ -43,6 +43,7 @@ class PersonalData
             'profile' => $user->attributesToArray(),
             'profile_photo' => $user->getFirstMedia('avatar')?->getFullUrl(),
             'roles' => $user->getRoleNames()->values()->all(),
+            'text_messages' => DB::table('text_messages')->where('user_id', $user->id)->orderBy('id')->get(['to', 'body', 'status', 'created_at'])->toArray(),
             'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
             'consultations' => Consultation::withTrashed()->with('media')->where('user_id', $user->id)->orderBy('id')->get()
                 ->map(fn (Consultation $c) => [...$c->withoutRelations()->toArray(), 'files' => $c->media->map(fn ($m) => $m->name.'.'.$m->extension)->all()])->all(),
@@ -152,6 +153,7 @@ class PersonalData
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             $user->notifications()->delete();
+            DB::table('text_messages')->where('user_id', $user->id)->delete();
 
             $this->auditor->record('user.deleted', meta: ['user_id' => $user->id, 'reason' => $reason], system: true);
 

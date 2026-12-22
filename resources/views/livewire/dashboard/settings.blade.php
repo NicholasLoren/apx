@@ -1,12 +1,13 @@
 @php
     $info = $groups[$group];
-    $changedFromDefault = fn ($name) => ($saved[$name] ?? null) !== ($defaults[$name] ?? null) && $fields[$name]->type !== 'image';
+    $changedFromDefault = fn ($name) => ($saved[$name] ?? null) !== ($defaults[$name] ?? null) && ! in_array($fields[$name]->type, ['image', 'secret'], true);
 @endphp
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
     {{-- Sections: a list on wide screens, a select on phones. --}}
     <div class="grid gap-4">@include('livewire.dashboard.partials.settings-nav', ['lists' => $showLists])</div>
 
+    <div class="grid min-w-0 content-start gap-6">
     <x-ui.card wire:key="group-{{ $group }}">
         @unless ($canEdit)
             <x-ui.alert variant="info" class="mb-4">{{ __('You can see these settings. Changing them needs the permission “:label”.', ['label' => $info[2]->label()]) }}</x-ui.alert>
@@ -72,7 +73,7 @@
                                             @foreach (collect($field->options)->sortBy(fn ($l, $k) => in_array($k, $chosen, true) ? 0 : 1, SORT_REGULAR, false) as $value => $optLabel)
                                                 <li x-show="! q || @js(strtolower($optLabel)).includes(q.toLowerCase())">
                                                     <label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-[15px]">
-                                                        <input type="checkbox" value="{{ $value }}" wire:model="values.{{ $name }}" class="size-[18px] accent-primary"> {{ $optLabel }}
+                                                        <input type="checkbox" value="{{ $value }}" wire:model="values.{{ $name }}" class="size-[18px] shrink-0 accent-primary"> {{ $optLabel }}
                                                     </label>
                                                 </li>
                                             @endforeach
@@ -88,6 +89,20 @@
                                                class="h-11 w-32 rounded border border-input bg-card px-3 font-mono text-base shadow-inset focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20 aria-invalid:border-destructive">
                                         <span class="inline-flex h-10 items-center rounded px-4 font-semibold" :style="`background:${hex};color:${ink}`" aria-hidden="true">{{ __('Button preview') }}</span>
                                     </div>
+                                    @break
+                                @case('secret')
+                                    @php $has = filled($saved[$name] ?? null); @endphp
+                                    <div class="flex max-w-xl flex-wrap items-center gap-2">
+                                        <x-ui.input id="{{ $fid }}" type="password" wire:model="values.{{ $name }}" :invalid="(bool) $err" autocomplete="new-password" spellcheck="false"
+                                                    :placeholder="$has ? __('Saved. Type a new one to replace it') : __('Not set')" class="min-w-0 flex-1 basis-64"
+                                                    aria-describedby="{{ $fid }}-hint {{ $fid }}-state {{ $fid }}-error" />
+                                        @if ($has && $canEdit)
+                                            <x-ui.button size="sm" variant="ghost-danger" wire:click="forgetSecret('{{ $name }}')" wire:confirm="{{ __('Remove the saved :label?', ['label' => strtolower($field->label)]) }}">{{ __('Remove') }}</x-ui.button>
+                                        @endif
+                                    </div>
+                                    <p id="{{ $fid }}-state" class="mt-1 text-sm text-muted-foreground">
+                                        {{ $has ? __('Saved, encrypted. It is never shown again; leave the field empty to keep it.') : __('Nothing saved yet.') }}
+                                    </p>
                                     @break
                                 @case('phone')
                                     <x-ui.phone-input id="{{ $fid }}" wire:model="values.{{ $name }}" :invalid="(bool) $err" class="max-w-md" />
@@ -130,6 +145,12 @@
             @endif
         </form>
     </x-ui.card>
+
+    {{-- Email delivery and Text messages: a test, and for texts the messages sent (FR-130). --}}
+    @if (in_array($group, ['mail', 'sms'], true))
+        @include('livewire.dashboard.partials.settings-'.$group)
+    @endif
+    </div>
 
     <x-ui.modal model="confirmReset" :title="__('Restore the defaults?')">
         <p class="text-[15px]">{{ __('Every setting in :value goes back to how it was when the platform was installed:value2. The change is recorded in the audit log.', ['value' => strtolower($info[0]), 'value2' => $group === 'branding' ? __(', and uploaded pictures are removed') : '']) }}</p>

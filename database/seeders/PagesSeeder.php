@@ -143,6 +143,7 @@ APXTRACT, Kampala, Uganda, is the controller of the personal data described here
 | You sign in with Google or X | Your name, the email the provider shares with us, and the provider's id for your account. We do not receive your provider password, and we keep no access tokens or profile photo. | To create your account and sign you in. Basis: contract. |
 | You request a consultation | Name, work email, the service and professional you chose, your project details, the time you would like, and whether to meet online or in person (with the district) | To answer your request and prepare a quote. Basis: steps you asked for before a contract. |
 | You take certain actions | An audit record of what was done, when, by which account, with IP address and browser type | Security and accountability for publishing, verification, prices, payments and role changes. Basis: legitimate interests in running a secure, trustworthy marketplace. |
+| You ask for updates by text | Your mobile number, when you agreed, and the texts we sent you (number, wording, whether it arrived, cost) | To send the updates you asked for. Basis: consent, which you can withdraw on your account page at any time. |
 | You use the site | A session cookie and a security token (see [cookies](/cookies)) | To keep you signed in and protect forms. Strictly necessary. |
 
 When the marketplace, payments and identity checks (KYC) open, this notice will be updated before any new data is collected. We do not sell personal data, and we do not use it for advertising.
@@ -151,6 +152,7 @@ When the marketplace, payments and identity checks (KYC) open, this notice will 
 
 - APXTRACT staff who need it for their work, with access limited by role.
 - Service providers who host and run the platform for us (hosting, file storage, email delivery), under contracts that require them to protect it. We will name them here once they are chosen.
+- Africa's Talking (Nairobi, Kenya), only if you ask for updates by text: it receives your mobile number and the text of each message in order to deliver it.
 - Google or X, only if you choose to sign in with them: they learn that you used their account to sign in to APXTRACT, under their own privacy policies.
 - The OpenStreetMap Foundation, only if you allow maps: its tile servers receive your IP address and browser details when the atlas map loads, under its own privacy policy.
 - Authorities, where the law requires it.
@@ -162,6 +164,7 @@ If personal data is stored or processed outside Uganda, we will say where and us
 - **Accounts:** until you delete your account. Accounts whose email is never verified are deleted after {privacy.unverified_account_days} days.
 - **Consultation requests:** anonymised {privacy.consultations_months} months after their last update, or at once if you delete your account.
 - **Audit records:** kept for accountability, but the IP address and browser details are removed after {privacy.audit_network_days} days.
+- **Text messages:** the record of texts sent is removed after {privacy.notification_days} days. Your number stays on your account until you remove it or delete your account.
 - **Sessions:** end when you sign out or after a period without activity.
 
 ## Your rights
@@ -795,7 +798,7 @@ If the owner withdraws consent, choose **Withdraw consent**: the mine comes down
 MD, true],
             ['team', 'team-settings', 'Settings, audit log and trash',
                 'For the team: where the platform\'s settings live, and how changes are recorded and undone.', <<<'MD'
-- **Settings**: every adjustable value, grouped (general, uploads, exchange, identity checks, invoices, notifications and more), each with a hint. Lists such as districts, standards, payment methods and document kinds are edited under Settings too.
+- **Settings**: every adjustable value, grouped (general, uploads, exchange, identity checks, invoices, notifications and more), each with a hint. **Email delivery** holds the mail server the platform sends through, and **Text messages** the Africa's Talking account for SMS and which updates go by text; each has a button to send a test. Passwords and API keys are stored encrypted and never shown again. Lists such as districts, standards, payment methods and document kinds are edited under Settings too.
 - **Audit log**: a read-only record of every staff action and every money, identity, vetting, mines and dispute decision. Filter and export it.
 - **Trash**: deleted users, consultations, listings and pages wait here for a set number of days before they are removed for good. People with the restore permission can bring them back until then.
 - **Backups**: every night the database and all uploaded files are saved in one encrypted file, kept for 14 days unless your host set another period. The screen shows each backup, warns when one failed or is overdue, and has **Back up now**. The people who look after backups get an email if one fails. Downloading a backup needs its own permission, and every download is recorded.

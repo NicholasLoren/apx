@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\ServiceOrder;
 use App\Models\User;
+use App\Support\Sms\TextMessages;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -14,7 +15,10 @@ class ServiceOrderUpdated extends Notification
 
     public function via(object $notifiable): array
     {
-        return $this->event === 'message' || $this->forTeam || ! setting('notifications.service_order_updated') ? ['database'] : ['database', 'mail'];
+        $quiet = $this->event === 'message' || $this->forTeam;
+        $channels = $quiet || ! setting('notifications.service_order_updated') ? ['database'] : ['database', 'mail'];
+
+        return $quiet ? $channels : [...$channels, ...TextMessages::via($notifiable, $this)]; // FR-130
     }
 
     private function headline(): string

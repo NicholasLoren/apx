@@ -82,8 +82,11 @@ class PrunePersonalData extends Command
         $kycFiles = app(Kyc::class)->pruneFiles();
 
         $notifications = DB::table('notifications')->where('created_at', '<', now()->subDays(config('privacy.notification_days')))->delete();
+        // FR-130: the text message log (numbers and wording) goes with the notifications.
+        $texts = DB::table('text_messages')->where('created_at', '<', now()->subDays(config('privacy.notification_days')))->delete();
 
         $this->components->twoColumnDetail('Old notifications deleted', (string) $notifications);
+        $this->components->twoColumnDetail('Old text messages deleted', (string) $texts);
         $this->components->twoColumnDetail('Identity checks whose files were deleted', (string) $kycFiles);
         $this->components->twoColumnDetail('Consultations anonymised', (string) $consultations);
         $this->components->twoColumnDetail('Trashed accounts erased', (string) $trashedUsers);

@@ -29,6 +29,7 @@ final class Markdown
             'privacy.audit_network_days' => (string) config('privacy.audit_network_days'),
             'privacy.unverified_account_days' => (string) config('privacy.unverified_account_days'),
             'privacy.trash_days' => (string) config('privacy.trash_days'),
+            'privacy.notification_days' => (string) config('privacy.notification_days'),
             'session.cookie' => (string) config('session.cookie'),
             'session.minutes' => (string) config('session.lifetime'),
             'consent.cookie' => (string) config('privacy.consent.cookie'),

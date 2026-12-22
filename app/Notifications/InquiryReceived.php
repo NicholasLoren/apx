@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Inquiry;
 use App\Models\Profile;
+use App\Support\Sms\TextMessages;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -18,7 +19,7 @@ class InquiryReceived extends Notification
         // Always in the bell; by email unless Settings → Notifications turns it off.
         $key = $this->inquiry->subject instanceof Profile ? 'notifications.profile_inquiry' : 'notifications.inquiry_received';
 
-        return setting($key) ? ['database', 'mail'] : ['database'];
+        return [...(setting($key) ? ['database', 'mail'] : ['database']), ...TextMessages::via($notifiable, $this)];
     }
 
     private function headline(): string

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Order;
 use App\Models\User;
+use App\Support\Sms\TextMessages;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -19,7 +20,11 @@ class OrderUpdated extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return $this->event === 'message' || $this->event === 'reported' || ! setting('notifications.order_updated') ? ['database'] : ['database', 'mail'];
+        $quiet = $this->event === 'message' || $this->event === 'reported';
+        $channels = $quiet || ! setting('notifications.order_updated') ? ['database'] : ['database', 'mail'];
+
+        // Steps also go by text to people who agreed (FR-130); chat stays in the bell and email.
+        return $quiet || $this->forTeam ? $channels : [...$channels, ...TextMessages::via($notifiable, $this)];
     }
 
     private function headline(): string

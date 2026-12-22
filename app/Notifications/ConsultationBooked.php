@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Consultation;
 use App\Models\User;
 use App\Support\Format;
+use App\Support\Sms\TextMessages;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -19,7 +20,7 @@ class ConsultationBooked extends Notification
         $mail = setting('notifications.consultation_booked') ? ['mail'] : [];
 
         // Guests (an email route, no account) only get the email.
-        return $notifiable instanceof User ? ['database', ...$mail] : $mail;
+        return $notifiable instanceof User ? ['database', ...$mail, ...TextMessages::via($notifiable, $this)] : $mail;
     }
 
     private function when(): string

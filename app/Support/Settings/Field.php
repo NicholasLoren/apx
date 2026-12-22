@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
  * One setting: how it is stored, edited and checked. Built in Catalogue.
  *
  * Types: text, textarea, email, url, number, bool, select, multiselect,
- * color, image, font, phone.
+ * color, image, font, phone, secret.
  */
 final class Field
 {
@@ -74,6 +74,15 @@ final class Field
         [$field->min, $field->max, $field->suffix, $field->decimals] = [$min, $max, $suffix, $decimals];
 
         return $field;
+    }
+
+    /**
+     * A password or API key. Stored encrypted with the app key, never sent back to the
+     * browser: the form shows whether one is saved, and an empty field keeps it.
+     */
+    public static function secret(string $label, int $max = 500): self
+    {
+        return (new self('secret', $label, null))->rules(['nullable', 'string', 'max:'.$max]);
     }
 
     public static function bool(string $label, bool $default): self

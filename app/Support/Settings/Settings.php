@@ -4,7 +4,9 @@ namespace App\Support\Settings;
 
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 use Throwable;
 
@@ -53,6 +55,16 @@ class Settings
             if ($field->type === 'image') {
                 continue; // pictures are saved with saveImage()
             }
+            if ($field->type === 'secret') {
+                // An empty field keeps the saved secret; forgetSecret() removes it.
+                if ($value === null || $value === '' || $value === $this->get($key)) {
+                    continue;
+                }
+                Setting::updateOrCreate(['key' => $key], ['value' => Crypt::encryptString((string) $value), 'updated_by' => $by?->id]);
+                $changed[] = $key;
+
+                continue;
+            }
             $value = $field->cast($value);
             if ($value === $this->get($key)) {
                 continue;
@@ -63,6 +75,18 @@ class Settings
         $this->forget();
 
         return $changed;
+    }
+
+    /** Remove a saved password or key. Returns whether there was one. */
+    public function forgetSecret(string $key, ?User $by = null): bool
+    {
+        $had = filled($this->get($key));
+        if ($had) {
+            Setting::where('key', $key)->update(['value' => null, 'updated_by' => $by?->id]);
+            $this->forget();
+        }
+
+        return $had;
     }
 
     /** Store a picture setting from a file on disk (already checked and converted). */
@@ -135,9 +159,39 @@ class Settings
                 config([$field->config => $this->get($key)]);
             }
         }
+        $this->applyMail();
         $limit = max(array_map(fn ($k) => (int) $this->get("uploads.$k"), ['photo_mb', 'video_mb', 'document_mb', 'model_mb', 'avatar_mb']));
         // Every form upload is size-capped and virus-scanned here, before any component sees it (NFR-05).
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.($limit * 1024), 'clean']]);
+    }
+
+    /**
+     * Settings → Email delivery. "The server's settings" leaves config/mail.php (.env) alone,
+     * so a fresh install and the tests send as before. Mailers already made keep their old
+     * connection, so they are forgotten (a queue worker applies this before each job).
+     */
+    private function applyMail(): void
+    {
+        $driver = $this->get('mail.driver');
+        if ($driver === 'smtp' && filled($this->get('mail.host'))) {
+            config([
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp.host' => $this->get('mail.host'),
+                'mail.mailers.smtp.port' => (int) $this->get('mail.port'),
+                'mail.mailers.smtp.scheme' => $this->get('mail.scheme') ?: null,
+                'mail.mailers.smtp.username' => $this->get('mail.username') ?: null,
+                'mail.mailers.smtp.password' => $this->get('mail.password') ?: null,
+                'mail.mailers.smtp.url' => null,
+            ]);
+        } elseif ($driver === 'log') {
+            config(['mail.default' => 'log']);
+        }
+        if ($driver !== 'server' && filled($this->get('mail.from_address'))) {
+            config(['mail.from.address' => $this->get('mail.from_address')]);
+        }
+        if (app()->resolved('mail.manager')) {
+            app('mail.manager')->forgetMailers();
+        }
     }
 
     private function load(): array
@@ -150,10 +204,27 @@ class Settings
         }
         foreach ($saved as $key => $value) {
             if ($field = Catalogue::field($key)) {
-                $defaults[$key] = $field->type === 'image' ? $value : $field->cast($value);
+                $defaults[$key] = match ($field->type) {
+                    'image' => $value,
+                    'secret' => self::decrypt($value),
+                    default => $field->cast($value),
+                };
             }
         }
 
         return $defaults;
+    }
+
+    /** A saved secret, or null if there is none or the app key has changed since. */
+    private static function decrypt(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+        try {
+            return Crypt::decryptString($value);
+        } catch (DecryptException) {
+            return null;
+        }
     }
 }

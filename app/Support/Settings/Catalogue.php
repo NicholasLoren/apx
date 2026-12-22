@@ -19,6 +19,8 @@ class Catalogue
         'branding' => ['Branding', 'Logo, site icon, colours and typefaces.', Permission::SettingsBranding, 'palette'],
         'formats' => ['Numbers, money and dates', 'How numbers, prices, dates and phone numbers are written and typed.', Permission::SettingsFormats, 'hash'],
         'notifications' => ['Notifications', 'Which emails are sent, and who they come from.', Permission::SettingsNotifications, 'bell'],
+        'mail' => ['Email delivery', 'The mail server that sends the platform\'s emails, the address they come from, and a test email.', Permission::SettingsCommunications, 'mail'],
+        'sms' => ['Text messages', 'The Africa\'s Talking account for text messages (SMS), which updates go by text, and the messages sent.', Permission::SettingsCommunications, 'message-square'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
@@ -181,6 +183,44 @@ class Catalogue
                     ->hint('In the default currency. 0 = off. People who settle disputes get a note in the dashboard.'),
             ],
 
+            // FR-130: the mail server, set by an admin instead of in .env.
+            'mail' => [
+                'driver' => Field::select(__('Send emails through'), 'server', [
+                    'server' => __('The server\'s own settings (.env)'),
+                    'smtp' => __('This mail server (SMTP)'),
+                    'log' => __('Nowhere: write them to the log (testing only)'),
+                ])->hint(__('Most email services (Google Workspace, Zoho, Brevo, Mailgun, Amazon SES, your host\'s mailbox) give you SMTP details: a server, port, username and password.')),
+                'host' => Field::text(__('SMTP server'), '', 255)->hint(__('For example smtp.hostinger.com or smtp-relay.brevo.com.')),
+                'port' => Field::text(__('Port'), '587', 5)->rules(['required', 'regex:/^[1-9][0-9]{0,4}$/']), // text: no thousands separator in 2525
+                'scheme' => Field::select(__('Security'), 'smtp', [
+                    'smtp' => __('STARTTLS (usually port 587)'),
+                    'smtps' => __('SSL/TLS (usually port 465)'),
+                ]),
+                'username' => Field::text(__('Username'), '', 255),
+                'password' => Field::secret(__('Password or API key')),
+                'from_address' => Field::email(__('Emails come from (address)'))
+                    ->hint(__('An address on a domain your mail service is allowed to send for, such as no-reply@apxtract.com. The name is set in Notifications.')),
+            ],
+
+            // FR-130: text messages through Africa's Talking, for people who add a phone number and agree.
+            'sms' => [
+                'enabled' => Field::bool(__('Send text messages'), false)
+                    ->hint(__('When on, people can add a mobile number on their account and agree to get the updates below by text. Each message is charged to the Africa\'s Talking account.')),
+                'username' => Field::text(__('Africa\'s Talking username'), '', 100)
+                    ->hint(__('The app\'s username in your Africa\'s Talking account. Use "sandbox" to try it in their simulator without sending real messages.')),
+                'api_key' => Field::secret(__('API key')),
+                'sender_id' => Field::text(__('Sender ID'), '', 11)->rules(['nullable', 'string', 'max:11', 'regex:/^[A-Za-z0-9 ]*$/'])
+                    ->hint(__('The name or short code messages come from, as approved by Africa\'s Talking (up to 11 letters or digits). Leave empty for their default.')),
+                'messages' => Field::multiselect(__('Send these by text'), ['order_updated', 'service_order_updated', 'consultation_booked'], [
+                    'order_updated' => __('Exchange order steps: new order, terms agreed, payment, handover, disputes'),
+                    'service_order_updated' => __('Service order steps: accepted, delivered, approved, cancelled'),
+                    'consultation_booked' => __('Consultation booked or moved'),
+                    'inquiry_received' => __('New enquiry or hire request'),
+                    'listing_decided' => __('Listing approved or sent back'),
+                    'kyc_updated' => __('Identity check decided'),
+                ])->hint(__('Only to people who added a number and agreed. Chat messages stay in the bell and email.')),
+            ],
+
             'kyc' => [
                 'open' => Field::bool(__('Ask people to verify their identity'), false)
                     ->hint('Shows the identity check after sign-up and on the dashboard. Turn on only once the DPIA is done and retention is agreed (docs/06-privacy.md).'),
@@ -213,7 +253,7 @@ class Catalogue
                 'unverified_account_days' => Field::number(__('Remove accounts never verified after'), 30, 1, 365, 'days')->config('privacy.unverified_account_days'),
                 'invitation_days' => Field::number(__('Remove old invitations after'), 90, 7, 730, 'days')->config('privacy.invitation_days'),
                 'notification_days' => Field::number(__('Remove notifications after'), 180, 7, 730, 'days')->config('privacy.notification_days')
-                    ->hint(__('Notifications in the bell and on the Notifications page, read or not.')),
+                    ->hint(__('Notifications in the bell and on the Notifications page, read or not, and the log of text messages sent.')),
             ],
         ];
     }

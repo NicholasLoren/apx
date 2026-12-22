@@ -38,6 +38,7 @@ enum Permission: string
     case SettingsKyc = 'settings.kyc';
     case SettingsLists = 'settings.lists';
     case SettingsInvoices = 'settings.invoices';
+    case SettingsCommunications = 'settings.communications';
     case InvoicesIssue = 'invoices.issue';
     case FinanceView = 'finance.view';
     case ReportsView = 'reports.view';
@@ -73,6 +74,7 @@ enum Permission: string
             self::SettingsExchange => __('Change exchange settings: how long buyers have to pay'),
             self::SettingsKyc => __('Change identity check settings: whether checks are offered and required'),
             self::SettingsInvoices => __('Change invoice settings: seller details, tax, numbering, payment terms'),
+            self::SettingsCommunications => __('Change email and text message delivery: servers, keys and which messages go by text'),
             self::InvoicesIssue => __('Issue invoices, record their payment and void them'),
             self::ReportsView => __('See reports: sign-ups, listings, experts, bookings and completed work by period'),
             self::FinanceView => __('See payments, reconciliation and money figures in reports'),

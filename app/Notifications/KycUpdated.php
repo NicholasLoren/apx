@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\KycCheck;
+use App\Support\Sms\TextMessages;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -13,7 +14,7 @@ class KycUpdated extends Notification
 
     public function via(object $notifiable): array
     {
-        return $this->forTeam ? ['database'] : ['database', 'mail'];
+        return $this->forTeam ? ['database'] : ['database', 'mail', ...TextMessages::via($notifiable, $this)];
     }
 
     private function headline(): string

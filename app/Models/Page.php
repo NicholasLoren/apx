@@ -60,11 +60,29 @@ class Page extends Model
         $query->whereNotNull('published_at');
     }
 
-    /** Help articles a person may read: team guides only for team members. */
+    /**
+     * Help articles about a part of the platform an admin turns on: slug => the setting that
+     * turns it on. While it is off, only the team sees the article, so guides never describe
+     * something people cannot use.
+     */
+    public const FEATURE_ARTICLES = [
+        'identity-checks' => 'kyc.open',
+        'paying-for-services' => 'invoices.enabled',
+        'protected-payment' => 'payments.exchange_enabled',
+        'payouts' => 'payments.exchange_enabled',
+        'fees-and-commission' => 'commission.enabled',
+    ];
+
+    /** Help articles a person may read: team guides only for team members; feature guides once the feature is on. */
     public function scopeVisibleTo(Builder $query, ?User $user): void
     {
-        if (! $user?->isTeamMember()) {
-            $query->where(fn ($q) => $q->whereNull('section')->orWhereNotIn('section', self::TEAM_SECTIONS));
+        if ($user?->isTeamMember()) {
+            return;
+        }
+        $query->where(fn ($q) => $q->whereNull('section')->orWhereNotIn('section', self::TEAM_SECTIONS));
+        $off = array_keys(array_filter(self::FEATURE_ARTICLES, fn ($key) => ! setting($key)));
+        if ($off) {
+            $query->whereNotIn('slug', $off);
         }
     }
 

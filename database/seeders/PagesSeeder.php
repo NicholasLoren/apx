@@ -390,9 +390,9 @@ When identity checks are on, you verify once, in **Dashboard → Verify your ide
 Our team reviews your documents and either verifies you, asks for more information (saying what to fix), or rejects the check with a reason. You can send a new check after that. Once verified, a badge shows your level: see [Verification levels](/help/verification-levels). We remind you before your document expires.
 
 Documents are stored privately. Only the staff who check them can open them, and every opening is recorded.
-MD, false],
+MD, true],
             ['payments', 'paying-for-services', 'Paying for services',
-                'How deposits, invoices and receipts will work for APXTRACT services.', <<<'MD'
+                'How invoices and receipts work for APXTRACT services, and how to pay online or by bank.', <<<'MD'
 For work APXTRACT does for you, our team issues an **invoice** on your service order. It shows its number, the amount, any VAT, our bank details and the date to pay by.
 
 1. Pay online: open the invoice and choose **Pay online**. You pay by card or bank on Pesapal's secure page; we never see your card details. When Pesapal confirms the money arrived, the invoice is marked paid and the receipt is emailed to you.
@@ -403,8 +403,8 @@ If you come back from Pesapal and the invoice still says *Waiting for payment*, 
 
 Find your invoices on the service order and in **Dashboard → My money**. Open one to print it or save it as a PDF.
 
-APXTRACT does not hold money for trades between buyers and sellers on the exchange: those are paid to the seller directly. See [Paying for an order](/help/paying-for-an-order).
-MD, false],
+Orders on the exchange are paid differently: see [Paying for an order](/help/paying-for-an-order).
+MD, true],
             ['getting-started', 'how-apxtract-works', 'How APXTRACT works',
                 'A short tour of everything on APXTRACT: the atlas, the marketplace and exchange, experts and suppliers, services, and your dashboard.', <<<'MD'
 APXTRACT brings Uganda's minerals sector into one place. Here is what each part does and where to start.

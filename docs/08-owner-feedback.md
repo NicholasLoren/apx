@@ -7,7 +7,7 @@
 | Sources | Owner's "Marketplace Review Edits" (the long brief, **A**) and "My edits and queries" (**B**) |
 | Decisions | D-23 to D-27 in [IMPLEMENTATION.md](IMPLEMENTATION.md) |
 
-**Built so far:** step 1 except the cadastre link: T-40 (wording) and FR-63 (consultation details). From step 4: FR-14 (service categories) FR-35 (local buying prices) and FR-123 (mineral news, entered by hand for now). Requirement text is in [02-functional-requirements.md](02-functional-requirements.md). Priorities of new requirements are proposed and need the product owner's written approval (FRD §7, change control).
+**Built so far (23 Dec 2026):** everything in this list. Step 1: T-40 (wording), FR-63 (consultation details) and FR-25 (cadastre link). Step 4: FR-14 (service categories), FR-35 (local buying prices), FR-123 (mineral news, typed in or drafted from news sources), FR-24 (geology layers, which need DGSM's data loaded), FR-83 (commission, off until legal advice) and FR-84 (payouts). The two policy-advisory activities (question 1 in §4) can be removed or kept by editing the service in Dashboard → Services. Requirement text is in [02-functional-requirements.md](02-functional-requirements.md). Priorities of new requirements are proposed and need the product owner's written approval (FRD §7, change control).
 
 ## 1. Remarks and where they go
 

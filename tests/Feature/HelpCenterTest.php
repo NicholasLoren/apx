@@ -4,7 +4,9 @@ use App\Enums\Role;
 use App\Models\Page;
 use App\Support\Content\Help;
 use App\Support\Content\Markdown;
+use App\Support\Settings\Settings;
 use Database\Seeders\MineralsSeeder;
+use Database\Seeders\PagesSeeder;
 use Database\Seeders\TaxonomySeeder;
 
 beforeEach(function () {
@@ -82,4 +84,26 @@ it('shows screenshots that exist, sized, from this site only (FR-03)', function 
     $html = Markdown::render("![Tracker](https://example.com/t.png)\n\n![Order](/images/help/order.webp \"An order\")");
     expect($html)->not->toContain('example.com')->toContain('<figure class="apx-shot"><img src="/images/help/order.webp" alt="Order" width="1280" height="800" loading="lazy"')
         ->toContain('<figcaption>An order</figcaption>');
+});
+
+it('shows guides to a feature only once an admin turns it on; the team always sees them', function () {
+    app(PagesSeeder::class)->run();
+    $this->get('/help/fees-and-commission')->assertNotFound();
+    $this->get('/help/identity-checks')->assertNotFound();
+    $this->get('/help')->assertDontSee('Fees and commission');
+
+    app(Settings::class)->save(['commission.enabled' => true, 'kyc.open' => true]);
+    $this->get('/help/fees-and-commission')->assertOk();
+    $this->get('/help/identity-checks')->assertOk();
+    $this->get('/help')->assertSee('Fees and commission');
+
+    app(Settings::class)->save(['commission.enabled' => false]);
+    $this->actingAs(userWithRole(Role::Staff))->get('/help/fees-and-commission')->assertOk();
+});
+
+it('turns links to a hidden feature guide into plain text', function () {
+    app(PagesSeeder::class)->run();
+    $this->get('/help/my-money')->assertOk()->assertSee('Fees and commission')->assertDontSee('href="/help/fees-and-commission"', false);
+    app(Settings::class)->save(['commission.enabled' => true]);
+    $this->get('/help/my-money')->assertSee('href="/help/fees-and-commission"', false);
 });

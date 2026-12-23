@@ -2,6 +2,7 @@
 
 namespace App\Support\Content;
 
+use App\Models\Page;
 use Illuminate\Support\Str;
 
 /**
@@ -89,6 +90,14 @@ final class Markdown
         $html = preg_replace_callback('/<p>\{(cards|steps|checks)\}<\/p>\s*<(ul|ol)>(.*?)<\/\2>/s', fn ($m) => self::block($m[1], $m[3]), $html);
 
         $html = self::images($html);
+
+        // A guide to a part that is switched off is hidden (Page::FEATURE_ARTICLES): links to it become plain text.
+        if (! auth()->user()?->isTeamMember()) {
+            $off = array_keys(array_filter(Page::FEATURE_ARTICLES, fn ($key) => ! setting($key)));
+            if ($off) {
+                $html = preg_replace('#<a href="/help/(?:'.implode('|', array_map('preg_quote', $off)).')(?:\#[^"]*)?">(.*?)</a>#s', '$1', $html);
+            }
+        }
 
         return str_replace('<p>{cookie-settings}</p>', view('components.apx.cookie-settings-button')->render(), $html);
     }

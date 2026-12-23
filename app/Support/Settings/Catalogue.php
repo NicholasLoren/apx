@@ -4,6 +4,7 @@ namespace App\Support\Settings;
 
 use App\Enums\Permission;
 use App\Models\Listing;
+use App\Support\Prices\Sources\WorldBank;
 
 /**
  * Every setting an admin can change (Settings in the dashboard). Each group
@@ -22,7 +23,7 @@ class Catalogue
         'mail' => ['Email delivery', 'The mail server that sends the platform\'s emails, the address they come from, and a test email.', Permission::SettingsCommunications, 'mail'],
         'sms' => ['Text messages', 'The Africa\'s Talking account for text messages (SMS), which updates go by text, and the messages sent.', Permission::SettingsCommunications, 'message-square'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
-        'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
+        'prices' => ['Prices', 'Automatic price feeds and their keys, when a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
         'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
         'payments' => ['Online payments', 'The Pesapal account that takes card and bank payments of our invoices (D-35, FR-80).', Permission::SettingsPayments, 'credit-card'],
@@ -157,6 +158,20 @@ class Catalogue
                     ->hint(__('The site marks older prices “Out of date” instead of hiding them.')),
                 'quote_max_days' => Field::number(__('Longest a manual quote can last'), 14, 1, 90, 'days')
                     ->hint(__('Every quote needs an end date no further away than this.')),
+                // FR-34: automatic prices. Each mineral's feed is set in Dashboard → Prices.
+                'feeds_enabled' => Field::bool(__('Fetch prices automatically'), true)
+                    ->hint(__('Minerals with a feed in Dashboard → Prices get their prices from it. The rest keep the prices your team types in.')),
+                'worldbank_hours' => Field::number(__('Check the World Bank every'), 24, 1, 720, __('hours'))
+                    ->hint(__('The World Bank publishes monthly averages early each month. Once a day is plenty.')),
+                'worldbank_url' => Field::url(__('World Bank workbook address'), WorldBank::DEFAULT_URL)
+                    ->hint(__('The "Monthly prices" Excel file on the World Bank Commodity Markets page. If it moves, the site looks for the new link on that page by itself.')),
+                'api_minutes' => Field::number(__('Ask paid price services every'), 60, 5, 1440, __('minutes'))
+                    ->hint(__('Each request counts against your plan. 60 minutes is about 720 requests a month for each service in use.')),
+                'metals_api_key' => Field::secret(__('Metals-API access key'), 200)->hint(__('From metals-api.com → Dashboard. Leave empty if you do not use it.')),
+                'metalpriceapi_key' => Field::secret(__('MetalpriceAPI key'), 200)->hint(__('From metalpriceapi.com → Dashboard. Leave empty if you do not use it.')),
+                'metals_dev_key' => Field::secret(__('Metals.dev API key'), 200)->hint(__('From metals.dev → Dashboard. Leave empty if you do not use it.')),
+                'feed_replaces_manual' => Field::bool(__('Feeds replace prices typed in for the same day'), false)
+                    ->hint(__('Off: a price your team entered stands, and the feed skips that day.')),
             ],
 
             'exports' => [

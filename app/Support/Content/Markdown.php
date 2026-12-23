@@ -43,6 +43,10 @@ final class Markdown
             'uploads.document_mb' => (string) setting('uploads.document_mb'),
             'uploads.model_mb' => (string) setting('uploads.model_mb'),
             'uploads.avatar_mb' => (string) setting('uploads.avatar_mb'),
+            // FR-34: how often feeds run and when prices go out of date (Settings → Prices).
+            'prices.stale_hours' => (string) setting('prices.stale_hours'),
+            'prices.worldbank_hours' => (string) setting('prices.worldbank_hours'),
+            'prices.api_minutes' => (string) setting('prices.api_minutes'),
         ];
     }
 

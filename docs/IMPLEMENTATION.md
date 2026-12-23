@@ -9,7 +9,7 @@ The single place to see what is built, what is in progress, and what is left. Up
 - Keep IDs stable. New work that has no FR gets a `T-` task ID in §3.
 - Decisions that change the plan go in §1 first, then the planning documents.
 
-Last updated: 18 Dec 2026
+Last updated: 23 Dec 2026
 
 ## Summary
 
@@ -64,6 +64,7 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 | D-33 | 19 Dec 2026 | **Service orders have their own table** (proposed). The data model planned one `orders` table with a type. Exchange trades (FR-73) and service work (FR-70) have different parties, steps and money, so service work is in `service_orders` (reference `SRV-…`) with a timeline (`service_order_events`: steps, messages, deliveries with files, revision requests) and `reviews`. In the dashboard, exchange orders are now "Exchange orders" ("My trades") and service work "Service orders". Prices are agreed on the order when work is accepted; paying through the platform waits for FR-80 |
 | D-34 | 19 Dec 2026 | **KYC built, switched off until the DPIA** (proposed). Settings → Identity checks has two switches, both off: "Ask people to verify" and "Require a verified identity to publish". Files are encrypted with the app key before they reach the private disk, opened only by people with `kyc.view` through an audited link that is never cached. Staff moderators lose KYC (D-24): the new KYC officer role decides, by eye. Turn on after T-32 (DPIA, retention agreed with counsel) |
 | D-35 | 23 Dec 2026 | **Pesapal for payments; Africa's Talking for text messages; email set up in the dashboard** (owner decisions). Pesapal (API 3.0) will take card and bank payments for exchange orders and service invoices (T-30, FR-80). Pesapal's checkout also offers mobile money, which D-31 rules out: confirm with Pesapal that it can be switched off on our merchant account, or revisit D-31. Admins set the mail server and the Africa's Talking account in Settings, so neither needs `.env` or a deploy. Live prices: no open, free feed covers tin, tungsten, cobalt and tantalum; proposed is World Bank monthly prices (free) plus a paid daily feed later, chosen per mineral (FR-34) | FR-130 done; Pesapal next (T-30, FR-80) |
+| D-36 | 23 Dec 2026 | **Price feeds chosen per mineral in the dashboard** (owner: everything configurable). World Bank monthly prices are free and on by default; paid daily services (Metals-API, MetalpriceAPI, Metals.dev) are switched on by adding a key. Minerals no source covers (tantalum, beryllium, rare earths) stay manual. | FR-34, FR-30 done | yes (IMPLEMENTATION, 07) |
 
 ## 2. Phase 0: Foundation
 
@@ -155,11 +156,11 @@ Totals above do not yet count the requirements added on 17 Dec 2026 (D-27).
 
 | ID | Requirement | Priority | Phase | Status | Notes |
 |---|---|---|---|---|---|
-| FR-30 | Price snapshot store | Must | P2 | in progress | `prices` table: one entry per mineral per day with unit, basis, source; pages read MySQL through the atlas cache; history kept (no pruning). Entered in Dashboard → Prices. **Blocked:** the scheduled feed job and per-commodity last success / last error wait for a licensed feed. `PricesListsTest.php`, `PriceQuotesTest.php` |
+| FR-30 | Price snapshot store | Must | P2 | done | `prices` table: one entry per mineral per day with unit, basis, source; pages read MySQL through the atlas cache; history kept (no pruning). Entered in Dashboard → Prices or fetched by a feed (FR-34); each feed keeps its last success, last amount and last error, shown on the mineral. `PricesListsTest.php`, `PriceQuotesTest.php`, `PriceFeedsTest.php` |
 | FR-31 | Price display | Must | P2 | done | Value, unit, basis, source and date everywhere a price shows (`HomeContent::priceNote`); “Out of date” flag (`x-apx.price-flag`) after Settings → Prices → `prices.stale_hours` (default 24 h after the day ends), resolved on each read. `PriceQuotesTest.php` |
 | FR-32 | Demand figures | Should | P2 | done | `minerals.demand_*`, edited on Dashboard → Prices (`minerals.update`); figure, unit, year and source all required; atlas page card “Reported global demand … Not a live figure.” `PriceQuotesTest.php` |
 | FR-33 | Admin price override | Must | P2 | done | `price_quotes`: manual quote with reason and end date (at most `prices.quote_max_days`, default 14), `prices.override`; replaces the shown price and hides the 30-day change until it expires or is ended; audited `price.quoted` / `price.quote_ended`. `PriceQuotesTest.php` |
-| FR-34 | Automatic price feed | Must | P2 | blocked | Proposed priority. D-25. Blocked on provider choice and LME display rights |
+| FR-34 | Automatic price feed | Must | P2 | done | D-25, D-36. A feed per mineral (Dashboard → Prices, `settings.prices`): World Bank Pink Sheet monthly averages (free, default for copper, tin, gold, iron ore, phosphates), Metals-API, MetalpriceAPI or Metals.dev with keys stored encrypted in Settings → Prices. `apx:prices:fetch` runs every five minutes and asks each source no more often than Settings allows (World Bank 24 h, paid 60 min). Factor converts the provider's unit; typed-in prices win unless Settings says otherwise; monthly prices go out of date after 50 days. Help: team-price-feeds. LME display rights still apply to any LME-sourced paid feed. `PriceFeedsTest.php` |
 | FR-35 | Local buying prices | Should | P2 | done | 18 Dec 2026. `local_prices`, entered under Dashboard → Prices (same permissions as prices) with district, optional place, currency, unit, date and a required source; corrections and removals are audited. The atlas page shows a separate "Local buying prices" card: the latest entry per place in the last 12 months, at most six, each labelled "Local buying price". Never in the global price, its chart or the ticker. `LocalPricesTest.php` |
 
 ### MOD-05 Marketplace

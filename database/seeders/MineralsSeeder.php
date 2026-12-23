@@ -6,6 +6,7 @@ use App\Models\District;
 use App\Models\Mineral;
 use App\Models\MineralGroup;
 use App\Support\HomeContent;
+use App\Support\Prices\PriceFeeds;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -61,6 +62,11 @@ class MineralsSeeder extends Seeder
                 $ids = collect(explode(',', $names))->map(fn ($n) => $districts[mb_strtolower(trim($n))] ?? null)->filter()->all();
                 $mineral->districts()->syncWithoutDetaching($ids);
             }
+        }
+
+        // FR-34: the free World Bank feed for the minerals it covers, once the table exists.
+        if (Schema::hasTable('price_feeds')) {
+            PriceFeeds::installDefaults(Mineral::pluck('id', 'slug')->all());
         }
 
         HomeContent::forgetAtlas();

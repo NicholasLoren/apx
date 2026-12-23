@@ -5,6 +5,7 @@
     $err = fn ($k) => $errors->first('form.'.$k);
     $qerr = fn ($k) => $errors->first('quote.'.$k);
     $derr = fn ($k) => $errors->first('demand.'.$k);
+    $ferr = fn ($k) => $errors->first('feed.'.$k);
     $editable = $editing ? $can['update'] : $can['create'];
     $usd = fn ($amount, $unit) => HomeContent::price((float) $amount, '/'.$unit);
 @endphp
@@ -21,7 +22,7 @@
                         <span class="min-w-0 flex-1 truncate">{{ $m->name }}</span>
                         @if ($m->quoted)
                             <x-ui.badge variant="primary" class="flex-none">{{ __('Quote') }}</x-ui.badge>
-                        @elseif ($m->latest_on && HomeContent::isStale(substr($m->latest_on, 0, 10)))
+                        @elseif ($m->latest_on && HomeContent::isStale(substr($m->latest_on, 0, 10), App\Support\Prices\PriceFeeds::staleHoursOf($m->priceFeed, $m->latest_source, $m->latest_by)))
                             <x-ui.badge variant="outline" class="flex-none"><x-ui.icon name="clock" />{{ __('Out of date') }}</x-ui.badge>
                         @endif
                         @if ($m->latest_amount !== null)
@@ -74,7 +75,7 @@
                     </x-ui.alert>
                 @elseif ($latest && $stale)
                     <x-ui.alert variant="info" class="mt-5">
-                        {{ __('This price is out of date (older than :stale_hours hours after its day). The site still shows it, marked “Out of date”, until a newer price is recorded.', ['stale_hours' => setting('prices.stale_hours')]) }}
+                        {{ __('This price is out of date (older than :stale_hours hours after its day). The site still shows it, marked “Out of date”, until a newer price is recorded.', ['stale_hours' => $staleHours]) }}
                     </x-ui.alert>
                 @endif
 
@@ -88,6 +89,80 @@
                     </x-ui.alert>
                 @endif
             </x-ui.card>
+
+            @if ($can['feeds'] || $mineral->priceFeed)
+                @php $pf = $mineral->priceFeed; @endphp
+                <x-ui.card :title="__('Automatic price')" :description="__('Where this mineral\'s price comes from by itself. Each fetched price is stored as an entry below, with its own date and source.')">
+                    @if ($pf)
+                        <div class="mb-5 grid gap-1 rounded border border-border-soft bg-card-head px-4 py-3 text-sm" role="status">
+                            <p>
+                                <b>{{ $pf->sourceLabel() }}</b>, <span class="font-mono">{{ $pf->symbol }}</span>
+                                @if (! $pf->active) <x-ui.badge variant="outline">{{ __('Paused') }}</x-ui.badge> @endif
+                                @if (! $feedsOn) <x-ui.badge variant="outline">{{ __('Feeds are off in Settings → Prices') }}</x-ui.badge> @endif
+                            </p>
+                            @if ($pf->last_success_at)
+                                <p class="text-muted-foreground">{{ __('Last fetched :time: :price for :date.', ['time' => $pf->last_success_at->apxDateTime(), 'price' => $usd($pf->last_amount, $pf->unit), 'date' => $pf->last_recorded_on?->apxDate()]) }}</p>
+                            @else
+                                <p class="text-muted-foreground">{{ __('Not fetched yet.') }}</p>
+                            @endif
+                            @if ($pf->last_error)
+                                <p class="text-destructive"><x-ui.icon name="triangle-alert" class="inline size-4" /> {{ __('Last attempt :time failed: :error', ['time' => $pf->last_error_at?->apxDateTime(), 'error' => $pf->last_error]) }}</p>
+                            @endif
+                        </div>
+                    @endif
+                    @if ($can['feeds'])
+                        <form wire:submit="saveFeed" class="grid gap-5" novalidate>
+                            <div class="grid gap-5 sm:grid-cols-2">
+                                <x-ui.field :label="__('Source')" for="f-source" :error="$ferr('source')">
+                                    <x-ui.select id="f-source" wire:model.live="feed.source" :options="$feedSources" :invalid="(bool) $ferr('source')" />
+                                </x-ui.field>
+                                <x-ui.field :label="__('Code at the source')" for="f-symbol" :error="$ferr('symbol')"
+                                            :hint="match ($feed['source']) {
+                                                'worldbank' => __('The column name on the World Bank sheet: Copper, Tin, Gold, Silver, Platinum, Nickel, Zinc, Lead, Aluminum, Iron ore, cfr spot, Phosphate rock.'),
+                                                'metals_api' => __('e.g. XAU (gold), XCU (copper), TIN, LCO (cobalt), LITHIUM, TUNGSTEN, IRON62, NI, ZNC, LEAD, ALU, MN.'),
+                                                'metalpriceapi' => __('e.g. XAU (gold), XCU (copper), XSN (tin), XCO (cobalt), XLI (lithium), IRON, NI, ZNC, XPB (lead), ALU.'),
+                                                default => __('e.g. gold, silver, platinum, copper, nickel, zinc, lead, aluminum, lme_copper.'),
+                                            }">
+                                    <x-ui.input id="f-symbol" wire:model="feed.symbol" maxlength="80" :invalid="(bool) $ferr('symbol')" aria-describedby="f-symbol-hint f-symbol-error" />
+                                </x-ui.field>
+                            </div>
+                            @if (! ($feedReady[$feed['source']] ?? true))
+                                <x-ui.alert variant="warning">{{ __('This source needs its API key in') }} <a href="{{ route('dashboard.settings.group', 'prices') }}">{{ __('Settings → Prices') }}</a>.</x-ui.alert>
+                            @endif
+                            <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,160px)]">
+                                <x-ui.field :label="__('Multiply by')" for="f-factor" :error="$ferr('factor')"
+                                            :hint="__('Turns the source\'s unit into yours. World Bank prices are per tonne or troy ounce already (1). Metals-API and MetalpriceAPI give most metals per ounce and precious metals per troy ounce; Metals.dev is asked in troy ounces.')">
+                                    <x-ui.number-input id="f-factor" :decimals="8" wire:model="feed.factor" :invalid="(bool) $ferr('factor')" aria-describedby="f-factor-hint f-factor-error" />
+                                </x-ui.field>
+                                <x-ui.field :label="__('Stored unit')" for="f-unit" :error="$ferr('unit')">
+                                    <x-ui.select id="f-unit" wire:model="feed.unit" :options="$quoteUnits" :invalid="(bool) $ferr('unit')" />
+                                </x-ui.field>
+                                <x-ui.field :label="__('Out of date after')" for="f-stale" :error="$ferr('stale_hours')" :hint="__('Hours. Empty: :hours.', ['hours' => App\Support\Prices\PriceFeeds::staleHoursFor($feed['source'])])">
+                                    <x-ui.input id="f-stale" type="number" inputmode="numeric" min="1" max="8760" wire:model="feed.stale_hours" :invalid="(bool) $ferr('stale_hours')" aria-describedby="f-stale-hint f-stale-error" />
+                                </x-ui.field>
+                            </div>
+                            <p class="-mt-2 flex flex-wrap gap-1.5 text-sm">
+                                <span class="text-muted-foreground">{{ __('Common factors:') }}</span>
+                                @foreach (App\Support\Prices\PriceFeeds::FACTORS as $name => $value)
+                                    <button type="button" class="cursor-pointer rounded border border-border-soft px-1.5 py-0.5 hover:bg-card-head" wire:click="$set('feed.factor', '{{ $value }}')">{{ __($name) }}</button>
+                                @endforeach
+                            </p>
+                            <x-ui.field :label="__('Basis')" for="f-basis" :error="$ferr('basis')" :hint="__('Shown next to the price, e.g. LME grade A, monthly average.')">
+                                <x-ui.input id="f-basis" wire:model="feed.basis" maxlength="120" :invalid="(bool) $ferr('basis')" aria-describedby="f-basis-hint f-basis-error" />
+                            </x-ui.field>
+                            <x-ui.checkbox id="f-active" wire:model="feed.active" :label="__('Fetch this price automatically')" />
+                            <div class="flex flex-wrap items-center gap-2">
+                                <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="saveFeed">{{ $pf ? __('Save feed') : __('Add feed') }}</x-ui.button>
+                                @if ($pf)
+                                    <x-ui.button variant="default" wire:click="fetchFeed" wire:loading.attr="disabled" wire:target="fetchFeed">{{ __('Fetch now') }}</x-ui.button>
+                                    <x-ui.button variant="ghost-danger" wire:click="removeFeed" :data-confirm-label="__('Remove feed')"
+                                                 wire:confirm="{{ __('Stop fetching :name automatically? Prices already fetched stay.', ['name' => $mineral->name]) }}">{{ __('Remove feed') }}</x-ui.button>
+                                @endif
+                            </div>
+                        </form>
+                    @endif
+                </x-ui.card>
+            @endif
 
             @if ($editable)
                 <x-ui.card :title="$editing ? __('Correct an entry') : __('Record a price')">

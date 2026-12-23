@@ -40,7 +40,7 @@ class HomeContent
      */
     public static function minerals(): array
     {
-        $cached = Cache::rememberForever(self::ATLAS_CACHE, fn () => Mineral::with(['group', 'media', 'prices', 'quotes', 'districts:id,slug,name'])->where('published', true)
+        $cached = Cache::rememberForever(self::ATLAS_CACHE, fn () => Mineral::with(['group', 'media', 'prices', 'quotes', 'priceFeed', 'districts:id,slug,name'])->where('published', true)
             ->orderBy('sort')->orderBy('name')->get()->map->toAtlas()->all());
 
         return array_map(self::resolvePrice(...), $cached);
@@ -65,15 +65,15 @@ class HomeContent
                 'priceQuote' => true, 'quoteUntil' => $quote['expires']] + $m;
         }
 
-        $m['priceStale'] = $m['price'] !== null && $m['priceDate'] !== null && self::isStale($m['priceDate']);
+        $m['priceStale'] = $m['price'] !== null && $m['priceDate'] !== null && self::isStale($m['priceDate'], $m['staleHours'] ?? null);
 
         return $m;
     }
 
     /** Whether a price for this day is older than Settings → Prices allows (default 24 hours after the day ends). */
-    public static function isStale(string $date): bool
+    public static function isStale(string $date, ?int $hours = null): bool
     {
-        return Carbon::parse($date)->endOfDay()->addHours((int) setting('prices.stale_hours'))->isPast();
+        return Carbon::parse($date)->endOfDay()->addHours($hours ?? (int) setting('prices.stale_hours'))->isPast();
     }
 
     /** Where a shown price comes from and when, for the line beside it: "LME, 15 Dec 2026", "Manual quote until 20 Dec 2026". */

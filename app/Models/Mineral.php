@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Support\HomeContent;
+use App\Support\Prices\PriceFeeds;
 use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -87,6 +89,12 @@ class Mineral extends Model implements HasMedia
     public function quotes(): HasMany
     {
         return $this->hasMany(PriceQuote::class)->latest('id');
+    }
+
+    /** Where this mineral's price comes from automatically, if anywhere (FR-34). */
+    public function priceFeed(): HasOne
+    {
+        return $this->hasOne(PriceFeed::class);
     }
 
     /** The quote in force now, if any. */
@@ -184,6 +192,8 @@ class Mineral extends Model implements HasMedia
             'priceSource' => $price?->source,
             'priceSample' => (bool) $price?->sample,
             'priceBasis' => $price?->basis,
+            // A feed's own out-of-date rule (monthly World Bank prices last longer), when the price came from it.
+            'staleHours' => $price ? PriceFeeds::staleHoursOf($this->relationLoaded('priceFeed') ? $this->priceFeed : $this->priceFeed()->first(), $price->source, $price->created_by) : null,
             'history' => $history,
             // Resolved when read (HomeContent::minerals), so an expiry needs no cache flush.
             'quote' => ($quote = $this->activeQuote()) ? [

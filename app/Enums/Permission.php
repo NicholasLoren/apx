@@ -71,7 +71,7 @@ enum Permission: string
             self::SettingsUploads => __('Change upload limits and photo optimisation'),
             self::SettingsExports => __('Change export limits and spreadsheet headings'),
             self::SettingsRetention => __('Change how long the trash and personal data are kept'),
-            self::SettingsPrices => __('Change price settings: when prices count as out of date, how long manual quotes last'),
+            self::SettingsPrices => __('Change price settings and automatic price feeds: sources, keys, when prices count as out of date, how long manual quotes last'),
             self::SettingsExchange => __('Change exchange settings: how long buyers have to pay'),
             self::SettingsKyc => __('Change identity check settings: whether checks are offered and required'),
             self::SettingsInvoices => __('Change invoice settings: seller details, tax, numbering, payment terms'),

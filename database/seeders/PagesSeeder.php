@@ -784,10 +784,50 @@ MD, true],
             ['team', 'team-content', 'Atlas, prices, services, pages and news',
                 'For the team: keeping the public content up to date.', <<<'MD'
 - **Atlas content**: each mineral's text, districts, stated resource (with its source), photo and 3D model.
-- **Prices**: enter global prices with their date, basis and source; stale prices are flagged on the Overview.
+- **Prices**: enter global prices with their date, basis and source, or let a feed fetch them (see [Automatic prices](/help/team-price-feeds)); stale prices are flagged on the Overview.
 - **Services**: the public service pages, their packages, minerals and standards.
 - **Pages and Help**: About, legal notices and this Help Center. Changes to a live page wait as a draft until published. Help articles can show live settings with codes such as `{uploads.photo_mb}`.
 - **Mineral news**: write a summary in our own words with its source; it shows once someone with the publish permission publishes it.
+MD, true],
+            ['team', 'team-price-feeds', 'Automatic prices',
+                'For the team: where prices come from by themselves, how to add a paid price service, and what to do when a feed fails.', <<<'MD'
+Each mineral in **Dashboard → Prices** can have an **automatic price**: a source the site asks by itself. Every price it fetches is stored as an ordinary entry with its own date and source, so the trend, the 30-day change and the history work as before.
+
+## The sources
+
+- **World Bank monthly prices (free)**: the World Bank's "Pink Sheet", published early each month under a free licence. It gives the **average of the previous month** for copper, tin, gold, silver, platinum, nickel, zinc, lead, aluminium, iron ore and phosphate rock. It is on by default for copper, tin, gold, iron ore and phosphates. The site stores each month's average on the month's last day and labels it *World Bank Pink Sheet*.
+- **Metals-API**, **MetalpriceAPI** and **Metals.dev**: paid services with daily or more frequent prices. Each needs an account and its API key. Metals-API also covers cobalt, lithium, tungsten and graphite.
+
+Minerals with no source that covers them (tantalum, beryllium, rare earths and others) keep the prices your team types in, and manual quotes still replace any price for a set time.
+
+## Turn on a paid service
+
+1. Create an account with the service and copy its API key.
+2. In **Settings → Prices**, paste the key into its field and save. Keys are stored encrypted and never shown again.
+3. In **Dashboard → Prices**, open the mineral, and under **Automatic price** choose the source, type its code (the hint lists common ones, such as `XCU` for copper on Metals-API) and the factor that turns its unit into yours.
+4. Choose **Fetch now** to check it works.
+
+### Units and the factor
+
+The services do not all quote in the same unit. Metals-API and MetalpriceAPI give most metals **per ounce** and precious metals **per troy ounce**; Metals.dev is asked in troy ounces. The factor multiplies the service's figure into your stored unit: buttons under the field fill in the common ones, such as *Ounce → tonne* (35,273.96). World Bank prices are already per tonne or per troy ounce, so their factor is 1.
+
+## How often
+
+The site asks the World Bank once every {prices.worldbank_hours} hours and each paid service once every {prices.api_minutes} minutes. Each request to a paid service counts against your plan, so ask less often if your plan is small. Settings → Prices can also turn every feed off at once.
+
+## When a price counts as out of date
+
+Prices typed in are flagged *Out of date* {prices.stale_hours} hours after their day. World Bank prices are monthly averages, so they are flagged only after 50 days, when the next month should have arrived. A feed can set its own limit in **Out of date after**.
+
+## Prices typed in by the team
+
+If someone types in a price for a day a feed also covers, theirs stands and the feed skips that day, unless **Feeds replace prices typed in for the same day** is on in Settings → Prices. Sample prices from the install are removed when a feed brings real ones.
+
+## When a feed fails
+
+The feed shows its last success and, in red, its last error, such as an expired key, a used-up plan or an unknown code. The site keeps showing the last price it had and flags it once it is out of date. Fix the key or the code and choose **Fetch now**.
+
+If the World Bank moves its workbook, the site looks for the new link on the World Bank's Commodity Markets page by itself. If that fails too, paste the address of the "Monthly prices" Excel file into **World Bank workbook address** in Settings → Prices.
 MD, true],
             ['team', 'team-mines-register', 'Managing the mines register',
                 'For the team: adding mines with consent, publishing, and withdrawing consent.', <<<'MD'

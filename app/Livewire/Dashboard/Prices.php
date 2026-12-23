@@ -4,11 +4,13 @@ namespace App\Livewire\Dashboard;
 
 use App\Models\Mineral;
 use App\Models\Price;
+use App\Models\PriceFeed;
 use App\Models\PriceQuote;
 use App\Support\Auditor;
 use App\Support\Format;
 use App\Support\HomeContent;
 use App\Support\Lists\Lists;
+use App\Support\Prices\PriceFeeds;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -49,6 +51,9 @@ class Prices extends Component
     /** @var array{value: string, unit: string, year: string, source: string} */
     public array $demand = [];
 
+    /** The open mineral's automatic feed (FR-34). @var array{source: string, symbol: string, factor: string, unit: string, basis: string, stale_hours: string, active: bool} */
+    public array $feed = [];
+
     public function mount(): void
     {
         $this->authorize('prices.browse');
@@ -58,6 +63,7 @@ class Prices extends Component
         $this->loadForm();
         $this->loadQuote();
         $this->loadDemand();
+        $this->loadFeed();
     }
 
     public function updatedSlug(): void
@@ -69,6 +75,7 @@ class Prices extends Component
         $this->loadForm();
         $this->loadQuote();
         $this->loadDemand();
+        $this->loadFeed();
     }
 
     public function edit(int $id): void
@@ -260,17 +267,77 @@ class Prices extends Component
         $this->dispatch('toast', message: __('Demand removed.'));
     }
 
+    /** Set where this mineral's price comes from automatically (FR-34). */
+    public function saveFeed(Auditor $auditor): void
+    {
+        $this->authorize('settings.prices');
+        $mineral = $this->mineral();
+        $data = $this->validate([
+            'feed.source' => ['required', Rule::in(array_keys(PriceFeed::SOURCES))],
+            'feed.symbol' => ['required', 'string', 'max:80'],
+            'feed.factor' => ['required', 'numeric', 'gt:0', 'max:100000000'],
+            'feed.unit' => ['required', Rule::in(array_keys(Lists::options('units', $mineral->priceFeed?->unit)))],
+            'feed.basis' => ['nullable', 'string', 'max:120'],
+            'feed.stale_hours' => ['nullable', 'integer', 'min:1', 'max:8760'],
+            'feed.active' => ['boolean'],
+        ], [], ['feed.source' => __('source'), 'feed.symbol' => __('code'), 'feed.factor' => __('factor'), 'feed.unit' => __('unit'),
+            'feed.basis' => __('basis'), 'feed.stale_hours' => __('out of date after')])['feed'];
+
+        $before = $mineral->priceFeed?->only(['source', 'symbol', 'factor', 'unit', 'basis', 'stale_hours', 'active']);
+        $feed = $mineral->priceFeed()->updateOrCreate([], [
+            'source' => $data['source'], 'symbol' => trim($data['symbol']), 'factor' => (float) $data['factor'], 'unit' => $data['unit'],
+            'basis' => trim((string) $data['basis']) ?: null, 'stale_hours' => filled($data['stale_hours']) ? (int) $data['stale_hours'] : null,
+            'active' => (bool) $data['active'], 'updated_by' => auth()->id(),
+        ]);
+        $auditor->record($before ? 'price.feed_changed' : 'price.feed_added', $feed, ['title' => $mineral->name, 'from' => $before,
+            'to' => $feed->only(['source', 'symbol', 'factor', 'unit', 'basis', 'stale_hours', 'active'])]);
+        $this->loadFeed();
+        $this->dispatch('toast', message: __('Feed saved for :name.', ['name' => $mineral->name]));
+    }
+
+    public function removeFeed(Auditor $auditor): void
+    {
+        $this->authorize('settings.prices');
+        $mineral = $this->mineral();
+        if ($feed = $mineral->priceFeed) {
+            $auditor->record('price.feed_removed', $mineral, ['title' => $mineral->name, 'from' => $feed->only(['source', 'symbol', 'factor', 'unit'])]);
+            $feed->delete();
+        }
+        $this->loadFeed();
+        $this->dispatch('toast', message: __('Feed removed. Prices already fetched stay.'));
+    }
+
+    /** Ask this mineral's source now, whenever it was last asked. */
+    public function fetchFeed(PriceFeeds $feeds): void
+    {
+        $this->authorize('settings.prices');
+        $feed = $this->mineral()->priceFeed;
+        if (! $feed) {
+            return;
+        }
+        $result = $feeds->run(true, collect([$feed]));
+        $feed->refresh();
+        $this->resetPage();
+        $this->loadForm();
+        $this->dispatch('toast', message: $feed->last_error
+            ? __('The feed failed: :error', ['error' => $feed->last_error])
+            : __(':count new or changed prices.', ['count' => $result['prices']]));
+    }
+
     public function render()
     {
         $user = auth()->user();
-        $mineral = Mineral::with(['prices', 'quotes.author:id,name', 'quotes.ender:id,name'])->where('slug', $this->slug)->first();
+        $mineral = Mineral::with(['prices', 'priceFeed', 'quotes.author:id,name', 'quotes.ender:id,name'])->where('slug', $this->slug)->first();
+        $staleHours = $mineral ? ($mineral->toAtlas()['staleHours'] ?? (int) setting('prices.stale_hours')) : 0;
         $latest = fn (string $column) => Price::select($column)->whereColumn('mineral_id', 'minerals.id')->orderByDesc('recorded_on')->limit(1);
 
         return view('livewire.dashboard.prices', [
             'minerals' => Mineral::query()
                 ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->search.'%')->orWhere('formula', 'like', '%'.$this->search.'%')))
                 ->select(['id', 'slug', 'name', 'published'])
-                ->addSelect(['latest_amount' => $latest('amount'), 'latest_unit' => $latest('unit'), 'latest_on' => $latest('recorded_on')])
+                ->addSelect(['latest_amount' => $latest('amount'), 'latest_unit' => $latest('unit'), 'latest_on' => $latest('recorded_on'),
+                    'latest_source' => $latest('source'), 'latest_by' => $latest('created_by')])
+                ->with('priceFeed')
                 ->withExists(['quotes as quoted' => fn ($q) => $q->active()])
                 ->orderBy('sort')->orderBy('name')->get(),
             'mineral' => $mineral,
@@ -281,11 +348,15 @@ class Prices extends Component
             'quoteUnits' => collect(Lists::options('units'))->map(fn ($label, $short) => "$label (/$short)")->all(),
             'activeQuote' => $mineral?->activeQuote(),
             'pastQuotes' => $mineral ? $mineral->quotes->reject(fn (PriceQuote $q) => $q->isActive())->take(5) : collect(),
-            'stale' => $mineral && ($last = $mineral->prices->last()) ? HomeContent::isStale($last->recorded_on->toDateString()) : false,
+            'stale' => $mineral && ($last = $mineral->prices->last()) ? HomeContent::isStale($last->recorded_on->toDateString(), $staleHours) : false,
+            'staleHours' => $staleHours,
+            'feedSources' => PriceFeed::SOURCES,
+            'feedReady' => collect(array_keys(PriceFeed::SOURCES))->mapWithKeys(fn ($s) => [$s => app(PriceFeeds::class)->source($s)->ready()])->all(),
+            'feedsOn' => (bool) setting('prices.feeds_enabled'),
             'quoteMax' => now(self::zone())->addDays((int) setting('prices.quote_max_days'))->toDateString(),
             'today' => now(self::zone())->toDateString(),
             'can' => ['create' => $user->can('prices.create'), 'update' => $user->can('prices.update'),
-                'override' => $user->can('prices.override'), 'demand' => $user->can('minerals.update')],
+                'override' => $user->can('prices.override'), 'demand' => $user->can('minerals.update'), 'feeds' => $user->can('settings.prices')],
         ]);
     }
 
@@ -326,6 +397,21 @@ class Prices extends Component
             'basis' => $last ? (string) $last->basis : '',
             'reason' => '',
             'expires_on' => now(self::zone())->addDays(min(7, (int) setting('prices.quote_max_days')))->toDateString(),
+        ];
+    }
+
+    private function loadFeed(): void
+    {
+        $feed = Mineral::where('slug', $this->slug)->first()?->priceFeed;
+        $units = Lists::options('units');
+        $this->feed = [
+            'source' => $feed->source ?? 'worldbank',
+            'symbol' => $feed->symbol ?? '',
+            'factor' => $feed ? (string) $feed->factor : '1',
+            'unit' => $feed->unit ?? (string) array_key_first($units),
+            'basis' => (string) ($feed->basis ?? ''),
+            'stale_hours' => $feed && $feed->stale_hours ? (string) $feed->stale_hours : '',
+            'active' => $feed ? $feed->active : true,
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Files\Disks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\MediaLibrary\HasMedia;
@@ -26,6 +27,6 @@ class ServiceOrderEvent extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('files')->useDisk('local');
+        $this->addMediaCollection('files')->useDisk(Disks::private());
     }
 }

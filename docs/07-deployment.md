@@ -156,6 +156,10 @@ The scheduler's cron line also asks Pesapal every ten minutes about payments sti
 
 Exchange orders (FR-85): once invoices work, turn on **Let buyers pay exchange orders online**. Buyers' money then sits in APXTRACT's Pesapal account until each order is complete; finance sends payouts from the settlement bank account and records them in **Dashboard → Payouts**. Commission (FR-83) is in **Settings → Commission**, off by default. Get counsel's advice on holding client money before turning either on in live mode. New permissions (`settings.commission`, `payouts.send`) reach roles through the seeder `deploy.sh` runs.
 
+## File storage
+
+Uploads stay in `storage/app` until an admin sets a bucket in **Settings → File storage** (P0-16): any S3-compatible service (Cloudflare R2, Backblaze B2, Amazon S3, MinIO). Test it there, switch it on, then run `php artisan apx:storage:move` to move older files (back up first). The `league/flysystem-aws-s3-v3` package is installed for this.
+
 ## News sources
 
 The scheduler reads the news feeds in Dashboard → Mineral news (`apx:news:fetch`, every 15 minutes; each source only every *Read each source every* hours). The server needs outbound HTTPS to news.google.com and each publisher's site. New articles only become drafts; turn reading off in **Settings → Mineral news**.

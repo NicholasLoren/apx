@@ -147,7 +147,7 @@
     </x-ui.card>
 
     {{-- Email delivery and Text messages: a test, and for texts the messages sent (FR-130). --}}
-    @if (in_array($group, ['mail', 'sms', 'payments', 'commission'], true))
+    @if (in_array($group, ['mail', 'sms', 'payments', 'commission', 'storage'], true))
         @include('livewire.dashboard.partials.settings-'.$group)
     @endif
     </div>

@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\TextMessage;
 use App\Models\User;
 use App\Support\Auditor;
+use App\Support\Files\Disks;
 use App\Support\Lists\Lists;
 use App\Support\Payments\Pesapal;
 use App\Support\Payments\PesapalException;
@@ -209,6 +210,18 @@ class Settings extends Component
         $this->testResult = $message->status === 'sent'
             ? ['ok' => true, 'message' => __('Sent to :to:cost.', ['to' => $message->to, 'cost' => $message->cost ? ' ('.$message->cost.')' : '']).($balance ? ' '.__('Balance left: :balance.', ['balance' => $balance]) : '')]
             : ['ok' => false, 'message' => __('Not sent: :error', ['error' => $message->error])];
+    }
+
+    /** P0-16: the dummy upload: writes, reads and deletes a test file in the saved bucket. */
+    public function testStorage(Auditor $auditor): void
+    {
+        $this->authorizeGroup();
+        abort_unless($this->group === 'storage', 404);
+        if (! $this->allowTest()) {
+            return;
+        }
+        $this->testResult = Disks::test();
+        $auditor->record('storage.tested', null, ['ok' => $this->testResult['ok']]);
     }
 
     public function resetGroup(Store $store, Auditor $auditor): void

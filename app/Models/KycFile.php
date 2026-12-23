@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Files\Disks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
@@ -10,15 +11,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * A KYC file, encrypted with the app key before it touches the private disk
+ * A KYC file, encrypted with the app key before it touches the private disk (this server, or the
+ * private bucket, P0-16)
  * (FR-112). Only KycFileController decrypts it, for someone with kyc.view,
  * and every opening is audited.
  */
 class KycFile extends Model
 {
-    public const DISK = 'local';
-
-    protected $fillable = ['kind', 'path', 'mime', 'size'];
+    protected $fillable = ['kind', 'path', 'disk', 'mime', 'size'];
 
     public function check(): BelongsTo
     {
@@ -28,24 +28,25 @@ class KycFile extends Model
     public static function store(KycCheck $check, string $kind, UploadedFile $file): self
     {
         $path = 'kyc/'.$check->user_id.'/'.Str::random(40).'.bin';
-        Storage::disk(self::DISK)->put($path, Crypt::encryptString(base64_encode($file->get())));
+        $disk = Disks::private();
+        Storage::disk($disk)->put($path, Crypt::encryptString(base64_encode($file->get())));
 
-        return $check->files()->create(['kind' => $kind, 'path' => $path, 'mime' => $file->getMimeType() ?: 'application/octet-stream', 'size' => $file->getSize()]);
+        return $check->files()->create(['kind' => $kind, 'path' => $path, 'disk' => $disk, 'mime' => $file->getMimeType() ?: 'application/octet-stream', 'size' => $file->getSize()]);
     }
 
     public function contents(): string
     {
-        return base64_decode(Crypt::decryptString(Storage::disk(self::DISK)->get($this->path)));
+        return base64_decode(Crypt::decryptString(Storage::disk($this->disk ?: 'local')->get($this->path)));
     }
 
     public function wipe(): void
     {
-        Storage::disk(self::DISK)->delete($this->path);
+        Storage::disk($this->disk ?: 'local')->delete($this->path);
         $this->delete();
     }
 
     protected static function booted(): void
     {
-        static::deleting(fn (KycFile $f) => Storage::disk(self::DISK)->delete($f->path));
+        static::deleting(fn (KycFile $f) => Storage::disk($f->disk ?: 'local')->delete($f->path));
     }
 }

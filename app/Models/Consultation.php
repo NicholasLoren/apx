@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ConsultationStatus;
 use App\Enums\MeetingMode;
 use App\Notifications\ConsultationBooked;
+use App\Support\Files\Disks;
 use App\Support\Format;
 use App\Support\Lists\Lists;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -25,7 +26,7 @@ class Consultation extends Model implements HasMedia
     /** Files sent with the request (FR-60): private; the client and the team see them. */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('files')->useDisk('local')
+        $this->addMediaCollection('files')->useDisk(Disks::private())
             ->acceptsMimeTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
     }
 

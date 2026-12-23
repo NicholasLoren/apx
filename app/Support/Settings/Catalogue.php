@@ -23,6 +23,7 @@ class Catalogue
         'mail' => ['Email delivery', 'The mail server that sends the platform\'s emails, the address they come from, and a test email.', Permission::SettingsCommunications, 'mail'],
         'sms' => ['Text messages', 'The Africa\'s Talking account for text messages (SMS), which updates go by text, and the messages sent.', Permission::SettingsCommunications, 'message-square'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
+        'storage' => ['File storage', 'Where uploaded files are kept: on this server, or in an S3-compatible bucket such as Cloudflare R2, Backblaze B2 or Amazon S3 (P0-16).', Permission::SettingsUploads, 'hard-drive'],
         'maps' => ['Maps and cadastre', 'The official mining cadastre link, and optional geology and licence layers from map servers on the atlas map (FR-24, FR-25).', Permission::SettingsGeneral, 'map'],
         'news' => ['Mineral news', 'Where news drafts come from: how often the sources are read, how old an article may be, and the words that make it relevant (FR-123).', Permission::NewsPublish, 'newspaper'],
         'prices' => ['Prices', 'Automatic price feeds and their keys, when a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
@@ -160,6 +161,26 @@ class Catalogue
                 'document_mb' => Field::number(__('Largest report (PDF)'), 20, 1, 100, 'MB'),
                 'model_mb' => Field::number(__('Largest 3D model (.glb)'), 25, 1, 200, 'MB'),
                 'avatar_mb' => Field::number(__('Largest profile photo'), 5, 1, 20, 'MB'),
+            ],
+
+            // P0-16: new uploads go to the bucket while it is on; files already stored stay where they are
+            // until `php artisan apx:storage:move` copies them across.
+            'storage' => [
+                'driver' => Field::select(__('Keep new files'), 'server', [
+                    'server' => __('On this server'),
+                    'bucket' => __('In an S3-compatible bucket'),
+                ])->hint(__('Test the bucket below before switching. Files already uploaded stay where they are until they are moved.')),
+                'endpoint' => Field::url(__('Endpoint'), '')
+                    ->hint(__('Empty for Amazon S3. Cloudflare R2: https://<account id>.r2.cloudflarestorage.com. Backblaze B2: https://s3.<region>.backblazeb2.com.')),
+                'region' => Field::text(__('Region'), 'auto', 40)->hint(__('"auto" for Cloudflare R2; for others, the bucket\'s region, such as eu-west-1.')),
+                'bucket' => Field::text(__('Bucket'), '', 120),
+                'key' => Field::text(__('Access key ID'), '', 255),
+                'secret' => Field::secret(__('Secret access key')),
+                'path_style' => Field::bool(__('Use path-style addresses'), false)->hint(__('On for MinIO and some other providers; off for Amazon S3, R2 and B2.')),
+                'public_url' => Field::url(__('Public address of the bucket'), '')
+                    ->hint(__('Where photos and logos are shown from, such as a custom domain or the r2.dev address. Private files (orders, KYC, invoices) are always served through the site.')),
+                'public_acl' => Field::bool(__('Mark public files as public'), false)
+                    ->hint(__('Only for providers that use object permissions (ACLs), such as Amazon S3 with ACLs on. R2 and B2 make a bucket public in their own console.')),
             ],
 
             // FR-123: the news sources themselves are listed in Dashboard → Mineral news.

@@ -160,6 +160,7 @@ class Settings
             }
         }
         $this->applyMail();
+        $this->applyStorage();
         $limit = max(array_map(fn ($k) => (int) $this->get("uploads.$k"), ['photo_mb', 'video_mb', 'document_mb', 'model_mb', 'avatar_mb']));
         // Every form upload is size-capped and virus-scanned here, before any component sees it (NFR-05).
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.($limit * 1024), 'clean']]);
@@ -191,6 +192,32 @@ class Settings
         }
         if (app()->resolved('mail.manager')) {
             app('mail.manager')->forgetMailers();
+        }
+    }
+
+    /** Settings → File storage (P0-16): fills the two bucket disks, whether or not new files go there yet. */
+    private function applyStorage(): void
+    {
+        if (blank($this->get('storage.bucket')) || blank($this->get('storage.key'))) {
+            return;
+        }
+        $shared = [
+            'key' => $this->get('storage.key'), 'secret' => $this->get('storage.secret') ?: null,
+            'region' => $this->get('storage.region') ?: 'auto', 'bucket' => $this->get('storage.bucket'),
+            'endpoint' => $this->get('storage.endpoint') ?: null, 'use_path_style_endpoint' => (bool) $this->get('storage.path_style'),
+        ];
+        config([
+            'filesystems.disks.bucket-private' => $shared + config('filesystems.disks.bucket-private'),
+            'filesystems.disks.bucket-public' => $shared + [
+                'url' => $this->get('storage.public_url') ? rtrim($this->get('storage.public_url'), '/').'/public' : null,
+                'visibility' => $this->get('storage.public_acl') ? 'public' : 'private',
+            ] + config('filesystems.disks.bucket-public'),
+        ]);
+        if ($this->get('storage.driver') === 'bucket') {
+            config(['media-library.disk_name' => 'bucket-public']); // collections that do not name a disk, such as listing photos
+        }
+        if (app()->resolved('filesystem')) {
+            app('filesystem')->forgetDisk(['bucket-private', 'bucket-public']);
         }
     }
 

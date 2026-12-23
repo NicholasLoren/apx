@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Enums\Scope;
+use App\Support\Files\Disks;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,7 +33,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     /** A profile photo, stored as WebP (App\Support\WebpImage) and shown round. Removed with the account. */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('avatar')->singleFile()->useDisk('public')->acceptsMimeTypes(['image/webp']);
+        $this->addMediaCollection('avatar')->singleFile()->useDisk(Disks::public())->acceptsMimeTypes(['image/webp']);
     }
 
     public function registerMediaConversions(?Media $media = null): void

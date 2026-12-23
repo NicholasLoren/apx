@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Files\Disks;
 use App\Support\Format;
 use App\Support\Lists\Lists;
 use App\Support\Strings\Translatable;
@@ -63,7 +64,7 @@ class Payment extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('proof')->useDisk('local')
+        $this->addMediaCollection('proof')->useDisk(Disks::private())
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
     }
 }

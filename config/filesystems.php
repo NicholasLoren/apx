@@ -50,6 +50,14 @@ return [
             'report' => false,
         ],
 
+        // P0-16: an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces,
+        // MinIO) set in Settings → File storage. Settings::applyStorage() fills these at boot; new uploads
+        // go here while the bucket is on, and files already stored keep the disk they were saved on.
+        'bucket-private' => ['driver' => 's3', 'key' => null, 'secret' => null, 'region' => 'auto', 'bucket' => null, 'endpoint' => null,
+            'use_path_style_endpoint' => false, 'root' => 'private', 'visibility' => 'private', 'throw' => true, 'report' => false],
+        'bucket-public' => ['driver' => 's3', 'key' => null, 'secret' => null, 'region' => 'auto', 'bucket' => null, 'endpoint' => null,
+            'use_path_style_endpoint' => false, 'root' => 'public', 'url' => null, 'visibility' => 'public', 'throw' => true, 'report' => false],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

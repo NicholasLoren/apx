@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProfileStatus;
+use App\Support\Files\Disks;
 use App\Support\Lists\Lists;
 use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -210,8 +211,8 @@ class Profile extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('logo')->singleFile()->useDisk('public')->acceptsMimeTypes(['image/webp']);
-        $this->addMediaCollection('work')->useDisk('public')->acceptsMimeTypes(['application/pdf']);
+        $this->addMediaCollection('logo')->singleFile()->useDisk(Disks::public())->acceptsMimeTypes(['image/webp']);
+        $this->addMediaCollection('work')->useDisk(Disks::public())->acceptsMimeTypes(['application/pdf']);
     }
 
     public function workFiles()

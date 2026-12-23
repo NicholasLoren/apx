@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Files\Disks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\MediaLibrary\HasMedia;
@@ -38,7 +39,7 @@ class OrderMessage extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('files')->useDisk('local')
+        $this->addMediaCollection('files')->useDisk(Disks::private())
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf', ...self::VOICE_TYPES]);
     }
 }

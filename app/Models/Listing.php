@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ListingIntent;
 use App\Enums\ListingStatus;
 use App\Support\Exchange\Alerts;
+use App\Support\Files\Disks;
 use App\Support\Format;
 use App\Support\Lists\Lists;
 use App\Support\Strings\Translatable;
@@ -328,7 +329,7 @@ class Listing extends Model implements HasMedia
         // often reports .glb as octet-stream).
         $this->addMediaCollection('model')->singleFile()->acceptsMimeTypes(['model/gltf-binary', 'application/octet-stream']);
 
-        $this->addMediaCollection('documents')->useDisk('local')->acceptsMimeTypes(['application/pdf']);
+        $this->addMediaCollection('documents')->useDisk(Disks::private())->acceptsMimeTypes(['application/pdf']);
     }
 
     public function registerMediaConversions(?Media $media = null): void

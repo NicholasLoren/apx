@@ -970,12 +970,28 @@ If the owner withdraws consent, choose **Withdraw consent**: the mine comes down
 
 ![The mines register in the dashboard](/images/help/team-mines.webp "Mines register.")
 MD, true],
+            ['team', 'team-file-storage', 'File storage',
+                'For admins: keeping uploaded files in an S3-compatible bucket instead of on the web server.', <<<'MD'
+Uploads (photos, logos, order files, payment proof, KYC files, invoices' attachments) are kept on this server at first. When the site grows, or moves to more than one server, keep them in a bucket instead: **Settings → File storage**.
+
+Any S3-compatible service works: Cloudflare R2 (no charge for downloads), Backblaze B2, Amazon S3, Wasabi, DigitalOcean Spaces or your own MinIO.
+
+1. Create a bucket and an access key that can read and write it.
+2. In **Settings → File storage**, enter the **endpoint** (empty for Amazon S3), **region** (`auto` for R2), **bucket**, **access key ID** and **secret**. Leave **Keep new files** on *On this server* for now, and save.
+3. Choose **Test the bucket**. It writes a small file, reads it back and deletes it, in a private and a public folder.
+4. For photos and logos to show, make the bucket's `public/` folder readable from the web (in R2 and B2, connect a domain or turn on public access), and enter that address as **Public address of the bucket**. Private files are never public: the site serves them only to people allowed to see them.
+5. Set **Keep new files** to *In an S3-compatible bucket* and save. New uploads go to the bucket from now on.
+6. Files uploaded before keep working from this server. To move them too, make a backup, then run `php artisan apx:storage:move --dry-run` to count them and `php artisan apx:storage:move` to move them. Each file is copied, checked, and then removed from the server.
+
+The secret is stored encrypted and never shown again. Switching back to *On this server* sends new files to the server; files in the bucket stay there and keep working while the bucket details remain.
+MD, true],
             ['team', 'team-settings', 'Settings, audit log and trash',
                 'For the team: where the platform\'s settings live, and how changes are recorded and undone.', <<<'MD'
 - **Settings**: every adjustable value, grouped (general, uploads, exchange, identity checks, invoices, notifications and more), each with a hint. **Email delivery** holds the mail server the platform sends through, and **Text messages** the Africa's Talking account for SMS and which updates go by text; each has a button to send a test. Passwords and API keys are stored encrypted and never shown again. Lists such as districts, standards, payment methods and document kinds are edited under Settings too.
 - **Audit log**: a read-only record of every staff action and every money, identity, vetting, mines and dispute decision. Filter and export it.
 - **Trash**: deleted users, consultations, listings and pages wait here for a set number of days before they are removed for good. People with the restore permission can bring them back until then.
 - **Backups**: every night the database and all uploaded files are saved in one encrypted file, kept for 14 days unless your host set another period. The screen shows each backup, warns when one failed or is overdue, and has **Back up now**. The people who look after backups get an email if one fails. Downloading a backup needs its own permission, and every download is recorded.
+- **File storage**: uploads are kept on this server until an admin sets an S3-compatible bucket. See [File storage](/help/team-file-storage).
 MD, true],
         ];
 

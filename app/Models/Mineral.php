@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Files\Disks;
 use App\Support\HomeContent;
 use App\Support\Prices\PriceFeeds;
 use App\Support\Strings\Translatable;
@@ -141,9 +142,9 @@ class Mineral extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photo')->singleFile()->useDisk('public')->acceptsMimeTypes(['image/webp']);
+        $this->addMediaCollection('photo')->singleFile()->useDisk(Disks::public())->acceptsMimeTypes(['image/webp']);
         // T-21: one 3D model (.glb), checked first by App\Support\GlbFile.
-        $this->addMediaCollection('model')->singleFile()->useDisk('public')->acceptsMimeTypes(['model/gltf-binary', 'application/octet-stream']);
+        $this->addMediaCollection('model')->singleFile()->useDisk(Disks::public())->acceptsMimeTypes(['model/gltf-binary', 'application/octet-stream']);
     }
 
     /** The 3D model as [url, size], or null. */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Files\Disks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Image\Enums\Fit;
@@ -37,7 +38,7 @@ class Setting extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('file')->singleFile()->useDisk('public')
+        $this->addMediaCollection('file')->singleFile()->useDisk(Disks::public())
             ->acceptsMimeTypes(['image/webp', 'image/png']);
     }
 

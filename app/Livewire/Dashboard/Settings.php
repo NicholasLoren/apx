@@ -7,6 +7,8 @@ use App\Models\TextMessage;
 use App\Models\User;
 use App\Support\Auditor;
 use App\Support\Lists\Lists;
+use App\Support\Payments\Pesapal;
+use App\Support\Payments\PesapalException;
 use App\Support\Settings\Catalogue;
 use App\Support\Settings\Countries;
 use App\Support\Settings\Field;
@@ -172,6 +174,22 @@ class Settings extends Component
         }
     }
 
+    /** Online payments: check the Pesapal keys and register our notification address. */
+    public function checkPesapal(Pesapal $pesapal): void
+    {
+        $this->authorizeGroup();
+        abort_unless($this->group === 'payments', 404);
+        if (! $this->allowTest()) {
+            return;
+        }
+        try {
+            $id = $pesapal->check();
+            $this->testResult = ['ok' => true, 'message' => __('Connected to the :env account. Pesapal will notify :url about payments (notification id :id).', ['env' => $pesapal->environment(), 'url' => $pesapal->ipnUrl(), 'id' => $id])];
+        } catch (PesapalException $e) {
+            $this->testResult = ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
     /** Text messages: send one now (not through the queue) and show the answer and balance. */
     public function sendTestText(TextMessages $texts, AfricasTalking $provider): void
     {
@@ -291,6 +309,10 @@ class Settings extends Component
             if (blank($data['from_address'])) {
                 $errors['values.from_address'] = __('Enter the address emails come from. Mail services refuse addresses they do not know.');
             }
+        }
+        if ($this->group === 'payments' && $data['enabled']
+            && ((blank($data['consumer_key']) && blank(setting('payments.consumer_key'))) || (blank($data['consumer_secret']) && blank(setting('payments.consumer_secret'))))) {
+            $errors['values.enabled'] = __('Add the Pesapal consumer key and secret before turning online payments on.');
         }
         if ($this->group === 'sms' && $data['enabled'] && (blank($data['username']) || (blank($data['api_key']) && blank(setting('sms.api_key'))))) {
             $errors['values.enabled'] = __('Add the Africa\'s Talking username and API key before turning text messages on.');

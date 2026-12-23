@@ -25,6 +25,7 @@ class Catalogue
         'prices' => ['Prices', 'When a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
         'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
+        'payments' => ['Online payments', 'The Pesapal account that takes card and bank payments of our invoices (D-35, FR-80).', Permission::SettingsPayments, 'credit-card'],
         'kyc' => ['Identity checks', 'Whether people can verify their identity, and whether publishing needs it (FR-112).', Permission::SettingsKyc, 'id-card'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
         'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
@@ -219,6 +220,18 @@ class Catalogue
                     'listing_decided' => __('Listing approved or sent back'),
                     'kyc_updated' => __('Identity check decided'),
                 ])->hint(__('Only to people who added a number and agreed. Chat messages stay in the bell and email.')),
+            ],
+
+            // FR-80, D-35: Pesapal API 3.0. People pay on Pesapal's page; we never see card details.
+            'payments' => [
+                'enabled' => Field::bool(__('Let clients pay invoices online'), false)
+                    ->hint(__('Adds Pay online to unpaid invoices. The invoice is marked paid when Pesapal confirms the money arrived.')),
+                'environment' => Field::select(__('Pesapal account'), 'sandbox', [
+                    'sandbox' => __('Sandbox: test payments, no real money'),
+                    'live' => __('Live: real payments'),
+                ])->hint(__('Sandbox and live accounts have different keys. Switch both together.')),
+                'consumer_key' => Field::secret(__('Consumer key')),
+                'consumer_secret' => Field::secret(__('Consumer secret')),
             ],
 
             'kyc' => [

@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard;
 
 use App\Enums\Permission;
 use App\Models\Invoice;
+use App\Models\OnlinePayment;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Reconciliation as Resolved;
@@ -44,7 +45,7 @@ class Reconciliation extends Component
         $this->resetErrorBag();
         [$type, $id, $issue] = array_pad(explode('#', $this->resolving, 3), 3, '');
         $class = Relation::getMorphedModel($type) ?? $type;
-        abort_unless(in_array($class, [Payment::class, Order::class, Invoice::class, ServiceOrder::class], true), 404);
+        abort_unless(in_array($class, [Payment::class, Order::class, Invoice::class, ServiceOrder::class, OnlinePayment::class], true), 404);
         $finance->resolve(auth()->user(), $issue, $class::findOrFail((int) $id), $this->note);
         $this->reset('resolving', 'note');
         $this->dispatch('toast', message: __('Resolved. It moves to the resolved list.'));

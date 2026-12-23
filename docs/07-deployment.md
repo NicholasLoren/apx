@@ -143,6 +143,17 @@ cd ~/apxtract/releases/<the newer release> && php artisan migrate:rollback --for
 gunzip < ~/apxtract/backup/<the newer release>-before.sql.gz | mysql -u <user> -p <database>
 ```
 
+## Online payments (Pesapal)
+
+Clients pay invoices through Pesapal (FR-80, D-35). Nothing goes in `.env`: an admin sets it up in **Dashboard → Settings → Online payments**.
+
+1. Start with **Sandbox** and Pesapal's published demo keys for Uganda (developer.pesapal.com, Test data). Pesapal must reach `https://<domain>/payments/pesapal/ipn`, so test on staging, not on a computer without a public address.
+2. Save, then **Check the connection**: it checks the keys and registers the notification address with Pesapal.
+3. Turn on **Let clients pay invoices online**, issue a test invoice to a test client, and pay it with one of Pesapal's test cards. The invoice should turn paid within a minute.
+4. For real payments, switch to **Live** and enter the live keys from the Pesapal merchant account at the same time (sandbox keys do not work live), then **Check the connection** again.
+
+The scheduler's cron line also asks Pesapal every ten minutes about payments still waiting (`apx:payments:check`), in case a notification was missed. Refunds requested from an invoice need approving in the Pesapal merchant account.
+
 ## Daily backups
 
 Every night at 02:30 the scheduler runs `php artisan apx:backup` (NFR-07). It saves the database (with `mysqldump`, the password in a private options file) and every uploaded file (`storage/app/private` and `storage/app/public`, without upload scratch space and expiring exports) in one file, `storage/backups/<app>-<date>-<id>.apxbak`. The file is gzipped and encrypted with `BACKUP_KEY` (libsodium secretstream: each chunk is authenticated, so a changed or cut-off file is refused). Backups are kept 14 days (`BACKUP_KEEP_DAYS`); the newest good one is never removed. Every Sunday the newest backup is decrypted and checked (`apx:backup:restore latest --check`).

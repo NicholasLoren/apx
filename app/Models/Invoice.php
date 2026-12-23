@@ -6,6 +6,7 @@ use App\Support\Format;
 use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /** An invoice for a service order; once paid it doubles as the receipt (FR-81). */
 class Invoice extends Model
@@ -14,7 +15,7 @@ class Invoice extends Model
     public const STATUSES = ['issued' => 'Waiting for payment', 'paid' => 'Paid', 'void' => 'Void'];
 
     #[Translatable]
-    public const METHODS = ['bank-transfer' => 'Bank transfer', 'card' => 'Card', 'cash' => 'Cash at our office'];
+    public const METHODS = ['bank-transfer' => 'Bank transfer', 'card' => 'Card', 'cash' => 'Cash at our office', 'pesapal' => 'Online, through Pesapal'];
 
     protected $guarded = ['id'];
 
@@ -36,6 +37,12 @@ class Invoice extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(User::class, 'client_id')->withTrashed();
+    }
+
+    /** Online payments through Pesapal (FR-80), newest first. */
+    public function onlinePayments(): MorphMany
+    {
+        return $this->morphMany(OnlinePayment::class, 'payable')->latest('id');
     }
 
     public function money(int $minor): string

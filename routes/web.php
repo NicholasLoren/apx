@@ -9,6 +9,7 @@ use App\Http\Controllers\Dashboard\OrderFileController;
 use App\Http\Controllers\Dashboard\OverviewController;
 use App\Http\Controllers\Dashboard\ServiceOrderFileController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\Payments\PesapalController;
 use App\Http\Controllers\Site\AtlasController;
 use App\Http\Controllers\Site\DistrictController;
 use App\Http\Controllers\Site\ExchangeController;
@@ -202,6 +203,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/news', 'dashboard.news')->name('dashboard.news'); // news.browse: checked inside
     Route::get('/dashboard/exports/{export}/download', ExportDownloadController::class)->name('dashboard.exports.download');
     Route::get('/dashboard/backups/{backup}/download', BackupDownloadController::class)->name('dashboard.backups.download'); // system.backupsDownload: checked inside
+});
+
+// FR-80, D-35: Pesapal sends people back here and notifies us here. Open to guests: each looks the
+// payment up and asks Pesapal for its status, so nothing sent to them is trusted.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/payments/pesapal/return', [PesapalController::class, 'return'])->name('payments.pesapal.return');
+    Route::get('/payments/pesapal/ipn', [PesapalController::class, 'ipn'])->name('payments.pesapal.ipn');
 });
 
 // Invitations (D-08): open to guests; accepting adds the role or creates the account.

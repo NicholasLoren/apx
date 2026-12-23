@@ -94,7 +94,7 @@ enum Role: string
                     Permission::UsersInvite, Permission::UsersSuspend, Permission::SystemQueues, Permission::SystemBackups, Permission::RoleRequestsDecide,
                     Permission::SettingsView, Permission::SettingsGeneral, Permission::SettingsBranding, Permission::SettingsFormats,
                     Permission::SettingsNotifications, Permission::SettingsUploads, Permission::SettingsExports, Permission::SettingsLists,
-                    Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc, Permission::SettingsInvoices, Permission::SettingsCommunications, Permission::InvoicesIssue, Permission::FinanceView, Permission::ReportsView),
+                    Permission::SettingsPrices, Permission::SettingsExchange, Permission::SettingsKyc, Permission::SettingsInvoices, Permission::SettingsCommunications, Permission::SettingsPayments, Permission::InvoicesIssue, Permission::FinanceView, Permission::ReportsView),
             self::Staff => $grant(Resource::Consultations, [$B, $V, $U, $E]) + $grant(Resource::Listings, [$B, $V, $U]) + $grant(Resource::Orders, [$B, $V]) + $grant(Resource::ServiceOrders, [$B, $V, $C, $U]) + $grant(Resource::Profiles, [$B, $V])
                 + $grant(Resource::Users, [$B, $V]) + $grant(Resource::Services, [$B, $V, $U]) + $grant(Resource::Pages, [$B, $V, $C, $U]) + $grant(Resource::Mines, [$B, $V, $C, $U])
                 + $special(Permission::TeamMember, Permission::ListingsModerate, Permission::ProfilesModerate, Permission::OrdersResolve, Permission::RoleRequestsDecide),

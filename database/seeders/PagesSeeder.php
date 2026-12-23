@@ -144,6 +144,7 @@ APXTRACT, Kampala, Uganda, is the controller of the personal data described here
 | You request a consultation | Name, work email, the service and professional you chose, your project details, the time you would like, and whether to meet online or in person (with the district) | To answer your request and prepare a quote. Basis: steps you asked for before a contract. |
 | You take certain actions | An audit record of what was done, when, by which account, with IP address and browser type | Security and accountability for publishing, verification, prices, payments and role changes. Basis: legitimate interests in running a secure, trustworthy marketplace. |
 | You ask for updates by text | Your mobile number, when you agreed, and the texts we sent you (number, wording, whether it arrived, cost) | To send the updates you asked for. Basis: consent, which you can withdraw on your account page at any time. |
+| You pay an invoice online | The amount, the invoice, and what Pesapal tells us: the payment method, a masked card or account number and the confirmation code. Your card details go to Pesapal, never to us | To take payment and keep accounts. Basis: contract and our legal duty to keep accounting records. |
 | You use the site | A session cookie and a security token (see [cookies](/cookies)) | To keep you signed in and protect forms. Strictly necessary. |
 
 When the marketplace, payments and identity checks (KYC) open, this notice will be updated before any new data is collected. We do not sell personal data, and we do not use it for advertising.
@@ -153,6 +154,7 @@ When the marketplace, payments and identity checks (KYC) open, this notice will 
 - APXTRACT staff who need it for their work, with access limited by role.
 - Service providers who host and run the platform for us (hosting, file storage, email delivery), under contracts that require them to protect it. We will name them here once they are chosen.
 - Africa's Talking (Nairobi, Kenya), only if you ask for updates by text: it receives your mobile number and the text of each message in order to deliver it.
+- Pesapal, our payment service provider, only if you pay online: it takes the payment on its own page and receives your name, email and the amount.
 - Google or X, only if you choose to sign in with them: they learn that you used their account to sign in to APXTRACT, under their own privacy policies.
 - The OpenStreetMap Foundation, only if you allow maps: its tile servers receive your IP address and browser details when the atlas map loads, under its own privacy policy.
 - Authorities, where the law requires it.
@@ -392,9 +394,11 @@ MD, false],
                 'How deposits, invoices and receipts will work for APXTRACT services.', <<<'MD'
 For work APXTRACT does for you, our team issues an **invoice** on your service order. It shows its number, the amount, any VAT, our bank details and the date to pay by.
 
-1. Pay by bank transfer, using the invoice number as the reference.
-2. Our team records your payment when it arrives.
-3. A **receipt** is then available on the invoice.
+1. Pay online: open the invoice and choose **Pay online**. You pay by card or bank on Pesapal's secure page; we never see your card details. When Pesapal confirms the money arrived, the invoice is marked paid and the receipt is emailed to you.
+2. Or pay by bank transfer, using the invoice number as the reference. Our team records your payment when it arrives.
+3. Either way, a **receipt** is then available on the invoice.
+
+If you come back from Pesapal and the invoice still says *Waiting for payment*, do not pay again: Pesapal sometimes takes a few minutes to confirm.
 
 Find your invoices on the service order and in **Dashboard → My money**. Open one to print it or save it as a PDF.
 
@@ -771,6 +775,7 @@ MD, true],
             ['team', 'team-money', 'Invoices, reconciliation and reports',
                 'For the team: issuing invoices, checking payments, and the reports.', <<<'MD'
 - **Invoices**: when invoicing is on (Settings → Invoices), issue an invoice from a service order. Numbers run per year and are never reused. Record payments against it; a paid invoice gives a receipt. Void with a reason rather than delete.
+- **Online payments**: when Settings → Online payments is on, clients can pay an invoice through Pesapal. The invoice is marked paid by itself once Pesapal confirms the money and the amount matches. A payment that cannot settle the invoice (paid twice, a voided invoice, a different amount) shows in Reconciliation; refund it from the invoice, then approve the refund in the Pesapal merchant account.
 - **Reconciliation**: payments that do not add up, such as confirmed payments that differ from the order total, or payments sent but not confirmed for a long time. Each stays listed until someone resolves it with a note.
 - **Reports**: figures by month, quarter or year, including the exchange. Money figures need the finance permission. Export to CSV.
 

@@ -19,6 +19,8 @@ Schedule::command('model:prune', ['--model' => [Export::class]])->dailyAt('03:30
 Schedule::command('apx:orders:complete-inspected')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 
 // FR-86: pay-by reminders on exchange orders.
+// FR-80: payments whose Pesapal notification never arrived.
+Schedule::command('apx:payments:check')->everyTenMinutes()->withoutOverlapping()->onOneServer()->when(fn () => (bool) setting('payments.enabled'));
 Schedule::command('apx:kyc:expiries')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 Schedule::command('apx:orders:payment-reminders')->hourly()->withoutOverlapping()->onOneServer();
 

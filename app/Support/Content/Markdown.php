@@ -49,6 +49,8 @@ final class Markdown
             'prices.api_minutes' => (string) setting('prices.api_minutes'),
             // FR-85: when payouts are sent (Settings → Online payments).
             'payments.payout_days' => (string) setting('payments.payout_days'),
+            // FR-25: the official register, linked by name.
+            'maps.cadastre_name' => setting('maps.cadastre_url') ? '['.setting('maps.cadastre_name').']('.setting('maps.cadastre_url').')' : (string) setting('maps.cadastre_name'),
         ];
     }
 

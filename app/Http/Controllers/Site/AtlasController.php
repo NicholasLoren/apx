@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\District;
+use App\Models\GeoFeature;
 use App\Models\LocalPrice;
 use App\Support\HomeContent;
 use App\Support\Marketplace\Listings;
@@ -31,6 +32,7 @@ class AtlasController extends Controller
             'districts' => $districts,
             'district' => $district,
             'points' => $this->mapPoints($minerals, $district),
+            'features' => $this->features(),
         ]);
     }
 
@@ -44,6 +46,7 @@ class AtlasController extends Controller
             'listings' => Listings::cards(fn ($q) => $q->whereHas('minerals', fn ($q) => $q->where('slug', $slug)), fn ($l) => $l['mineral'] === $slug),
             'localPrices' => $this->localPrices($slug),
             'points' => $this->mapPoints([$mineral]),
+            'features' => $this->features($slug),
             'experts' => HomeContent::experts(6, fn ($q) => $q->whereHas('minerals', fn ($q) => $q->where('slug', $slug)), fn ($x) => in_array($slug, $x['minerals'], true)),
         ]);
     }
@@ -70,6 +73,14 @@ class AtlasController extends Controller
                 'name' => $d->name, 'slug' => $d->slug, 'lat' => (float) $d->latitude, 'lng' => (float) $d->longitude,
                 'url' => route('districts.show', $d->slug), 'minerals' => $by[$d->slug],
             ] + ($selected ? ['selected' => $d->slug === $selected] : []))->all();
+    }
+
+    /** FR-24: the cited geology points, of one mineral or all. @return list<array<string, mixed>> */
+    private function features(?string $mineral = null): array
+    {
+        return GeoFeature::where('published', true)->with('mineral:id,slug,name,published', 'district:id,name')
+            ->when($mineral, fn ($q) => $q->whereHas('mineral', fn ($q) => $q->where('slug', $mineral)))
+            ->orderBy('name')->limit(2000)->get()->map->toMap()->all();
     }
 
     /**

@@ -146,6 +146,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/orders/{order}/agreement', [OrderFileController::class, 'agreement'])->name('dashboard.orders.agreement');
     Route::get('/dashboard/orders/{order}/files/{uuid}', [OrderFileController::class, 'file'])->middleware('throttle:120,1')->name('dashboard.orders.file');
     Route::view('/dashboard/atlas', 'dashboard.atlas')->name('dashboard.atlas'); // minerals.browse: checked inside
+    Route::view('/dashboard/atlas/geology', 'dashboard.geology')->name('dashboard.geology'); // FR-24, minerals.browse: checked inside
     // Settings: each section and each dropdown list has its own page. The bare addresses (and old ?tab= / ?list= links) open the first one the person may see.
     Route::get('/dashboard/settings', function (Request $request) {
         $groups = Settings::visibleGroups($user = auth()->user());

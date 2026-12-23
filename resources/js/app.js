@@ -42,7 +42,7 @@ registerConfirm(Livewire, Alpine);
 
 // <x-apx.district-map>: Leaflet and the tiles load only once maps are allowed (D-17)
 // and the map scrolls near the viewport (D-05).
-Alpine.data('districtMap', (points, label, allowedOnServer = false) => ({
+Alpine.data('districtMap', (points, label, allowedOnServer = false, options = {}) => ({
     allowed: false,
     near: false,
     state: 'idle', // idle | loading | ready | failed
@@ -59,7 +59,7 @@ Alpine.data('districtMap', (points, label, allowedOnServer = false) => ({
         this.state = 'loading';
         try {
             const { createDistrictMap } = await import('./district-map');
-            this.map = createDistrictMap(this.$refs.stage, points, { label });
+            this.map = createDistrictMap(this.$refs.stage, points, { label, ...options });
             this.state = 'ready';
         } catch {
             this.map?.dispose();

@@ -157,7 +157,7 @@ When the marketplace, payments and identity checks (KYC) open, this notice will 
 - Africa's Talking (Nairobi, Kenya), only if you ask for updates by text: it receives your mobile number and the text of each message in order to deliver it.
 - Pesapal, our payment service provider, only if you pay online: it takes the payment on its own page and receives your name, email and the amount.
 - Google or X, only if you choose to sign in with them: they learn that you used their account to sign in to APXTRACT, under their own privacy policies.
-- The OpenStreetMap Foundation, only if you allow maps: its tile servers receive your IP address and browser details when the atlas map loads, under its own privacy policy.
+- The OpenStreetMap Foundation, only if you allow maps: its tile servers receive your IP address and browser details when the atlas map loads, under its own privacy policy. If the map offers geology or licence-area layers from another map server (credited on the map), that server receives the same details when you switch the layer on.
 - Authorities, where the law requires it.
 
 If personal data is stored or processed outside Uganda, we will say where and use safeguards the law requires.
@@ -788,7 +788,7 @@ MD, true],
 MD, true],
             ['team', 'team-content', 'Atlas, prices, services, pages and news',
                 'For the team: keeping the public content up to date.', <<<'MD'
-- **Atlas content**: each mineral's text, districts, stated resource (with its source), photo and 3D model.
+- **Atlas content**: each mineral's text, districts, stated resource (with its source), photo and 3D model. The geology points on the map and the cadastre link: see [Geology on the map and the cadastre](/help/team-geology-map).
 - **Prices**: enter global prices with their date, basis and source, or let a feed fetch them (see [Automatic prices](/help/team-price-feeds)); stale prices are flagged on the Overview.
 - **Services**: the public service pages, their packages, minerals and standards.
 - **Pages and Help**: About, legal notices and this Help Center. Changes to a live page wait as a draft until published. Help articles can show live settings with codes such as `{uploads.photo_mb}`.
@@ -896,6 +896,39 @@ When an order with held money completes, a payout is created for the seller or p
 3. Choose **Record sent** and enter the bank's reference. The payee is told.
 
 Cancel a payout only with a reason, for example when the order was refunded. Payouts not sent in time are listed in Reconciliation. Recording payouts needs the permission *Record payouts*; bank details are shown only to people who have it.
+MD, true],
+            ['network', 'atlas-map', 'Reading the atlas map',
+                'What the dots, triangles and squares on the map mean, where the data comes from, and how to check a licence.', <<<'MD'
+The map on the [atlas](/atlas) and each mineral's page shows:
+
+- **Circles: districts** where a mineral is recorded, at the district's rough centre. A circle never marks a deposit or a licence.
+- **Triangles: mineral occurrences** and **squares: deposits**, when the team has added them from DGSM or another cited source. Select one to see the commodity, district, type, and grade or resource where the source gives them, with the source and its date.
+- **Layers**: the button at the top right switches each layer on or off. Some layers come from a map server, such as a geology map; the credit at the bottom names it.
+
+The map loads only after you allow maps, because its images come from OpenStreetMap (see [cookies](/cookies)). The districts and points are listed under the map as well.
+
+## Licences and claims
+
+APXTRACT does not say whether a licence is valid. To check a licence or see licensed areas, use the official register, linked under the map, on every mine and on every claim listing: {maps.cadastre_name}. Check there before you trade a claim or a mine.
+MD, true],
+            ['team', 'team-geology-map', 'Geology on the map and the cadastre',
+                'For the team: adding cited occurrences and deposits, map-server layers, and the cadastre link.', <<<'MD'
+## Points (Dashboard → Atlas content → Geology on the map)
+
+The map shows only cited points: nothing ships with the site. Each point is an **occurrence** (a triangle) or a **deposit** (a square), with a place inside Uganda, a source and the source's date. The mineral, district, type, grade and resource are optional and show when people select the point.
+
+- **Add a point** one at a time, or **Import a file**: a CSV with the columns `layer, name, commodity, district, type, grade, resource, latitude, longitude, source, source_date`, or GeoJSON points with the same properties (export it from QGIS or ArcGIS). Rows without a place, a source or a date are skipped and listed. A source and date given on the form fill rows that have none.
+- **Replace all points** clears the layer first, for a new edition of the source.
+- Untick **Show on the map** to hide a point without deleting it.
+
+Ask DGSM (Geological Survey of Uganda) for permission and the latest data before importing; cite it as they ask.
+
+## Map servers and the cadastre (Settings → Maps and cadastre)
+
+- **Official mining cadastre**: the address linked from the atlas map, mines and claim listings. Uganda's is the DGSM Mining Cadastre portal. We never state licence status ourselves.
+- **Geology map server** and **Licence areas map server**: optional WMS addresses with their layer names and credit, for example a DGSM or OneGeology geology layer. People switch them on from the map's layer button. Add a licence-areas layer only with the cadastre office's permission.
+
+Map-server layers send the visitor's IP address to that server, which the privacy notice mentions.
 MD, true],
             ['team', 'team-mines-register', 'Managing the mines register',
                 'For the team: adding mines with consent, publishing, and withdrawing consent.', <<<'MD'

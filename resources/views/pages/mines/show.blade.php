@@ -37,6 +37,7 @@
                     <dd>{{ $coords ? number_format($coords[0], 4).', '.number_format($coords[1], 4) : __('District only, at the owner\'s request') }}</dd>
                     <dt class="text-muted-foreground">{{ __('Listed') }}</dt><dd>{{ __('with the owner\'s consent, :apx_date', ['apx_date' => $mine->published_at->apxDate()]) }}</dd>
                 </dl>
+                <x-apx.cadastre-link class="rounded border border-border bg-card p-[15px] shadow-panel" />
                 <x-ui.card :title="__('Interested in this mine?')">
                     <p class="text-sm text-muted-foreground">{{ __('Our team can put you in touch with the owner, or arrange a site visit and checks.') }}</p>
                     <x-ui.button :href="route('book')" variant="default" class="mt-3">{{ __('Talk to us') }}</x-ui.button>

@@ -26,6 +26,7 @@
                 <li class="px-3.5 py-4 text-sm text-muted-foreground">{{ __('No mineral matches “:search”.', ['search' => $search]) }}</li>
             @endforelse
         </ul>
+        <a href="{{ route('dashboard.geology') }}" wire:navigate class="flex min-h-11 items-center gap-2 rounded border border-border bg-card px-3.5 text-sm font-semibold shadow-panel hover:bg-card-head"><x-ui.icon name="map" class="size-4 text-muted-foreground" /> {{ __('Geology on the map') }}</a>
         <p class="text-sm text-muted-foreground">{{ __(':count :value. Groups are the tabs on the', ['count' => $minerals->count(), 'value' => Str::plural('mineral', $minerals->count())]) }} <a href="{{ route('atlas.index') }}">{{ __('public atlas') }}</a>.</p>
     </nav>
 

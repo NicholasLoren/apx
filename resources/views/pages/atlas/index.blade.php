@@ -34,7 +34,7 @@
         @if ($points)
             <section aria-labelledby="atlas-map-h" class="pt-4">
                 <h2 id="atlas-map-h" class="mb-3 text-2xl font-extrabold">{{ __('Map of districts') }}</h2>
-                <x-apx.district-map :points="$points" />
+                <x-apx.district-map :points="$points" :features="$features" />
             </section>
         @endif
 

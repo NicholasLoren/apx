@@ -92,6 +92,10 @@
                 <dt class="text-muted-foreground">{{ __('Listed') }}</dt>
                 <dd>{{ ($listing->published_at ?? $listing->created_at)->apxDate() }}</dd>
             </dl>
+            @if (in_array($listing->type?->slug, ['mine', 'claim-or-property'], true))
+                {{-- FR-25: licence status is checked on the official register, never stated by us --}}
+                <x-apx.cadastre-link class="rounded border border-border bg-card p-[15px] shadow-panel" />
+            @endif
 
             @if ($listing->mine?->isPublic())
                 <p class="text-[15px]"><x-ui.icon name="pickaxe" class="size-4 text-muted-foreground" /> {{ __('From') }} <a href="{{ route('mines.show', $listing->mine) }}">{{ $listing->mine->name }}</a>{{ __(', in the mines register') }}</p>

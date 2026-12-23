@@ -45,7 +45,7 @@ it('loads nothing from OpenStreetMap until maps are allowed', function () {
 
     $allowed = $this->withUnencryptedCookie('apx_consent', mapCookie(true))->get('/atlas')->getContent();
     expect($allowed)->toMatch('/<div x-show="! allowed"\s+style="display: none"/')
-        ->and($allowed)->toContain('true)" x-intersect');
+        ->and($allowed)->toMatch('/, true, (JSON\.parse\(.*\)|\{.*\})\)" x-intersect/');
 
     $refused = $this->withUnencryptedCookie('apx_consent', mapCookie(false))->get('/atlas')->getContent();
     expect($refused)->not->toMatch('/<div x-show="! allowed"\s+style="display: none"/');

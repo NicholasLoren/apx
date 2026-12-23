@@ -53,7 +53,7 @@
             </x-ui.card>
 
             @if ($points)
-                <x-apx.district-map :points="$points" :label="__('Map of Uganda with the districts where ').strtolower($mineral['name']).__(' is recorded')" />
+                <x-apx.district-map :points="$points" :features="$features" :label="__('Map of Uganda with the districts where ').strtolower($mineral['name']).__(' is recorded')" />
             @endif
 
             <x-ui.card :title="__('Stated resource')">

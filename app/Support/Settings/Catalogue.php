@@ -23,6 +23,7 @@ class Catalogue
         'mail' => ['Email delivery', 'The mail server that sends the platform\'s emails, the address they come from, and a test email.', Permission::SettingsCommunications, 'mail'],
         'sms' => ['Text messages', 'The Africa\'s Talking account for text messages (SMS), which updates go by text, and the messages sent.', Permission::SettingsCommunications, 'message-square'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
+        'maps' => ['Maps and cadastre', 'The official mining cadastre link, and optional geology and licence layers from map servers on the atlas map (FR-24, FR-25).', Permission::SettingsGeneral, 'map'],
         'prices' => ['Prices', 'Automatic price feeds and their keys, when a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
         'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
@@ -152,6 +153,21 @@ class Catalogue
                 'document_mb' => Field::number(__('Largest report (PDF)'), 20, 1, 100, 'MB'),
                 'model_mb' => Field::number(__('Largest 3D model (.glb)'), 25, 1, 200, 'MB'),
                 'avatar_mb' => Field::number(__('Largest profile photo'), 5, 1, 20, 'MB'),
+            ],
+
+            // FR-25: the official cadastre; FR-24: optional map-server layers (WMS) beside the cited points.
+            'maps' => [
+                'cadastre_url' => Field::url(__('Official mining cadastre'), 'https://dgsmportal.minerals.go.ug/')
+                    ->hint(__('Linked from the atlas, mines and claim listings, so people check licences at the source. Uganda: the DGSM Mining Cadastre portal.')),
+                'cadastre_name' => Field::text(__('Its name'), 'Uganda Mining Cadastre Portal (DGSM)', 120),
+                'geology_wms_url' => Field::url(__('Geology map server (WMS)'), '')
+                    ->hint(__('Optional. A WMS address from DGSM or OneGeology, ending before the "?". Shown as a layer people can switch on.')),
+                'geology_wms_layers' => Field::text(__('Geology layer names'), '', 255)->hint(__('As the server lists them, separated by commas.')),
+                'geology_attribution' => Field::text(__('Geology credit'), '', 255)->hint(__('Shown on the map, e.g. "Geology © DGSM Uganda".')),
+                'licences_wms_url' => Field::url(__('Licence areas map server (WMS)'), '')
+                    ->hint(__('Optional. Only with the cadastre office\'s permission. Without it, the map links to the cadastre instead.')),
+                'licences_wms_layers' => Field::text(__('Licence layer names'), '', 255),
+                'licences_attribution' => Field::text(__('Licence areas credit'), '', 255),
             ],
 
             'prices' => [

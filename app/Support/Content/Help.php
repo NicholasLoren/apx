@@ -38,6 +38,7 @@ class Help
         'dashboard.reconciliation' => 'team-money',
         'dashboard.reports*' => 'team-money',
         'dashboard.atlas' => 'team-content',
+        'dashboard.geology' => 'team-geology-map',
         'dashboard.prices' => 'team-content',
         'dashboard.services' => 'team-content',
         'dashboard.pages' => 'team-content',

@@ -2,13 +2,19 @@
 
 namespace App\Support\Payments;
 
+use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\OnlinePayment;
+use App\Models\Order;
 use App\Models\User;
 use App\Notifications\InvoiceIssued;
 use App\Support\Auditor;
+use App\Support\Exchange\Orders;
+use App\Support\Finance\Commission;
+use App\Support\Finance\Payouts;
+use App\Support\Finance\Settlement;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,25 +45,43 @@ class OnlinePayments
         return $this->enabled() && $invoice->status === 'issued' && $invoice->client_id === $user->id;
     }
 
-    /** Start paying an invoice. Returns the Pesapal page to send the person to. */
-    public function start(User $user, Invoice $invoice): string
+    /**
+     * FR-85: whether the buyer may pay this exchange order online now: agreed, not paid,
+     * on ore, tailings or equipment (never a mine or claim, FR-82), and turned on in Settings.
+     */
+    public function canPayOrder(User $user, Order $order): bool
     {
-        if (! $this->canPay($user, $invoice)) {
+        return $this->enabled() && setting('payments.exchange_enabled') && $order->buyer_id === $user->id
+            && $order->status === OrderStatus::AwaitingPayment && $order->total_minor > 0 && Commission::tradeOf($order) !== null;
+    }
+
+    /** What the buyer pays online for an order: the agreed total and their part of the commission. */
+    public static function orderAmount(Order $order): int
+    {
+        return (int) $order->total_minor + Commission::buyerPart($order);
+    }
+
+    /** Start paying an invoice or an exchange order. Returns the Pesapal page to send the person to. */
+    public function start(User $user, Invoice|Order $payable): string
+    {
+        $isOrder = $payable instanceof Order;
+        if ($isOrder ? ! $this->canPayOrder($user, $payable) : ! $this->canPay($user, $payable)) {
             throw new AuthorizationException;
         }
-        $amount = $invoice->total_minor / (10 ** $this->decimals($invoice->currency));
+        $minor = $isOrder ? self::orderAmount($payable) : (int) $payable->total_minor;
+        $label = $isOrder ? $payable->reference : $payable->number;
         $payment = OnlinePayment::create([
-            'reference' => Str::limit('APX-'.$invoice->number.'-'.Str::upper(Str::random(6)), 50, ''),
-            'payable_type' => $invoice->getMorphClass(), 'payable_id' => $invoice->id, 'user_id' => $user->id,
-            'environment' => $this->pesapal->environment(), 'amount_minor' => $invoice->total_minor, 'currency' => $invoice->currency,
+            'reference' => Str::limit(($isOrder ? '' : 'APX-').$label.'-'.Str::upper(Str::random(6)), 50, ''),
+            'payable_type' => $payable->getMorphClass(), 'payable_id' => $payable->id, 'user_id' => $user->id,
+            'environment' => $this->pesapal->environment(), 'amount_minor' => $minor, 'currency' => $payable->currency,
         ]);
         [$first, $last] = array_pad(explode(' ', trim($user->name), 2), 2, '');
         try {
             $page = $this->pesapal->submit([
-                'reference' => $payment->reference, 'amount' => $amount, 'currency' => $invoice->currency,
-                'description' => __('Invoice :number, :site', ['number' => $invoice->number, 'site' => config('app.name')]),
+                'reference' => $payment->reference, 'amount' => $minor / (10 ** $this->decimals($payable->currency)), 'currency' => $payable->currency,
+                'description' => Str::limit($isOrder ? __('Order :reference, :site', ['reference' => $label, 'site' => config('app.name')]) : __('Invoice :number, :site', ['number' => $label, 'site' => config('app.name')]), 100, ''),
                 'callback_url' => route('payments.pesapal.return'),
-                'cancellation_url' => route('dashboard.invoices.show', $invoice),
+                'cancellation_url' => $isOrder ? route('dashboard.orders.show', $payable) : route('dashboard.invoices.show', $payable),
                 'email' => $user->email, 'phone' => $user->phone, 'first_name' => $first, 'last_name' => $last,
                 'country' => setting('formats.phone_country', 'UG'),
             ]);
@@ -66,7 +90,7 @@ class OnlinePayments
             throw ValidationException::withMessages(['pay' => __('Pesapal could not start the payment: :error', ['error' => $e->getMessage()])]);
         }
         $payment->update(['tracking_id' => $page['tracking_id']]);
-        $this->auditor->record('payment.started', $invoice, ['reference' => $payment->reference, 'amount' => $payment->money()], actor: $user);
+        $this->auditor->record('payment.started', $payable, ['reference' => $payment->reference, 'amount' => $payment->money()], actor: $user);
 
         return $page['redirect_url'];
     }
@@ -150,12 +174,21 @@ class OnlinePayments
             throw ValidationException::withMessages(['refundNote' => __('Pesapal refused the refund: :error', ['error' => $e->getMessage()])]);
         }
         $payment->update(['refund_minor' => $minor, 'refund_requested_at' => now(), 'refund_requested_by' => $user->id, 'refund_note' => Str::limit(trim($note), 250)]);
+        if ($payment->payable instanceof Order) {
+            app(Payouts::class)->cancelFor($payment->payable, __('The buyer\'s payment was refunded.'));
+            $payment->payable->payments()->where('psp', 'pesapal')->where('psp_ref', $payment->confirmation_code ?: $payment->reference)->update(['status' => 'refunded']);
+        }
         $this->auditor->record('payment.refund_requested', $payment->payable, ['reference' => $payment->reference, 'amount' => $payment->money($minor), 'note' => trim($note)], actor: $user);
     }
 
-    /** Mark the invoice paid from a completed payment, if everything matches. */
+    /** Mark the invoice or order paid from a completed payment, if everything matches. */
     private function apply(OnlinePayment $payment): void
     {
+        if ($payment->payable_type === (new Order)->getMorphClass()) {
+            $this->applyToOrder($payment);
+
+            return;
+        }
         DB::transaction(function () use ($payment) {
             $payment = OnlinePayment::lockForUpdate()->find($payment->id);
             $invoice = $payment->payable instanceof Invoice ? Invoice::lockForUpdate()->find($payment->payable_id) : null;
@@ -179,6 +212,33 @@ class OnlinePayments
             $payment->update(['applied_at' => now(), 'problem' => null]);
             $this->auditor->record('invoice.paid', $invoice, ['number' => $invoice->number, 'method' => 'pesapal', 'reference' => $payment->confirmation_code], system: true);
             DB::afterCommit(fn () => $invoice->client?->notify(new InvoiceIssued($invoice, receipt: true)));
+            app(Settlement::class)->invoicePaid($invoice);
+        });
+    }
+
+    /** FR-85: the buyer's money is in; the order moves on and the money is held until it is complete. */
+    private function applyToOrder(OnlinePayment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $payment = OnlinePayment::lockForUpdate()->find($payment->id);
+            $order = Order::lockForUpdate()->find($payment->payable_id);
+            if (! $order || $payment->applied_at) {
+                return;
+            }
+            $expected = self::orderAmount($order);
+            $problem = match (true) {
+                $order->status !== OrderStatus::AwaitingPayment => __('The order was no longer waiting for payment (:status). Refund the payment or match it by hand.', ['status' => $order->status->label()]),
+                $payment->paid_currency && $payment->paid_currency !== $order->currency => __('Paid in :paid, the order is in :ordered. Match it by hand.', ['paid' => $payment->paid_currency, 'ordered' => $order->currency]),
+                $payment->paid_minor !== null && $payment->paid_minor !== $expected => __('Paid :paid, the order needs :expected. Match it by hand.', ['paid' => $payment->money($payment->paid_minor), 'expected' => $payment->money($expected)]),
+                default => null,
+            };
+            if ($problem) {
+                $payment->update(['problem' => $problem]);
+
+                return;
+            }
+            $payment->update(['applied_at' => now(), 'problem' => null]);
+            app(Orders::class)->paidOnline($order, $payment);
         });
     }
 

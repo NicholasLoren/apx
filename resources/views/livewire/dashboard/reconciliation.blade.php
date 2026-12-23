@@ -44,5 +44,5 @@
             @endforelse
         @endif
     </div>
-    <p class="text-sm text-muted-foreground">{{ __('Payouts and payment-partner statements are matched here once a payment partner is in place (FR-80). Until then the list covers payments people report on exchange orders, our invoices, and refunds decided in disputes.') }}</p>
+    <p class="text-sm text-muted-foreground">{{ __('The list covers payments people report on exchange orders, our invoices, refunds decided in disputes, Pesapal payments that could not be applied or were reversed, payouts not sent in time, money held for refunded orders, and commission that could not be invoiced.') }}</p>
 </div>

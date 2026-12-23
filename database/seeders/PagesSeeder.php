@@ -144,7 +144,8 @@ APXTRACT, Kampala, Uganda, is the controller of the personal data described here
 | You request a consultation | Name, work email, the service and professional you chose, your project details, the time you would like, and whether to meet online or in person (with the district) | To answer your request and prepare a quote. Basis: steps you asked for before a contract. |
 | You take certain actions | An audit record of what was done, when, by which account, with IP address and browser type | Security and accountability for publishing, verification, prices, payments and role changes. Basis: legitimate interests in running a secure, trustworthy marketplace. |
 | You ask for updates by text | Your mobile number, when you agreed, and the texts we sent you (number, wording, whether it arrived, cost) | To send the updates you asked for. Basis: consent, which you can withdraw on your account page at any time. |
-| You pay an invoice online | The amount, the invoice, and what Pesapal tells us: the payment method, a masked card or account number and the confirmation code. Your card details go to Pesapal, never to us | To take payment and keep accounts. Basis: contract and our legal duty to keep accounting records. |
+| You receive payouts | The bank account you give for payouts (name, bank, branch, account number, SWIFT code), stored encrypted, and each payout we send | To pay you what we hold for you, and keep accounts. Basis: contract and our legal duty to keep accounting records. |
+| You pay an invoice or an exchange order online | The amount, the invoice or order, and what Pesapal tells us: the payment method, a masked card or account number and the confirmation code. Your card details go to Pesapal, never to us | To take payment and keep accounts. Basis: contract and our legal duty to keep accounting records. |
 | You use the site | A session cookie and a security token (see [cookies](/cookies)) | To keep you signed in and protect forms. Strictly necessary. |
 
 When the marketplace, payments and identity checks (KYC) open, this notice will be updated before any new data is collected. We do not sell personal data, and we do not use it for advertising.
@@ -517,7 +518,7 @@ When identity checks are on, large orders may need one or both sides to verify f
 MD, true],
             ['exchange', 'paying-for-an-order', 'Paying for an order',
                 'How to pay a seller safely, and how to record the payment so the seller can confirm it.', <<<'MD'
-APXTRACT does not hold the money: you pay the seller directly, by the method you agreed (bank transfer, card or letter of credit).
+There are two ways to pay. If the order shows **Pay online**, you can pay APXTRACT by card or bank on Pesapal's page, and we hold the money until you confirm receipt: see [Protected payment](/help/protected-payment). Otherwise you pay the seller directly, by the method you agreed (bank transfer, card or letter of credit), as below.
 
 1. Wait for the seller's payment details in the order. They appear on the order page, not in an email.
 2. Pay the amount shown, by the pay-by date. Use the order reference in your payment.
@@ -710,7 +711,9 @@ MD, true],
 - **Your earnings from service orders** you delivered.
 - **Your invoices** and receipts for APXTRACT services, when invoicing is on.
 
-Each line links to its order. APXTRACT does not hold money for trades between buyers and sellers, so there is no balance to withdraw.
+- **Payouts to you**: money APXTRACT held for you, from buyers who paid online or clients who paid our invoice, and when it was sent. Add the bank account payouts go to under **Where payouts go**: see [Getting paid](/help/payouts).
+
+Each line links to its order. Fees, when there are any, are explained in [Fees and commission](/help/fees-and-commission).
 
 ![The My money screen](/images/help/money.webp "Dashboard → My money.")
 MD, true],
@@ -777,6 +780,8 @@ MD, true],
 - **Invoices**: when invoicing is on (Settings → Invoices), issue an invoice from a service order. Numbers run per year and are never reused. Record payments against it; a paid invoice gives a receipt. Void with a reason rather than delete.
 - **Online payments**: when Settings → Online payments is on, clients can pay an invoice through Pesapal. The invoice is marked paid by itself once Pesapal confirms the money and the amount matches. A payment that cannot settle the invoice (paid twice, a voided invoice, a different amount) shows in Reconciliation; refund it from the invoice, then approve the refund in the Pesapal merchant account.
 - **Reconciliation**: payments that do not add up, such as confirmed payments that differ from the order total, or payments sent but not confirmed for a long time. Each stays listed until someone resolves it with a note.
+- **Commission**: set in Settings → Commission (rates by kind of trade, who pays, when it is due, how it is collected). See [Commission, held payments and payouts](/help/team-commission-payouts).
+- **Payouts**: money held for sellers and providers, released when their order is complete. Send each from the bank, then record it in Dashboard → Payouts.
 - **Reports**: figures by month, quarter or year, including the exchange. Money figures need the finance permission. Export to CSV.
 
 ![The reports screen](/images/help/team-reports.webp "Reports.")
@@ -828,6 +833,69 @@ If someone types in a price for a day a feed also covers, theirs stands and the 
 The feed shows its last success and, in red, its last error, such as an expired key, a used-up plan or an unknown code. The site keeps showing the last price it had and flags it once it is out of date. Fix the key or the code and choose **Fetch now**.
 
 If the World Bank moves its workbook, the site looks for the new link on the World Bank's Commodity Markets page by itself. If that fails too, paste the address of the "Monthly prices" Excel file into **World Bank workbook address** in Settings → Prices.
+MD, true],
+            ['exchange', 'protected-payment', 'Protected payment: pay online and we hold the money',
+                'Pay for an order by card or bank through APXTRACT; the seller is paid only once you have what you ordered.', <<<'MD'
+When online payment is on, an agreed order on ore, tailings or equipment shows **Pay online**. Mines and claims are never paid online: those stay with our team's help offline.
+
+1. Open the order once you and the seller have agreed the terms, and choose **Pay online**. The button shows the full amount, including any fee you pay (see [Fees and commission](/help/fees-and-commission)).
+2. You go to Pesapal's secure page and pay by card or bank. We never see your card details.
+3. When Pesapal confirms the money arrived, the order moves on by itself to the handover. You do not need to record the payment or send proof.
+4. APXTRACT holds the money. The seller is paid only after you **confirm receipt**, or when the inspection window ends without a dispute.
+
+If something is wrong with what you receive, [open a dispute](/help/order-disputes) before the inspection window ends. While a dispute is open nobody is paid. If it is settled in your favour, we refund you through Pesapal.
+
+If you come back from Pesapal and the order still says *Awaiting payment*, do not pay again: Pesapal sometimes takes a few minutes to confirm. You can always pay the seller directly instead, as described in [Paying for an order](/help/paying-for-an-order).
+MD, true],
+            ['payments', 'payouts', 'Getting paid: payouts and your bank details',
+                'How sellers and providers receive money APXTRACT holds for them, and how to add the account it goes to.', <<<'MD'
+APXTRACT holds money for you when a buyer pays an order online, or a client pays our invoice for work you delivered. Once the order is complete (the buyer confirmed receipt, the inspection window ended, or the client approved the work), a **payout** is created for you.
+
+1. In **Dashboard → My money**, under **Where payouts go**, add the bank account in your name or your company's: the name on the account, the bank, the account number, and for other currencies the SWIFT code. Only you and the people who send payouts can see it, and it is stored encrypted.
+2. When an order completes, you get a message saying how much will be sent and by when: within {payments.payout_days} working days.
+3. Our team sends it by bank transfer and records the bank's reference. You get a message, and **Payouts to you** shows it as sent.
+
+If commission applies and you pay it, it is kept back from the payout, and the payout shows both figures. A payout is cancelled if the order is refunded in a dispute.
+MD, true],
+            ['payments', 'fees-and-commission', 'Fees and commission',
+                'What APXTRACT charges on trades and services, who pays it, and where you see it.', <<<'MD'
+APXTRACT may charge a commission on trades on the exchange and on work ordered from experts and companies. When it does, you always see it **before you agree**: the order shows the commission, what the buyer pays and what the seller receives.
+
+- **Rates** depend on the kind of trade: ore and minerals, tailings, equipment, or services. Our own consultations and services carry no commission, and mines and claims never do.
+- **Who pays** is set by APXTRACT: the seller (taken from what they receive), the buyer (added to what they pay), or half each.
+- An order keeps the rate it was agreed at. A later change never touches it.
+- **How it is paid**: when you pay online, the buyer's part is included in the amount and the seller's part is kept back from the payout. Otherwise APXTRACT sends an invoice for it, which you can pay online or by bank.
+- If an order is refunded in a dispute, the commission is refunded too unless the order said otherwise when it was agreed.
+
+Questions about a charge: write in the order chat or contact us.
+MD, true],
+            ['team', 'team-commission-payouts', 'Commission, held payments and payouts',
+                'For the team: setting commission, taking online payments for orders, and sending payouts.', <<<'MD'
+## Commission (Settings → Commission)
+
+- **Charge commission** turns it on; **Charge orders agreed from** can set a start date. Orders agreed before then are never charged.
+- One rate for each kind of trade: services by experts and companies, ore and minerals, tailings, equipment. Every rate, and every override, must be between the lowest and highest rate allowed (D-26: 5% to 10%).
+- **Rates for one provider or category** override the services rate: a provider's own rate first, then its category's, then the default.
+- **Who pays it**, **when it is due** (payment confirmed, or order complete) and **if the order is refunded** (refund it or keep it).
+- **How it is collected**: kept from the payment when APXTRACT holds it, otherwise invoiced; or always invoiced. Commission invoices need Settings → Invoices on. Pesapal cannot split a payment between accounts, so there is no automatic split.
+
+Each order keeps the rule it was agreed under. Commission charged shows in Reports, and commission that could not be invoiced shows in Reconciliation.
+
+## Protected payment (Settings → Online payments)
+
+Turn on **Let buyers pay exchange orders online** once the Pesapal account works for invoices. Buyers then see **Pay online** on agreed orders for ore, tailings and equipment. The money lands in APXTRACT's Pesapal account and is held until the order is complete.
+
+If a dispute is settled with a refund or a cancellation, the held payment appears in Reconciliation as *Money held for a refunded or cancelled order*. Open the order and choose **Refund** under Online payments, then approve the refund in the Pesapal merchant account.
+
+## Payouts (Dashboard → Payouts)
+
+When an order with held money completes, a payout is created for the seller or provider: what was received, less any commission kept back. It is due within {payments.payout_days} working days (Settings → Online payments).
+
+1. Check the payee's bank details on the payout. If there are none, the payee has been asked to add them in My money.
+2. Send the money by bank transfer from APXTRACT's account.
+3. Choose **Record sent** and enter the bank's reference. The payee is told.
+
+Cancel a payout only with a reason, for example when the order was refunded. Payouts not sent in time are listed in Reconciliation. Recording payouts needs the permission *Record payouts*; bank details are shown only to people who have it.
 MD, true],
             ['team', 'team-mines-register', 'Managing the mines register',
                 'For the team: adding mines with consent, publishing, and withdrawing consent.', <<<'MD'

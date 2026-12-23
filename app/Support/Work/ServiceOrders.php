@@ -16,6 +16,9 @@ use App\Models\ServicePackage;
 use App\Models\User;
 use App\Notifications\ServiceOrderUpdated;
 use App\Support\Auditor;
+use App\Support\Finance\Commission;
+use App\Support\Finance\Payouts;
+use App\Support\Finance\Settlement;
 use App\Support\Identity\Kyc;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -31,7 +34,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ServiceOrders
 {
-    public function __construct(private Auditor $auditor) {}
+    public function __construct(private Auditor $auditor, private Commission $commission, private Settlement $settlement) {}
 
     /** A client asks for a package (FR-12): submitted straight to the team. */
     public function orderPackage(User $client, ServicePackage $package, string $requirements): ServiceOrder
@@ -170,6 +173,7 @@ class ServiceOrders
             ]);
             $terms = collect([$order->priceLabel(), $due ? 'due '.$due->apxDate() : null])->filter()->join(', ');
             $this->step($order, $user, __(':name accepted the order and started work', ['name' => $user->name]).($terms ? " ({$terms})" : '').'.');
+            $this->commission->fix($order, $order->price_minor); // FR-83: a provider's work, at the rule in force now
             $this->auditor->record('service_order.accepted', $order, ['price_minor' => $order->price_minor, 'due_on' => $order->due_on?->toDateString()]);
             $this->tell($order, $user, 'accepted');
 
@@ -227,6 +231,7 @@ class ServiceOrders
             $order->review()->create(['user_id' => $client->id, 'profile_id' => $order->profile_id, 'rating' => $rating, 'body' => $feedback, 'public_consent' => $publicConsent]);
             $this->step($order, $client, __(':name approved the work and left a :rating-star review.', ['name' => $client->name, 'rating' => $rating]));
             $this->auditor->record('service_order.approved', $order, ['rating' => $rating, 'public_consent' => $publicConsent]);
+            $this->settlement->completed($order);
             $this->tell($order, $client, 'approved');
 
             return $order;
@@ -346,6 +351,11 @@ class ServiceOrders
             $order->update(['dispute_outcome' => $outcome, 'dispute_refund_minor' => $refund, 'dispute_decision' => $decision, 'dispute_settled_at' => now(), 'dispute_settled_by' => $staff->id]);
             $this->event($order, $staff, 'dispute', __('Dispute settled: :outcome.', ['outcome' => __(ServiceOrder::DISPUTE_OUTCOMES[$outcome])]).' '.$decision);
             $this->auditor->record('service_order.dispute_settled', $order, ['outcome' => $outcome, 'refund_minor' => $refund, 'currency' => $order->currency]);
+            match ($outcome) { // FR-83, FR-84: commission and the provider's payout follow the refund
+                'refund' => $this->settlement->undone($order, 'refunded'),
+                'part-refund' => app(Payouts::class)->reduceFor($order, (int) $refund),
+                default => null,
+            };
             $this->tell($order, $staff, 'settled');
 
             return $order;

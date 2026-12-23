@@ -53,7 +53,7 @@ class Payment extends Model implements HasMedia
 
     public function methodName(): string
     {
-        return Lists::name('payment-methods', $this->method) ?? $this->method;
+        return $this->method === 'pesapal' ? __('Online, through Pesapal') : (Lists::name('payment-methods', $this->method) ?? $this->method);
     }
 
     public function statusLabel(): string

@@ -10,11 +10,13 @@ use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\OrderRating;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\Profile;
 use App\Models\ServiceOrder;
 use App\Models\SourcingBrief;
 use App\Models\User;
 use App\Support\Exchange\Orders;
+use App\Support\Finance\Payouts;
 use App\Support\Identity\Kyc;
 use App\Support\Work\ServiceOrders;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +46,9 @@ class PersonalData
             'profile_photo' => $user->getFirstMedia('avatar')?->getFullUrl(),
             'roles' => $user->getRoleNames()->values()->all(),
             'text_messages' => DB::table('text_messages')->where('user_id', $user->id)->orderBy('id')->get(['to', 'body', 'status', 'created_at'])->toArray(),
+            // FR-85: the bank account payouts go to, and the payouts themselves.
+            'payout_bank_details' => Payouts::bankDetails($user),
+            'payouts' => Payout::where('user_id', $user->id)->orderBy('id')->get(['reference', 'currency', 'gross_minor', 'commission_minor', 'amount_minor', 'status', 'sent_reference', 'sent_at', 'created_at'])->toArray(),
             'connected_sign_in' => $user->socialAccounts()->get(['provider', 'email', 'last_used_at', 'created_at'])->toArray(),
             'consultations' => Consultation::withTrashed()->with('media')->where('user_id', $user->id)->orderBy('id')->get()
                 ->map(fn (Consultation $c) => [...$c->withoutRelations()->toArray(), 'files' => $c->media->map(fn ($m) => $m->name.'.'.$m->extension)->all()])->all(),

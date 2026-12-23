@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Models\Consultation;
 use App\Models\Listing;
+use App\Models\OnlinePayment;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\OrderProposal;
@@ -15,6 +16,8 @@ use App\Models\User;
 use App\Notifications\LargeOrderAlert;
 use App\Notifications\OrderUpdated;
 use App\Support\Auditor;
+use App\Support\Finance\Commission;
+use App\Support\Finance\Settlement;
 use App\Support\Identity\Kyc;
 use App\Support\Identity\Levels;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,7 +44,7 @@ class Orders
 {
     public const MAX_INSPECTION_DAYS = 30;
 
-    public function __construct(private Auditor $auditor) {}
+    public function __construct(private Auditor $auditor, private Commission $commission, private Settlement $settlement) {}
 
     public function start(User $buyer, Listing $listing, array $terms, ?string $note = null): Order
     {
@@ -145,6 +148,7 @@ class Orders
             ]);
             $this->system($order, __(':name accepted. Terms agreed: ', ['name' => $user->name]).$proposal->summary($order).__('. Reference :reference.', ['reference' => $order->reference])
                 .__(' Next, the seller adds their :payment_method_name details here. The buyer pays :total_minor by :date and records the payment with proof; the seller confirms the money arrived before handing over.', ['payment_method_name' => $order->paymentMethodName(), 'total_minor' => $order->money($order->total_minor), 'date' => $order->pay_by->apxDate()]));
+            $this->commission->fix($order, (int) $order->total_minor); // FR-83: the rule in force when agreed
             $this->auditor->record('order.agreed', $order, ['reference' => $order->reference, 'total_minor' => $order->total_minor, 'currency' => $order->currency]);
             $this->tell($order, $user, 'agreed');
             $this->alertLarge($order);
@@ -301,10 +305,32 @@ class Orders
             $order->update(['status' => OrderStatus::AwaitingDelivery, 'paid_at' => now()]);
             $this->system($order, __(':name confirmed the payment arrived. Next: the handover (:handover).', ['name' => $seller->name, 'handover' => $order->handoverName($order->handover)]));
             $this->auditor->record('order.payment_confirmed', $order);
+            $this->settlement->paid($order);
             $this->tell($order, $seller, 'payment_confirmed');
 
             return $order;
         });
+    }
+
+    /**
+     * FR-85: Pesapal confirmed the buyer paid APXTRACT online. The money is held until the
+     * order is complete; the seller can hand over now. Called by OnlinePayments, never by a person.
+     */
+    public function paidOnline(Order $order, OnlinePayment $online): Payment
+    {
+        $payment = $order->payments()->create([
+            'psp' => 'pesapal', 'method' => 'pesapal', 'amount_minor' => $order->total_minor, 'currency' => $order->currency,
+            'status' => 'confirmed', 'psp_ref' => $online->confirmation_code ?: $online->reference, 'paid_on' => today()->toDateString(),
+            'user_id' => $online->user_id, 'confirmed_at' => now(), 'raw' => ['online_payment' => $online->id, 'method' => $online->method],
+        ]);
+        $order->update(['status' => OrderStatus::AwaitingDelivery, 'paid_at' => now()]);
+        $this->system($order, __('The buyer paid :amount online through Pesapal. :app holds the money until the buyer confirms receipt or the inspection window ends, then pays the seller. Next: the handover (:handover).',
+            ['amount' => $online->money($online->paid_minor ?? $online->amount_minor), 'app' => config('app.name'), 'handover' => $order->handoverName($order->handover)]));
+        $this->auditor->record('order.paid_online', $order, ['reference' => $online->reference, 'amount_minor' => $online->paid_minor], system: true);
+        $this->tell($order, null, 'payment_confirmed');
+        $this->settlement->paid($order);
+
+        return $payment;
     }
 
     /** FR-86: the money has not arrived. The order goes back to waiting for payment. */
@@ -356,6 +382,7 @@ class Orders
             $order->update(['status' => OrderStatus::Completed, 'completed_at' => now(), 'fulfilled_at' => $order->fulfilled_at ?? now()]);
             $this->system($order, __(':name confirmed receipt. The order is complete. You can now rate each other.', ['name' => $buyer->name]));
             $this->auditor->record('order.completed', $order, ['by' => 'buyer']);
+            $this->settlement->completed($order);
             $this->tell($order, $buyer, 'completed');
 
             return $order;
@@ -400,6 +427,7 @@ class Orders
                 $order->update(['status' => OrderStatus::Completed, 'completed_at' => now()]);
                 $this->system($order, __('The inspection window ended without a dispute, so the order is complete. You can now rate each other.'));
                 $this->auditor->record('order.completed', $order, ['by' => 'inspection_window'], system: true);
+                $this->settlement->completed($order);
                 $this->tell($order, null, 'completed');
             });
             $count++;
@@ -458,6 +486,7 @@ class Orders
                 'completed' => 'complete', 'refunded' => 'refunded', default => 'cancelled'
             }.'. '.trim($note));
             $this->auditor->record('order.resolved', $order, ['outcome' => $outcome, 'note' => trim($note)]);
+            $outcome === 'completed' ? $this->settlement->completed($order) : $this->settlement->undone($order, $outcome);
             $this->tell($order, $staff, 'resolved');
 
             return $order;

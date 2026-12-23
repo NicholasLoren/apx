@@ -132,6 +132,22 @@
                         <dt class="text-muted-foreground">{{ __('Inspection') }}</dt><dd>{{ $t->inspection_days ? $t->inspection_days.' '.Str::plural('day', $t->inspection_days).__(' after handover') : __('None') }}</dd>
                         @if ($t->terms) <dt class="text-muted-foreground">{{ __('Other') }}</dt><dd class="whitespace-pre-line">{{ $t->terms }}</dd> @endif
                     </dl>
+                    {{-- FR-83: every charge, before agreeing and after --}}
+                    @if ($charges && $charges['minor'] > 0)
+                        <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-border-soft pt-3 text-sm">
+                            <dt class="text-muted-foreground">{{ __('Commission') }}</dt>
+                            <dd>{{ App\Support\Finance\Commission::describe($charges) }}: <span class="font-mono">{{ $order->money($charges['minor']) }}</span></dd>
+                            @if ($role !== 'seller' && $charges['buyer_minor'] > 0)
+                                <dt class="text-muted-foreground">{{ __('Buyer pays') }}</dt><dd class="font-mono font-semibold">{{ $order->money($charges['base_minor'] + $charges['buyer_minor']) }}</dd>
+                            @endif
+                            @if ($role !== 'buyer')
+                                <dt class="text-muted-foreground">{{ __('Seller receives') }}</dt><dd class="font-mono font-semibold">{{ $order->money($charges['base_minor'] - $charges['seller_minor']) }}</dd>
+                            @endif
+                        </dl>
+                        @unless ($order->agreed_at)
+                            <p class="mt-1 text-[13px] text-muted-foreground">{{ __('At today\'s rate. The rate is fixed when both of you agree.') }}</p>
+                        @endunless
+                    @endif
                     @unless ($order->agreed_at)
                         <p class="mt-3 text-sm text-muted-foreground">{{ __('Proposed by :value, :apx_date_time.', ['value' => $current->user_id === $me ? 'you' : ($current->user?->name ?? 'a deleted account'), 'apx_date_time' => $current->created_at->apxDateTime()]) }}</p>
                     @endunless
@@ -192,7 +208,13 @@
                 @endif
 
                 @if ($order->agreed_at)
-                    <x-slot:footer><span class="text-[13px] text-muted-foreground">{{ __('Agreed :apx_date_time. The buyer pays the seller by :payment_method_name; :value records the payment but does not hold it.', ['apx_date_time' => $order->agreed_at->apxDateTime(), 'payment_method_name' => $order->paymentMethodName(), 'value' => config('app.name')]) }}</span></x-slot:footer>
+                    <x-slot:footer><span class="text-[13px] text-muted-foreground">
+                        @if ($held > 0)
+                            {{ __('Agreed :apx_date_time. The buyer paid :value online; :value holds the money until the order is complete.', ['apx_date_time' => $order->agreed_at->apxDateTime(), 'value' => config('app.name')]) }}
+                        @else
+                            {{ __('Agreed :apx_date_time. The buyer pays the seller by :payment_method_name; :value records the payment but does not hold it.', ['apx_date_time' => $order->agreed_at->apxDateTime(), 'payment_method_name' => $order->paymentMethodName(), 'value' => config('app.name')]) }}
+                        @endif
+                    </span></x-slot:footer>
                 @endif
             </x-ui.card>
 
@@ -226,6 +248,31 @@
                             </x-ui.field>
                             <x-ui.button type="submit" :variant="$order->payment_details ? 'default' : 'primary'">{{ $order->payment_details ? __('Change the payment details') : __('Send the payment details') }}</x-ui.button>
                         </form>
+                    @endif
+
+                    @if (session('payment'))
+                        <x-ui.alert :variant="match (session('payment')) { 'paid' => 'success', 'failed', 'unapplied' => 'danger', default => 'info' }" class="mt-4">
+                            {{ match (session('payment')) {
+                                'paid' => __('Payment received. :app holds it until the order is complete.', ['app' => config('app.name')]),
+                                'failed' => __('The payment did not go through. You can try again.'),
+                                'unapplied' => __('Your payment arrived but could not be matched to this order. Our team will contact you.'),
+                                default => __('Pesapal has not confirmed the payment yet. This page updates once it does; do not pay again.'),
+                            } }}
+                        </x-ui.alert>
+                    @endif
+
+                    {{-- FR-85: pay APXTRACT online; held until the order is complete --}}
+                    @if ($canPayOnline)
+                        <div class="mt-4 grid gap-2 rounded border border-border-soft bg-card-head p-3">
+                            <p class="font-semibold">{{ __('Pay online, protected') }}</p>
+                            <p class="text-sm text-muted-foreground">{{ __('Pay :app by card or bank on Pesapal\'s secure page. We hold the money and pay the seller only after you confirm receipt or the inspection window ends. If a dispute is settled in your favour, you are refunded.', ['app' => config('app.name')]) }}</p>
+                            @if ($testMode) <x-ui.alert variant="warning">{{ __('Test mode: no real money is taken.') }}</x-ui.alert> @endif
+                            <x-ui.button wire:click="payOnline" wire:loading.attr="disabled" wire:target="payOnline">
+                                <x-ui.icon name="shield-check" /> {{ __('Pay :amount online', ['amount' => $order->money($onlineAmount)]) }}
+                            </x-ui.button>
+                            @error('pay') <p class="text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                        <p class="mt-3 text-center text-sm text-muted-foreground">{{ __('or pay the seller directly') }}</p>
                     @endif
 
                     @if ($party && $role === 'buyer' && $status === OrderStatus::AwaitingPayment)
@@ -295,6 +342,51 @@
                                 </li>
                             @endforeach
                         </ol>
+                    @endif
+
+                    {{-- FR-84, FR-85: the money held for the seller and its payout --}}
+                    @if ($held > 0 && ! $payout && in_array($role, ['seller', null], true))
+                        <p class="mt-4 text-sm text-muted-foreground">{{ __(':app holds :amount for the seller until the order is complete.', ['app' => config('app.name'), 'amount' => $order->money(min($held, (int) $order->total_minor))]) }}</p>
+                    @endif
+                    @if ($payout && ($role === 'seller' || $finance))
+                        <div class="mt-4 rounded border border-border-soft p-3 text-sm">
+                            <p class="flex flex-wrap items-center gap-2"><b>{{ __('Payout to the seller') }}</b>
+                                <x-ui.badge :variant="match ($payout->status) { 'sent' => 'success', 'cancelled' => 'outline', default => 'claim' }">{{ $payout->statusLabel() }}</x-ui.badge></p>
+                            <p class="mt-1"><span class="font-mono">{{ $payout->money($payout->amount_minor) }}</span>
+                                @if ($payout->commission_minor) <span class="text-muted-foreground">{{ __('(:gross less :commission commission)', ['gross' => $payout->money($payout->gross_minor), 'commission' => $payout->money($payout->commission_minor)]) }}</span> @endif</p>
+                            <p class="text-muted-foreground">
+                                @if ($payout->status === 'sent') {{ __('Sent :date, reference :ref.', ['date' => $payout->sent_at->apxDate(), 'ref' => $payout->sent_reference]) }}
+                                @elseif ($payout->status === 'cancelled') {{ $payout->cancel_reason }}
+                                @else {{ __('To be sent by :date.', ['date' => $payout->due_at?->apxDate()]) }} @if ($role === 'seller') <a href="{{ route('dashboard.money') }}">{{ __('Check your bank details') }}</a> @endif
+                                @endif
+                            </p>
+                        </div>
+                    @endif
+                    @if ($finance && $onlinePayments->isNotEmpty())
+                        <div class="mt-4 border-t border-border-soft pt-3 text-sm">
+                            <p class="font-semibold">{{ __('Online payments') }}</p>
+                            <ul class="mt-1 grid gap-2">
+                                @foreach ($onlinePayments as $op)
+                                    <li wire:key="op-{{ $op->id }}">
+                                        <span class="font-mono">{{ $op->money($op->paid_minor ?? $op->amount_minor) }}</span>
+                                        <x-ui.badge :variant="match ($op->status) { 'completed' => 'success', 'failed', 'reversed' => 'danger', default => 'outline' }">{{ __(App\Models\OnlinePayment::STATUSES[$op->status] ?? $op->status) }}</x-ui.badge>
+                                        <span class="text-muted-foreground">{{ $op->reference }}@if ($op->method) · {{ $op->method }}@endif</span>
+                                        @if ($op->problem) <span class="block text-destructive">{{ $op->problem }}</span> @endif
+                                        @if ($op->refund_requested_at) <span class="block text-muted-foreground">{{ __('Refund of :amount requested :date.', ['amount' => $op->money($op->refund_minor), 'date' => $op->refund_requested_at->apxDate()]) }}</span>
+                                        @elseif ($canRefund && $op->refundable())
+                                            @if ($refundId === $op->id)
+                                                <span class="mt-2 grid gap-2">
+                                                    <x-ui.field :label="__('Why refund')" for="rf-note" :error="$err('refundNote')"><x-ui.textarea id="rf-note" wire:model="refundNote" rows="2" maxlength="250" /></x-ui.field>
+                                                    <x-ui.button size="sm" variant="destructive" wire:click="refund" wire:confirm="Ask Pesapal to refund {{ $op->money($op->paid_minor ?? $op->amount_minor) }} to the buyer?">{{ __('Request the refund') }}</x-ui.button>
+                                                </span>
+                                            @else
+                                                <x-ui.button size="sm" variant="ghost" wire:click="startRefund({{ $op->id }})">{{ __('Refund') }}</x-ui.button>
+                                            @endif
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
                     @endif
                 </x-ui.card>
             @endif

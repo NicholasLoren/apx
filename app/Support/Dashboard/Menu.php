@@ -31,6 +31,7 @@ class Menu
             [__('Work'), [
                 ['service-orders', $own('service-orders.browse', __('Service orders'), __('My service orders')), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
                 ['reconciliation', __('Reconciliation'), 'scale', 'dashboard.reconciliation', $user->can(Permission::FinanceView->value)],
+                ['payouts', __('Payouts'), 'banknote', 'dashboard.payouts', $user->can(Permission::FinanceView->value)],
                 ['money', __('My money'), 'wallet', 'dashboard.money', ! $user->isTeamMember()],
                 ['saved', __('Saved'), 'bookmark', 'dashboard.saved', ! $user->isTeamMember()],
                 ['invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) ? __('Invoices') : __('My invoices'), 'receipt', 'dashboard.invoices', $user->can(Permission::FinanceView->value) || $user->can(Permission::InvoicesIssue->value) || Invoice::where('client_id', $user->id)->exists()],

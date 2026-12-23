@@ -37,6 +37,7 @@ class ServiceOrder extends Model
             'delivered_at' => 'datetime', 'approved_at' => 'datetime', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime',
             'price_minor' => 'integer', 'revisions' => 'integer',
             'disputed_at' => 'datetime', 'dispute_settled_at' => 'datetime', 'dispute_refund_minor' => 'integer',
+            'commission' => 'array', 'commission_minor' => 'integer', 'commission_charged_at' => 'datetime', // FR-83
         ];
     }
 

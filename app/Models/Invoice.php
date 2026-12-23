@@ -7,6 +7,7 @@ use App\Support\Strings\Translatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /** An invoice for a service order; once paid it doubles as the receipt (FR-81). */
 class Invoice extends Model
@@ -32,6 +33,12 @@ class Invoice extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(ServiceOrder::class, 'service_order_id')->withTrashed();
+    }
+
+    /** The order a commission invoice is for (FR-83). */
+    public function subject(): MorphTo
+    {
+        return $this->morphTo()->withTrashed();
     }
 
     public function client(): BelongsTo

@@ -26,7 +26,8 @@ class Catalogue
         'prices' => ['Prices', 'Automatic price feeds and their keys, when a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
         'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
-        'payments' => ['Online payments', 'The Pesapal account that takes card and bank payments of our invoices (D-35, FR-80).', Permission::SettingsPayments, 'credit-card'],
+        'payments' => ['Online payments', 'The Pesapal account that takes card and bank payments of invoices and exchange orders, and payouts to sellers (D-35, FR-80, FR-85).', Permission::SettingsPayments, 'credit-card'],
+        'commission' => ['Commission', 'What APXTRACT earns on each trade: rates by kind of trade, who pays, when it is due and how it is collected (FR-83, D-26).', Permission::SettingsCommission, 'percent'],
         'kyc' => ['Identity checks', 'Whether people can verify their identity, and whether publishing needs it (FR-112).', Permission::SettingsKyc, 'id-card'],
         'exports' => ['Exports', 'Size limits, how long files are kept, and the heading on spreadsheets.', Permission::SettingsExports, 'download'],
         'retention' => ['Trash and data retention', 'How long deleted records and personal data are kept before they are removed for good.', Permission::SettingsRetention, 'trash-2'],
@@ -247,6 +248,45 @@ class Catalogue
                 ])->hint(__('Sandbox and live accounts have different keys. Switch both together.')),
                 'consumer_key' => Field::secret(__('Consumer key')),
                 'consumer_secret' => Field::secret(__('Consumer secret')),
+                // FR-85: the buyer pays APXTRACT; the money is held until delivery, then paid out to the seller.
+                'exchange_enabled' => Field::bool(__('Let buyers pay exchange orders online'), false)
+                    ->hint(__('Adds Pay online to agreed orders on ore, tailings and equipment. The money is held by APXTRACT until the buyer confirms receipt or the inspection window ends, then paid out to the seller. Mines and claims are never paid online.')),
+                'payout_days' => Field::number(__('Pay sellers within'), 3, 0, 30, __('working days of release'))
+                    ->hint(__('A payout not sent by then is listed in Reconciliation.')),
+            ],
+
+            // FR-83, D-26: what APXTRACT earns. Each order keeps the rule it was agreed under.
+            'commission' => [
+                'enabled' => Field::bool(__('Charge commission'), false)
+                    ->hint(__('Turn on once legal advice confirms the rates and how they are collected. Orders agreed before then are never charged.')),
+                'starts_on' => Field::text(__('Charge orders agreed from'), '', 10)->rules(['nullable', 'date_format:Y-m-d'])
+                    ->hint(__('A date as 2027-01-31. Empty: from the moment commission is turned on.')),
+                'min_rate' => Field::number(__('Lowest rate allowed'), 5, 0, 50, '%', 2)
+                    ->hint(__('Every rate below, and every override, must be inside this range (D-26: 5% to 10%).')),
+                'max_rate' => Field::number(__('Highest rate allowed'), 10, 0, 50, '%', 2),
+                'rate_services' => Field::number(__('Services by experts and companies'), 10, 0, 50, '%', 2)
+                    ->hint(__('Work ordered from a provider\'s profile. Our own services carry no commission.')),
+                'rate_ore' => Field::number(__('Ore and minerals'), 5, 0, 50, '%', 2),
+                'rate_tailings' => Field::number(__('Tailings'), 5, 0, 50, '%', 2),
+                'rate_equipment' => Field::number(__('Equipment'), 5, 0, 50, '%', 2),
+                'bearer' => Field::select(__('Who pays it'), 'seller', [
+                    'seller' => __('The seller or provider: taken from what they receive'),
+                    'buyer' => __('The buyer or client: added to what they pay'),
+                    'split' => __('Half each'),
+                ]),
+                'due' => Field::select(__('When it is due'), 'completed', [
+                    'completed' => __('When the order is complete (receipt confirmed, or the work approved)'),
+                    'paid' => __('When the buyer\'s payment is confirmed'),
+                ]),
+                'collection' => Field::select(__('How it is collected'), 'deduct', [
+                    'deduct' => __('Kept from the payment when APXTRACT holds it; invoiced otherwise'),
+                    'invoice' => __('Always invoiced separately'),
+                ])->hint(__('Pesapal cannot split a payment between accounts, so commission is either kept back before a payout or invoiced.')),
+                'refund' => Field::select(__('If the order is refunded or cancelled'), 'refund', [
+                    'refund' => __('Commission is refunded or its invoice voided'),
+                    'keep' => __('Commission is kept'),
+                ]),
+                'invoice_days' => Field::number(__('Commission invoices due in'), 14, 0, 90, __('days')),
             ],
 
             'kyc' => [

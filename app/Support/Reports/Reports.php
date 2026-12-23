@@ -7,6 +7,7 @@ use App\Models\Consultation;
 use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\Order;
+use App\Models\Payout;
 use App\Models\Profile;
 use App\Models\ServiceOrder;
 use App\Models\User;
@@ -18,8 +19,8 @@ use Illuminate\Support\Collection;
 /**
  * Reports (FR-124): counts by period, straight from the records, so each
  * figure can be traced to the rows behind it. Money figures, by currency, are
- * only built for people with `finance.view`. Commission is not charged yet
- * (FR-83), so there is no commission line.
+ * only built for people with `finance.view`, including commission charged
+ * (FR-83) and payouts sent (FR-84).
  */
 class Reports
 {
@@ -46,6 +47,8 @@ class Reports
         'exchange_value' => 'Value of completed exchange orders',
         'service_fees' => 'Fees on approved service orders',
         'invoices_paid' => 'Invoices paid',
+        'commission' => 'Commission charged',
+        'payouts' => 'Payouts sent',
     ];
 
     /**
@@ -115,6 +118,12 @@ class Reports
             }
             $sum($between(ServiceOrder::withTrashed(), 'approved_at')->whereNotNull('price_minor')->whereIn('status', [ServiceOrderStatus::Approved->value, ServiceOrderStatus::Closed->value])->get(['approved_at', 'price_minor', 'currency']), 'approved_at', 'price_minor', 'service_fees');
             $sum($between(Invoice::query(), 'paid_on')->where('status', 'paid')->get(['paid_on', 'total_minor', 'currency']), 'paid_on', 'total_minor', 'invoices_paid');
+            // FR-83: commission by the day it was charged, less any reversed; FR-84: payouts by the day they were sent.
+            $charged = collect([Order::class, ServiceOrder::class])->flatMap(fn ($class) => $between($class::withTrashed(), 'commission_charged_at')
+                ->whereNotNull('commission_minor')->get(['commission_charged_at', 'commission_minor', 'currency', 'commission'])
+                ->reject(fn ($o) => isset($o->commission['reversed'])));
+            $sum($charged, 'commission_charged_at', 'commission_minor', 'commission');
+            $sum($between(Payout::query(), 'sent_at')->where('status', 'sent')->get(['sent_at', 'amount_minor', 'currency']), 'sent_at', 'amount_minor', 'payouts');
         }
 
         return [

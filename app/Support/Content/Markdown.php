@@ -47,6 +47,8 @@ final class Markdown
             'prices.stale_hours' => (string) setting('prices.stale_hours'),
             'prices.worldbank_hours' => (string) setting('prices.worldbank_hours'),
             'prices.api_minutes' => (string) setting('prices.api_minutes'),
+            // FR-85: when payouts are sent (Settings → Online payments).
+            'payments.payout_days' => (string) setting('payments.payout_days'),
         ];
     }
 

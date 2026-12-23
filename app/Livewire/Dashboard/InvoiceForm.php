@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard;
 use App\Enums\Permission;
 use App\Models\Listing;
 use App\Models\ServiceOrder;
+use App\Support\Finance\Commission;
 use App\Support\Finance\Invoices;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -29,6 +30,11 @@ class InvoiceForm extends Component
         $this->orderId = $order->id;
         $price = $order->price_minor !== null ? (string) ($order->price_minor / 10 ** (Listing::CURRENCIES[$order->currency ?? 'USD'] ?? 2)) : '';
         $this->lines = [['description' => $order->title, 'quantity' => '1', 'unit' => $price]];
+        // FR-83: the client's part of the commission, when the order was agreed with the client paying it.
+        if ($buyer = Commission::buyerPart($order)) {
+            $this->lines[] = ['description' => __('Platform fee (:rate% of the agreed price)', ['rate' => $order->commission['rate']]), 'quantity' => '1',
+                'unit' => (string) ($buyer / 10 ** (Listing::CURRENCIES[$order->currency ?? 'USD'] ?? 2))];
+        }
         $this->dueOn = now(setting('formats.timezone'))->addDays((int) setting('invoices.terms_days'))->toDateString();
     }
 

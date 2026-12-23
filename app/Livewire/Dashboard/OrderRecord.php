@@ -5,10 +5,15 @@ namespace App\Livewire\Dashboard;
 use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Models\Listing;
+use App\Models\OnlinePayment;
 use App\Models\Order;
 use App\Models\OrderMessage;
+use App\Models\Payout;
 use App\Support\Exchange\Orders;
 use App\Support\Exchange\Reputation;
+use App\Support\Finance\Commission;
+use App\Support\Finance\Payouts;
+use App\Support\Payments\OnlinePayments;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -63,6 +68,12 @@ class OrderRecord extends Component
     public array $proofFiles = [];
 
     public string $notReceivedReason = '';
+
+    /** FR-85: the online payment finance is refunding, and why. */
+    #[Locked]
+    public ?int $refundId = null;
+
+    public string $refundNote = '';
 
     public function mount(Order $order, Orders $orders): void
     {
@@ -149,6 +160,33 @@ class OrderRecord extends Component
         $orders->recordPayment(auth()->user(), $this->order(), ['paid_on' => $this->paidOn, 'reference' => $this->paymentReference, 'note' => $this->paymentNote], $this->proofFiles);
         $this->reset('paymentReference', 'paymentNote', 'proofFiles');
         $this->toast(__('Payment recorded. The seller will confirm when it arrives.'));
+    }
+
+    /** FR-85: pay APXTRACT online through Pesapal; the money is held until the order is complete. */
+    public function payOnline(OnlinePayments $payments): void
+    {
+        $this->redirect($payments->start(auth()->user(), $this->order()));
+    }
+
+    /** Finance asks Pesapal to give an online payment back (a refunded or cancelled order, a second payment). */
+    public function startRefund(int $id): void
+    {
+        abort_unless(auth()->user()->can(Permission::FinanceView->value) && auth()->user()->can(Permission::InvoicesIssue->value), 403);
+        $this->refundId = $this->onlinePayment($id)->id;
+        $this->refundNote = '';
+    }
+
+    public function refund(OnlinePayments $payments): void
+    {
+        abort_unless($this->refundId, 404);
+        $payments->refund(auth()->user(), $this->onlinePayment($this->refundId), $this->refundNote);
+        $this->reset('refundId', 'refundNote');
+        $this->toast(__('Refund requested. Approve it in the Pesapal merchant account.'));
+    }
+
+    private function onlinePayment(int $id): OnlinePayment
+    {
+        return OnlinePayment::where('payable_type', (new Order)->getMorphClass())->where('payable_id', $this->orderId)->findOrFail($id);
     }
 
     public function confirmPayment(Orders $orders): void
@@ -253,6 +291,16 @@ class OrderRecord extends Component
             'theirRating' => $role && $other ? $order->ratings()->where('rater_id', $other->id)->first() : null,
             'listing' => $order->listing,
             'payments' => $order->payments()->with('media', 'user:id,name')->get(),
+            // FR-83, FR-85: charges, paying online and the money held for the seller.
+            'charges' => $order->commission ?? ($current && $order->status === OrderStatus::PendingConfirmation ? app(Commission::class)->preview($order, $current->totalMinor()) : null),
+            'canPayOnline' => $role === 'buyer' && app(OnlinePayments::class)->canPayOrder($user, $order),
+            'onlineAmount' => OnlinePayments::orderAmount($order),
+            'onlinePayments' => OnlinePayment::where('payable_type', $order->getMorphClass())->where('payable_id', $order->id)->latest('id')->limit(10)->get(),
+            'held' => Payouts::received($order),
+            'payout' => Payout::whereMorphedTo('payable', $order)->latest('id')->first(),
+            'finance' => $user->can(Permission::FinanceView->value),
+            'canRefund' => $user->can(Permission::FinanceView->value) && $user->can(Permission::InvoicesIssue->value),
+            'testMode' => setting('payments.environment') !== 'live',
         ]);
     }
 }

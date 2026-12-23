@@ -40,6 +40,8 @@ enum Permission: string
     case SettingsInvoices = 'settings.invoices';
     case SettingsCommunications = 'settings.communications';
     case SettingsPayments = 'settings.payments';
+    case SettingsCommission = 'settings.commission';
+    case PayoutsSend = 'payouts.send';
     case InvoicesIssue = 'invoices.issue';
     case FinanceView = 'finance.view';
     case ReportsView = 'reports.view';
@@ -76,6 +78,8 @@ enum Permission: string
             self::SettingsKyc => __('Change identity check settings: whether checks are offered and required'),
             self::SettingsInvoices => __('Change invoice settings: seller details, tax, numbering, payment terms'),
             self::SettingsPayments => __('Change online payments: the Pesapal account and whether people can pay online'),
+            self::SettingsCommission => __('Change commission: rates by kind of trade, overrides, who pays it and when'),
+            self::PayoutsSend => __('Record payouts to sellers and providers as sent, or hold and cancel them'),
             self::SettingsCommunications => __('Change email and text message delivery: servers, keys and which messages go by text'),
             self::InvoicesIssue => __('Issue invoices, record their payment and void them'),
             self::ReportsView => __('See reports: sign-ups, listings, experts, bookings and completed work by period'),

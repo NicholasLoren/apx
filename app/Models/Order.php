@@ -44,6 +44,10 @@ class Order extends Model
             'resolved_at' => 'datetime',
             'buyer_read_at' => 'datetime',
             'seller_read_at' => 'datetime',
+            'commission' => 'array', // FR-83: the rule the order was agreed under
+            'commission_minor' => 'integer',
+            'commission_charged_at' => 'datetime',
+            'released_at' => 'datetime',
         ];
     }
 

@@ -2,11 +2,13 @@
 
 namespace App\Support\Finance;
 
+use App\Enums\OrderStatus;
 use App\Enums\Permission;
 use App\Models\Invoice;
 use App\Models\OnlinePayment;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\Reconciliation as Resolved;
 use App\Models\ServiceOrder;
 use App\Models\User;
@@ -25,7 +27,8 @@ use Illuminate\Validation\ValidationException;
  * partner for exchange orders yet the records are the payments people report
  * on exchange orders, our invoices, refunds decided in disputes, and Pesapal
  * payments of invoices that could not be applied or were reversed (FR-80).
- * Matching Pesapal's settlement statements is still to come.
+ * Also payouts not sent in time, money held for orders that were refunded or
+ * cancelled, and commission that could not be invoiced (FR-83, FR-85).
  */
 class Reconciliation
 {
@@ -38,6 +41,9 @@ class Reconciliation
         'refund_due' => 'Refund decided in a dispute',
         'online_unapplied' => 'Paid online, not applied to the invoice',
         'online_reversed' => 'Online payment reversed after the invoice was paid',
+        'payout_overdue' => 'Payout not sent by its date',
+        'held_refund' => 'Money held for a refunded or cancelled order',
+        'commission_uninvoiced' => 'Commission due but not invoiced',
     ];
 
     /** Days a reported payment may wait for the seller before it is listed. */
@@ -85,10 +91,29 @@ class Reconciliation
             ->orWhere(fn ($q) => $q->where('status', 'reversed')->whereNotNull('applied_at'))
             ->with('payable', 'user:id,name')->get()
             ->each(function (OnlinePayment $p) use ($add) {
-                $ref = $p->payable instanceof Invoice ? $p->payable->number : $p->reference;
-                $url = $p->payable instanceof Invoice ? route('dashboard.invoices.show', $p->payable) : '#';
+                $ref = $p->payable instanceof Invoice ? $p->payable->number : ($p->payable?->reference ?? $p->reference);
+                $url = match (true) {
+                    $p->payable instanceof Invoice => route('dashboard.invoices.show', $p->payable),
+                    $p->payable instanceof Order => route('dashboard.orders.show', $p->payable),
+                    default => '#',
+                };
                 $add($p->status === 'reversed' ? 'online_reversed' : 'online_unapplied', $p, $ref, $p->user?->name ?? '—', $p->money($p->paid_minor ?? $p->amount_minor), $p->completed_at ?? $p->updated_at, $url);
             });
+
+        // FR-84, FR-85: payouts late, held money owed back to a buyer, commission that could not be invoiced.
+        Payout::where('status', 'pending')->where('due_at', '<', now())->with('user:id,name', 'payable')->get()
+            ->each(fn (Payout $p) => $add('payout_overdue', $p, $p->reference, $p->user?->name ?? '—', $p->money($p->amount_minor), $p->due_at, route('dashboard.payouts')));
+
+        OnlinePayment::where('payable_type', (new Order)->getMorphClass())->where('status', 'completed')->whereNotNull('applied_at')->whereNull('refund_requested_at')
+            ->whereHasMorph('payable', [Order::class], fn ($q) => $q->whereIn('status', [OrderStatus::Refunded->value, OrderStatus::Cancelled->value]))
+            ->with('payable', 'user:id,name')->get()
+            ->each(fn (OnlinePayment $p) => $add('held_refund', $p, $p->payable->reference, $p->user?->name ?? '—', $p->money($p->paid_minor ?? $p->amount_minor), $p->payable->resolved_at ?? $p->payable->updated_at, route('dashboard.orders.show', $p->payable)));
+
+        foreach ([Order::class => 'dashboard.orders.show', ServiceOrder::class => 'dashboard.service-orders.show'] as $class => $route) {
+            $class::whereNotNull('commission_charged_at')->get()
+                ->filter(fn ($o) => in_array(null, $o->commission['charged'] ?? [], true) && ! isset($o->commission['reversed']))
+                ->each(fn ($o) => $add('commission_uninvoiced', $o, $o->reference, '—', Format::money((int) $o->commission_minor, (string) $o->currency), $o->commission_charged_at, route($route, $o)));
+        }
 
         return $rows->sortBy('since')->values();
     }

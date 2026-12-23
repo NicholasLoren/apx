@@ -113,6 +113,15 @@
                     <dt class="text-muted-foreground">{{ __('Client') }}</dt><dd>{{ $order->client?->name ?? 'Deleted account' }}</dd>
                     <dt class="text-muted-foreground">{{ __('Delivered by') }}</dt><dd>{{ $order->assignee?->name ?? 'Not assigned yet' }}</dd>
                     <dt class="text-muted-foreground">{{ __('Price') }}</dt><dd class="font-mono">{{ $order->priceLabel() ?? 'To be quoted' }}</dd>
+                    @if (($c = $order->commission) && $c['minor'] > 0 && ($order->client_id === auth()->id() || $order->assignee_id === auth()->id() || auth()->user()->can('finance.view')))
+                        <dt class="text-muted-foreground">{{ __('Commission') }}</dt>
+                        <dd>{{ App\Support\Finance\Commission::describe($c) }}:
+                            <span class="font-mono">{{ App\Support\Format::money($c['minor'], $order->currency) }}</span>
+                            <span class="block text-sm text-muted-foreground">
+                                @if ($order->client_id !== auth()->id()) {{ __('The provider receives :net.', ['net' => App\Support\Format::money($c['base_minor'] - $c['seller_minor'], $order->currency)]) }} @endif
+                                @if ($order->assignee_id !== auth()->id() && $c['buyer_minor'] > 0) {{ __('The client pays :total.', ['total' => App\Support\Format::money($c['base_minor'] + $c['buyer_minor'], $order->currency)]) }} @endif
+                            </span></dd>
+                    @endif
                     <dt class="text-muted-foreground">{{ __('Due') }}</dt><dd>{{ $order->due_on?->apxDate() ?? 'Not set' }}</dd>
                 </dl>
             </x-ui.card>

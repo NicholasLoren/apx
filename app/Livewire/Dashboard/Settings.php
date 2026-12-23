@@ -317,6 +317,19 @@ class Settings extends Component
         if ($this->group === 'sms' && $data['enabled'] && (blank($data['username']) || (blank($data['api_key']) && blank(setting('sms.api_key'))))) {
             $errors['values.enabled'] = __('Add the Africa\'s Talking username and API key before turning text messages on.');
         }
+        if ($this->group === 'commission') {
+            if ((float) $data['min_rate'] > (float) $data['max_rate']) {
+                $errors['values.min_rate'] = __('The lowest rate cannot be above the highest.');
+            }
+            foreach (['rate_services', 'rate_ore', 'rate_tailings', 'rate_equipment'] as $key) {
+                if ((float) $data[$key] < (float) $data['min_rate'] || (float) $data[$key] > (float) $data['max_rate']) {
+                    $errors['values.'.$key] = __('Choose a rate from :min% to :max%.', ['min' => $data['min_rate'], 'max' => $data['max_rate']]);
+                }
+            }
+            if ($data['enabled'] && $data['collection'] === 'invoice' && ! setting('invoices.enabled')) {
+                $errors['values.collection'] = __('Commission invoices need invoices turned on in Settings → Invoices.');
+            }
+        }
         if ($this->group === 'exports' && (int) $data['now_rows'] > (int) $data['max_rows']) {
             $errors['values.now_rows'] = __('This cannot be more than the most rows in one export.');
         }

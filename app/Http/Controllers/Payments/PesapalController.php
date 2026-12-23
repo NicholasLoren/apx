@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\OnlinePayment;
+use App\Models\Order;
 use App\Support\Payments\OnlinePayments;
 use App\Support\Payments\PesapalException;
 use Illuminate\Http\JsonResponse;
@@ -28,10 +29,10 @@ class PesapalController extends Controller
         } catch (PesapalException) {
             // Pesapal is slow or down: the scheduled check picks the payment up later.
         }
-        $invoice = $payment->payable;
-        abort_unless($invoice instanceof Invoice, 404);
+        $payable = $payment->payable;
+        abort_unless($payable instanceof Invoice || $payable instanceof Order, 404);
 
-        return redirect()->route('dashboard.invoices.show', $invoice)->with('payment', match ($payment->status) {
+        return redirect()->route($payable instanceof Order ? 'dashboard.orders.show' : 'dashboard.invoices.show', $payable)->with('payment', match ($payment->status) {
             'completed' => $payment->applied_at ? 'paid' : 'unapplied',
             'failed' => 'failed',
             default => 'pending',

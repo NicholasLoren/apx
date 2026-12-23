@@ -42,7 +42,7 @@ class Help
         'dashboard.prices' => 'team-content',
         'dashboard.services' => 'team-content',
         'dashboard.pages' => 'team-content',
-        'dashboard.news' => 'team-content',
+        'dashboard.news' => 'team-news-sources',
         'dashboard.mines' => 'team-mines-register',
         'dashboard.settings*' => 'team-settings',
         'dashboard.audit' => 'team-settings',

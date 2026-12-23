@@ -22,6 +22,8 @@ Schedule::command('apx:orders:complete-inspected')->everyFifteenMinutes()->witho
 // FR-80: payments whose Pesapal notification never arrived.
 Schedule::command('apx:payments:check')->everyTenMinutes()->withoutOverlapping()->onOneServer()->when(fn () => (bool) setting('payments.enabled'));
 Schedule::command('apx:prices:fetch')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->when(fn () => (bool) setting('prices.feeds_enabled'));
+// FR-123: new articles from the news sources go to the review queue; each source is asked every few hours.
+Schedule::command('apx:news:fetch')->everyFifteenMinutes()->withoutOverlapping()->onOneServer()->when(fn () => (bool) setting('news.feeds_enabled'));
 Schedule::command('apx:kyc:expiries')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 Schedule::command('apx:orders:payment-reminders')->hourly()->withoutOverlapping()->onOneServer();
 

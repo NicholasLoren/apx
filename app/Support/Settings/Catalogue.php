@@ -24,6 +24,7 @@ class Catalogue
         'sms' => ['Text messages', 'The Africa\'s Talking account for text messages (SMS), which updates go by text, and the messages sent.', Permission::SettingsCommunications, 'message-square'],
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'maps' => ['Maps and cadastre', 'The official mining cadastre link, and optional geology and licence layers from map servers on the atlas map (FR-24, FR-25).', Permission::SettingsGeneral, 'map'],
+        'news' => ['Mineral news', 'Where news drafts come from: how often the sources are read, how old an article may be, and the words that make it relevant (FR-123).', Permission::NewsPublish, 'newspaper'],
         'prices' => ['Prices', 'Automatic price feeds and their keys, when a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
         'invoices' => ['Invoices', 'Seller details, tax and numbering on the invoices and receipts we issue for service orders (FR-81).', Permission::SettingsInvoices, 'receipt'],
@@ -159,6 +160,17 @@ class Catalogue
                 'document_mb' => Field::number(__('Largest report (PDF)'), 20, 1, 100, 'MB'),
                 'model_mb' => Field::number(__('Largest 3D model (.glb)'), 25, 1, 200, 'MB'),
                 'avatar_mb' => Field::number(__('Largest profile photo'), 5, 1, 20, 'MB'),
+            ],
+
+            // FR-123: the news sources themselves are listed in Dashboard → Mineral news.
+            'news' => [
+                'feeds_enabled' => Field::bool(__('Read the news sources'), true)
+                    ->hint(__('New articles become drafts in Mineral news. Nothing is published until someone writes a summary and publishes it.')),
+                'fetch_hours' => Field::number(__('Read each source every'), 6, 1, 168, __('hours')),
+                'max_age_days' => Field::number(__('Skip articles older than'), 14, 1, 365, __('days')),
+                'max_per_fetch' => Field::number(__('Most drafts from one source at a time'), 20, 1, 100, null),
+                'keywords' => Field::textarea(__('Words that make an article relevant'), 'mining, mine, mineral, minerals, gold, copper, cobalt, tin, tungsten, wolfram, coltan, tantalum, lithium, iron ore, phosphate, graphite, rare earth, oil, quarry, DGSM, geological survey, exploration licence', 1000)
+                    ->hint(__('Separated by commas. An article must mention one of them, unless a source has its own list. Google News searches already choose their topic.')),
             ],
 
             // FR-25: the official cadastre; FR-24: optional map-server layers (WMS) beside the cited points.

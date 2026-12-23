@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * on /news only once someone with `news.publish` publishes it. A discovery
  * claim names who made it (`claimed_by`).
  */
-#[Fillable(['title', 'summary', 'country', 'source_name', 'source_url', 'source_date', 'claimed_by', 'published_at', 'published_by', 'created_by', 'updated_by'])]
+#[Fillable(['title', 'summary', 'country', 'source_name', 'source_url', 'source_date', 'claimed_by', 'news_source_id', 'import_excerpt', 'published_at', 'published_by', 'created_by', 'updated_by'])]
 class NewsItem extends Model
 {
     /** Uganda and its region: ISO 3166 code => name. */
@@ -41,6 +41,12 @@ class NewsItem extends Model
             get: fn (?string $value) => $value === null ? null : Carbon::parse($value)->startOfDay(),
             set: fn ($value) => $value === null ? null : Carbon::parse($value)->toDateString(),
         );
+    }
+
+    /** The feed it was imported from, if any (FR-123). */
+    public function source(): BelongsTo
+    {
+        return $this->belongsTo(NewsSource::class, 'news_source_id');
     }
 
     public function scopePublished(Builder $query): void

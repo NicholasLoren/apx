@@ -796,7 +796,7 @@ MD, true],
 - **Prices**: enter global prices with their date, basis and source, or let a feed fetch them (see [Automatic prices](/help/team-price-feeds)); stale prices are flagged on the Overview.
 - **Services**: the public service pages, their packages, minerals and standards.
 - **Pages and Help**: About, legal notices and this Help Center. Changes to a live page wait as a draft until published. Help articles can show live settings with codes such as `{uploads.photo_mb}`.
-- **Mineral news**: write a summary in our own words with its source; it shows once someone with the publish permission publishes it.
+- **Mineral news**: write a summary in our own words with its source, or rewrite a draft imported from a news source (see [News sources](/help/team-news-sources)); it shows once someone with the publish permission publishes it.
 MD, true],
             ['team', 'team-price-feeds', 'Automatic prices',
                 'For the team: where prices come from by themselves, how to add a paid price service, and what to do when a feed fails.', <<<'MD'
@@ -933,6 +933,30 @@ Ask DGSM (Geological Survey of Uganda) for permission and the latest data before
 - **Geology map server** and **Licence areas map server**: optional WMS addresses with their layer names and credit, for example a DGSM or OneGeology geology layer. People switch them on from the map's layer button. Add a licence-areas layer only with the cadastre office's permission.
 
 Map-server layers send the visitor's IP address to that server, which the privacy notice mentions.
+MD, true],
+            ['team', 'team-news-sources', 'News sources',
+                'For the team: where news drafts come from, how to add a feed, and how to turn a draft into a news item.', <<<'MD'
+**Dashboard → Mineral news** reads a list of news feeds every {news.fetch_hours} hours and adds each new, relevant article to **Awaiting review** as a draft. Nothing is published by itself.
+
+## Turning a draft into news
+
+1. Open a draft marked *Imported: needs a summary*. The box at the top shows what the article says, with a link to read it all.
+2. Read the article, then write two or three sentences **in your own words**. A summary that repeats the article's wording is refused: we link to the source, we do not copy it.
+3. Check the headline, the source (the publisher, not the feed), the date and the country, and tick the minerals. Minerals are suggested from the words in the article, so remove any that are wrong.
+4. If it reports a discovery or resource, tick it and say who makes the claim.
+5. **Publish**, or **Remove** a draft that is not worth publishing.
+
+## Sources
+
+The **News sources** card (shown when no item is open) lists each feed, when it was last read, how many drafts it brought and any error.
+
+- **Add a source**: a name, the country it covers, and the feed address. Most news sites have one at `/feed` or `/rss`. A Google News search works as a feed: `https://news.google.com/rss/search?q=Uganda+mining`.
+- **Words that make an article relevant**: an article must mention one of them. Empty uses the list in **Settings → Mineral news**; `*` takes every article, for feeds that are already a search.
+- **Read now** reads one source at once. Untick **Read this source** to pause it. Removing a source keeps the items it brought in.
+
+**Settings → Mineral news** sets how often sources are read, the oldest article to take ({news.max_age_days} days), the most drafts from one source at a time, and the default list of words.
+
+The site ships with Google News searches for Uganda (on) and for Tanzania, Kenya and DR Congo (paused), and The Independent (Uganda).
 MD, true],
             ['team', 'team-mines-register', 'Managing the mines register',
                 'For the team: adding mines with consent, publishing, and withdrawing consent.', <<<'MD'

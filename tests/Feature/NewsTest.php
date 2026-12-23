@@ -2,9 +2,13 @@
 
 use App\Enums\Role;
 use App\Livewire\Dashboard\News;
+use App\Livewire\Dashboard\NewsSources;
 use App\Models\AuditLog;
 use App\Models\Mineral;
 use App\Models\NewsItem;
+use App\Models\NewsSource;
+use App\Support\News\NewsFeeds;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -81,4 +85,58 @@ it('keeps publishing to people with news.publish, and the screen to people with 
         ->assertDontSee('>Publish<', false)
         ->call('publish')->assertForbidden();
     expect($item->fresh()->isPublished())->toBeFalse();
+});
+
+function newsRss(): string
+{
+    $day = now()->subDay()->toRfc2822String();
+    $old = now()->subDays(60)->toRfc2822String();
+
+    return <<<XML
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Feed</title>
+<item><title>Copper output rises at Kilembe mine - Daily Monitor</title><link>https://example.test/kilembe?utm_source=rss&amp;id=7</link><pubDate>$day</pubDate>
+<description>&lt;p&gt;Kilembe Mines reported higher copper output this quarter as the plant was repaired and new equipment arrived at the site.&lt;/p&gt;</description><source url="https://monitor.co.ug">Daily Monitor</source></item>
+<item><title>Bank opens a new branch in Gulu</title><link>https://example.test/bank</link><pubDate>$day</pubDate><description>The branch serves customers in the north.</description></item>
+<item><title>Old gold story</title><link>https://example.test/old</link><pubDate>$old</pubDate><description>Gold mining news.</description></item>
+</channel></rss>
+XML;
+}
+
+it('turns new, relevant articles from news sources into drafts that need our own summary (FR-123)', function () {
+    Http::fake(['example.test/*' => Http::response(newsRss(), 200, ['Content-Type' => 'application/rss+xml'])]);
+    NewsSource::query()->update(['active' => false]); // the shipped sources are not asked in tests
+    $source = NewsSource::create(['name' => 'Test feed', 'feed_url' => 'https://example.test/feed', 'country' => 'UG']);
+
+    expect(app(NewsFeeds::class)->run())->toBe([$source->id => 1]);
+    $item = NewsItem::where('news_source_id', $source->id)->first();
+    expect($item->title)->toBe('Copper output rises at Kilembe mine')->and($item->source_name)->toBe('Daily Monitor')
+        ->and($item->source_url)->toBe('https://example.test/kilembe?id=7')->and($item->summary)->toBe('')
+        ->and($item->isPublished())->toBeFalse()->and($item->minerals->pluck('slug')->all())->toBe(['copper']);
+
+    // Not due again for fetch_hours; forced, it adds nothing twice.
+    expect(app(NewsFeeds::class)->run())->toBe([])
+        ->and(app(NewsFeeds::class)->run(force: true))->toBe([$source->id => 0]);
+
+    $editor = userWithRole(Role::Admin);
+    Livewire::actingAs($editor)->test(News::class)->assertSee('Imported: needs a summary')
+        ->call('open', $item->id)->assertSee('The article says:')
+        ->call('publish')->assertHasErrors('form.summary')
+        ->set('form.summary', 'Kilembe Mines reported higher copper output this quarter as the plant was repaired and new equipment arrived.')
+        ->call('publish')->assertHasErrors('form.summary')
+        ->set('form.summary', 'Copper production at Kilembe went up after repairs to the processing plant, the company says.')
+        ->call('publish')->assertHasNoErrors();
+    expect($item->fresh()->isPublished())->toBeTrue();
+});
+
+it('lets news editors add, read and pause sources, and records a feed that fails', function () {
+    Http::fake(['bad.test/*' => Http::response('<html>no</html>', 200)]);
+    $editor = userWithRole(Role::Admin);
+    Livewire::actingAs($editor)->test(NewsSources::class)
+        ->call('add')->set('form.name', 'Bad feed')->set('form.feed_url', 'https://bad.test/feed')->call('save')->assertHasNoErrors();
+    $source = NewsSource::where('name', 'Bad feed')->first();
+    Livewire::actingAs($editor)->test(NewsSources::class)->call('fetch', $source->id)->assertSee('Failing');
+    expect($source->fresh()->last_error)->toContain('RSS or Atom');
+    expect(AuditLog::where('action', 'news.source_added')->exists())->toBeTrue();
+
+    Livewire::actingAs(userWithRole(Role::Client))->test(NewsSources::class)->assertForbidden();
 });

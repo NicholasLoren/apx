@@ -8,6 +8,7 @@ use App\Models\NewsItem;
 use App\Support\Auditor;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -15,7 +16,8 @@ use Livewire\Component;
  * Dashboard → Mineral news (FR-123). Items are written here as drafts (the
  * review queue) and appear on /news only when someone with `news.publish`
  * publishes them. news.create adds, news.update edits, news.delete removes.
- * Sources are not imported automatically yet: people add each item.
+ * Articles from the news sources (NewsFeeds) arrive here as drafts with the feed's
+ * excerpt kept aside; the summary must be written in our own words before publishing.
  */
 class News extends Component
 {
@@ -48,6 +50,10 @@ class News extends Component
         }
         $this->loadForm();
     }
+
+    /** A source was read from the panel: the queue redraws with the new drafts. */
+    #[On('news-imported')]
+    public function imported(): void {}
 
     public function open(int $id): void
     {
@@ -143,13 +149,13 @@ class News extends Component
     public function render()
     {
         $user = auth()->user();
-        $item = $this->editing ? NewsItem::with(['author:id,name', 'publisher:id,name'])->find($this->editing) : null;
+        $item = $this->editing ? NewsItem::with(['author:id,name', 'publisher:id,name', 'source:id,name'])->find($this->editing) : null;
 
         return view('livewire.dashboard.news', [
             'items' => NewsItem::query()
                 ->when($this->show === 'published', fn ($q) => $q->published()->latest('published_at'), fn ($q) => $q->whereNull('published_at')->latest('id'))
                 ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', '%'.$this->search.'%')->orWhere('source_name', 'like', '%'.$this->search.'%')))
-                ->limit(200)->get(['id', 'title', 'country', 'source_date', 'published_at']),
+                ->limit(200)->get(['id', 'title', 'country', 'source_date', 'published_at', 'news_source_id', 'summary']),
             'counts' => ['review' => NewsItem::whereNull('published_at')->count(), 'published' => NewsItem::published()->count()],
             'item' => $item,
             'minerals' => Mineral::orderBy('sort')->orderBy('name')->pluck('name', 'id')->all(),
@@ -168,9 +174,15 @@ class News extends Component
         $this->form['title'] = trim($this->form['title']);
         $this->form['summary'] = trim($this->form['summary']);
 
+        $excerpt = $ignore ? NewsItem::whereKey($ignore)->value('import_excerpt') : null;
+
         return $this->validate([
             'form.title' => ['required', 'string', 'min:10', 'max:160'],
-            'form.summary' => ['required', 'string', 'min:40', 'max:1000'],
+            'form.summary' => ['required', 'string', 'min:40', 'max:1000', function ($attribute, $value, $fail) use ($excerpt) {
+                if ($excerpt && self::copies($value, $excerpt)) {
+                    $fail(__('This repeats the article\'s own words. Write the summary in your own words.'));
+                }
+            }],
             'form.country' => ['required', Rule::in(array_keys(NewsItem::COUNTRIES))],
             'form.source_name' => ['required', 'string', 'max:120'],
             'form.source_url' => ['required', 'url:http,https', 'max:500', Rule::unique('news_items', 'source_url')->ignore($ignore)],
@@ -187,6 +199,24 @@ class News extends Component
             'form.source_date.before_or_equal' => __('The date cannot be in the future.'),
         ], ['form.title' => 'headline', 'form.summary' => 'summary', 'form.country' => 'country', 'form.source_name' => 'source',
             'form.source_url' => 'link', 'form.source_date' => 'date', 'form.minerals.*' => 'mineral'])['form'];
+    }
+
+    /** True when a summary is mostly the feed's own wording: a run of 12 words taken from it, or the whole of it. */
+    public static function copies(string $summary, string $excerpt): bool
+    {
+        $words = fn ($t) => preg_split('/\W+/u', mb_strtolower($t), -1, PREG_SPLIT_NO_EMPTY);
+        $mine = $words($summary);
+        $theirs = ' '.implode(' ', $words($excerpt)).' ';
+        if (count($mine) < 12) {
+            return str_contains($theirs, ' '.implode(' ', $mine).' ');
+        }
+        for ($i = 0; $i + 12 <= count($mine); $i++) {
+            if (str_contains($theirs, ' '.implode(' ', array_slice($mine, $i, 12)).' ')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function loadForm(): void

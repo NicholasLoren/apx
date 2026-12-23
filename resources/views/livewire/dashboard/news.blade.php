@@ -25,7 +25,7 @@
                 <button type="button" wire:key="n-{{ $n->id }}" wire:click="open({{ $n->id }})" @if ($editing === $n->id) aria-current="true" @endif
                         class="block w-full cursor-pointer border-b border-border-soft px-3.5 py-2.5 text-left last:border-0 hover:bg-card-head aria-[current=true]:bg-card-head aria-[current=true]:shadow-[inset_3px_0_0_var(--color-primary)]">
                     <span class="line-clamp-2 text-[15px] font-semibold">{{ $n->title }}</span>
-                    <span class="mt-0.5 block text-[13px] text-muted-foreground">{{ $n->countryName() }} · {{ $n->source_date->apxDate() }}</span>
+                    <span class="mt-0.5 block text-[13px] text-muted-foreground">{{ $n->countryName() }} · {{ $n->source_date->apxDate() }}@if ($n->news_source_id && $n->summary === '') · <b class="font-semibold text-claim">{{ __('Imported: needs a summary') }}</b>@endif</span>
                 </button>
             @empty
                 <p class="px-3.5 py-4 text-sm text-muted-foreground">{{ $show === 'review' ? __('Nothing waiting for review.') : __('Nothing published yet.') }}</p>
@@ -36,8 +36,9 @@
     <div class="min-w-0">
         @if (! $creating && ! $item)
             <x-ui.empty icon="newspaper" :title="__('Mineral news')">
-                {{ __('Write a short summary of a report, in your own words, with its source and link. It waits here until someone with permission to publish approves it.') }}
+                {{ __('Write a short summary of a report, in your own words, with its source and link, or open an imported draft. It waits here until someone with permission to publish approves it.') }}
             </x-ui.empty>
+            <div class="mt-6"><livewire:dashboard.news-sources /></div>
         @else
             <x-ui.card :title="$creating ? __('New news item') : $item->title">
                 @if ($item)
@@ -47,10 +48,19 @@
                         @else
                             <x-ui.badge variant="outline">{{ __('Awaiting review') }}</x-ui.badge>
                         @endif
-                        <span>{{ __('Added by') }} {{ $item->author?->name ?? '—' }}</span>
+                        <span>{{ $item->author ? __('Added by :name', ['name' => $item->author->name]) : ($item->news_source_id ? __('Imported by the news reader') : __('Added by —')) }}</span>
                     </p>
                 @endif
 
+                @if ($item?->import_excerpt)
+                    {{-- FR-123: the feed's own words, to read, never to publish --}}
+                    <div class="mb-5 rounded border border-border-soft bg-card-head p-3 text-sm">
+                        <p class="font-semibold">{{ __('Imported from :source. The article says:', ['source' => $item->source?->name ?? __('a news source')]) }}</p>
+                        <blockquote class="mt-1 text-muted-foreground">{{ $item->import_excerpt }}</blockquote>
+                        <p class="mt-2"><a href="{{ $item->source_url }}" target="_blank" rel="noopener noreferrer">{{ __('Read the whole article') }} <x-ui.icon name="external-link" class="inline size-3.5" /></a>
+                            · {{ __('Then write the summary below in your own words, check the source name and date, and choose the minerals.') }}</p>
+                    </div>
+                @endif
                 <form wire:submit="save" class="grid gap-5" novalidate>
                     <fieldset @disabled(! $editable) class="grid gap-5">
                         <legend class="sr-only">{{ __('News item') }}</legend>

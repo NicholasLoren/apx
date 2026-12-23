@@ -38,7 +38,7 @@ function adjust(canvas, { b, c, s }) {
 
 const toBlob = (canvas, type, q) => new Promise((done) => canvas.toBlob(done, type, q));
 
-export function imageUpload({ model = null, multiple = true, max = 2400, min = [0, 0], quality = 0.9, aspect: fixed = null } = {}) {
+export function imageUpload({ model = null, multiple = true, max = 2400, min = [0, 0], quality = 0.9, aspect: fixed = null, linkUrl = null, csrf = null } = {}) {
     // Kept outside Alpine's reactive state: Cropper and File objects must not be proxied.
     let cropper = null;
     let queue = [];
@@ -66,6 +66,9 @@ export function imageUpload({ model = null, multiple = true, max = 2400, min = [
         error: '',
         results: [],
         dragOver: false,
+        linkOpen: false,
+        link: '',
+        fetching: false,
 
         init() {
             // The editor is teleported to <body>: take $wire from where the component sits.
@@ -95,6 +98,38 @@ export function imageUpload({ model = null, multiple = true, max = 2400, min = [
         drop(e) {
             this.dragOver = false;
             this.start([...(e.dataTransfer?.files ?? [])]);
+        },
+        // "From a link": the server fetches the photo (a browser cannot read another
+        // site's pixels), then it opens in the editor like a picked file.
+        async fromLink() {
+            const address = this.link.trim();
+            if (!address || !linkUrl || this.fetching) return;
+            this.fetching = true;
+            this.error = '';
+            try {
+                const body = new FormData();
+                body.append('url', address);
+                const res = await fetch(linkUrl, {
+                    method: 'POST',
+                    body,
+                    headers: { 'X-CSRF-TOKEN': csrf, Accept: 'image/*, text/plain' },
+                    credentials: 'same-origin',
+                });
+                if (!res.ok) {
+                    this.error =
+                        res.status === 422 ? await res.text() : res.status === 429 ? t('Too many links at once. Wait a minute and try again.') : t('The photo could not be fetched. Try again, or download it and upload it.');
+                    return;
+                }
+                const blob = await res.blob();
+                const name = decodeURIComponent(res.headers.get('X-File-Name') || 'photo');
+                this.link = '';
+                this.linkOpen = false;
+                this.start([new File([blob], name, { type: blob.type })]);
+            } catch {
+                this.error = t('The photo could not be fetched. Check your connection and try again.');
+            } finally {
+                this.fetching = false;
+            }
         },
         start(files) {
             files = files.filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));

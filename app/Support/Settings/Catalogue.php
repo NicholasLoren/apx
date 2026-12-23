@@ -158,6 +158,7 @@ class Catalogue
                 'photo_min_height' => Field::number(__('Smallest photo height'), 480, 200, 4000, 'pixels'),
                 'photo_max_side' => Field::number(__('Photos are scaled down to'), 2400, 800, 6000, __('pixels on the longest side')),
                 'photo_quality' => Field::number(__('WebP quality'), 82, 40, 100, '%')->hint(__('82 keeps photos sharp at about a tenth of the size of a camera JPEG.')),
+                'photo_links' => Field::bool(__('Allow photos from a link'), true)->hint(__('Signed-in people can paste the address of a photo on a public website instead of choosing a file. The server fetches it (never from this server or a private network), and they crop and adjust it before it uploads. Only add photos you have the right to use.')),
                 'video_mb' => Field::number(__('Largest video'), 50, 1, 500, 'MB'),
                 'document_mb' => Field::number(__('Largest report (PDF)'), 20, 1, 100, 'MB'),
                 'model_mb' => Field::number(__('Largest 3D model (.glb)'), 25, 1, 200, 'MB'),

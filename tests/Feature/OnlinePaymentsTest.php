@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Livewire\Dashboard\InvoiceRecord;
+use App\Livewire\Dashboard\Payments;
 use App\Livewire\Dashboard\Settings as SettingsScreen;
 use App\Models\AuditLog;
 use App\Models\Invoice;
@@ -172,4 +173,38 @@ it('is off until an admin adds the keys, checks the account, and only the client
 
     app(Settings::class)->forgetSecret('payments.consumer_secret');
     Livewire::actingAs($admin)->test(SettingsScreen::class, ['group' => 'payments'])->set('values.enabled', true)->call('save')->assertHasErrors('values.enabled');
+});
+
+it('lists payments for finance on the Payments screen and checks a waiting one with Pesapal now', function () {
+    [$client, $invoice] = payableInvoice();
+    $payment = payOnline($client, $invoice);
+    $finance = userWithRole(Role::FinanceOfficer);
+
+    $this->actingAs($finance)->get(route('dashboard.payments'))->assertOk()->assertSee($payment->reference)->assertSee('Not paid yet');
+    $this->actingAs($client)->get(route('dashboard.payments'))->assertForbidden();
+
+    $GLOBALS['pesapal']['status_code'] = 1;
+    Livewire::actingAs($finance)->test(Payments::class)
+        ->assertSee('Check now')
+        ->call('check', $payment->id)->assertDispatched('toast')
+        ->assertSee('CONF-1');
+
+    expect($payment->fresh()->status)->toBe('completed')->and($invoice->fresh()->status)->toBe('paid');
+
+    Livewire::actingAs($finance)->test(Payments::class)
+        ->set('status', 'pending')->assertDontSee($payment->reference)
+        ->set('status', 'completed')->assertSee($payment->reference)
+        ->set('q', 'nothing-like-this')->assertDontSee($payment->reference)
+        ->set('source', 'recorded')->assertSee('No payments.');
+});
+
+it('checks every waiting payment with Pesapal at once', function () {
+    [$client, $invoice] = payableInvoice();
+    $payment = payOnline($client, $invoice);
+    $GLOBALS['pesapal']['status_code'] = 2;
+
+    Livewire::actingAs(userWithRole(Role::FinanceOfficer))->test(Payments::class)
+        ->call('checkAll')->assertDispatched('toast', message: 'Checked with Pesapal: 1 changed.');
+
+    expect($payment->fresh()->status)->toBe('failed')->and($payment->fresh()->problem)->toBe('Insufficient funds');
 });

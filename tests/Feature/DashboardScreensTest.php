@@ -82,14 +82,14 @@ it('counts work in and out per day from the audit log', function () {
         ->and(Overview::flowSummary(Overview::flow($staff)))->toContain('held steady');
 });
 
-it('puts screens that are not built yet under Coming later with their phase', function () {
+it('lists every built screen in the menu, with nothing left under Coming later', function () {
     $menu = collect(Menu::for(userWithRole(Role::Admin)))->keyBy('group');
 
-    expect(collect($menu['Coming later']['items'])->pluck('phase', 'key')->all())->toMatchArray(['payments' => 'P5'])
-        ->and(collect($menu['Coming later']['items'])->pluck('url')->filter())->toBeEmpty()
-        // Orders and KYC checks are built (FR-73, FR-112): they sit under Work.
+    expect($menu->has('Coming later'))->toBeFalse()
+        // Orders, KYC checks and payments are built (FR-73, FR-112, FR-80): they sit under Work.
         ->and(collect($menu['Work']['items'])->pluck('url', 'key')->get('orders'))->toBe(route('dashboard.orders'))
-        ->and(collect($menu['Work']['items'])->pluck('url', 'key')->get('kyc'))->toBe(route('dashboard.kyc'));
+        ->and(collect($menu['Work']['items'])->pluck('url', 'key')->get('kyc'))->toBe(route('dashboard.kyc'))
+        ->and(collect($menu['Work']['items'])->pluck('url', 'key')->get('payments'))->toBe(route('dashboard.payments'));
 });
 
 it('searches only the records a person may see from the palette', function () {

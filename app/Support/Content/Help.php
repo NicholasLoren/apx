@@ -36,6 +36,8 @@ class Help
         'dashboard.invitations' => 'team-people-and-roles',
         'dashboard.roles' => 'team-people-and-roles',
         'dashboard.reconciliation' => 'team-money',
+        'dashboard.payments' => 'team-payments',
+        'dashboard.payouts' => 'team-commission-payouts',
         'dashboard.reports*' => 'team-money',
         'dashboard.atlas' => 'team-content',
         'dashboard.geology' => 'team-geology-map',

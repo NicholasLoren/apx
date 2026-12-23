@@ -31,6 +31,7 @@ class Menu
             [__('Work'), [
                 ['service-orders', $own('service-orders.browse', __('Service orders'), __('My service orders')), 'briefcase-business', 'dashboard.service-orders', $user->grant('service-orders.browse') !== null],
                 ['reconciliation', __('Reconciliation'), 'scale', 'dashboard.reconciliation', $user->can(Permission::FinanceView->value)],
+                ['payments', __('Payments'), 'credit-card', 'dashboard.payments', $user->can(Permission::FinanceView->value)],
                 ['payouts', __('Payouts'), 'banknote', 'dashboard.payouts', $user->can(Permission::FinanceView->value)],
                 ['money', __('My money'), 'wallet', 'dashboard.money', ! $user->isTeamMember()],
                 ['saved', __('Saved'), 'bookmark', 'dashboard.saved', ! $user->isTeamMember()],
@@ -69,10 +70,8 @@ class Menu
             [__('Design'), [
                 ['components', __('Components'), 'component', 'styleguide', $user->isTeamMember()],
             ]],
-            // Screens not built yet, with the phase that brings them (docs/IMPLEMENTATION.md).
-            [__('Coming later'), [
-                ['payments', __('Payments'), 'wallet', 'P5', $user->isTeamMember()],
-            ]],
+            // Screens not built yet go in a group named 'Coming later', with the phase
+            // that brings them in place of a route (docs/IMPLEMENTATION.md). None now.
         ];
 
         $menu = [];

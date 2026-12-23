@@ -356,7 +356,7 @@ The reason is shown on the listing in your dashboard. Edit the draft, then submi
 MD, true],
             ['listing', 'listing-media', 'Photos, videos and reports on a listing',
                 'The files a listing can carry, the size limits, and who can see sensitive reports.', <<<'MD'
-- **Photos**: JPEG, PNG or WebP, up to {uploads.photos_max} per listing, each up to {uploads.photo_mb} MB and at least {uploads.photo_min_width} × {uploads.photo_min_height} pixels. You can crop and adjust each one as you add it. The first photo is the cover.
+- **Photos**: JPEG, PNG or WebP, up to {uploads.photos_max} per listing, each up to {uploads.photo_mb} MB and at least {uploads.photo_min_width} × {uploads.photo_min_height} pixels. Choose them from your device, or choose **Or use a photo from a link** and paste the address of a photo on a public website (only photos you have the right to use). You can crop and adjust each one as you add it. The first photo is the cover.
 - **Video**: one MP4, up to {uploads.video_mb} MB.
 - **3D model**: one .glb file (binary glTF 2.0, textures included) up to {uploads.model_mb} MB, shown in a viewer visitors can turn.
 - **Reports**: PDF, such as assay certificates or a geologist's report, up to {uploads.document_mb} MB each (add up to 5 at a time).
@@ -782,7 +782,7 @@ MD, true],
             ['team', 'team-money', 'Invoices, reconciliation and reports',
                 'For the team: issuing invoices, checking payments, and the reports.', <<<'MD'
 - **Invoices**: when invoicing is on (Settings → Invoices), issue an invoice from a service order. Numbers run per year and are never reused. Record payments against it; a paid invoice gives a receipt. Void with a reason rather than delete.
-- **Online payments**: when Settings → Online payments is on, clients can pay an invoice through Pesapal. The invoice is marked paid by itself once Pesapal confirms the money and the amount matches. A payment that cannot settle the invoice (paid twice, a voided invoice, a different amount) shows in Reconciliation; refund it from the invoice, then approve the refund in the Pesapal merchant account.
+- **Online payments**: when Settings → Online payments is on, clients can pay an invoice through Pesapal. The invoice is marked paid by itself once Pesapal confirms the money and the amount matches. A payment that cannot settle the invoice (paid twice, a voided invoice, a different amount) shows in Reconciliation; refund it from the invoice, then approve the refund in the Pesapal merchant account. Every payment, and where it stands with Pesapal, is in Dashboard → Payments: see [Payments](/help/team-payments).
 - **Reconciliation**: payments that do not add up, such as confirmed payments that differ from the order total, or payments sent but not confirmed for a long time. Each stays listed until someone resolves it with a note.
 - **Commission**: set in Settings → Commission (rates by kind of trade, who pays, when it is due, how it is collected). See [Commission, held payments and payouts](/help/team-commission-payouts).
 - **Payouts**: money held for sellers and providers, released when their order is complete. Send each from the bank, then record it in Dashboard → Payouts.
@@ -900,6 +900,29 @@ When an order with held money completes, a payout is created for the seller or p
 3. Choose **Record sent** and enter the bank's reference. The payee is told.
 
 Cancel a payout only with a reason, for example when the order was refunded. Payouts not sent in time are listed in Reconciliation. Recording payouts needs the permission *Record payouts*; bank details are shown only to people who have it.
+MD, true],
+            ['team', 'team-payments', 'Payments: checking where a payment stands',
+                'For the team: the Payments screen, and what to do when a payment is still waiting.', <<<'MD'
+Dashboard → Payments shows every payment, for people with the finance permission.
+
+## Online (Pesapal)
+
+Each time someone presses **Pay online** on an invoice or an exchange order, a payment is started with Pesapal and listed here with our reference, the payer, the amount and what it is for.
+
+- **Not paid yet**: the payer has not finished on Pesapal's page, or Pesapal has not confirmed it yet. We ask Pesapal when it notifies us, when the payer comes back to the site, and every 10 minutes for 3 days. **Check now** asks Pesapal straight away; **Check waiting payments with Pesapal** asks about all of them. A payment still waiting after 3 days was almost always abandoned: the payer closed the page or the card was declined before it was submitted. Nothing was taken.
+- **Paid**: Pesapal confirmed the money. The invoice or order was marked paid by itself if the reference, amount and currency matched. If not, it shows **Not applied** with the reason, and is listed in Reconciliation.
+- **Failed**: the card or bank refused it. The reason Pesapal gives is shown in red. The payer can try again.
+- **Reversed**: Pesapal took the money back, for example after a chargeback. Check with Pesapal and the payer.
+
+Card or account numbers are shown masked, as Pesapal gives them. **Sandbox** marks test payments made while Settings → Online payments is in sandbox mode.
+
+If a payment stays waiting and the payer says they paid, check the Pesapal merchant dashboard for our reference. If Pesapal shows it completed, press **Check now**: it is applied as soon as Pesapal confirms it to us.
+
+## Recorded by buyers
+
+Bank or card payments a buyer recorded on an exchange order, with the reference they gave, and whether the seller confirmed receiving it. Payments the seller says did not arrive also show in Reconciliation.
+
+Refunds are asked from the invoice or the order, never from this screen. See [Invoices, reconciliation and reports](/help/team-money) and [Commission, held payments and payouts](/help/team-commission-payouts).
 MD, true],
             ['network', 'atlas-map', 'Reading the atlas map',
                 'What the dots, triangles and squares on the map mean, where the data comes from, and how to check a licence.', <<<'MD'

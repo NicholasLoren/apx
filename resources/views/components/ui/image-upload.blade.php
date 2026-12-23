@@ -8,20 +8,24 @@
     <x-ui.image-upload model="incoming" :min="[640, 480]" hint="Select several at once" />
 
     `aspect` ("1:1", "4:3" …) fixes the crop shape, for avatars and icons.
+    "From a link" takes the address of a photo on a public website: the server fetches it
+    (App\Support\Files\RemoteImage) and it opens in the same editor. Shown to signed-in people
+    while Settings → Uploads → Allow photos from a link is on; `:links="false"` hides it.
     `model` is a Livewire property (an array when `multiple`); each batch replaces it, so the
     component should add it to its list in updated…(). Without `model` the edited photos are only
     shown (styleguide).
 --}}
-@props(['model' => null, 'multiple' => true, 'max' => 2400, 'min' => [0, 0], 'label' => null, 'hint' => null, 'id' => null, 'aspect' => null])
+@props(['model' => null, 'multiple' => true, 'max' => 2400, 'min' => [0, 0], 'label' => null, 'hint' => null, 'id' => null, 'aspect' => null, 'links' => true])
 
 @php
     $id ??= 'img-'.($model ?? 'demo');
+    $linkUrl = $links && auth()->check() && setting('uploads.photo_links') ? route('images.from-link') : null;
     $label ??= $multiple ? __('Add photos') : __('Add a photo');
     $tool = 'grid size-9 cursor-pointer place-items-center rounded border border-border bg-card text-foreground hover:bg-card-head disabled:opacity-40';
     $seg = 'h-8 cursor-pointer rounded px-2.5 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-card-head aria-pressed:hover:bg-primary-hover';
 @endphp
 
-<div {{ $attributes }} x-data="imageUpload({ model: @js($model), multiple: @js((bool) $multiple), max: {{ (int) $max }}, min: @js(array_values($min)), aspect: @js($aspect) })">
+<div {{ $attributes }} x-data="imageUpload({ model: @js($model), multiple: @js((bool) $multiple), max: {{ (int) $max }}, min: @js(array_values($min)), aspect: @js($aspect), linkUrl: @js($linkUrl), csrf: @js($linkUrl ? csrf_token() : null) })">
     <label for="{{ $id }}" class="flex cursor-pointer flex-col items-center gap-1.5 rounded border-2 border-dashed px-4 py-6 text-center hover:border-link"
            :class="dragOver ? 'border-link bg-link/5' : 'border-border'"
            @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="drop($event)">
@@ -34,6 +38,26 @@
         </span>
         <input type="file" id="{{ $id }}" @change="pick($event)" @if ($multiple) multiple @endif accept="image/jpeg,image/png,image/webp" class="sr-only">
     </label>
+    @if ($linkUrl)
+        <div class="mt-2">
+            <button type="button" x-show="! linkOpen" @click="linkOpen = true; $nextTick(() => $refs.link.focus())" class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-link hover:underline">
+                <x-ui.icon name="link" class="size-4" /> {{ __('Or use a photo from a link') }}
+            </button>
+            <div x-show="linkOpen" x-cloak class="grid min-w-0 gap-1.5">
+                <label for="{{ $id }}-link" class="text-sm font-bold">{{ __('Photo address') }}</label>
+                <div class="flex flex-wrap gap-2">
+                    <input type="url" id="{{ $id }}-link" x-ref="link" x-model="link" inputmode="url" autocomplete="off" maxlength="2000" placeholder="{{ __('https://…') }}"
+                           @keydown.enter.prevent="fromLink()" @keydown.escape.stop="linkOpen = false; link = ''"
+                           class="h-9 pointer-coarse:h-11 w-full min-w-0 flex-[1_1_12rem] rounded border border-input bg-card px-2.5 text-sm">
+                    <x-ui.button size="sm" x-on:click="fromLink()" x-bind:disabled="fetching || ! link.trim()">
+                        <span x-show="! fetching">{{ __('Get photo') }}</span><span x-show="fetching" x-cloak>{{ __('Getting it…') }}</span>
+                    </x-ui.button>
+                    <x-ui.button size="sm" variant="ghost" x-on:click="linkOpen = false; link = ''">{{ __('Cancel') }}</x-ui.button>
+                </div>
+                <p class="text-xs text-muted-foreground">{{ __('Paste the address of the photo itself (right-click it, then Copy image address). Only use photos you have the right to use.') }}</p>
+            </div>
+        </div>
+    @endif
     <p x-show="error" x-cloak x-text="error" class="mt-2 text-sm font-semibold text-destructive" role="alert"></p>
 
     @unless ($model)

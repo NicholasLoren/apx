@@ -142,7 +142,7 @@
         <x-ui.toast />
     </x-apx.section>
 
-    <x-apx.section title="Image upload" intro="x-ui.image-upload: pick or drop photos, then crop (free or a fixed shape), rotate, flip, zoom, adjust brightness, contrast and saturation, and choose the size before each one uploads. Arrows move the crop, + and − zoom, R rotates. The browser sends WebP and the server stores an optimised WebP without camera metadata. Here the photos stay in your browser.">
+    <x-apx.section title="Image upload" intro="x-ui.image-upload: pick or drop photos, or paste the address of a photo on a public website (the server fetches it; Settings → Uploads can turn this off), then crop (free or a fixed shape), rotate, flip, zoom, adjust brightness, contrast and saturation, and choose the size before each one uploads. Arrows move the crop, + and − zoom, R rotates. The browser sends WebP and the server stores an optimised WebP without camera metadata. Here the photos stay in your browser.">
         <x-ui.image-upload :min="[640, 480]" hint="Or drop them here. Nothing is uploaded on this page." />
     </x-apx.section>
 

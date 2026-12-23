@@ -16,6 +16,9 @@ class ScriptText
         'The upload failed. Check your connection and try again.',
         'Whole numbers only: no decimals here.',
         'The number already has a decimal point.',
+        'Too many links at once. Wait a minute and try again.',
+        'The photo could not be fetched. Try again, or download it and upload it.',
+        'The photo could not be fetched. Check your connection and try again.',
     ];
 
     /** @return array<string, string> English => the reader's language */

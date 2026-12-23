@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Dashboard\BackupDownloadController;
 use App\Http\Controllers\Dashboard\ConsultationFileController;
 use App\Http\Controllers\Dashboard\ExportDownloadController;
+use App\Http\Controllers\Dashboard\ImageFromLinkController;
 use App\Http\Controllers\Dashboard\KycFileController;
 use App\Http\Controllers\Dashboard\OrderFileController;
 use App\Http\Controllers\Dashboard\OverviewController;
@@ -100,6 +101,8 @@ Route::delete('/auth/{provider}', [SocialAuthController::class, 'disconnect'])->
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account', fn () => view('pages.account', ['user' => auth()->user()]))->name('account');
+    // The image editor's "From a link": fetches a public photo to edit before upload.
+    Route::post('/images/from-link', ImageFromLinkController::class)->middleware('throttle:20,1')->name('images.from-link');
 
     // One dashboard for everyone; menu and screens follow permissions (D-11).
     Route::get('/dashboard', OverviewController::class)->name('dashboard');
@@ -176,6 +179,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('/dashboard/saved', 'dashboard.saved')->name('dashboard.saved'); // FR-77
     Route::view('/dashboard/money', 'dashboard.money')->name('dashboard.money'); // FR-84: everyone, their own
     Route::view('/dashboard/reconciliation', 'dashboard.reconciliation')->middleware('can:finance.view')->name('dashboard.reconciliation');
+    Route::view('/dashboard/payments', 'dashboard.payments')->middleware('can:finance.view')->name('dashboard.payments'); // FR-80, FR-85
     Route::view('/dashboard/payouts', 'dashboard.payouts')->middleware('can:finance.view')->name('dashboard.payouts'); // FR-84, FR-85
     Route::view('/dashboard/invoices', 'dashboard.invoices.index')->name('dashboard.invoices'); // FR-81: finance sees all, a client their own
     Route::get('/dashboard/invoices/{invoice:number}', fn (Invoice $invoice) => view('dashboard.invoices.show', ['invoice' => $invoice]))->name('dashboard.invoices.show');

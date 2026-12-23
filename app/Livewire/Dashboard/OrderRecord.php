@@ -36,6 +36,9 @@ class OrderRecord extends Component
 
     public array $files = [];
 
+    /** A recorded voice note, uploaded by the browser's recorder. */
+    public $voice = null;
+
     public bool $countering = false;
 
     /** @var array{quantity: string, price: string, payment_method: string, handover: string, inspection_days: string, terms: string} */
@@ -117,9 +120,16 @@ class OrderRecord extends Component
 
     public function send(Orders $orders): void
     {
-        $this->validate($this->fileRules('files'), $this->fileMessages('files'));
-        $orders->post(auth()->user(), $this->order(), $this->body, $this->files);
-        $this->reset('body', 'files');
+        $this->validate($this->fileRules('files') + ['voice' => ['nullable', 'file', 'mimetypes:'.implode(',', OrderMessage::VOICE_TYPES), 'max:'.setting('uploads.document_mb') * 1024]],
+            $this->fileMessages('files') + ['voice.mimetypes' => __('That recording could not be read. Try again, or attach it as a file.'), 'voice.max' => __('The voice note is too long.')]);
+        $orders->post(auth()->user(), $this->order(), $this->body, $this->files, $this->voice);
+        $this->reset('body', 'files', 'voice');
+        $this->dispatch('voice-sent');
+    }
+
+    public function discardVoice(): void
+    {
+        $this->reset('voice');
     }
 
     public function removeFile(int $index): void

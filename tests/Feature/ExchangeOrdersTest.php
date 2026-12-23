@@ -534,3 +534,33 @@ test('people see only their own money, saved offers and followed sellers (NFR-02
     $offer->forceFill(['status' => ListingStatus::Draft])->save();
     Livewire::actingAs($other)->test(SaveOffer::class, ['listing' => $offer])->assertNotFound();
 });
+
+test('buyers and sellers can send voice notes when admins allow them, and the chat refresh follows settings', function () {
+    Storage::fake('local');
+    [$order, $buyer, $seller] = placedOrder();
+    $webm = "\x1A\x45\xDF\xA3\x9F\x42\x86\x81\x01\x42\xF7\x81\x01\x42\xF2\x81\x04\x42\xF3\x81\x08\x42\x82\x84webm\x42\x87\x81\x04\x42\x85\x81\x02".str_repeat("\0", 200);
+
+    $page = Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order])
+        ->assertSee('Voice note')->assertSeeHtml('wire:poll.5s.visible')
+        ->set('voice', UploadedFile::fake()->createWithContent('voice-note.webm', $webm))->call('send')->assertHasNoErrors();
+    $media = $order->messages()->reorder('id', 'desc')->first()->getFirstMedia('files');
+    expect($media->getCustomProperty('voice'))->toBeTrue()->and($media->name)->toBe('Voice note');
+    $page->assertSeeHtml('<audio controls preload="none"');
+    $this->actingAs($seller)->get(route('dashboard.orders.file', [$order, $media->uuid]))->assertOk()->assertHeader('Content-Disposition', 'inline; filename="Voice note.webm"');
+
+    Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order])
+        ->set('voice', UploadedFile::fake()->createWithContent('voice-note.webm', 'not audio'))->call('send')->assertHasErrors('voice');
+
+    app(Settings::class)->save(['exchange.voice_notes' => false, 'exchange.chat_refresh_seconds' => 15]);
+    Livewire::actingAs($buyer)->test(OrderRecord::class, ['order' => $order])
+        ->assertDontSee('Allow the microphone')->assertSeeHtml('wire:poll.15s.visible')
+        ->set('voice', UploadedFile::fake()->createWithContent('voice-note.webm', $webm))->call('send')->assertHasErrors('voice');
+});
+
+test('the microphone is allowed for this site only on the dashboard, and only while voice notes are on', function () {
+    $user = userWithRole(Role::Client);
+    $this->get('/')->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    $this->actingAs($user)->get('/dashboard')->assertHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
+    app(Settings::class)->save(['exchange.voice_notes' => false]);
+    $this->actingAs($user)->get('/dashboard')->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+});

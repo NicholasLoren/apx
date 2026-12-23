@@ -78,6 +78,12 @@ class Catalogue
                     ->hint(__('Given to people whose account is suspended or closed.')),
                 'contact_phone' => Field::phone(__('Contact phone')),
                 'address' => Field::textarea(__('Postal address'), __('Kampala, Uganda'), 300),
+                // T-32: the privacy contacts the privacy notice and the data export name.
+                'privacy_email' => Field::email(__('Privacy contact email'), 'privacy@apxtract.com')->required()
+                    ->hint(__('Where people send privacy requests and complaints. Shown in the privacy notice, the cookie notice and Help.')),
+                'dpo_name' => Field::text(__('Data protection officer'), '', 120)
+                    ->hint(__('Name or role, once appointed (DPPA s.6). Leave empty until then: the notice then gives only the privacy email.')),
+                'dpo_email' => Field::email(__('Data protection officer email'), ''),
                 'consultation_fee' => Field::text('Consultation fee', '', 120)
                     ->hint(__('Shown on the booking form, for example "First call free, then USD 50 an hour". Leave empty to say the fee is quoted before anyone confirms.')),
                 'registration_open' => Field::bool(__('Let people create accounts'), true)
@@ -214,6 +220,12 @@ class Catalogue
                     ->hint(__('Businesses, producers, suppliers and service providers have no limit.')),
                 'alert_over' => Field::number(__('Tell the team about orders over'), 0, 0, 100000000, null)
                     ->hint('In the default currency. 0 = off. People who settle disputes get a note in the dashboard.'),
+                // Order chat: how live it is, and voice notes.
+                'chat_refresh_seconds' => Field::number(__('Chat checks for new messages every'), 5, 2, 120, __('seconds'))
+                    ->hint(__('While the order page is open and visible. Shorter feels more live but costs the server more; on shared hosting keep 5 or more.')),
+                'voice_notes' => Field::bool(__('Allow voice notes in the order chat'), true)
+                    ->hint(__('Buyers and sellers can record a short message in the browser. Kept with the order like any other file.')),
+                'voice_max_seconds' => Field::number(__('Longest voice note'), 120, 10, 600, __('seconds')),
             ],
 
             // FR-130: the mail server, set by an admin instead of in .env.

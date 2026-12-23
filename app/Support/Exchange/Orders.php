@@ -520,11 +520,18 @@ class Orders
      *
      * @param  list<UploadedFile>  $files
      */
-    public function post(User $user, Order $order, ?string $body, array $files = []): OrderMessage
+    public function post(User $user, Order $order, ?string $body, array $files = [], ?UploadedFile $voice = null): OrderMessage
     {
         $this->allow(($order->involves($user) && $user->grant('orders.update') !== null) || $user->can(Permission::OrdersResolve->value));
         $body = trim((string) $body);
-        if ($body === '' && ! $files) {
+        if ($voice && ! setting('exchange.voice_notes')) {
+            throw ValidationException::withMessages(['voice' => __('Voice notes are turned off.')]);
+        }
+        // Checked by content, not by the name or type the browser claims.
+        if ($voice && ! in_array((new \finfo(FILEINFO_MIME_TYPE))->file($voice->getRealPath()), OrderMessage::VOICE_TYPES, true)) {
+            throw ValidationException::withMessages(['voice' => __('That recording could not be read. Try again, or attach it as a file.')]);
+        }
+        if ($body === '' && ! $files && ! $voice) {
             throw ValidationException::withMessages(['body' => __('Write a message or attach a file.')]);
         }
         $key = 'orders.post:'.$user->id;
@@ -534,7 +541,7 @@ class Orders
         RateLimiter::hit($key, 60);
 
         $previous = $order->messages()->where('user_id', $user->id)->reorder('id', 'desc')->value('created_at');
-        $message = $this->write($user, $order, $body, $files);
+        $message = $this->write($user, $order, $body, $files, $voice);
         $this->markRead($user, $order);
 
         // Tell the other side in the bell, once per burst: only if they had read up to the sender's last message.
@@ -550,13 +557,17 @@ class Orders
     }
 
     /** @param list<UploadedFile> $files */
-    private function write(User $user, Order $order, string $body, array $files = []): OrderMessage
+    private function write(User $user, Order $order, string $body, array $files = [], ?UploadedFile $voice = null): OrderMessage
     {
         $body = trim($body);
         $message = $order->messages()->create(['user_id' => $user->id, 'party' => $order->role($user) ?? 'staff', 'body' => Str::limit($body, 4000, ''), 'flags' => self::contactFlags($body) ?: null]);
         foreach ($files as $file) {
             $message->addMedia($file->getRealPath())->usingFileName(Str::random(40).'.'.strtolower($file->guessExtension() ?: $file->getClientOriginalExtension()))
                 ->usingName(Str::limit(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 120, ''))->toMediaCollection('files');
+        }
+        if ($voice) {
+            $message->addMedia($voice->getRealPath())->usingFileName(Str::random(40).'.'.strtolower($voice->guessExtension() ?: 'webm'))
+                ->usingName(__('Voice note'))->withCustomProperties(['voice' => true])->toMediaCollection('files');
         }
 
         return $message;

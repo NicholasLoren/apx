@@ -33,9 +33,12 @@ class OrderMessage extends Model implements HasMedia
         return $this->belongsTo(User::class)->withTrashed();
     }
 
+    /** What browsers record voice notes as: WebM or Ogg (Chrome, Firefox), MP4 (Safari). Audio-only WebM is often detected as video. */
+    public const VOICE_TYPES = ['audio/webm', 'video/webm', 'audio/ogg', 'application/ogg', 'audio/mp4', 'video/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav'];
+
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('files')->useDisk('local')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf', ...self::VOICE_TYPES]);
     }
 }

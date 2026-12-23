@@ -37,7 +37,7 @@
 
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {{-- Order chat (FR-74) --}}
-        <section aria-labelledby="chat-h" class="rounded border border-border bg-card shadow-panel" wire:poll.5s.visible="poll">
+        <section aria-labelledby="chat-h" class="rounded border border-border bg-card shadow-panel" wire:poll.{{ max(2, (int) setting('exchange.chat_refresh_seconds')) }}s.visible="poll">
             <div class="flex items-center justify-between gap-3 rounded-t border-b border-border bg-card-head px-[15px] py-2.5">
                 <h2 id="chat-h" class="font-bold">{{ __('Order chat') }}</h2>
                 <span class="text-[13px] text-muted-foreground">{{ __('Seen by :value, :value2 and :value3 staff', ['value' => $order->buyer?->name ?? 'the buyer', 'value2' => $order->seller?->name ?? 'the seller', 'value3' => config('app.name')]) }}</span>
@@ -62,7 +62,10 @@
                                 <p class="mt-1 whitespace-pre-line break-words">{{ $m->body }}</p>
                                 @foreach ($m->media as $file)
                                     @php $url = route('dashboard.orders.file', [$order, $file->uuid]); @endphp
-                                    @if (str_starts_with($file->mime_type, 'image/'))
+                                    @if ($file->getCustomProperty('voice'))
+                                        <span class="mt-2 flex items-center gap-2 text-sm"><x-ui.icon name="mic" class="size-4 flex-none text-muted-foreground" />
+                                            <audio controls preload="none" src="{{ $url }}" class="h-9 max-w-full" aria-label="{{ __('Voice note from :name', ['name' => $mine ? __('you') : ($m->user?->name ?? __('the other side'))]) }}"></audio></span>
+                                    @elseif (str_starts_with($file->mime_type, 'image/'))
                                         <a href="{{ $url }}" target="_blank" class="mt-2 block"><img src="{{ $url }}" alt="{{ $file->name }}" loading="lazy" class="max-h-48 rounded border border-border-soft"></a>
                                     @else
                                         <a href="{{ $url }}" class="mt-2 flex items-center gap-2 text-sm"><x-ui.icon name="file-text" /> {{ __(':name.pdf', ['name' => $file->name]) }} <span class="text-muted-foreground">{{ $file->human_readable_size }}</span></a>
@@ -103,11 +106,26 @@
                         </ul>
                     @endif
                     @foreach ($errors->get('files*') as $messages) <p class="text-sm font-semibold text-destructive" role="alert">{{ $messages[0] }}</p> @endforeach
+                    @error('voice') <p class="text-sm font-semibold text-destructive" role="alert">{{ $message }}</p> @enderror
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded border border-border px-3 text-sm font-semibold hover:bg-card-head">
                             <x-ui.icon name="paperclip" /> {{ __('Attach') }}
                             <input type="file" wire:model="files" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only">
                         </label>
+                        @if (setting('exchange.voice_notes'))
+                            <div x-data="voiceRecorder({{ (int) setting('exchange.voice_max_seconds') }})" class="flex flex-wrap items-center gap-2">
+                                <x-ui.button type="button" variant="default" x-show="state === 'idle' || state === 'denied'" @click="start()"><x-ui.icon name="mic" /> {{ __('Voice note') }}</x-ui.button>
+                                <x-ui.button type="button" variant="destructive" x-cloak x-show="state === 'recording'" @click="stop()">
+                                    <x-ui.icon name="square" /> {{ __('Stop') }} <span class="font-mono" x-text="clock"></span>
+                                </x-ui.button>
+                                <span x-cloak x-show="state === 'uploading'" class="text-sm text-muted-foreground" role="status">{{ __('Adding the voice note…') }}</span>
+                                <span x-cloak x-show="state === 'ready'" class="flex items-center gap-2">
+                                    <audio controls :src="preview" class="h-9 max-w-[220px]" aria-label="{{ __('Your voice note, not sent yet') }}"></audio>
+                                    <button type="button" @click="discard()" class="cursor-pointer text-muted-foreground" aria-label="{{ __('Remove the voice note') }}"><x-ui.icon name="x" /></button>
+                                </span>
+                                <span x-cloak x-show="state === 'denied'" class="text-sm text-muted-foreground" role="alert">{{ __('Allow the microphone in your browser to record.') }}</span>
+                            </div>
+                        @endif
                         <x-ui.button type="submit" class="ml-auto" wire:loading.attr="disabled" wire:target="send,files"><x-ui.icon name="send" /> {{ __('Send') }}</x-ui.button>
                     </div>
                     <p class="text-xs text-muted-foreground">{{ __('Keep the conversation here: it is the record if anything goes wrong. Never pay anyone who asks you to move off :value.', ['value' => config('app.name')]) }}</p>

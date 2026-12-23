@@ -70,6 +70,52 @@ Alpine.data('districtMap', (points, label, allowedOnServer = false, options = {}
     destroy() { this.map?.dispose(); },
 }));
 
+// Order chat voice notes: records in the browser (MediaRecorder), then uploads to the
+// Livewire property `voice`. Stops by itself at the admin's longest length.
+Alpine.data('voiceRecorder', (maxSeconds = 120) => ({
+    state: 'idle', // idle | recording | uploading | ready | unsupported | denied
+    seconds: 0,
+    preview: null,
+    recorder: null,
+    timer: null,
+    init() {
+        if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) this.state = 'unsupported';
+        window.addEventListener('voice-sent', () => this.clear());
+    },
+    get clock() { return `${Math.floor(this.seconds / 60)}:${String(this.seconds % 60).padStart(2, '0')}`; },
+    async start() {
+        let stream;
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { this.state = 'denied'; return; }
+        const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+        const chunks = [];
+        this.recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+        this.recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        this.recorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            clearInterval(this.timer);
+            const mime = (this.recorder.mimeType || type || 'audio/webm').split(';')[0];
+            const blob = new Blob(chunks, { type: mime });
+            const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+            this.preview = URL.createObjectURL(blob);
+            this.state = 'uploading';
+            this.$wire.upload('voice', new File([blob], `voice-note.${ext}`, { type: mime }), () => { this.state = 'ready'; }, () => { this.state = 'idle'; });
+        };
+        this.seconds = 0;
+        this.recorder.start();
+        this.state = 'recording';
+        this.timer = setInterval(() => { if (++this.seconds >= maxSeconds) this.stop(); }, 1000);
+    },
+    stop() { if (this.recorder?.state === 'recording') this.recorder.stop(); },
+    discard() { this.$wire.discardVoice(); this.clear(); },
+    clear() {
+        if (this.preview) URL.revokeObjectURL(this.preview);
+        this.preview = null;
+        this.seconds = 0;
+        if (this.state !== 'unsupported') this.state = 'idle';
+    },
+    destroy() { this.stop(); clearInterval(this.timer); },
+}));
+
 // <x-ui.model-viewer>: an uploaded .glb, fetched with three.js only when asked for.
 Alpine.data('modelViewer', (src, label) => ({
     state: 'idle', // idle | loading | ready | failed

@@ -133,7 +133,7 @@ This notice explains what personal data APXTRACT collects, why, how long we keep
 
 ## Who we are
 
-APXTRACT, Kampala, Uganda, is the controller of the personal data described here. Contact us about privacy at [{contact.privacy}](mailto:{contact.privacy}).
+APXTRACT, Kampala, Uganda, is the controller of the personal data described here. Contact us about privacy at [{contact.privacy}](mailto:{contact.privacy}). {contact.dpo}
 
 ## What we collect and why
 
@@ -570,7 +570,11 @@ APXTRACT does not hold the money, so we cannot move it for you. Our decision, an
 MD, true],
             ['exchange', 'order-chat-and-safety', 'Order chat, reporting and blocking',
                 'How the order chat works, what our team sees, and how to report or block someone.', <<<'MD'
-Each order has a chat between buyer and seller. Messages, files and every step of the order are kept for the record and cannot be edited or deleted.
+Each order has a chat between buyer and seller. Messages, files, voice notes and every step of the order are kept for the record and cannot be edited or deleted.
+
+- **Attach** photos or PDFs, such as lab reports, up to {uploads.document_mb} MB each.
+- **Voice note**: when it is turned on, record a message of up to {exchange.voice_max_seconds} seconds. Your browser asks to use the microphone the first time. Listen to it before you send it, or remove it.
+- New messages appear by themselves while the page is open, checked every {exchange.chat_refresh_seconds} seconds.
 
 ![The order chat with system messages, both parties' messages and the message box](/images/help/order-chat.webp "The order chat.")
 

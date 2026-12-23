@@ -22,7 +22,10 @@ class SecurityHeaders
         $headers->set('Content-Security-Policy', "frame-ancestors 'self'", false);
         $headers->set('X-Content-Type-Options', 'nosniff', false);
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
-        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()', false);
+        // Voice notes in the order chat need the microphone, for this site only. The whole dashboard
+        // gets it, because wire:navigate keeps the policy of the page the visit started on.
+        $microphone = $request->is('dashboard', 'dashboard/*') && setting('exchange.voice_notes') ? 'microphone=(self)' : 'microphone=()';
+        $headers->set('Permissions-Policy', "camera=(), {$microphone}, geolocation=(), payment=()", false);
         if ($request->isSecure()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains', false);
         }

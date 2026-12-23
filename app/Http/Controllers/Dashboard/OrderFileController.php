@@ -27,7 +27,8 @@ class OrderFileController extends Controller
             ->orWhere(fn ($q) => $q->where('model_type', (new Payment)->getMorphClass())->whereIn('model_id', $order->payments()->select('id')))
         )->firstOrFail();
 
-        $image = str_starts_with((string) $media->mime_type, 'image/');
+        // Photos and voice notes play in the page; other files download.
+        $image = str_starts_with((string) $media->mime_type, 'image/') || $media->getCustomProperty('voice');
 
         return Storage::disk($media->disk)->response($media->getPathRelativeToRoot(), $media->name.'.'.$media->extension, [
             'Content-Type' => $media->mime_type,

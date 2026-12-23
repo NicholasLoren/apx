@@ -24,7 +24,12 @@ final class Markdown
     public static function placeholders(): array
     {
         return [
-            'contact.privacy' => 'privacy@apxtract.com',
+            'contact.privacy' => (string) setting('general.privacy_email'),
+            // T-32: one sentence naming the data protection officer, or nothing until one is appointed.
+            'contact.dpo' => filled(setting('general.dpo_name'))
+                ? __('Our data protection officer is :name', ['name' => setting('general.dpo_name')])
+                    .(filled(setting('general.dpo_email')) ? ' (['.setting('general.dpo_email').'](mailto:'.setting('general.dpo_email').'))' : '').'.'
+                : '',
             'privacy.consultations_months' => (string) config('privacy.consultations_months'),
             'privacy.audit_network_days' => (string) config('privacy.audit_network_days'),
             'privacy.unverified_account_days' => (string) config('privacy.unverified_account_days'),
@@ -49,6 +54,8 @@ final class Markdown
             'prices.api_minutes' => (string) setting('prices.api_minutes'),
             // FR-85: when payouts are sent (Settings → Online payments).
             'payments.payout_days' => (string) setting('payments.payout_days'),
+            'exchange.voice_max_seconds' => (string) setting('exchange.voice_max_seconds'),
+            'exchange.chat_refresh_seconds' => (string) setting('exchange.chat_refresh_seconds'),
             // FR-25: the official register, linked by name.
             'maps.cadastre_name' => setting('maps.cadastre_url') ? '['.setting('maps.cadastre_name').']('.setting('maps.cadastre_url').')' : (string) setting('maps.cadastre_name'),
         ];

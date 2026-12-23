@@ -5,7 +5,9 @@ use App\Livewire\Marketplace\Browse;
 use App\Models\County;
 use App\Models\District;
 use App\Support\HomeContent;
+use App\Support\Settings\Settings;
 use Database\Seeders\MineralsSeeder;
+use Database\Seeders\PagesSeeder;
 use Livewire\Livewire;
 
 function kasese(): District
@@ -110,4 +112,12 @@ it('gives every sample mineral, listing and service a unique slug', function () 
         $slugs = array_column($rows, 'slug');
         expect($slugs)->toHaveCount(count(array_unique($slugs)));
     }
+});
+
+it('names the privacy contact and, once appointed, the data protection officer from Settings (T-32)', function () {
+    app(PagesSeeder::class)->run();
+    $this->get('/privacy')->assertSee('privacy@apxtract.com')->assertDontSee('data protection officer is');
+
+    app(Settings::class)->save(['general.privacy_email' => 'dp@example.test', 'general.dpo_name' => 'Jane Okello', 'general.dpo_email' => 'dpo@example.test']);
+    $this->get('/privacy')->assertSee('dp@example.test')->assertSee('Our data protection officer is Jane Okello')->assertSee('mailto:dpo@example.test', false);
 });

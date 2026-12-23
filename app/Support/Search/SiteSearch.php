@@ -17,8 +17,9 @@ use Illuminate\Support\Str;
  * Site search (FR-131, FR-02) across minerals, services, listings, experts,
  * districts and Help. Plain SQL matching, so it runs on MySQL and SQLite
  * alike; trade names map to minerals ("coltan", "wolfram"), and a word close
- * to a known name is corrected ("casiterite" → "cassiterite"). Meilisearch
- * (T-22) is the scale path; this keeps the same results page.
+ * to a known name is corrected ("casiterite" → "cassiterite"). With Meilisearch
+ * set in Settings → Search (T-22) it answers instead, on the same results page,
+ * and this is the fallback.
  */
 class SiteSearch
 {
@@ -47,6 +48,15 @@ class SiteSearch
         $corrected = $this->correct($query);
         $terms = array_values(array_unique(array_filter([$query, $corrected])));
         $mineralSlugs = $this->aliasSlugs($terms);
+
+        // T-22: Meilisearch answers when it is set up; if it fails, the database search below does.
+        if (Meilisearch::on()) {
+            $types = $type ? [$type] : array_keys(self::TYPES);
+            $groups = app(Meilisearch::class)->search($query, $types, $type ? 50 : $perType, (bool) auth()->user()?->isTeamMember());
+            if ($groups !== null) {
+                return ['query' => $query, 'corrected' => null, 'groups' => $groups, 'total' => array_sum(array_map('count', $groups))];
+            }
+        }
 
         $groups = [];
         foreach (array_keys(self::TYPES) as $key) {

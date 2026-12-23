@@ -55,6 +55,7 @@ final class Markdown
             'prices.api_minutes' => (string) setting('prices.api_minutes'),
             // FR-85: when payouts are sent (Settings → Online payments).
             'payments.payout_days' => (string) setting('payments.payout_days'),
+            'search.rebuild_hours' => (string) setting('search.rebuild_hours'),
             'news.fetch_hours' => (string) setting('news.fetch_hours'),
             'news.max_age_days' => (string) setting('news.max_age_days'),
             'exchange.voice_max_seconds' => (string) setting('exchange.voice_max_seconds'),

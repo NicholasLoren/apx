@@ -2,8 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\District;
+use App\Models\Listing;
+use App\Models\Mineral;
+use App\Models\Page;
+use App\Models\Profile;
+use App\Models\Service;
 use App\Models\User;
 use App\Support\Format;
+use App\Support\Search\Meilisearch;
 use App\Support\Settings\Settings;
 use App\Support\Uploads\ClamAv;
 use App\Support\Uploads\NoScanner;
@@ -40,6 +47,11 @@ class AppServiceProvider extends ServiceProvider
     {
         // D-07: a super admin passes every check. The only role-name check in the app.
         Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
+
+        // T-22: any change to something search shows marks the Meilisearch index stale; the scheduler rebuilds it.
+        foreach ([Mineral::class, Service::class, Listing::class, Profile::class, District::class, Page::class] as $model) {
+            Event::listen(["eloquent.saved: $model", "eloquent.deleted: $model"], fn () => Meilisearch::touch());
+        }
 
         // T-04: scripts are not needed for the first paint (the pages are rendered on the server),
         // so on slow networks the CSS and fonts come first and the script after.

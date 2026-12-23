@@ -992,6 +992,7 @@ MD, true],
 - **Trash**: deleted users, consultations, listings and pages wait here for a set number of days before they are removed for good. People with the restore permission can bring them back until then.
 - **Backups**: every night the database and all uploaded files are saved in one encrypted file, kept for 14 days unless your host set another period. The screen shows each backup, warns when one failed or is overdue, and has **Back up now**. The people who look after backups get an email if one fails. Downloading a backup needs its own permission, and every download is recorded.
 - **File storage**: uploads are kept on this server until an admin sets an S3-compatible bucket. See [File storage](/help/team-file-storage).
+- **Search**: the site searches its own database. For a large catalogue, an admin can connect a Meilisearch server in **Settings → Search**: enter its address and key, **Test the connection**, **Rebuild the index now**, then choose Meilisearch. The index is rebuilt within five minutes of any change, and at least every {search.rebuild_hours} hours. If Meilisearch stops answering, the site searches the database for five minutes and tries again.
 MD, true],
         ];
 

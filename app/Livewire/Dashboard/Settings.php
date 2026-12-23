@@ -10,6 +10,7 @@ use App\Support\Files\Disks;
 use App\Support\Lists\Lists;
 use App\Support\Payments\Pesapal;
 use App\Support\Payments\PesapalException;
+use App\Support\Search\Meilisearch;
 use App\Support\Settings\Catalogue;
 use App\Support\Settings\Countries;
 use App\Support\Settings\Field;
@@ -210,6 +211,32 @@ class Settings extends Component
         $this->testResult = $message->status === 'sent'
             ? ['ok' => true, 'message' => __('Sent to :to:cost.', ['to' => $message->to, 'cost' => $message->cost ? ' ('.$message->cost.')' : '']).($balance ? ' '.__('Balance left: :balance.', ['balance' => $balance]) : '')]
             : ['ok' => false, 'message' => __('Not sent: :error', ['error' => $message->error])];
+    }
+
+    /** T-22: is Meilisearch there, and rebuild its index now. */
+    public function testSearch(Meilisearch $search): void
+    {
+        $this->authorizeGroup();
+        abort_unless($this->group === 'search', 404);
+        if ($this->allowTest()) {
+            $this->testResult = $search->test();
+        }
+    }
+
+    public function rebuildSearch(Meilisearch $search, Auditor $auditor): void
+    {
+        $this->authorizeGroup();
+        abort_unless($this->group === 'search', 404);
+        if (! $this->allowTest()) {
+            return;
+        }
+        try {
+            $count = $search->sync();
+            $this->testResult = ['ok' => true, 'message' => trans_choice('Sent :count record to Meilisearch. Results reflect it within seconds.|Sent :count records to Meilisearch. Results reflect them within seconds.', $count)];
+            $auditor->record('search.rebuilt', null, ['documents' => $count]);
+        } catch (Throwable $e) {
+            $this->testResult = ['ok' => false, 'message' => __('The index could not be rebuilt: :error', ['error' => Str::limit($e->getMessage(), 300)])];
+        }
     }
 
     /** P0-16: the dummy upload: writes, reads and deletes a test file in the saved bucket. */

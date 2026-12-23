@@ -25,6 +25,7 @@ class Catalogue
         'uploads' => ['Uploads', 'How many files, how big, and how photos are optimised.', Permission::SettingsUploads, 'upload'],
         'storage' => ['File storage', 'Where uploaded files are kept: on this server, or in an S3-compatible bucket such as Cloudflare R2, Backblaze B2 or Amazon S3 (P0-16).', Permission::SettingsUploads, 'hard-drive'],
         'maps' => ['Maps and cadastre', 'The official mining cadastre link, and optional geology and licence layers from map servers on the atlas map (FR-24, FR-25).', Permission::SettingsGeneral, 'map'],
+        'search' => ['Search', 'The site search: the built-in database search, or a Meilisearch server for faster, typo-tolerant results (FR-131, T-22).', Permission::SettingsGeneral, 'search'],
         'news' => ['Mineral news', 'Where news drafts come from: how often the sources are read, how old an article may be, and the words that make it relevant (FR-123).', Permission::NewsPublish, 'newspaper'],
         'prices' => ['Prices', 'Automatic price feeds and their keys, when a price counts as out of date, and how long manual quotes can last.', Permission::SettingsPrices, 'trending-up'],
         'exchange' => ['Exchange', 'How long buyers have to pay once terms are agreed, order limits by verification level, and alerts on large orders.', Permission::SettingsExchange, 'arrow-left-right'],
@@ -181,6 +182,20 @@ class Catalogue
                     ->hint(__('Where photos and logos are shown from, such as a custom domain or the r2.dev address. Private files (orders, KYC, invoices) are always served through the site.')),
                 'public_acl' => Field::bool(__('Mark public files as public'), false)
                     ->hint(__('Only for providers that use object permissions (ACLs), such as Amazon S3 with ACLs on. R2 and B2 make a bucket public in their own console.')),
+            ],
+
+            // T-22: Meilisearch, optional; the database search is the default and the fallback.
+            'search' => [
+                'engine' => Field::select(__('Search with'), 'database', [
+                    'database' => __('The database (built in)'),
+                    'meilisearch' => __('Meilisearch'),
+                ])->hint(__('Meilisearch is faster on large catalogues and forgives typos. If it stops answering, the site searches the database instead.')),
+                'host' => Field::url(__('Meilisearch address'), '')->hint(__('Such as https://search.example.com or http://127.0.0.1:7700.')),
+                'key' => Field::secret(__('API key'))->hint(__('A key that can manage the index: the master key, or an admin API key.')),
+                'prefix' => Field::text(__('Index name prefix'), 'apx_', 40)->rules(['nullable', 'regex:/^[a-zA-Z0-9_-]*$/'])
+                    ->hint(__('Lets staging and live share one Meilisearch server.')),
+                'rebuild_hours' => Field::number(__('Rebuild the index at least every'), 6, 1, 168, __('hours'))
+                    ->hint(__('It is also rebuilt within five minutes of any change to a mineral, listing, profile, service or Help page.')),
             ],
 
             // FR-123: the news sources themselves are listed in Dashboard → Mineral news.
